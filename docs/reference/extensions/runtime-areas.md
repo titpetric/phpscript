@@ -24,9 +24,9 @@ A folder of `stdlib` is an area. A file of a large folder is a sub-area:
 | `stdlib/ps/http`     | `Runtime\PS\HTTP`, with `SAPI`                              |
 | `stdlib/ps/pexec`    | `Runtime\PS\Exec`                                           |
 | `stdlib/px/<folder>` | `Runtime\PX\<Folder>`, the overlay a host adds              |
-| `stdlib/go/<pkg>`    | `Runtime\Go\<Pkg>`, such as `Runtime\Go\Strings`            |
+| `stdlib/go/bindings` | `Runtime\Go\<Pkg>`, such as `Runtime\Go\Strings`            |
 
-The directory tree is the namespace tree: `stdlib/ps` holds `Runtime\PS`, `stdlib/px` holds `Runtime\PX` and `stdlib/go` holds `Runtime\Go`. A package keeps the import path its area name spells.
+The directory tree is the namespace tree: `stdlib/ps` holds `Runtime\PS` and `stdlib/px` holds `Runtime\PX`. `stdlib/go/bindings` holds every `Runtime\Go` area, one file per import path. A package keeps the import path its area name spells.
 
 The remaining folders (`auth`, `database`, `gd`, `info`, `internals`, `mail`, `regexp`, `session`, `span`, `time`) map to the `Runtime\PS` area of the same name. A file named `phpx_<name>.go` inside a `stdlib/ps` folder registers `Runtime\PX\<Folder>\<Name>`: it overlays the folder's area and installs with the rest of `Runtime\PX`.
 

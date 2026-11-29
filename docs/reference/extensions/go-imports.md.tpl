@@ -61,7 +61,9 @@ The rows below come from the runtime this build binds: `phpscript list --runtime
 
 {{PACKAGES}}
 
-A package var binds as a constant: `sql.ErrNoRows` arrives as the error value itself, the same value the package returns. Two reads name one value. `throw sql.ErrNoRows` passes the catch clause the error go defines. `json.NewEncoder` takes any `io.Writer`, the response writer a handler holds included. `Encode` converts a php array the way `json_encode` does and appends go's newline.
+A package var binds as a constant: `sql.ErrNoRows` arrives as the error value itself, the same value the package returns. Two reads name one value. `throw sql.ErrNoRows` passes the catch clause the error go defines.
+
+A binding is the go symbol itself: the call runs go's function and the value is the one go returns. A slice stays a go slice, a map a go map. A struct is the one class the area makes. No binding converts a value into a phpscript array or object; the PHP shapes belong to `Runtime\PS`.
 
 ## The bindings
 
@@ -71,30 +73,27 @@ Each area with every name it binds, in the order `phpscript list --bindings` pri
 
 ## Writing a package
 
-A binding package names what it binds, one entry per name, and `stdlib/go/bindings` does the rest:
+Every go area is under `stdlib/go/bindings`, one file per import path, named for the path with dashes: `encoding-json.go`, `net-http.go`, `os-exec.go`. A file is package `bindings`. It imports go's package under its own name. `net-http.go` writes `http.NewRequest`, never an alias:
 
 ```go
-package http
-
-import (
-	gohttp "net/http"
-
-	"github.com/titpetric/phpscript/stdlib/go/bindings"
-)
-
-var Set = bindings.For("net/http").
-	Bind("NewRequest", gohttp.NewRequest).
-	Bind("StatusOK", gohttp.StatusOK).
-	Type(gohttp.Client{})
+// net-http.go
 
 func init() {
-	Set.Install()
+	runner.RegisterNamespace(gobind.Namespace("net/http"), func(rt *runner.Runtime) {
+		gobind.For("net/http").
+			Bind("NewRequest", http.NewRequest).
+			Bind("StatusOK", http.StatusOK).
+			Type(http.Client{}).
+			Register(rt)
+	})
 }
 ```
 
-An entry is a triple: the import path of the set, the name go spells, the value. A func binds as a function of the area, and every other value as one of its constants. `Install` contributes the area, and the import installs it on the runtime that reads the file.
+A file declares nothing at package scope: no `const` names the area, and no `var` holds a set. `init()` registers the area with the bindings in its closure. `gobind.Namespace` spells the area, `gobind.For` discovers the types the signatures reach, and `.ruleslint.conf` fails a file that declares package state.
 
-The folder is the area, as every binding folder is: `stdlib/go/net/http` is `Runtime\Go\Net\HTTP`. A new package lands as a folder of its import path, with its names in one file and its test beside it.
+A binding names the symbol go exports. A helper that converts a value into a phpscript shape is a `Runtime\PS` concern, not this package's.
+
+A new stdlib path lands as one file named for it, with a test in the matching `_test.go`.
 
 ### The types come out of the signatures
 
@@ -120,7 +119,7 @@ go tool nm $(which phpscript) \
 | An aliased import, `import x "net/http"` | The path's last segment is the name. An area reached under another name is the `use` of it |
 | A grouped import, `import ( ... )`       | One path per statement, as the go spelling of a `use` is one name per statement            |
 | `fmt.Println`, `fmt.Printf`              | A script writes its output with `echo`, past the output buffer the runtime holds           |
-| `http.ListenAndServe`, `http.HandleFunc` | `HTTP\Server` owns the re-entry a php handler needs                                        |
+| A generic function, `maps.Clone`         | Go holds no value for an uninstantiated generic; the area binds direct symbols or nothing  |
 | A channel, `go`, `select`                | [No channels](go-runtime.md#no-channels); the decision stands                              |
 
 `phpscript lint` reports a call into an opt-in area as an undefined function, as it does for a `use` of one: the linter reads the file and the areas install on the runtime that runs it.

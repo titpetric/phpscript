@@ -31,7 +31,6 @@ func TestGenerate(t *testing.T) {
 		"### `Runtime\\PS\\Compat`",
 		"[`ErrNoRows`](https://pkg.go.dev/database/sql#ErrNoRows)",
 		"[`ServeMux`](https://pkg.go.dev/net/http#ServeMux)",
-		"[`Mux::handle`](https://pkg.go.dev/net/http#ServeMux.Handle)",
 		"`NewEncoder(object): object`",
 	} {
 		if !strings.Contains(doc, want) {

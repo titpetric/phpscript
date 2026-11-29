@@ -243,7 +243,7 @@ type muxValueKey struct{}
 
 // TestMuxBindingObservesDisconnect holds the context a binding receives to the
 // request the handler answers: a binding blocked in I/O wakes when the client
-// leaves, where a session-scoped context would hold it parked.
+// leaves, while a session-scoped context would hold it parked.
 func TestMuxBindingObservesDisconnect(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
@@ -877,7 +877,7 @@ $mux->handle("GET /hello", ` + test.handler + `);
 	}
 }
 
-// TestMuxRefusesAHandlerBehindMiddleware pins where a broken handler behind
+// TestMuxRefusesAHandlerBehindMiddleware pins a broken handler behind
 // Use fails: at registration, as with a handler registered directly. A
 // middleware returns a closure, callable whatever it holds. Resolving the
 // wrapper alone would take the handler and refuse it on the first request.

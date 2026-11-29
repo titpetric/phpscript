@@ -14,10 +14,10 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/titpetric/phpscript/internal/gobind"
 	"github.com/titpetric/phpscript/list"
 	"github.com/titpetric/phpscript/modelutil"
 	"github.com/titpetric/phpscript/runner"
-	"github.com/titpetric/phpscript/stdlib/go/bindings"
 )
 
 const goRuntime = "go"
@@ -93,7 +93,7 @@ func groups(symbols []list.Symbol) []areaGroup {
 // importPaths maps each bound area back to the go path that reaches it.
 func importPaths() map[string]string {
 	out := map[string]string{}
-	for _, path := range bindings.LinkedPackages() {
+	for _, path := range gobind.LinkedPackages() {
 		if area, _, ok := modelutil.GoImportArea(path); ok {
 			out[area] = path
 		}

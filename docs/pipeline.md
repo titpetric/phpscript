@@ -35,7 +35,7 @@ The first run creates the `docker-container` builder `phpscript`, because the de
 
 ## The jobs outside the default pipeline
 
-`setup` installs the one tool `atkins.yml` calls by name, `splint`, at the revision its repository holds. The repository changes it. A tag would lag a fix made for a job here.
+`setup` installs the tools `atkins.yml` calls by name, `splint` and `ruleslint`, at the revision their repository holds. The repository changes them. A tag would lag a fix made for a job here.
 
 `bench` delegates to two jobs. `taskset -c 3` narrows the affinity mask to one core. Go reads that mask for `GOMAXPROCS`, leaving a `b.RunParallel` benchmark there to run a single goroutine: a contention fix measures as zero, a contention regression as nothing. `bench:pinned` skips three parallel benchmarks. `bench:parallel` runs them unpinned, at the higher `-count`: a parallel benchmark on a shared box is the noisiest number in the set. `BenchmarkLookupTreeSize` is serial, and the `$` anchoring the first selector name keeps it in the pinned job.
 
@@ -103,6 +103,8 @@ Each release asset keeps its basename. `docs/coverage/phpscript.md` links `phpsc
 `splint ./...` runs bare, over all rules at all severities: one finding fails the run. It had a ratchet over `scripts/splint-baseline.json` until the tree reached zero. A baseline records the findings of the commit that writes it: eighteen files over the length limit stayed there while nobody lowered the number, and the count drifted above the recorded number without failing anything. The target for each rule is zero.
 
 vale keeps its gate: its exit status reads a rule's level alone. Three write-good rules at `level: warning` printed 4,606 findings and passed. [`scripts/vale-gate.sh`](../scripts/vale-gate.sh) states the reasoning. Its baseline holds no rule at all.
+
+`ruleslint` reads `.ruleslint.conf`: every file under `stdlib/go/bindings` binds one import path from `init()`, with the names inside the installer closure `runner.RegisterNamespace` takes. A file declares no package-level `const`, `var` or `type`: the init body spells the area and nothing outlives the call. The principle is the tree's: the tree avoids package state, and a table belongs to the function that reads it.
 
 `bindlint` is the house rule splint cannot see. A binding that points at `*model.Array` or `*model.Object` answers for the values the interpreter built and refuses the Go slice, map or struct another binding returned. [Allocation and performance](allocation-performance.md) states the rules it reads.
 

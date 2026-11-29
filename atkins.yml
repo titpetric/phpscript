@@ -197,6 +197,7 @@ tasks:
     passthru: true
     cmds:
       - splint ./...
+      - ruleslint
       - go run ./internal/cmd/bindlint .
       - ./scripts/vale-gate.sh
 
@@ -268,3 +269,4 @@ tasks:
     passthru: true
     cmds:
       - go install github.com/titpetric/tools/splint@main
+      - go install github.com/titpetric/tools/ruleslint@main
