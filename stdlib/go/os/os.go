@@ -17,6 +17,8 @@ const Namespace = modelutil.GoNamespace + `\Os`
 var Set = bindings.For("os").
 	// Runtime\Go\Os\Getenv returns the value of environment variable $key, or "" for a name the process does not hold.
 	Bind("Getenv", goos.Getenv).
+	// Runtime\Go\Os\Exec runs $name with $args, without a shell, and returns stdout, stderr and code.
+	Bind("Exec", Exec).
 	// Runtime\Go\Os\Stderr is the process standard error stream.
 	Bind("Stderr", goos.Stderr).
 	// Runtime\Go\Os\Stdout is the process standard output stream.
