@@ -16,12 +16,12 @@ func Reference(raw string) (string, error) {
 	if parsed.Host == "" {
 		return "", errors.New("archive URL names no host: " + raw)
 	}
-	path := parsed.Path
+	path := strings.TrimSuffix(parsed.Path, "/")
 	for _, ext := range []string{".tar.gz", ".tgz", ".tar"} {
 		if strings.HasSuffix(path, ext) {
 			path = strings.TrimSuffix(path, ext)
 			break
 		}
 	}
-	return parsed.Host + strings.TrimSuffix(path, "/"), nil
+	return parsed.Host + path, nil
 }

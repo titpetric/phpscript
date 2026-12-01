@@ -48,13 +48,3 @@ func (f *File) Add(pkg Package) {
 	}
 	f.Packages = append(f.Packages, pkg)
 }
-
-// Get returns the entry with the same reference and path.
-func (f *File) Get(pkg Package) (Package, bool) {
-	for _, entry := range f.Packages {
-		if entry.Key() == pkg.Key() {
-			return entry, true
-		}
-	}
-	return Package{}, false
-}

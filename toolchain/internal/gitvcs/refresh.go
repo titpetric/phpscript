@@ -8,24 +8,19 @@ import (
 )
 
 // Refresh clones a repository on first use and fetches every branch and tag after that.
-func Refresh(repo string) (string, error) {
+func Refresh(repo string) error {
 	dir, err := CacheDir(repo)
 	if err != nil {
-		return "", err
+		return err
 	}
 	if _, err := os.Stat(filepath.Join(dir, "HEAD")); err != nil {
 		if err := os.MkdirAll(filepath.Dir(dir), 0o755); err != nil {
-			return "", err
+			return err
 		}
-		if err := git("", "clone", "--bare", "--quiet", URL(repo), dir); err != nil {
-			return "", err
-		}
-		return dir, nil
+		_ = os.RemoveAll(dir)
+		return git("", "clone", "--bare", "--quiet", URL(repo), dir)
 	}
-	if err := git(dir, "fetch", "--quiet", "--force", "--tags", "origin", "+refs/heads/*:refs/heads/*"); err != nil {
-		return "", err
-	}
-	return dir, nil
+	return git(dir, "fetch", "--quiet", "--force", "--prune-tags", "--tags", "origin", "+refs/heads/*:refs/heads/*")
 }
 
 func git(dir string, args ...string) error {

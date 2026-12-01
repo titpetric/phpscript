@@ -4,7 +4,10 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"time"
 )
+
+var client = &http.Client{Timeout: 60 * time.Second}
 
 // Response is the fetched archive body and the validators it answered with.
 type Response struct {
@@ -26,7 +29,7 @@ func Fetch(ctx context.Context, url, etag, lastModified string) (*Response, erro
 	if lastModified != "" {
 		req.Header.Set("If-Modified-Since", lastModified)
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
 	}

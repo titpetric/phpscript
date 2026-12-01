@@ -14,7 +14,7 @@ import (
 	"github.com/titpetric/phpscript/internal/flags"
 	"github.com/titpetric/phpscript/toolchain/internal/autoload"
 	"github.com/titpetric/phpscript/toolchain/internal/sumfile"
-	"github.com/titpetric/phpscript/toolchain/internal/vendor"
+	"github.com/titpetric/phpscript/toolchain/internal/vendoring"
 )
 
 // Name is the command title.
@@ -57,20 +57,20 @@ func Run(ctx context.Context, opts Options, args []string) error {
 		return err
 	}
 	for _, arg := range args {
-		pkg, err := vendor.Install(ctx, opts.Ext, arg)
+		pkg, err := vendoring.Install(ctx, opts.Ext, arg)
 		if err != nil {
 			return fmt.Errorf("install %s: %w", arg, err)
 		}
 		sum.Add(pkg)
+		if err := sum.Save(opts.Sum); err != nil {
+			return err
+		}
 		fmt.Fprintf(out, "installed %s %s\n", pkg.Reference, pkg.VCSRef)
 	}
-	return writeOutputs(opts, sum, out)
+	return writeAutoload(out, opts)
 }
 
-func writeOutputs(opts Options, sum *sumfile.File, out io.Writer) error {
-	if err := sum.Save(opts.Sum); err != nil {
-		return err
-	}
+func writeAutoload(out io.Writer, opts Options) error {
 	classes, err := autoload.Scan(opts.Ext)
 	if err != nil {
 		return err
@@ -78,6 +78,6 @@ func writeOutputs(opts Options, sum *sumfile.File, out io.Writer) error {
 	if err := autoload.Write(opts.Ext, classes); err != nil {
 		return err
 	}
-	fmt.Fprintf(out, "wrote %s with %d classes\n", opts.Sum, len(classes))
+	fmt.Fprintf(out, "wrote autoload.php with %d classes\n", len(classes))
 	return nil
 }

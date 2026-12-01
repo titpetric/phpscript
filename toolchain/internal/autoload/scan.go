@@ -13,11 +13,12 @@ import (
 // Scan maps each lower-cased class name below extDir to its file, relative to extDir.
 func Scan(extDir string) (map[string]string, error) {
 	classes := map[string]string{}
+	generated := filepath.Join(extDir, "autoload.php")
 	err := filepath.WalkDir(extDir, func(path string, entry os.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".php") || entry.Name() == "autoload.php" {
+		if entry.IsDir() || entry.Type()&os.ModeSymlink != 0 || !strings.HasSuffix(entry.Name(), ".php") || path == generated {
 			return nil
 		}
 		src, err := os.ReadFile(path)

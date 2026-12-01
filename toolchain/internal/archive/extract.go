@@ -13,6 +13,15 @@ import (
 
 // Extract unpacks a gzip or plain tar archive into dst, stripping one top directory.
 func Extract(body []byte, dst string) error {
+	return unpack(body, dst, true)
+}
+
+// ExtractFlat unpacks an archive into dst with every path unchanged.
+func ExtractFlat(body []byte, dst string) error {
+	return unpack(body, dst, false)
+}
+
+func unpack(body []byte, dst string, stripTop bool) error {
 	reader := bytes.NewReader(body)
 	var src io.Reader = reader
 	if len(body) > 2 && body[0] == 0x1f && body[1] == 0x8b {
@@ -27,7 +36,10 @@ func Extract(body []byte, dst string) error {
 	if err != nil {
 		return err
 	}
-	prefix := commonPrefix(entries)
+	prefix := ""
+	if stripTop {
+		prefix = commonPrefix(entries)
+	}
 	if err := os.MkdirAll(dst, 0o755); err != nil {
 		return err
 	}
@@ -45,6 +57,7 @@ func Extract(body []byte, dst string) error {
 
 type tarEntry struct {
 	Name string
+	Link string
 	Mode os.FileMode
 	Data []byte
 	Dir  bool
@@ -61,7 +74,7 @@ func readTar(src io.Reader) ([]tarEntry, error) {
 		if err != nil {
 			return nil, err
 		}
-		if header.Typeflag != tar.TypeReg && header.Typeflag != tar.TypeDir {
+		if header.Typeflag != tar.TypeReg && header.Typeflag != tar.TypeDir && header.Typeflag != tar.TypeSymlink {
 			continue
 		}
 		name, err := safeName(header.Name)
@@ -69,7 +82,10 @@ func readTar(src io.Reader) ([]tarEntry, error) {
 			return nil, err
 		}
 		entry := tarEntry{Name: name, Mode: os.FileMode(header.Mode).Perm(), Dir: header.Typeflag == tar.TypeDir}
-		if !entry.Dir {
+		if header.Typeflag == tar.TypeSymlink {
+			entry.Link = header.Linkname
+		}
+		if !entry.Dir && entry.Link == "" {
 			data, err := io.ReadAll(tr)
 			if err != nil {
 				return nil, err
@@ -92,7 +108,11 @@ func safeName(name string) (string, error) {
 func commonPrefix(entries []tarEntry) string {
 	prefix := ""
 	for _, entry := range entries {
-		first, _, found := strings.Cut(entry.Name, "/")
+		name := entry.Name
+		if entry.Dir {
+			name += "/"
+		}
+		first, _, found := strings.Cut(name, "/")
 		if !found {
 			return ""
 		}
@@ -115,5 +135,25 @@ func writeEntry(dst, name string, entry tarEntry) error {
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		return err
 	}
+	if entry.Link != "" {
+		if err := safeLink(entry.Link); err != nil {
+			return err
+		}
+		_ = os.Remove(target)
+		return os.Symlink(entry.Link, target)
+	}
 	return os.WriteFile(target, entry.Data, entry.Mode|0o600)
+}
+
+func safeLink(link string) error {
+	slashed := filepath.ToSlash(link)
+	if strings.HasPrefix(slashed, "/") {
+		return errors.New("archive symlink escapes the destination: " + link)
+	}
+	for _, part := range strings.Split(slashed, "/") {
+		if part == ".." {
+			return errors.New("archive symlink escapes the destination: " + link)
+		}
+	}
+	return nil
 }

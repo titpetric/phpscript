@@ -10,10 +10,8 @@ import (
 
 // Meta is the validator record kept beside a cached archive.
 type Meta struct {
-	Reference    string `json:"reference"`
 	ETag         string `json:"etag"`
 	LastModified string `json:"last_modified"`
-	Digest       string `json:"digest"`
 }
 
 // CachePaths returns the body and metadata paths a reference caches to.

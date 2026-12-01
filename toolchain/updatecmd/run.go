@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	"github.com/titpetric/cli"
 
@@ -13,7 +14,7 @@ import (
 	"github.com/titpetric/phpscript/internal/flags"
 	"github.com/titpetric/phpscript/toolchain/internal/autoload"
 	"github.com/titpetric/phpscript/toolchain/internal/sumfile"
-	"github.com/titpetric/phpscript/toolchain/internal/vendor"
+	"github.com/titpetric/phpscript/toolchain/internal/vendoring"
 )
 
 // Name is the command title.
@@ -53,8 +54,12 @@ func Run(ctx context.Context, opts Options, args []string) error {
 		return err
 	}
 	selected := selectPackages(sum.Packages, args)
+	if len(args) > 0 && len(selected) == 0 {
+		return fmt.Errorf("no package in %s matches %s", opts.Sum, strings.Join(args, ", "))
+	}
+	saved := false
 	for _, pkg := range selected {
-		updated, changed, err := vendor.Refresh(ctx, opts.Ext, pkg)
+		updated, changed, err := vendoring.Refresh(ctx, opts.Ext, pkg)
 		if err != nil {
 			return fmt.Errorf("update %s: %w", pkg.Reference, err)
 		}
@@ -63,10 +68,14 @@ func Run(ctx context.Context, opts Options, args []string) error {
 			continue
 		}
 		sum.Add(updated)
+		if err := sum.Save(opts.Sum); err != nil {
+			return err
+		}
+		saved = true
 		fmt.Fprintf(out, "updated %s to %s\n", pkg.Reference, updated.VCSRef)
 	}
-	if err := sum.Save(opts.Sum); err != nil {
-		return err
+	if !saved && len(sum.Packages) == 0 {
+		return nil
 	}
 	classes, err := autoload.Scan(opts.Ext)
 	if err != nil {

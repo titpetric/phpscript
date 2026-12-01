@@ -39,6 +39,23 @@ func Resolve(repo string) (ref, commit string, err error) {
 	return sha, sha, nil
 }
 
+// parseSymref reads `git ls-remote --symref` output: the default branch and its commit.
+func parseSymref(out string) (branch, sha string, err error) {
+	for _, line := range strings.Split(out, "\n") {
+		fields := strings.Fields(line)
+		switch {
+		case len(fields) >= 3 && fields[0] == "ref:" && fields[2] == "HEAD":
+			branch = strings.TrimPrefix(fields[1], "refs/heads/")
+		case len(fields) >= 2 && fields[1] == "HEAD":
+			sha = fields[0]
+		}
+	}
+	if branch == "" || sha == "" {
+		return "", "", fmt.Errorf("no default branch in %q", out)
+	}
+	return branch, sha, nil
+}
+
 func commitOf(dir, ref string) (string, error) {
 	sha, err := output(dir, "rev-parse", "--verify", "--quiet", ref+"^{commit}")
 	if err != nil {
@@ -55,19 +72,7 @@ func remoteHead(dir string) (branch, sha string, err error) {
 	if err != nil {
 		return "", "", err
 	}
-	for _, line := range strings.Split(out, "\n") {
-		fields := strings.Fields(line)
-		if len(fields) == 0 {
-			continue
-		}
-		if fields[0] == "ref:" && len(fields) >= 2 {
-			branch = strings.TrimPrefix(fields[1], "refs/heads/")
-		}
-		if len(fields) >= 2 && fields[1] == "HEAD" && branch != "" {
-			return branch, fields[0], nil
-		}
-	}
-	return "", "", fmt.Errorf("no default branch on %s", dir)
+	return parseSymref(out)
 }
 
 func output(dir string, args ...string) (string, error) {
