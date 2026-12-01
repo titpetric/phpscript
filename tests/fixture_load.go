@@ -186,7 +186,7 @@ func goldenOutput(path string) string {
 	return strings.TrimSuffix(path, GoldenSuffix) + GoldenOutputSuffix
 }
 
-// unmarshalHeader reads a .phpt yaml header through the package's one door.
+// unmarshalHeader reads a .phpt yaml header at the package's one door.
 func unmarshalHeader(data []byte, target any) error {
 	return yaml.Unmarshal(data, target)
 }
@@ -297,6 +297,116 @@ func FindFixtures(paths []string) ([]*Fixture, error) {
 	ShareSources(fixtures)
 
 	return fixtures, nil
+}
+
+// FindFixturesFS is FindFixtures over fsys, with paths relative to its root.
+func FindFixturesFS(fsys fs.FS, paths []string) ([]*Fixture, error) {
+	if len(paths) == 0 {
+		paths = []string{"."}
+	}
+
+	var fixtures []*Fixture
+	seen := make(map[string]bool)
+
+	for _, p := range paths {
+		p = path.Clean(p)
+		recursive := false
+		if strings.HasSuffix(p, "/...") || p == "..." {
+			recursive = true
+			p = strings.TrimSuffix(p, "...")
+			p = strings.TrimSuffix(p, "/")
+			if p == "" {
+				p = "."
+			}
+		}
+
+		info, err := fs.Stat(fsys, p)
+		if err != nil {
+			return nil, fmt.Errorf("stat %s: %w", p, err)
+		}
+
+		if !info.IsDir() {
+			if strings.HasSuffix(p, ".phpt") && !seen[p] {
+				seen[p] = true
+				fx, err := loadFixtureFS(fsys, p)
+				if err != nil {
+					return nil, err
+				}
+				fixtures = append(fixtures, fx)
+			}
+			continue
+		}
+
+		err = fs.WalkDir(fsys, p, func(name string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if d.IsDir() {
+				if name != p && !recursive {
+					return fs.SkipDir
+				}
+				return nil
+			}
+			if isFixturePathFS(fsys, name) && !seen[name] {
+				seen[name] = true
+				fx, err := loadFixtureFS(fsys, name)
+				if err != nil {
+					return err
+				}
+				fixtures = append(fixtures, fx)
+			}
+			return nil
+		})
+		if err != nil {
+			return nil, fmt.Errorf("walk %s: %w", p, err)
+		}
+	}
+
+	sort.Slice(fixtures, func(i, j int) bool {
+		return fixtures[i].Path < fixtures[j].Path
+	})
+	ShareSources(fixtures)
+
+	return fixtures, nil
+}
+
+// isFixturePathFS is isFixturePath over fsys.
+func isFixturePathFS(fsys fs.FS, name string) bool {
+	if strings.HasSuffix(name, ".phpt") {
+		return true
+	}
+	if !strings.HasSuffix(name, GoldenSuffix) {
+		return false
+	}
+	_, err := fs.Stat(fsys, goldenOutput(name))
+	return err == nil
+}
+
+// loadFixtureFS reads one fixture and binds its includes to its directory.
+func loadFixtureFS(fsys fs.FS, name string) (*Fixture, error) {
+	data, err := fs.ReadFile(fsys, name)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", name, err)
+	}
+	var fx *Fixture
+	if strings.HasSuffix(name, GoldenSuffix) {
+		expected, err := fs.ReadFile(fsys, goldenOutput(name))
+		if err != nil {
+			return nil, fmt.Errorf("read %s: %w", goldenOutput(name), err)
+		}
+		fx = ParseGolden(data, expected, name)
+	} else {
+		fx, err = ParseFixture(data, name)
+		if err != nil {
+			return nil, fmt.Errorf("parse %s: %w", name, err)
+		}
+	}
+	root, err := fs.Sub(fsys, path.Dir(name))
+	if err != nil {
+		return nil, fmt.Errorf("sub %s: %w", path.Dir(name), err)
+	}
+	fx.SetRootFS(root)
+	return fx, nil
 }
 
 func loadFixtureFile(name string) (*Fixture, error) {

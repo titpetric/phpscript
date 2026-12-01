@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"os"
 	"strings"
 	"time"
@@ -42,6 +43,11 @@ type jsonReport struct {
 
 // Run executes .phpt test fixtures matching the paths or patterns given.
 func Run(ctx context.Context, args []string, opts Options) error {
+	return runSource(ctx, args, opts, nil)
+}
+
+// runSource is Run over the working directory, or src when it is not nil.
+func runSource(ctx context.Context, args []string, opts Options, src fs.FS) error {
 	paths := args
 	if len(paths) == 0 {
 		// A bare invocation means the whole tree: a pipeline that names no
@@ -52,7 +58,7 @@ func Run(ctx context.Context, args []string, opts Options) error {
 
 	// Suite discovery comes before the flag checks in run, because the
 	// run-wide options a phpscript.yml sets are among what run checks.
-	found, err := discoverSuites(opts.Config, paths)
+	found, err := discoverSuitesFrom(src, opts.Config, paths)
 	if err != nil {
 		return err
 	}
@@ -62,10 +68,10 @@ func Run(ctx context.Context, args []string, opts Options) error {
 		opts.fromConfig(opts.Config.Test)
 	}
 
-	return run(ctx, args, paths, found, opts)
+	return run(ctx, args, paths, found, opts, src)
 }
 
-func run(ctx context.Context, args, paths []string, found suites, opts Options) error {
+func run(ctx context.Context, args, paths []string, found suites, opts Options, src fs.FS) error {
 	if opts.Parallel < 0 {
 		return fmt.Errorf("parallel must be at least 1")
 	}
@@ -99,7 +105,15 @@ func run(ctx context.Context, args, paths []string, found suites, opts Options) 
 		}
 	}
 
-	fixtures, err := tests.FindFixtures(paths)
+	var (
+		fixtures []*tests.Fixture
+		err      error
+	)
+	if src == nil {
+		fixtures, err = tests.FindFixtures(paths)
+	} else {
+		fixtures, err = tests.FindFixturesFS(src, paths)
+	}
 	if err != nil {
 		return fmt.Errorf("discover fixtures: %w", err)
 	}

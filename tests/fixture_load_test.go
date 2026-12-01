@@ -1,6 +1,7 @@
 package tests
 
 import (
+	"os"
 	"path/filepath"
 	"reflect"
 	"testing"
@@ -68,5 +69,40 @@ func TestFindFixtures(t *testing.T) {
 	}
 	if got, want := fixtureNames(one), []string{"doc"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("FindFixtures(file) = %v, want %v", got, want)
+	}
+}
+
+// TestFindFixturesFS covers discovery over an fs.FS, with root-relative paths.
+func TestFindFixturesFS(t *testing.T) {
+	fsys := os.DirFS(writeTree(t,
+		"doc.phpt", "name: doc\ndescription: a document\n---\n<?php echo \"ok\";\n---\nok",
+		"body_test.php", "<?php echo \"ok\";\n",
+		"body_test.txt", "ok\n",
+		"loose_test.php", "<?php echo \"loose\";\n",
+		"nested/deep.phpt", "name: deep\ndescription: a nested document\n---\n<?php echo \"ok\";\n---\nok",
+	))
+
+	flat, err := FindFixturesFS(fsys, []string{"."})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := fixtureNames(flat), []string{"body", "doc"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("FindFixturesFS(.) = %v, want %v", got, want)
+	}
+
+	deep, err := FindFixturesFS(fsys, []string{"nested/..."})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := fixtureNames(deep), []string{"deep"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("FindFixturesFS(nested/...) = %v, want %v", got, want)
+	}
+
+	one, err := FindFixturesFS(fsys, []string{"doc.phpt"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := fixtureNames(one), []string{"doc"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("FindFixturesFS(file) = %v, want %v", got, want)
 	}
 }

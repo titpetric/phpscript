@@ -5,6 +5,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -142,6 +143,97 @@ func discoverSuites(base config.Config, paths []string) (suites, error) {
 		return result.found[i].Dir < result.found[j].Dir
 	})
 	return result, nil
+}
+
+// discoverSuitesFrom reads suites off disk, or from src when it is not nil.
+func discoverSuitesFrom(src fs.FS, base config.Config, paths []string) (suites, error) {
+	if src == nil {
+		return discoverSuites(base, paths)
+	}
+	return discoverSuitesFS(src, base, paths)
+}
+
+// discoverSuitesFS reads every phpscript.yml below paths in fsys.
+func discoverSuitesFS(fsys fs.FS, base config.Config, paths []string) (suites, error) {
+	var result suites
+
+	seen := map[string]bool{}
+	load := func(dir string) error {
+		key := absDir(dir)
+		if seen[key] {
+			return nil
+		}
+		suite, err := tests.LoadSuiteFS(fsys, dir, base)
+		if err != nil {
+			return err
+		}
+		seen[key] = true
+		if suite != nil {
+			result.found = append(result.found, suite)
+		}
+		return nil
+	}
+
+	for _, p := range paths {
+		dir, recursive, err := walkRootFS(fsys, p)
+		if err != nil {
+			return result, err
+		}
+		if !recursive {
+			if err := load(dir); err != nil {
+				return result, err
+			}
+			continue
+		}
+		err = fs.WalkDir(fsys, dir, func(name string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if !d.IsDir() {
+				return nil
+			}
+			// An installed dependency publishes no suite, and walking an
+			// install tree costs a stat per directory in it.
+			if d.Name() == "vendor" {
+				return fs.SkipDir
+			}
+			if result.excludedDir(name) {
+				return fs.SkipDir
+			}
+			return load(name)
+		})
+		if err != nil {
+			return result, err
+		}
+	}
+
+	sort.SliceStable(result.found, func(i, j int) bool {
+		return result.found[i].Dir < result.found[j].Dir
+	})
+	return result, nil
+}
+
+// walkRootFS splits an FS fixture path into its directory and recursive flag.
+func walkRootFS(fsys fs.FS, p string) (string, bool, error) {
+	p = path.Clean(p)
+	recursive := false
+	if strings.HasSuffix(p, "/...") || p == "..." {
+		recursive = true
+		p = strings.TrimSuffix(p, "...")
+		p = strings.TrimSuffix(p, "/")
+		if p == "" {
+			p = "."
+		}
+	}
+
+	info, err := fs.Stat(fsys, p)
+	if err != nil {
+		return "", false, fmt.Errorf("stat %s: %w", p, err)
+	}
+	if !info.IsDir() {
+		return path.Dir(p), false, nil
+	}
+	return p, recursive, nil
 }
 
 // runSuite reads the nearest phpscript.yml in the working directory or a parent.
