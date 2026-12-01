@@ -10,34 +10,47 @@ import (
 	"github.com/titpetric/phpscript/parser"
 )
 
-// Scan maps each lower-cased class name below extDir to its file, relative to extDir.
-func Scan(extDir string) (map[string]string, error) {
+// Scan maps each lower-cased class name below root to its file, relative to root.
+func Scan(root string) (map[string]string, error) {
+	return ScanRoots(root, []string{root})
+}
+
+// ScanRoots maps each lower-cased class name below each root to its file,
+// relative to base. Roots are searched in order; the first declaration of a
+// name wins, so a local root can shadow a vendored one.
+func ScanRoots(base string, roots []string) (map[string]string, error) {
 	classes := map[string]string{}
-	generated := filepath.Join(extDir, "autoload.php")
-	err := filepath.WalkDir(extDir, func(path string, entry os.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if entry.IsDir() || entry.Type()&os.ModeSymlink != 0 || !strings.HasSuffix(entry.Name(), ".php") || path == generated {
+	for _, root := range roots {
+		generated := filepath.Join(root, "autoload.php")
+		err := filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if entry.IsDir() || entry.Type()&os.ModeSymlink != 0 || !strings.HasSuffix(entry.Name(), ".php") || path == generated {
+				return nil
+			}
+			src, err := os.ReadFile(path)
+			if err != nil {
+				return err
+			}
+			rel, err := filepath.Rel(base, path)
+			if err != nil {
+				return err
+			}
+			for _, name := range declarations(string(src)) {
+				key := strings.ToLower(name)
+				if _, ok := classes[key]; ok {
+					continue
+				}
+				classes[key] = filepath.ToSlash(rel)
+			}
 			return nil
+		})
+		if err != nil && !os.IsNotExist(err) {
+			return classes, err
 		}
-		src, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		rel, err := filepath.Rel(extDir, path)
-		if err != nil {
-			return err
-		}
-		for _, name := range declarations(string(src)) {
-			classes[strings.ToLower(name)] = filepath.ToSlash(rel)
-		}
-		return nil
-	})
-	if os.IsNotExist(err) {
-		return classes, nil
 	}
-	return classes, err
+	return classes, nil
 }
 
 // declarations returns the fully-qualified class and interface names in src.

@@ -38,6 +38,17 @@ func (f *File) Save(path string) error {
 	return os.WriteFile(path, data, 0o644)
 }
 
+// LocalRoots returns the code roots kept outside ext, in sum order.
+func (f *File) LocalRoots() []string {
+	roots := make([]string, 0, len(f.Packages))
+	for _, pkg := range f.Packages {
+		if pkg.VCS == VCSLocal {
+			roots = append(roots, pkg.Reference)
+		}
+	}
+	return roots
+}
+
 // Add replaces the entry with the same reference and path, or appends it.
 func (f *File) Add(pkg Package) {
 	for i := range f.Packages {

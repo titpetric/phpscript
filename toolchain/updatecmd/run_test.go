@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -171,6 +172,54 @@ func TestRunGit(t *testing.T) {
 		if !strings.Contains(out.String(), pkg.Reference+" is up to date") {
 			t.Fatalf("output = %q, want %s up to date", out.String(), pkg.Reference)
 		}
+	}
+}
+
+// TestRunLocal covers a local root: update fetches nothing, refreshes the
+// class map over the tree, and leaves the sum entry as it was.
+func TestRunLocal(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	if err := os.Mkdir("code", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join("code", "Thing.php"), []byte("<?php\n\nnamespace App;\n\nclass Thing {}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	sum := &sumfile.File{Packages: []sumfile.Package{{Reference: "code", VCS: sumfile.VCSLocal}}}
+	opts := Options{Sum: "phpscript.sum", Ext: "ext"}
+	if err := sum.Save(opts.Sum); err != nil {
+		t.Fatal(err)
+	}
+
+	var out bytes.Buffer
+	opts.Out = &out
+	if err := Run(context.Background(), opts, nil); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := sumfile.Load(opts.Sum)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(loaded.Packages) != 1 || loaded.Packages[0] != (sumfile.Package{Reference: "code", VCS: sumfile.VCSLocal}) {
+		t.Fatalf("sum = %+v, want the local entry untouched", loaded.Packages)
+	}
+	if strings.Contains(out.String(), "up to date") {
+		t.Errorf("update fetched a local root: %q", out.String())
+	}
+
+	data, err := os.ReadFile(filepath.Join(opts.Ext, "autoload.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var document struct {
+		Classes map[string]string `json:"classes"`
+	}
+	if err := json.Unmarshal(data, &document); err != nil {
+		t.Fatal(err)
+	}
+	if document.Classes["app\\thing"] != "code/Thing.php" {
+		t.Fatalf("classes = %v, want the local class", document.Classes)
 	}
 }
 

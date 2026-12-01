@@ -59,6 +59,9 @@ func Run(ctx context.Context, opts Options, args []string) error {
 	}
 	saved := false
 	for _, pkg := range selected {
+		if pkg.VCS == sumfile.VCSLocal {
+			continue
+		}
 		updated, changed, err := vendoring.Refresh(ctx, opts.Ext, pkg)
 		if err != nil {
 			return fmt.Errorf("update %s: %w", pkg.Reference, err)
@@ -77,11 +80,8 @@ func Run(ctx context.Context, opts Options, args []string) error {
 	if !saved && len(sum.Packages) == 0 {
 		return nil
 	}
-	classes, err := autoload.Scan(opts.Ext)
-	if err != nil {
-		return err
-	}
-	return autoload.Write(opts.Ext, classes)
+	_, err = autoload.WriteRoots(".", opts.Ext, sum.LocalRoots())
+	return err
 }
 
 // selectPackages filters by reference or reference/sub-path when args is not empty.

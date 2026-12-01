@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -87,6 +88,58 @@ func TestRun(t *testing.T) {
 	}
 	if !strings.Contains(out.String(), "installed "+want) {
 		t.Fatalf("output = %q", out.String())
+	}
+}
+
+// TestRunLocalRoots covers a sum that already names a local root: the install
+// keeps it in the class map beside the fetched package.
+func TestRunLocalRoots(t *testing.T) {
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	body := packTGZ(t, map[string]string{
+		"app-1.0.0/code/Acme/Thing.php": "<?php\n\nnamespace Acme;\n\nclass Thing {}\n",
+	})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write(body)
+	}))
+	defer srv.Close()
+
+	dir := t.TempDir()
+	t.Chdir(dir)
+	if err := os.Mkdir("code", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join("code", "Thing.php"), []byte("<?php\n\nnamespace App;\n\nclass Thing {}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	sum := &sumfile.File{Packages: []sumfile.Package{{Reference: "code", VCS: sumfile.VCSLocal}}}
+	if err := sum.Save("phpscript.sum"); err != nil {
+		t.Fatal(err)
+	}
+
+	opts := Options{Sum: "phpscript.sum", Ext: "ext", Out: &bytes.Buffer{}}
+	if err := Run(context.Background(), opts, []string{srv.URL + "/acme/app.tgz"}); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := sumfile.Load(opts.Sum)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(loaded.Packages) != 2 {
+		t.Fatalf("sum = %+v, want the local root and the install", loaded.Packages)
+	}
+
+	data, err := os.ReadFile(filepath.Join(opts.Ext, "autoload.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var document struct {
+		Classes map[string]string `json:"classes"`
+	}
+	if err := json.Unmarshal(data, &document); err != nil {
+		t.Fatal(err)
+	}
+	if document.Classes["app\\thing"] != "code/Thing.php" || document.Classes["acme\\thing"] == "" {
+		t.Fatalf("classes = %v, want the local root and the install", document.Classes)
 	}
 }
 

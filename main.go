@@ -37,6 +37,7 @@ import (
 	"github.com/titpetric/phpscript/toolchain/installcmd"
 	"github.com/titpetric/phpscript/toolchain/testcmd"
 	"github.com/titpetric/phpscript/toolchain/updatecmd"
+	"github.com/titpetric/phpscript/toolchain/usecmd"
 )
 
 func main() {
@@ -175,6 +176,7 @@ func commands() []registration {
 		{"server", server.Name, server.NewCommand},
 		{"test", testcmd.Name, testcmd.NewCommand},
 		{"update", updatecmd.Name, updatecmd.NewCommand},
+		{"use", usecmd.Name, usecmd.NewCommand},
 		{"version", version.Name, version.NewCommand},
 	}
 }

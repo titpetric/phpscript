@@ -67,17 +67,14 @@ func Run(ctx context.Context, opts Options, args []string) error {
 		}
 		fmt.Fprintf(out, "installed %s %s\n", pkg.Reference, pkg.VCSRef)
 	}
-	return writeAutoload(out, opts)
+	return writeAutoload(out, opts, sum)
 }
 
-func writeAutoload(out io.Writer, opts Options) error {
-	classes, err := autoload.Scan(opts.Ext)
+func writeAutoload(out io.Writer, opts Options, sum *sumfile.File) error {
+	count, err := autoload.WriteRoots(".", opts.Ext, sum.LocalRoots())
 	if err != nil {
 		return err
 	}
-	if err := autoload.Write(opts.Ext, classes); err != nil {
-		return err
-	}
-	fmt.Fprintf(out, "wrote autoload.php with %d classes\n", len(classes))
+	fmt.Fprintf(out, "wrote autoload.php with %d classes\n", count)
 	return nil
 }

@@ -1,26 +1,84 @@
 package autoload
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
 )
 
-// Write renders ext/autoload.php from the scanned classes.
-func Write(extDir string, classes map[string]string) error {
+// WriteRoots scans the local roots and ext below appRoot and writes both map files, returning the class count.
+func WriteRoots(appRoot, extDir string, locals []string) (int, error) {
+	base, err := filepath.Abs(appRoot)
+	if err != nil {
+		return 0, err
+	}
+	ext := extDir
+	if !filepath.IsAbs(ext) {
+		ext = filepath.Join(base, ext)
+	}
+	roots := make([]string, 0, len(locals)+1)
+	display := make([]string, 0, len(locals)+1)
+	for _, local := range locals {
+		roots = append(roots, filepath.Join(base, local))
+		display = append(display, filepath.ToSlash(local))
+	}
+	roots = append(roots, ext)
+	display = append(display, filepath.ToSlash(extDir))
+
+	classes, err := ScanRoots(base, roots)
+	if err != nil {
+		return 0, err
+	}
+	if err := Write(base, ext, classes, display); err != nil {
+		return 0, err
+	}
+	return len(classes), nil
+}
+
+// Write renders ext/autoload.php and ext/autoload.json from the scanned classes.
+func Write(appRoot, extDir string, classes map[string]string, roots []string) error {
 	if err := os.MkdirAll(extDir, 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(extDir, "autoload.php"), []byte(render(classes)), 0o644)
+	rel, err := filepath.Rel(extDir, appRoot)
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(extDir, "autoload.php"), []byte(render(classes, rel)), 0o644); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(extDir, "autoload.json"), marshal(classes, roots), 0o644)
 }
 
-func render(classes map[string]string) string {
+// marshal renders the map and roots the Go runtime reads.
+func marshal(classes map[string]string, roots []string) []byte {
+	document := struct {
+		Roots   []string          `json:"roots"`
+		Classes map[string]string `json:"classes"`
+	}{Roots: roots, Classes: classes}
+	data, err := json.MarshalIndent(document, "", "\t")
+	if err != nil {
+		return []byte("{}\n")
+	}
+	return append(data, '\n')
+}
+
+func render(classes map[string]string, rel string) string {
 	keys := make([]string, 0, len(classes))
 	for key := range classes {
 		keys = append(keys, key)
 	}
 	sort.Strings(keys)
+
+	prefix := filepath.ToSlash(rel)
+	if prefix == "." {
+		prefix = ""
+	}
+	if prefix != "" {
+		prefix += "/"
+	}
 
 	var b strings.Builder
 	b.WriteString("<?php\n")
@@ -33,7 +91,7 @@ func render(classes map[string]string) string {
 	b.WriteString("\t];\n\n")
 	b.WriteString("\t$name = strtolower(ltrim($class, '\\\\'));\n")
 	b.WriteString("\tif (isset($classes[$name])) {\n")
-	b.WriteString("\t\trequire __DIR__ . '/' . $classes[$name];\n")
+	b.WriteString("\t\trequire __DIR__ . '/" + prefix + "' . $classes[$name];\n")
 	b.WriteString("\t}\n")
 	b.WriteString("});\n")
 	return b.String()

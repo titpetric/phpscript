@@ -43,6 +43,19 @@ func TestLoadMalformed(t *testing.T) {
 	}
 }
 
+// TestFile_LocalRoots covers the roots kept outside ext, in sum order.
+func TestFile_LocalRoots(t *testing.T) {
+	file := &File{Packages: []Package{
+		{Reference: "app", VCS: VCSLocal},
+		{Reference: "github.com/acme/lib", VCS: VCSGit, VCSRef: "v1.0.0"},
+		{Reference: "vendor/acme/code", VCS: VCSLocal},
+	}}
+	roots := file.LocalRoots()
+	if len(roots) != 2 || roots[0] != "app" || roots[1] != "vendor/acme/code" {
+		t.Errorf("LocalRoots = %v, want [app vendor/acme/code]", roots)
+	}
+}
+
 func TestFile_SaveError(t *testing.T) {
 	file := &File{}
 	if err := file.Save(filepath.Join(t.TempDir(), "missing", "phpscript.sum")); err == nil {

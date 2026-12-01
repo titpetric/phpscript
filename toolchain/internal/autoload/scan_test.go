@@ -44,6 +44,26 @@ func TestScan(t *testing.T) {
 	}
 }
 
+// TestScanRoots covers several roots under one base: values are base-relative
+// and the first root declaring a name wins.
+func TestScanRoots(t *testing.T) {
+	base := t.TempDir()
+	writeFile(t, filepath.Join(base, "app", "Thing.php"), "<?php\n\nnamespace Acme;\n\nclass Thing {}\n")
+	writeFile(t, filepath.Join(base, "ext", "acme", "Thing.php"), "<?php\n\nnamespace Acme;\n\nclass Thing {}\n")
+	writeFile(t, filepath.Join(base, "ext", "acme", "Hook.php"), "<?php\n\nnamespace Acme;\n\ninterface Hook {}\n")
+
+	classes, err := ScanRoots(base, []string{filepath.Join(base, "app"), filepath.Join(base, "ext")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := classes["acme\\thing"]; got != "app/Thing.php" {
+		t.Errorf("acme\\thing = %q, want the first root's file", got)
+	}
+	if got := classes["acme\\hook"]; got != "ext/acme/Hook.php" {
+		t.Errorf("acme\\hook = %q, want ext/acme/Hook.php", got)
+	}
+}
+
 func TestScanNestedDeclarations(t *testing.T) {
 	ext := t.TempDir()
 	writeFile(t, filepath.Join(ext, "nested.php"), `<?php
