@@ -7,6 +7,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
@@ -16,6 +17,7 @@ import (
 	"github.com/titpetric/phpscript/internal/flags"
 	"github.com/titpetric/phpscript/toolchain/internal/archive"
 	"github.com/titpetric/phpscript/toolchain/internal/sumfile"
+	"github.com/titpetric/phpscript/toolchain/internal/vendoring"
 )
 
 func packTGZ(t *testing.T, content string) []byte {
@@ -115,6 +117,60 @@ func TestRun(t *testing.T) {
 	}
 	if len(loaded.Packages) != 1 || loaded.Packages[0].VCSRef != archive.Digest(second) {
 		t.Fatalf("sum = %+v", loaded.Packages)
+	}
+}
+
+// readReferences loads the testdata case, one reference per line.
+func readReferences(t *testing.T) []string {
+	t.Helper()
+	data, err := os.ReadFile("../../testdata/toolchain/references.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var refs []string
+	for _, line := range strings.Split(string(data), "\n") {
+		if line = strings.TrimSpace(line); line != "" && !strings.HasPrefix(line, "#") {
+			refs = append(refs, line)
+		}
+	}
+	if len(refs) == 0 {
+		t.Fatal("the case names no reference")
+	}
+	return refs
+}
+
+// TestRunGit covers update over a fresh git install: both packages are up to
+// date. It reaches the remotes only when the environment names them.
+func TestRunGit(t *testing.T) {
+	if os.Getenv("PHPScript_TEST_TOOLCHAIN") == "" {
+		t.Skip("set PHPScript_TEST_TOOLCHAIN=1 to reach the remotes")
+	}
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	dir := t.TempDir()
+	ext := filepath.Join(dir, "ext")
+
+	sum := &sumfile.File{}
+	for _, ref := range readReferences(t) {
+		pkg, err := vendoring.Install(context.Background(), ext, ref)
+		if err != nil {
+			t.Fatalf("install %s: %v", ref, err)
+		}
+		sum.Add(pkg)
+	}
+	opts := Options{Sum: filepath.Join(dir, "phpscript.sum"), Ext: ext}
+	if err := sum.Save(opts.Sum); err != nil {
+		t.Fatal(err)
+	}
+
+	var out bytes.Buffer
+	opts.Out = &out
+	if err := Run(context.Background(), opts, nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, pkg := range sum.Packages {
+		if !strings.Contains(out.String(), pkg.Reference+" is up to date") {
+			t.Fatalf("output = %q, want %s up to date", out.String(), pkg.Reference)
+		}
 	}
 }
 
