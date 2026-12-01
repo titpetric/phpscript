@@ -37,11 +37,11 @@ There is no front controller. Each endpoint is a file, and the annotation at its
 routes:
   enabled: true
 
-env:
-  - "PLATFORM_DB_BOOKMARKS=sqlite://bookmarks.db"
+database:
+  bookmarks: sqlite://bookmarks.db
 ```
 
-The part after `PLATFORM_DB_` is the connection name PHP names, lowercased: this one is `"bookmarks"`. Pass the file with `-f`, since phpscript otherwise uses its embedded defaults. See [Configuration](../configuration.md).
+The key is the connection name PHP names, lowercased: this one is `"bookmarks"`. Pass the file with `-f`, since phpscript otherwise uses its embedded defaults. See [Configuration](../configuration.md).
 
 ## 3. Create the schema
 

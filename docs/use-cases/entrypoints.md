@@ -5,7 +5,10 @@ The server reaches PHP through a request: a URL resolves to a file, the request 
 `runner.Lookup` is the other shape. The host names a symbol and the signature it wants, and gets a Go function back.
 
 ```go
-rt := runner.New(os.Stdout, runner.Options{RootFS: os.DirFS("app")})
+rt, err := runner.New(os.Stdout, runner.Options{RootFS: os.DirFS("app")})
+if err != nil {
+	log.Fatal(err)
+}
 stdlib.Register(rt)
 
 handle, err := runner.Lookup[http.HandlerFunc](rt, "App\\Handler\\index")
@@ -91,7 +94,10 @@ includes, exprs := runner.NewIncludeCache(), runner.NewExprCache()
 runner.Precompiler{Root: root, Includes: includes}.Run()
 
 // per goroutine
-rt := runner.New(io.Discard, runner.Options{RootFS: root, Precompile: true})
+rt, err := runner.New(io.Discard, runner.Options{RootFS: root, Precompile: true})
+if err != nil {
+	log.Fatal(err)
+}
 stdlib.Register(rt)
 rt.SetIncludeCache(includes)
 rt.SetExprCache(exprs)
@@ -145,6 +151,6 @@ A pool holds no writer: `runner.New` fixes it for the runtime's life. That does 
 
 A looked-up symbol runs on the interpreter even in a runtime built with `NewFlatStack`, since a flat-declared function belongs to the bytecode program's table.
 
-`Options.Include` is not run per invocation. A lookup installs no composer autoloader. A function that needs one requires it in the function body, or the host runs the prelude on the runtime before looking anything up.
+`Options.Include` runs on the first lookup: a function the include declares is callable and a class it declares is constructible. A class the function instantiates resolves through the class map.
 
 A `static $x` inside a looked-up function keeps its value across invocations on the same runtime, which is PHP's within-request semantics applied to the runtime's lifetime.

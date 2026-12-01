@@ -279,8 +279,8 @@ A folder that needs a bootstrap, a connection or a schema writes it down once, o
 [Test suites](configuration.md#test-suites) documents the block key by key. A suite root names the prelude its fixtures load, the connections they resolve, plus two hook files:
 
 ```yaml
-env:
-  - "PLATFORM_DB_SCAFFOLD=sqlite://file:phpscript-scaffold?mode=memory&cache=shared"
+database:
+  scaffold: sqlite://file:phpscript-scaffold?mode=memory&cache=shared
 
 test:
   hooks:
@@ -410,9 +410,11 @@ tests/github/issue_062_test.go   Test_Issue062, the check that fails on a regres
 
 ## The pipeline
 
-`atkins` runs the fast gate: format, lint, `go test`, `go install`, the introspection step that regenerates documentation, `mdox:fmt` across the markdown, and `bake` for both architectures. It needs a Go toolchain and docker. It runs no php and pushes nothing.
+`atkins` runs the fast gate: `go vet`, the Go suite, `go install`, the introspection step that regenerates documentation, the formatter over the source and the markdown, and `bake` for both architectures. It needs a Go toolchain and docker. It runs no php and pushes nothing.
 
-`atkins ci:daily` runs the suites a push cannot: the vulnerability gate, the image push, the fixtures on all three runtimes and the lifecycle run. It needs a `php` binary and docker. Docker runs the mysql and postgres containers the database fixtures query, and builds the image. `db:up` starts those two services. The deferred `db:down` stops them. Any run that fails partway still leaves nothing running.
+`atkins test:detail` runs the Go suite with `-cover -coverpkg=./...` and writes `cover/pkg.cov`. Instrumenting every package costs a full rebuild. The gate leaves it for `atkins cover` and `atkins gen`.
+
+`atkins ci:daily` runs the suites a push cannot: the vulnerability gate, the image push, `test:detail`, the fixtures on all three runtimes and the lifecycle run. It needs a `php` binary and docker. Docker runs the mysql and postgres containers the database fixtures query, and builds the image. `db:up` starts those two services. The deferred `db:down` stops them. Any run that fails partway still leaves nothing running.
 
 `bake` builds `docker/Dockerfile.build` for amd64 and arm64, and `atkins deploy` pushes `titpetric/phpscript:latest-amd64` and `latest-arm64`, tags that follow `main` and are unstable. The gate ends with `bake`, and `ci:daily` deploys it.
 

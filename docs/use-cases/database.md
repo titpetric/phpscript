@@ -11,15 +11,15 @@ The standard runtime registers the Go-backed `Database` class and imports these 
 Configure a connection in `config.yml` and pass the file to phpscript:
 
 ```yaml
-env:
-  - "PLATFORM_DB_APP=sqlite://app.db"
+database:
+  app: sqlite://app.db
 ```
 
 ```bash
 phpscript -f config.yml script.php
 ```
 
-The runtime normalizes the part after `PLATFORM_DB_` to a lowercase connection name. A script requests `PLATFORM_DB_APP` as `"app"`. The value uses `<driver>://<dsn>` syntax. Process environment variables with the same prefix are also registered when phpscript starts.
+The key is the connection name PHP names, lowercased. The value uses `<driver>://<dsn>` syntax. An `env` entry in `PLATFORM_DB_<NAME>=<dsn>` form registers the same connection, as does a process environment variable with that prefix.
 
 See [Configuration](../configuration.md#database-connections) for more details.
 
@@ -35,7 +35,7 @@ The constructor throws an exception when the connection name is not registered o
 
 ## Connections an application owns
 
-Connection names normally come from the environment the host started with, which is right when the operator owns the list. An application that keeps its connections in a table owns the list. `putenv` will not do: it writes to the script environment. The host builds the provider once, before the first request, from the host environment.
+Connection names normally come from the configuration the host started with, which is right when the operator owns the list. An application that keeps its connections in a table owns the list. `putenv` will not do: it writes to the script environment. The host builds the provider once, before the first request, from the `database` block and the environment.
 
 `Database::register()` adds one:
 
@@ -45,7 +45,7 @@ Database::register("reports", "postgres://user:pass@host/reports?sslmode=disable
 $db = new Database("reports");
 ```
 
-`Database::register()` lowercases the name, as the runtime does for a name from `PLATFORM_DB_REPORTS`. Registering a name that already means the same thing does nothing. Registering it with a different DSN closes the old pool. An edited connection takes effect on the next request, without a restart.
+`Database::register()` lowercases the name, as the runtime does for a `database` key or a name from `PLATFORM_DB_REPORTS`. Registering a name that already means the same thing does nothing. Registering it with a different DSN closes the old pool. An edited connection takes effect on the next request, without a restart.
 
 Each virtual host has a separate provider. One site cannot reach another site's databases by naming them.
 
@@ -154,9 +154,9 @@ $migrate->load("./schema/*.up.sql");
 $migrate->run();
 ```
 
-The constructor takes the same connection name as `new Database("app")`, which is `PLATFORM_DB_APP` in the environment. Omitting it selects the connection named `default`. `run()` records the run under that name as its project. Two applications sharing one database keep separate records of their applied statements.
+The constructor takes the same connection name as `new Database("app")`, which is `app` in the `database` block, or `PLATFORM_DB_APP` in the environment. Omitting it selects the connection named `default`. `run()` records the run under that name as its project. Two applications sharing one database keep separate records of their applied statements.
 
-Before `app`, the constructor tries the connection `app:migrate`. A deployment that registers one points migrations at a user allowed to alter tables while the application queries through a user that is not. The script names neither user. An environment variable name holds no colon and `PLATFORM_DB_APP:MIGRATE` will not define `app:migrate`. `Database::register("app:migrate", $dsn)` registers it. Whichever of the two answers, the project stays `app`.
+Before `app`, the constructor tries the connection `app:migrate`. A deployment that registers one points migrations at a user allowed to alter tables while the application queries through a user that is not. The script names neither user. An environment variable name holds no colon and `PLATFORM_DB_APP:MIGRATE` will not define `app:migrate`. A `database` map key can: `app:migrate: sqlite://app.db`. `Database::register("app:migrate", $dsn)` registers it at runtime. Whichever of the two answers, the project stays `app`.
 
 `load()` accepts a glob relative to the runtime working directory, selecting the migration files in the application filesystem. `run()` applies them, recording each migration in a `migrations` table. Later server starts skip statements that already ran.
 

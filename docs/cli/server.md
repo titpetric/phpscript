@@ -117,7 +117,7 @@ A `SIGINT` or a `SIGTERM` stops the server instead: it stops accepting, finishes
 
 ## Coverage from a running server
 
-`--cover` measures the statements the server executes, across each request, routed endpoint, `@startup` job and scheduled run, for the life of the process. A request folds what it recorded into a single aggregator when it ends. Under `--covermode=count` the counts add across requests; under `--covermode=atomic` a line once covered stays covered. The process holds one entry per statement range. A parsed program adds no further entry.
+`--cover` measures the statements the server executes, across each request, routed endpoint, `@startup` job and scheduled run, for the life of the process. A request folds what it recorded into a single aggregator when it ends. Under `--covermode=count` the counts add across requests. Under `--covermode=atomic` a line once covered stays covered. The process holds one entry per statement range. A parsed program adds no further entry.
 
 ```bash
 phpscript --cover --coverfile cover/site.{time}.cov server

@@ -54,6 +54,8 @@ The parser accepts both `use function` and `use const`. Aliasing works the same 
 
 ## Autoloading
 
-Register a loader with `spl_autoload_register()`, which accepts every PHP callable spelling: a closure, a function name, `"Class::method"`, or `array($object, "method")`. `spl_autoload_unregister()` removes it again, matching the callable's name. Identity does not matter. Calling `spl_autoload_register()` without a callback installs phpscript's default loader, which lowercases the class name and resolves it as a `.php` file on the include path.
+A tree answers its classes from the map `phpscript install` and `phpscript update` write to `ext/autoload.json`. The map names the file for each class. The runtime discovers a miss below the map's roots. [`phpscript use code <path>`](../cli/use.md) records a local root beside `ext/`. The runtime reads the map with no `runner.include` and no separate loader.
+
+Register a further loader with `spl_autoload_register()`, which accepts every PHP callable spelling: a closure, a function name, `"Class::method"`, or `array($object, "method")`. `spl_autoload_unregister()` removes it again, matching the callable's name. Identity does not matter. Calling `spl_autoload_register()` without a callback installs phpscript's default loader, which lowercases the class name and resolves it as a `.php` file on the include path.
 
 phpscript interprets composer's generated autoloader as-is: `require "vendor/autoload.php"` runs `vendor/composer/ClassLoader.php` through the same interpreter as any other PHP, registers its `loadClass` method, and resolves PSR-4 and classmap entries from `composer.json`. No part of composer is special-cased in the runtime. See [phpscript-demos/dbadmin](https://github.com/titpetric/phpscript-demos/tree/main/dbadmin) for a working application.

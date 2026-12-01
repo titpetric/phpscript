@@ -214,6 +214,6 @@ class Row
 
 ## No channels
 
-[Channels](https://go.dev/ref/spec#Channel_types) stay out. The decision stands. A channel is a rendezvous between goroutines, and a phpscript program starts none. The `go` statement has no spelling here, `select` waits on no case. A channel with one end is a deadlock behind an API.
+[Channels](https://go.dev/ref/spec#Channel_types) stay out. The decision stands. A channel is a rendezvous between goroutines, and a phpscript program starts no goroutine. The `go` statement has no spelling here, `select` waits on no case. A channel with one end is a deadlock behind an API.
 
 Concurrency here is the server. Each request answers on a [separate runtime](../../use-cases/http-server.md). Two requests share state through [`SharedMemory`](../../use-cases/shared-memory.md), a database, or a queue a binding owns. A binding whose Go side runs goroutines keeps the channels on that side and returns the result.

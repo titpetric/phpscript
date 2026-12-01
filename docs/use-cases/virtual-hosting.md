@@ -67,11 +67,11 @@ telemetry:
   path: "/debug/oida"
   service_name: "shop"
 
-env:
-  - "PLATFORM_DB_SHOP=sqlite://shop.db"
+database:
+  shop: sqlite://shop.db
 ```
 
-`blog/phpscript.yml` names the directory it serves, and declares an empty `env` because it has no database:
+`blog/phpscript.yml` names the directory it serves, and declares an empty `database` block because it has no database:
 
 ```yaml
 document_root: web
@@ -84,7 +84,7 @@ telemetry:
   path: "/debug/oida"
   service_name: "blog"
 
-env: []
+database: {}
 ```
 
 Both sites mount a dashboard on `/debug/oida`. That is not a collision: each mounts it inside a private router. A router sees only requests for the domain it serves.

@@ -127,7 +127,7 @@ phpscript finds executables named `<binary>-<tool>` on `PATH`. A tool named `tes
 PATH=$PWD/bin:$PATH phpscript test --matrix ./tests/...
 ```
 
-phpscript implements both details in `cmd/phpscript/toolchain`:
+phpscript implements both details in `toolchain`:
 
 - **The tool gets its arguments, without the tool name.** `phpx test --matrix x` reaches `phpx-test` as `--matrix x`. `toolchain.CommandArgs` reads the dash in `argv[0]` and puts the command first. The binary sees `phpx-test test --matrix x`. A name whose tool part holds another dash, such as `phpscript-linux-amd64`, is a release file that `CommandArgs` leaves alone.
 - **The coverage runtime reads `GOCOVERDIR` before `init` runs.** It takes the variable as the process starts. Setting it from Go code is too late. `toolchain.CoverRelaunch` checks the build settings for `-cover=true`. When `GOCOVERDIR` is unset it sets the variable to `cover/<binary>` and starts the program again. An explicit `GOCOVERDIR` in the caller's environment wins.

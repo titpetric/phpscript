@@ -8,7 +8,10 @@ Create a runtime, attach its lifecycle context, and register the entry points th
 
 ```go
 var out strings.Builder
-rt := runner.New(&out, runner.Options{})
+rt, err := runner.New(&out, runner.Options{})
+if err != nil {
+	return err
+}
 rt.SetContext(request.Context())
 rt.SetExprCache(sharedExprCache)
 rt.RegisterFunc("lookup_name", lookupName)
@@ -33,7 +36,10 @@ For request-oriented hosts, keep one concurrency-safe `runner.ExprCache` and ins
 The sections above run a file. `runner.Lookup` goes the other way. It reaches one function in that file, with a signature the host declares:
 
 ```go
-rt := runner.New(os.Stdout, runner.Options{RootFS: os.DirFS(root)})
+rt, err := runner.New(os.Stdout, runner.Options{RootFS: os.DirFS(root)})
+if err != nil {
+	return err
+}
 stdlib.Register(rt)
 
 handle, err := runner.Lookup[func(*http.Request) bool](rt, "App\\Handler\\main")
@@ -63,7 +69,7 @@ function main(\HTTP\Request $r) {
 
 The bridge widens arguments to the value set the interpreter operates on. Predeclared numeric types become `int64` or `float64`. A named scalar keeps its name. Everything else passes through. Results take PHP's own coercions for the predeclared scalar kinds. A function returning `1` fills a `bool`, and a truthy int coerces. A PHP array fills a `[]T` or a `map[K]V`.
 
-Two limits apply. A looked-up symbol executes through the interpreter, even on a runtime built with `NewFlatStack`. A flat-declared function belongs to the bytecode program table, and the runtime table does not list it. `Options.Include` does not run per invocation. A composer autoloader is not installed by a lookup. A function needing one requires it in its body, or the host runs the prelude on the runtime first.
+Two limits apply. A looked-up symbol executes through the interpreter, even on a runtime built with `NewFlatStack`. A flat-declared function belongs to the bytecode program table, and the runtime table does not list it. `Options.Include` runs on the first lookup: a function the include declares is callable and a class it declares is constructible. A class the function instantiates resolves through the class map.
 
 The returned function belongs to its runtime. A runtime serves one goroutine. A host calling one concurrently builds a runtime per goroutine. It shares the include and expression caches across goroutines, as the HTTP server does per request.
 

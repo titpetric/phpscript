@@ -64,17 +64,17 @@ telemetry:
 
 mail: {}
 
+database:
+  app: sqlite://app.db
+
 document_root: public
 
 autoindex: false
 
 virtualhost: []
-
-env:
-  - "PLATFORM_DB_APP=sqlite://app.db"
 ```
 
-Apart from the `env` entry, this is the embedded [`config/config.yml`](../config/config.yml) verbatim. That file holds every default phpscript has. Go defaults nothing. A file passed with `-f` layers on top and names only the keys it changes. A section it leaves out keeps the embedded file's value.
+Apart from the `database` entry and the test connection the embedded `env` ships, this is the embedded [`config/config.yml`](../config/config.yml) verbatim. That file holds every default phpscript has. Go defaults nothing. A file passed with `-f` layers on top and names only the keys it changes. A section it leaves out keeps the embedded file's value.
 
 ## Runner
 
@@ -129,6 +129,8 @@ runner:
 
 The name resolves against the application root. The runtime skips a missing file. The setting names what to load when the tree holds the file. One configuration then covers a checkout without `vendor/`.
 
+Application classes need no include. [`phpscript use code`](cli/use.md) records a local root and the class map `install` and `update` write resolves the class on the first use. The include stays for the functions a bootstrap declares, which no autoloader reaches.
+
 One setting covers every way the tree runs. The server includes it before each request, `phpscript run` before the script, `phpscript test` before each fixture and `phpscript lint` before the checks. The classes a linter knows are then the classes a request will find. `--include` on any command overrides this setting. A virtual host sets `include` in the `runner` block of its `phpscript.yml`.
 
 Classes still resolve through `spl_autoload_register()`, the function a composer autoloader registers with. See [Autoloading](reference/namespaces/README.md#autoloading) in the language reference.
@@ -162,7 +164,7 @@ The functions held to it are the ones that change the filesystem: `fopen()` in a
 
 Configuring it also changes how the server treats those directories:
 
-- **The server runs no PHP in a writable directory.** It serves a `.php` file there as bytes like any other file. A directory a visitor can get content into is not a directory to run code from.
+- **The server runs no PHP in a writable directory.** It serves a `.php` file in that directory as bytes, like any other file. A directory a visitor can get content into is not a directory to run code from.
 - **The route scan skips an `@route` or `@startup` annotation in one.** Otherwise an uploaded file could publish a route the next time the server started.
 
 ### Execution limits
@@ -238,7 +240,7 @@ Set `flatstack.enabled` to `true` to select the experimental flat-stack bytecode
 
 The process reads every key here once, at startup. A reload re-reads the file and cannot apply any key. The reload reports which keys it skipped. See [Reloading](cli/server.md#reloading).
 
-This section, together with `telemetry` below, is the only source of the platform's options. phpscript builds them from the configuration file and the platform's `PLATFORM_SERVER_ADDR`, `PLATFORM_MODULES` and `PLATFORM_TELEMETRY_*` environment variables are not read. The `PLATFORM_DB_*` variables fall outside the platform's options and phpscript still reads them. See [Database connections](#database-connections).
+This section, together with `telemetry` below, is the only source of the platform's options. phpscript builds them from the configuration file and the platform's `PLATFORM_SERVER_ADDR`, `PLATFORM_MODULES` and `PLATFORM_TELEMETRY_*` environment variables are not read. Connection strings fall outside the platform's options: phpscript reads the `database` block and `PLATFORM_DB_*` variables itself. See [Database connections](#database-connections).
 
 ## HTTP modules
 
@@ -299,12 +301,12 @@ A server running [virtual hosts](#virtual-hosts) is the exception: each site bui
 
 ## Database connections
 
-Each `env` item with a `PLATFORM_DB_<NAME>=<driver>://<dsn>` key registers a named connection for `Database`. phpscript lowercases the names and this configuration:
+The `database` block names the connections `Database` opens, keyed by the name a script passes to `new Database($name)`. phpscript lowercases the names and this configuration:
 
 ```yaml
-env:
-  - "PLATFORM_DB_APP=sqlite://app.db"
-  - "PLATFORM_DB_REPORTING=postgres://user:pass@db/reporting?sslmode=disable"
+database:
+  app: sqlite://app.db
+  reporting: postgres://user:pass@db/reporting?sslmode=disable
 ```
 
 is available to PHP as:
@@ -314,7 +316,7 @@ $app = new Database("app");
 $reporting = new Database("reporting");
 ```
 
-phpscript reads the list into the database connection registry and does not add the entries to the process environment or PHP variables. Actual process environment variables named `PLATFORM_DB_*` are also registered when phpscript starts.
+An `env` item in `PLATFORM_DB_<NAME>=<dsn>` form registers the same connection, and a name in the `database` block overrides one the `env` list declares. Actual process environment variables named `PLATFORM_DB_*` are also registered when phpscript starts. phpscript reads all three into the registry and does not add the entries to the process environment or PHP variables.
 
 In a virtual host, a relative sqlite path resolves against the site's application root and `sqlite://data/app.db` in a site's `phpscript.yml` names the `data/` directory of that site whatever directory the server runs in. phpscript takes absolute paths, memory databases and `file:` URIs as written. Outside virtual hosts, a CLI run or a single application root, a relative path resolves against the process working directory.
 
@@ -372,7 +374,7 @@ A script names a server. It cannot spell one or read one back:
 
 - The constructor takes a name. No binding accepts a host or a password.
 - The object it returns holds no properties. `$mail->password`, `get_object_vars($mail)`, `var_dump`, `print_r` and `json_encode` all find nothing.
-- No listing call exists. `Mail` has no counterpart to [`Database::connections()`](#database-connections), because naming what exists is itself a disclosure.
+- No listing call exists. `Mail` has no counterpart to [`Database::connections()`](#database-connections), because naming what exists would disclose it.
 - The block is configuration. No part of `env` and `getenv()` can reach it.
 
 This is why the constructor takes no settings argument. phpscript refuses a script that passes them:
@@ -458,9 +460,9 @@ Two sites running `driver: disk` may not share a `storage_path`, or their traces
 
 ### Databases per site
 
-A site builds its connections from its `env`. The provider holding them sees no other site's connection. A site can open only the connections its file names. `new Database("shop")` on a site without `shop` configured fails with `no configuration found for database: [shop]`.
+A site builds its connections from its `database` block and its `env`. The provider holding them sees no other site's connection. A site can open only the connections its file names. `new Database("shop")` on a site without `shop` configured fails with `no configuration found for database: [shop]`.
 
-`env` is a list, and the overlay replaces a list wholesale. A site that declares an `env` gets only its connections, while a site that declares none inherits every connection the operator configured. The shipped `config/config.yml` holds one `PLATFORM_DB_*` entry and setting `env: []` in the operator's file is the way to run virtual hosts without shared connections.
+Both keys replace wholesale. A site that declares a `database` block or an `env` gets only its connections, while a site that declares neither inherits every connection the operator configured. The shipped `config/config.yml` holds one `PLATFORM_DB_*` entry and setting `database: {}` or `env: []` in the operator's file is the way to run virtual hosts without shared connections.
 
 ### Mail servers per site
 
@@ -485,7 +487,7 @@ This replacing is why the block is a map. A single unnamed server is a struct, w
 
 `env` is also the site's only script environment, read through `getenv()`. A site reads only the environment it declared. `getenv()` cannot report the declarations of the operator, or of another site.
 
-Variables named `PLATFORM_*` are the exception in the other direction. They configure phpscript and the platform it runs on, connection strings included and they are never visible to a script even when the site declared them itself. A site that lists `PLATFORM_DB_SHOP` gets the connection and reads nothing from `getenv("PLATFORM_DB_SHOP")`.
+Variables named `PLATFORM_*` are the exception in the other direction. They configure phpscript and the platform it runs on, connection strings included and they are never visible to a script even when the site declared them directly. A site that lists `PLATFORM_DB_SHOP` gets the connection and reads nothing from `getenv("PLATFORM_DB_SHOP")`; a site naming `shop` in its `database` block declares no environment variable at all.
 
 A single application server, without `virtualhost` entries, keeps the process environment plus whatever `env` adds, minus the same `PLATFORM_*` variables.
 
@@ -562,8 +564,8 @@ The run's own file does set them. That is the file `-f` named, or the nearest `p
 Both hooks run once per session, not once per fixture. Both are ordinary PHP with the bindings a fixture below them gets. `setup` lays down the schema its fixtures query and the rows they read:
 
 ```yaml
-env:
-  - "PLATFORM_DB_SCAFFOLD=sqlite://file:phpscript-scaffold?mode=memory&cache=shared"
+database:
+  scaffold: sqlite://file:phpscript-scaffold?mode=memory&cache=shared
 
 test:
   hooks:
@@ -591,14 +593,14 @@ These are configuration keys, separate from the `@startup` annotation. Annotatio
 
 ### Databases per suite
 
-A suite's `env` builds the connections its fixtures resolve, the same way a virtual host's does. The list replaces wholesale. A folder that names its connections gets only those:
+A suite's `database` block and `env` build the connections its fixtures resolve, the same way a virtual host's do. Both replace wholesale. A folder that names its connections gets only those:
 
 ```php
 $db = new Database("scaffold");     // the folder configured it
 new Database("sqlite_test");        // no configuration found for database: [sqlite_test]
 ```
 
-A suite that names no `env` inherits the run's environment, which for a CLI run is the process environment. A folder that configured no connections gets no separate set.
+A suite that names neither key inherits the run's environment, which for a CLI run is the process environment. A folder that configured no connections gets no separate set.
 
 The setup hook and the fixtures below share one connection pool. Two pools on one DSN are two databases whenever the DSN names no shared file. A schema applied through the first is absent from the database the fixtures query.
 

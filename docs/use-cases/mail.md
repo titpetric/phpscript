@@ -136,7 +136,7 @@ var_dump($mail->password);       // NULL
 var_dump($mail->host);           // NULL
 ```
 
-The object holds no properties. A property read, `var_dump`, `print_r`, `var_export`, `get_object_vars` and `json_encode` all find nothing. No call lists the configured servers either, because naming what exists is itself a disclosure. The settings are a configuration key, absent from `env`. `getenv()` never reaches them.
+The object holds no properties. A property read, `var_dump`, `print_r`, `var_export`, `get_object_vars` and `json_encode` all find nothing. No call lists the configured servers either, because naming what exists would disclose it. The settings are a configuration key, absent from `env`. `getenv()` never reaches them.
 
 The constructor refuses the settings in place of a name and accepts nothing quietly:
 

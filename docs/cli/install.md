@@ -1,12 +1,12 @@
 # `phpscript install <reference>...`
 
-Fetch a package into `ext/`, record it in `phpscript.sum`, and regenerate `ext/autoload.php`.
+Fetch a package into `ext/`, record it in `phpscript.sum`, and regenerate the class map beside it.
 
 It also accepts the [global flags](README.md#global-flags): `-f`, `-w`, `--include`, `-v`, `--cpuprofile`, `--memprofile`, `--cover`, `--coverfile` and `--covermode`. The flags below belong to this command.
 
-| Flag    | What it does                                             |
-|---------|----------------------------------------------------------|
-| `--sum` | The sum file to read and write. Default `phpscript.sum`. |
+| Flag    | What it does                                                   |
+|---------|----------------------------------------------------------------|
+| `--sum` | The sum file to read and write. Default `phpscript.sum`.       |
 | `--ext` | The directory that holds the vendored packages. Default `ext`. |
 
 ```bash
@@ -45,9 +45,9 @@ packages:
 
 `vcs` is `git` or `archive`. `vcs_path` is the requested sub-path, `.` for the repository root, or the full archive URL. `vcs_ref` pins the release: a tag name, a full commit hash when update trails the branch, or the full sha256 of the archive body.
 
-## ext/autoload.php
+## The class map
 
-The command scans every `.php` file below `ext/` and maps each class and interface name to its file. The generated file registers one `spl_autoload_register` callback:
+The command scans every `.php` file below `ext/` and below each local root [`phpscript use code`](use.md) recorded, and maps each class and interface name to its file. It writes two files. `ext/autoload.json` is the map the runtime reads. `ext/autoload.php` holds the same map as literal PHP and registers one `spl_autoload_register` callback:
 
 ```php
 require 'ext/autoload.php';
@@ -55,7 +55,7 @@ require 'ext/autoload.php';
 $compiler = new MiniTPL\Compiler();
 ```
 
-Both `phpscript` and `php` resolve the same names from the same map.
+Both `phpscript` and `php` resolve the same names from the same map. A class below a root that the map does not name yet still resolves: the runtime scans the roots on the first miss.
 
 ## Cache
 

@@ -9,7 +9,7 @@ The governing decision, from [issue 139](https://github.com/titpetric/phpscript/
 The order these go in is the order a mistake in them costs the most.
 
 1. **Point the site's `root` at the site's tree. No directory above it may be a parent.** That root anchors every filesystem binding, every `include` and the document root (`cmd/phpscript/server/vhost.go:177`, `cmd/phpscript/server/server_run.go:530`). A root that is a parent of another site's root is two sites in one tree.
-2. **Declare `env` in the site's `phpscript.yml`, even when empty.** The list replaces wholesale. A site declaring none inherits every connection the operator configured, including the shipped connection in `config/config.yml`. `env: []` declares no database.
+2. **Declare `database` in the site's `phpscript.yml`, even when empty.** The map replaces wholesale. A site declaring neither `database` nor `env` inherits every connection the operator configured, including the shipped connection in `config/config.yml`. `database: {}` declares no database.
 3. **Declare `mail`, even when empty.** Same rule, same reason. `mail: {}` tells the runtime to send nothing.
 4. **Set `env: []` and `telemetry.enabled: false` in the operator's own file.** The first stops the shipped connection reaching a site that declared nothing. The second leaves the platform's dashboard unmounted, because the root router mounts it in front of the host mux, where it answers on every domain, even a domain no entry claims.
 5. **Name `writable_paths`.** An empty list, the default, allows every write inside the root. A named list also stops the server executing a `.php` file that lands in one. Annotation scanning there stops too (`cmd/phpscript/server/server_run.go:590`).
@@ -32,9 +32,9 @@ A script names connections and mail servers, never describes their settings. The
 | `new Auth\Storage\PasswordFile($file)` | A verdict on one credential, and the record it names | Any stored hash, and the file's contents. The store has no properties                                                                      |
 | `getenv()`                             | The variables the site's `env` declared              | Anything named `PLATFORM_*`, and anything the operator's process holds                                                                     |
 
-`Database::register` is the only place a connection string enters from PHP. A script supplies a string it already holds, and no binding reads it back. The credential goes into the provider that site already resolves through (`stdlib/ps/database/register.go:59`). `Mail` has no counterpart: naming what exists is itself a disclosure. The constructor refuses settings without coercion. [Credentials stay with the host](configuration.md#credentials-stay-with-the-host) is the full account.
+`Database::register` is the only place a connection string enters from PHP. A script supplies a string it already holds, and no binding reads it back. The credential goes into the provider that site already resolves through (`stdlib/ps/database/register.go:59`). `Mail` has no counterpart: naming what exists would disclose it. The constructor refuses settings without coercion. [Credentials stay with the host](configuration.md#credentials-stay-with-the-host) is the full account.
 
-`runner.InfrastructurePrefix` keeps connection strings out of `getenv()` (`runner/runtime.go:407`). It applies to a variable the site declared itself: a site listing `PLATFORM_DB_SHOP` gets the connection and reads nothing back for the name.
+`runner.InfrastructurePrefix` keeps connection strings out of `getenv()` (`runner/runtime.go:407`). It applies to a variable the site declared directly: a site listing `PLATFORM_DB_SHOP` gets the connection and reads nothing back for the name. A site naming `shop` in its `database` block declares no variable at all.
 
 ### The user database
 
