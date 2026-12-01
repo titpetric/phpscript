@@ -56,7 +56,7 @@ func TestNewCommand(t *testing.T) {
 func TestRun(t *testing.T) {
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
 	body := packTGZ(t, map[string]string{
-		"app-1.0.0/index.php":          "hello",
+		"app-1.0.0/index.php":           "hello",
 		"app-1.0.0/code/Acme/Thing.php": "<?php\n\nnamespace Acme;\n\nclass Thing {}\n",
 	})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

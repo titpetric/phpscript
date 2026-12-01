@@ -28,9 +28,9 @@ func TestScan(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]string{
-		"acme\\thing":     "acme/Thing.php",
-		"acme\\hook":      "acme/Hook.php",
-		"legacy\\legacy":  "legacy/Legacy.php",
+		"acme\\thing":    "acme/Thing.php",
+		"acme\\hook":     "acme/Hook.php",
+		"legacy\\legacy": "legacy/Legacy.php",
 	}
 	for name, file := range want {
 		if classes[name] != file {
