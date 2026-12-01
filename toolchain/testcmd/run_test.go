@@ -29,7 +29,7 @@ func TestRunCommandJSON(t *testing.T) {
 		t.Fatal(err)
 	}
 	os.Stdout = w
-	errRun := testcmd.Run(ctx, []string{"../../../tests/fixtures/exceptions/die_exit.phpt"}, testcmd.Options{JSON: true})
+	errRun := testcmd.Run(ctx, []string{"../../tests/fixtures/exceptions/die_exit.phpt"}, testcmd.Options{JSON: true})
 	w.Close()
 	os.Stdout = old
 	var buf bytes.Buffer
@@ -112,8 +112,8 @@ func TestRunCommandOutputFile(t *testing.T) {
 	}
 	os.Stdout = w
 	errRun := testcmd.Run(context.Background(), []string{
-		"../../../tests/fixtures/exceptions/die_exit.phpt",
-		"../../../tests/fixtures/arrays/sort.phpt",
+		"../../tests/fixtures/exceptions/die_exit.phpt",
+		"../../tests/fixtures/arrays/sort.phpt",
 	}, testcmd.Options{JSON: true, Output: reportPath, Parallel: 2})
 	w.Close()
 	os.Stdout = old

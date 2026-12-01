@@ -34,7 +34,9 @@ import (
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib/ps/database"
 	"github.com/titpetric/phpscript/toolchain"
+	"github.com/titpetric/phpscript/toolchain/installcmd"
 	"github.com/titpetric/phpscript/toolchain/testcmd"
+	"github.com/titpetric/phpscript/toolchain/updatecmd"
 )
 
 func main() {
@@ -166,11 +168,13 @@ func commands() []registration {
 		{"ast", ast.Name, ast.NewCommand},
 		{"fmt", fmtcmd.Name, fmtcmd.NewCommand},
 		{"info", info.Name, info.NewCommand},
+		{"install", installcmd.Name, installcmd.NewCommand},
 		{"lint", lint.Name, lint.NewCommand},
 		{"list", list.Name, list.NewCommand},
 		{"run", run.Name, run.NewCommand},
 		{"server", server.Name, server.NewCommand},
 		{"test", testcmd.Name, testcmd.NewCommand},
+		{"update", updatecmd.Name, updatecmd.NewCommand},
 		{"version", version.Name, version.NewCommand},
 	}
 }

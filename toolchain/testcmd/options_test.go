@@ -9,7 +9,7 @@ import (
 
 // TestOptionsFromConfig covers the layering a `test:` block gets: a value the
 // command line named stands; a key the block set reaches an option the flags
-// left alone. given() tells the two apart.
+// left alone. given() tells a named flag from a configured value.
 func TestOptionsFromConfig(t *testing.T) {
 	t.Parallel()
 	opts := Options{Parallel: 8, typed: func(name string) bool { return name == "parallel" }}
@@ -23,7 +23,7 @@ func TestOptionsFromConfig(t *testing.T) {
 	}
 }
 
-// TestCacheModeNames covers the two scopes a run takes, and the refusal that
+// TestCacheModeNames covers the cache scopes a run takes, and the refusal that
 // names the value received: a mode nothing spells is a command line to correct.
 func TestCacheModeNames(t *testing.T) {
 	t.Parallel()
@@ -38,7 +38,7 @@ func TestCacheModeNames(t *testing.T) {
 }
 
 // TestOptionsRunners covers which runners a run answers with: all three by
-// default, and the two in-process ones under --skip-php, the flag a machine
+// default, and the in-process runners under --skip-php, the flag a machine
 // lacking a php binary sets.
 func TestOptionsRunners(t *testing.T) {
 	t.Parallel()

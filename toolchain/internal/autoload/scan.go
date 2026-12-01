@@ -1,0 +1,115 @@
+// Package autoload generates ext/autoload.php from the vendored classes.
+package autoload
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/titpetric/phpscript/model"
+	"github.com/titpetric/phpscript/parser"
+)
+
+// Scan maps each lower-cased class name below extDir to its file, relative to extDir.
+func Scan(extDir string) (map[string]string, error) {
+	classes := map[string]string{}
+	err := filepath.WalkDir(extDir, func(path string, entry os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".php") || entry.Name() == "autoload.php" {
+			return nil
+		}
+		src, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(extDir, path)
+		if err != nil {
+			return err
+		}
+		for _, name := range declarations(string(src)) {
+			classes[strings.ToLower(name)] = filepath.ToSlash(rel)
+		}
+		return nil
+	})
+	if os.IsNotExist(err) {
+		return classes, nil
+	}
+	return classes, err
+}
+
+// declarations returns the fully-qualified class and interface names in src.
+func declarations(src string) []string {
+	program, err := parser.Parse(src)
+	if err != nil {
+		return tokenDeclarations(src)
+	}
+	names := make([]string, 0, 4)
+	collect(program.Stmts, program.Namespace, &names)
+	if len(names) == 0 {
+		return tokenDeclarations(src)
+	}
+	return names
+}
+
+func collect(stmts []model.Stmt, namespace string, out *[]string) {
+	for _, stmt := range stmts {
+		switch node := stmt.(type) {
+		case *model.ClassDecl:
+			*out = append(*out, node.Name)
+		case *model.InterfaceDecl:
+			*out = append(*out, node.Name)
+		case *model.If:
+			collect(node.Then, namespace, out)
+			collect(node.Else, namespace, out)
+		case *model.For:
+			collect(node.Body, namespace, out)
+		case *model.DoWhile:
+			collect(node.Body, namespace, out)
+		case *model.Foreach:
+			collect(node.Body, namespace, out)
+		case *model.Try:
+			collect(node.Body, namespace, out)
+			for _, catcher := range node.Catches {
+				collect(catcher.Body, namespace, out)
+			}
+			collect(node.Finally, namespace, out)
+		case *model.Switch:
+			for _, node := range node.Cases {
+				collect(node.Body, namespace, out)
+			}
+			collect(node.Default, namespace, out)
+		case *model.FuncDecl:
+			collect(node.Body, namespace, out)
+		}
+	}
+}
+
+func qualify(namespace, name string) string {
+	if namespace == "" {
+		return name
+	}
+	return namespace + "\\" + name
+}
+
+// tokenDeclarations reads class and interface names from a file the parser refuses.
+func tokenDeclarations(src string) []string {
+	var names []string
+	namespace := ""
+	toks := tokens(src)
+	for i, tok := range toks {
+		switch strings.ToLower(tok.text) {
+		case "namespace":
+			if name, ok := qualified(toks, i+1); ok {
+				namespace = name
+			}
+		case "class", "interface", "trait", "enum":
+			next := skipSpace(toks, i+1)
+			if next < len(toks) && isName(toks[next]) {
+				names = append(names, qualify(namespace, toks[next].text))
+			}
+		}
+	}
+	return names
+}
