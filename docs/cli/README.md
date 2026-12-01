@@ -81,6 +81,8 @@ One page per command. `phpscript --help` prints the same set in a single documen
 | [`phpscript run <file.php>`](run.md)        | Parse and execute a PHP script in CLI mode. The default command.             |
 | [`phpscript server [directory]`](server.md) | Serve one application root, or the virtual hosts the configuration lists.    |
 | [`phpscript test <path>...`](test.md)       | Run the `.phpt` fixtures below a path, on one runtime or on all three.       |
+| [`phpscript install <reference>...`](install.md) | Fetch the newest release of each reference into `ext/`, with a sum and an autoloader. |
+| [`phpscript update [reference...]`](update.md) | Re-check the installed packages and vendor any newer release.               |
 | [`phpscript lint <path>...`](lint.md)       | Report undefined names, unreachable code and flatstack compatibility.        |
 | [`phpscript fmt <path>...`](fmt.md)         | Rewrite PHP files in the canonical form, or name the ones that would change. |
 | [`phpscript list <path>...`](list.md)       | A markdown inventory of the routes, files and classes of a tree.             |
