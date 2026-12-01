@@ -16,6 +16,13 @@ func TestWrite(t *testing.T) {
 	if err := Write(ext, classes); err != nil {
 		t.Fatal(err)
 	}
+	blocked := filepath.Join(t.TempDir(), "blocked")
+	if err := os.WriteFile(blocked, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := Write(blocked, classes); err == nil {
+		t.Fatal("a file in place of ext answered no error")
+	}
 	data, err := os.ReadFile(filepath.Join(ext, "autoload.php"))
 	if err != nil {
 		t.Fatal(err)

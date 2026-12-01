@@ -10,6 +10,7 @@ func TestReference(t *testing.T) {
 		"https://cdn.si/acme/app.tar.gz":              "cdn.si/acme/app",
 		"https://cdn.si/acme/app-1.0.0.tgz#frag":      "cdn.si/acme/app-1.0.0",
 		"https://cdn.si/acme/app/":                    "cdn.si/acme/app",
+		"https://cdn.si/acme/app.tgz/":                "cdn.si/acme/app",
 	}
 	for raw, want := range cases {
 		got, err := Reference(raw)

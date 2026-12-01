@@ -22,15 +22,17 @@ func TestScan(t *testing.T) {
 	writeFile(t, filepath.Join(ext, "acme", "Hook.php"), "<?php\n\nnamespace Acme;\n\ninterface Hook {}\n")
 	writeFile(t, filepath.Join(ext, "legacy", "Legacy.php"), "<?php\n\nnamespace Legacy;\n\ntrait Legacy {}\n")
 	writeFile(t, filepath.Join(ext, "autoload.php"), "<?php\n\nclass Map {}\n")
+	writeFile(t, filepath.Join(ext, "bundled", "autoload.php"), "<?php\n\nnamespace Bundled;\n\nclass Helper {}\n")
 
 	classes, err := Scan(ext)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := map[string]string{
-		"acme\\thing":    "acme/Thing.php",
-		"acme\\hook":     "acme/Hook.php",
-		"legacy\\legacy": "legacy/Legacy.php",
+		"acme\\thing":     "acme/Thing.php",
+		"acme\\hook":      "acme/Hook.php",
+		"legacy\\legacy":  "legacy/Legacy.php",
+		"bundled\\helper": "bundled/autoload.php",
 	}
 	for name, file := range want {
 		if classes[name] != file {
@@ -39,6 +41,74 @@ func TestScan(t *testing.T) {
 	}
 	if _, ok := classes["map"]; ok {
 		t.Fatal("the generated autoload file was scanned")
+	}
+}
+
+func TestScanNestedDeclarations(t *testing.T) {
+	ext := t.TempDir()
+	writeFile(t, filepath.Join(ext, "nested.php"), `<?php
+
+for ($i = 0; $i < 1; $i++) {
+	class ForClass {}
+}
+
+foreach ([1] as $value) {
+	class EachClass {}
+}
+
+try {
+	class TryClass {}
+} catch (Exception $e) {
+	class CatchClass {}
+}
+
+switch (1) {
+case 1:
+	class CaseClass {}
+	break;
+default:
+	class DefaultClass {}
+}
+
+do {
+	class DoClass {}
+} while (false);
+
+while (false) {
+	class WhileClass {}
+}
+
+function factory()
+{
+	class InnerClass {}
+}
+`)
+	classes, err := Scan(ext)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{
+		"forclass", "eachclass", "tryclass", "catchclass",
+		"caseclass", "defaultclass", "doclass", "whileclass", "innerclass",
+	} {
+		if classes[name] != "nested.php" {
+			t.Errorf("classes[%q] = %q, want nested.php", name, classes[name])
+		}
+	}
+}
+
+func TestScanSkipsSymlinks(t *testing.T) {
+	ext := t.TempDir()
+	writeFile(t, filepath.Join(ext, "real.php"), "<?php\n\nclass Real {}\n")
+	if err := os.Symlink(filepath.Join(ext, "real.php"), filepath.Join(ext, "link.php")); err != nil {
+		t.Skip("symlinks are not available: " + err.Error())
+	}
+	classes, err := Scan(ext)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if classes["real"] != "real.php" {
+		t.Fatalf("classes = %v, want the regular file", classes)
 	}
 }
 

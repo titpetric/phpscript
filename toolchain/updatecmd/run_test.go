@@ -84,7 +84,7 @@ func TestRun(t *testing.T) {
 	if err := sum.Save(opts.Sum); err != nil {
 		t.Fatal(err)
 	}
-	if err := archive.SaveMeta(metaPath(t, reference), archive.Meta{Reference: reference, ETag: `"v1"`, Digest: archive.Digest(first)}); err != nil {
+	if err := archive.SaveMeta(metaPath(t, reference), archive.Meta{ETag: `"v1"`}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -104,6 +104,10 @@ func TestRun(t *testing.T) {
 	}
 	if !strings.Contains(out.String(), "updated "+reference) {
 		t.Fatalf("output = %q", out.String())
+	}
+	if err := Run(context.Background(), opts, []string{"github.com/acme/missing"}); err == nil ||
+		!strings.Contains(err.Error(), "no package") {
+		t.Fatalf("unmatched reference = %v, want an error", err)
 	}
 	loaded, err := sumfile.Load(opts.Sum)
 	if err != nil {

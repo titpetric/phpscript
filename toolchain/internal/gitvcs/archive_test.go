@@ -6,16 +6,16 @@ import (
 )
 
 func TestArchive(t *testing.T) {
-	requireRepo(t)
-	_, commit, err := Resolve(probeRepo)
+	seedRepo(t, "main")
+	_, commit, err := Resolve(localRef)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var body bytes.Buffer
-	if err := Archive(probeRepo, commit, "code", &body); err != nil {
+	if err := Archive(localRef, commit, "code", &body); err != nil {
 		t.Fatal(err)
 	}
-	if body.Len() == 0 {
-		t.Fatal("archive answered nothing")
+	if !bytes.Contains(body.Bytes(), []byte("file.txt")) {
+		t.Fatal("archive holds no file from the sub-path")
 	}
 }

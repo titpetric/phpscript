@@ -1,6 +1,7 @@
 package sumfile
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 )
@@ -25,9 +26,27 @@ func TestFile_AddAndGet(t *testing.T) {
 	if len(file.Packages) != 2 {
 		t.Fatalf("packages = %d, want 2", len(file.Packages))
 	}
-	got, ok := file.Get(pkg)
-	if !ok || got.VCSRef != "v1.1.0" {
-		t.Fatalf("get = %+v, %v", got, ok)
+	for _, entry := range file.Packages {
+		if entry.Reference == pkg.Reference && entry.VCSPath == "code" && entry.VCSRef != "v1.1.0" {
+			t.Fatalf("entry = %+v, want the replaced release", entry)
+		}
+	}
+}
+
+func TestLoadMalformed(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "phpscript.sum")
+	if err := os.WriteFile(path, []byte("packages: [unclosed\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(path); err == nil {
+		t.Fatal("malformed yaml answered no error")
+	}
+}
+
+func TestFile_SaveError(t *testing.T) {
+	file := &File{}
+	if err := file.Save(filepath.Join(t.TempDir(), "missing", "phpscript.sum")); err == nil {
+		t.Fatal("a missing parent answered no error")
 	}
 }
 

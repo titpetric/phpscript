@@ -43,7 +43,7 @@ func TestSaveMeta(t *testing.T) {
 	if _, ok := LoadMeta(meta); ok {
 		t.Fatal("an absent record was reported")
 	}
-	want := Meta{Reference: "cdn.si/acme/app", ETag: `"v1"`, Digest: "abc"}
+	want := Meta{ETag: `"v1"`, LastModified: "Mon, 01 Jan 2024 00:00:00 GMT"}
 	if err := SaveMeta(meta, want); err != nil {
 		t.Fatal(err)
 	}

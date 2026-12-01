@@ -16,4 +16,7 @@ func TestTokenDeclarations(t *testing.T) {
 			t.Fatalf("names = %v, want %v", names, want)
 		}
 	}
+	if got := tokenDeclarations("<?php class Flat {}"); len(got) != 1 || got[0] != "Flat" {
+		t.Fatalf("names = %v, want the bare name", got)
+	}
 }
