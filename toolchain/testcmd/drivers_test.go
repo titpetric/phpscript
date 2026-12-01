@@ -2,7 +2,7 @@
 // live here, not in the package: a blank import decides the links of a binary. A
 // test binary is also a program. The command itself names the same three in
 // main.go.
-package test_test
+package testcmd_test
 
 import (
 	_ "github.com/go-sql-driver/mysql"

@@ -1,4 +1,4 @@
-package test_test
+package testcmd_test
 
 import (
 	"context"
@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/titpetric/phpscript/cmd/phpscript/test"
 	"github.com/titpetric/phpscript/config"
+	"github.com/titpetric/phpscript/toolchain/testcmd"
 )
 
 // writeTree fills a temporary directory and makes the directory the working
@@ -48,7 +48,7 @@ func TestSuiteIncludeIsAPreludeWithoutTheFlag(t *testing.T) {
 		"suite/name.phpt": "name: prelude\ndescription: The suite's own file named the prelude.\n---\n<?php echo app_name();\n---\nacme\n",
 	})
 
-	if err := test.Run(context.Background(), []string{"suite"}, test.Options{Config: config.New()}); err != nil {
+	if err := testcmd.Run(context.Background(), []string{"suite"}, testcmd.Options{Config: config.New()}); err != nil {
 		t.Fatalf("run: %v", err)
 	}
 }
@@ -65,7 +65,7 @@ func TestSuiteHooksRunOncePerSession(t *testing.T) {
 		"suite/b.phpt":        strings.Replace(passingFixture, "name: passes", "name: passes too", 1),
 	})
 
-	if err := test.Run(context.Background(), []string{"suite"}, test.Options{Config: config.New()}); err != nil {
+	if err := testcmd.Run(context.Background(), []string{"suite"}, testcmd.Options{Config: config.New()}); err != nil {
 		t.Fatalf("run: %v", err)
 	}
 
@@ -90,7 +90,7 @@ func TestSuiteTeardownRunsAfterAFailure(t *testing.T) {
 		"suite/fail.phpt":     "name: fails\ndescription: A fixture whose expected output is not what it prints.\n---\n<?php echo \"no\";\n---\nyes\n",
 	})
 
-	err := test.Run(context.Background(), []string{"suite"}, test.Options{Config: config.New()})
+	err := testcmd.Run(context.Background(), []string{"suite"}, testcmd.Options{Config: config.New()})
 	if err == nil {
 		t.Fatal("want the fixture failure reported")
 	}
@@ -112,7 +112,7 @@ func TestSuiteSetupFailureStopsTheRun(t *testing.T) {
 		"suite/a.phpt":        strings.Replace(passingFixture, "echo \"ok\"", "file_put_contents(\"ran.txt\", \"x\"); echo \"ok\"", 1),
 	})
 
-	err := test.Run(context.Background(), []string{"suite"}, test.Options{Config: config.New()})
+	err := testcmd.Run(context.Background(), []string{"suite"}, testcmd.Options{Config: config.New()})
 	if err == nil {
 		t.Fatal("want the setup failure reported")
 	}
@@ -154,7 +154,7 @@ no configuration found for database: [sqlite_test]
 `,
 	})
 
-	if err := test.Run(context.Background(), []string{"suite"}, test.Options{Config: config.New()}); err != nil {
+	if err := testcmd.Run(context.Background(), []string{"suite"}, testcmd.Options{Config: config.New()}); err != nil {
 		t.Fatalf("run: %v", err)
 	}
 }
@@ -168,7 +168,7 @@ func TestSuiteBelowTheRunRootMayNotSetRunKeys(t *testing.T) {
 		"suite/a.phpt":        passingFixture,
 	})
 
-	err := test.Run(context.Background(), []string{"suite"}, test.Options{Config: config.New()})
+	err := testcmd.Run(context.Background(), []string{"suite"}, testcmd.Options{Config: config.New()})
 	if err == nil {
 		t.Fatal("want the run key refused")
 	}
@@ -186,22 +186,22 @@ func TestRunSuiteSetsFlagDefaults(t *testing.T) {
 		"suite/a.phpt":  passingFixture,
 	})
 
-	if err := test.Run(context.Background(), []string{"suite"}, test.Options{Config: config.New()}); err != nil {
+	if err := testcmd.Run(context.Background(), []string{"suite"}, testcmd.Options{Config: config.New()}); err != nil {
 		t.Fatalf("run: %v", err)
 	}
 }
 
-// TestSuiteExcludeDropsFixtures covers test.exclude: a fixture below the named
+// TestSuiteExcludeDropsFixtures covers testcmd.exclude: a fixture below the named
 // directory is not part of the run. A vendored suite cannot fail the
 // application's.
 func TestSuiteExcludeDropsFixtures(t *testing.T) {
 	writeTree(t, map[string]string{
-		"phpscript.yml": "test:\n  exclude:\n    - ext\n",
-		"tests/a.phpt":  passingFixture,
+		"phpscript.yml":           "test:\n  exclude:\n    - ext\n",
+		"tests/a.phpt":            passingFixture,
 		"ext/dep/tests/fail.phpt": "name: fails\ndescription: A vendored fixture the suite excludes.\n---\n<?php echo \"no\";\n---\nyes\n",
 	})
 
-	if err := test.Run(context.Background(), []string{"./..."}, test.Options{Config: config.New()}); err != nil {
+	if err := testcmd.Run(context.Background(), []string{"./..."}, testcmd.Options{Config: config.New()}); err != nil {
 		t.Fatalf("run: %v", err)
 	}
 }
@@ -218,7 +218,7 @@ func TestSuiteExcludeSkipsTheSuiteBelow(t *testing.T) {
 		"ext/dep/a.phpt":        passingFixture,
 	})
 
-	if err := test.Run(context.Background(), []string{"./..."}, test.Options{Config: config.New()}); err != nil {
+	if err := testcmd.Run(context.Background(), []string{"./..."}, testcmd.Options{Config: config.New()}); err != nil {
 		t.Fatalf("run: %v", err)
 	}
 }
@@ -231,7 +231,7 @@ func TestSuiteExcludeAllLeavesNothing(t *testing.T) {
 		"tests/a.phpt":  passingFixture,
 	})
 
-	err := test.Run(context.Background(), []string{"./..."}, test.Options{Config: config.New()})
+	err := testcmd.Run(context.Background(), []string{"./..."}, testcmd.Options{Config: config.New()})
 	if err == nil {
 		t.Fatal("run passed with every fixture excluded")
 	}

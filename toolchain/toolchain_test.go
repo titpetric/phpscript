@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/titpetric/phpscript/cmd/phpscript/toolchain"
+	"github.com/titpetric/phpscript/toolchain"
 )
 
 func script(t *testing.T, dir, name, body string) {

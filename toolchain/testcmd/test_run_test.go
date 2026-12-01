@@ -1,4 +1,4 @@
-package test_test
+package testcmd_test
 
 import (
 	"bytes"
@@ -11,9 +11,9 @@ import (
 	"testing"
 
 	"github.com/titpetric/phpscript/cmd/phpscript/helpdocs"
-	"github.com/titpetric/phpscript/cmd/phpscript/test"
 	"github.com/titpetric/phpscript/internal/flags"
 	"github.com/titpetric/phpscript/tests"
+	"github.com/titpetric/phpscript/toolchain/testcmd"
 )
 
 func TestMain(m *testing.M) {
@@ -29,7 +29,7 @@ func TestRunCommandJSON(t *testing.T) {
 		t.Fatal(err)
 	}
 	os.Stdout = w
-	errRun := test.Run(ctx, []string{"../../../tests/fixtures/exceptions/die_exit.phpt"}, test.Options{JSON: true})
+	errRun := testcmd.Run(ctx, []string{"../../../tests/fixtures/exceptions/die_exit.phpt"}, testcmd.Options{JSON: true})
 	w.Close()
 	os.Stdout = old
 	var buf bytes.Buffer
@@ -63,7 +63,7 @@ func TestRunCommandEmptySelectionFails(t *testing.T) {
 	empty := filepath.Join(t.TempDir(), "...")
 
 	t.Run("plain", func(t *testing.T) {
-		if err := test.Run(ctx, []string{empty}, test.Options{}); err == nil {
+		if err := testcmd.Run(ctx, []string{empty}, testcmd.Options{}); err == nil {
 			t.Fatal("empty selection returned nil, want an error")
 		}
 	})
@@ -75,7 +75,7 @@ func TestRunCommandEmptySelectionFails(t *testing.T) {
 			t.Fatal(err)
 		}
 		os.Stdout = w
-		errRun := test.Run(ctx, []string{empty}, test.Options{JSON: true})
+		errRun := testcmd.Run(ctx, []string{empty}, testcmd.Options{JSON: true})
 		w.Close()
 		os.Stdout = old
 
@@ -111,10 +111,10 @@ func TestRunCommandOutputFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	os.Stdout = w
-	errRun := test.Run(context.Background(), []string{
+	errRun := testcmd.Run(context.Background(), []string{
 		"../../../tests/fixtures/exceptions/die_exit.phpt",
 		"../../../tests/fixtures/arrays/sort.phpt",
-	}, test.Options{JSON: true, Output: reportPath, Parallel: 2})
+	}, testcmd.Options{JSON: true, Output: reportPath, Parallel: 2})
 	w.Close()
 	os.Stdout = old
 	io.Copy(io.Discard, r)
@@ -199,8 +199,8 @@ hello
 		t.Fatal(err)
 	}
 	os.Stdout = w
-	errAll := test.Run(context.Background(), nil, test.Options{Include: "autoload.php"})
-	errMissing := test.Run(context.Background(), []string{"plain"}, test.Options{Include: "missing.php"})
+	errAll := testcmd.Run(context.Background(), nil, testcmd.Options{Include: "autoload.php"})
+	errMissing := testcmd.Run(context.Background(), []string{"plain"}, testcmd.Options{Include: "missing.php"})
 	w.Close()
 	os.Stdout = old
 	io.Copy(io.Discard, r)
@@ -219,14 +219,14 @@ hello
 // reference comes off the same set.
 func TestNewCommand(t *testing.T) {
 	t.Parallel()
-	command := test.NewCommand(nil, &flags.Options{})
+	command := testcmd.NewCommand(nil, &flags.Options{})
 	if command == nil {
 		t.Fatal("NewCommand answered nothing")
 	}
 	if command.Name != "test" {
 		t.Errorf("Name = %q, want test", command.Name)
 	}
-	if command.Title != test.Name {
+	if command.Title != testcmd.Name {
 		t.Errorf("Title = %q, want the registered one", command.Title)
 	}
 	if command.Run == nil {
@@ -250,8 +250,8 @@ func TestNewCommand(t *testing.T) {
 	// The default scope of the parse caches is one per worker loop: --count
 	// runs a fixture more than once, and a cache per run would price the
 	// parse into every one of them.
-	if flag := set.Lookup("cache"); flag != nil && flag.DefValue != test.CacheWorker {
-		t.Errorf("--cache defaults to %q, want %q", flag.DefValue, test.CacheWorker)
+	if flag := set.Lookup("cache"); flag != nil && flag.DefValue != testcmd.CacheWorker {
+		t.Errorf("--cache defaults to %q, want %q", flag.DefValue, testcmd.CacheWorker)
 	}
 	// Parallelism is one by default, because a fixture writing a file its peer
 	// reads would otherwise race on a tree nobody changed.

@@ -26,8 +26,6 @@ import (
 	"github.com/titpetric/phpscript/cmd/phpscript/list"
 	"github.com/titpetric/phpscript/cmd/phpscript/run"
 	"github.com/titpetric/phpscript/cmd/phpscript/server"
-	"github.com/titpetric/phpscript/cmd/phpscript/test"
-	"github.com/titpetric/phpscript/cmd/phpscript/toolchain"
 	"github.com/titpetric/phpscript/cmd/phpscript/version"
 	"github.com/titpetric/phpscript/config"
 	"github.com/titpetric/phpscript/internal/flags"
@@ -35,6 +33,8 @@ import (
 	"github.com/titpetric/phpscript/model"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib/ps/database"
+	"github.com/titpetric/phpscript/toolchain"
+	"github.com/titpetric/phpscript/toolchain/testcmd"
 )
 
 func main() {
@@ -170,7 +170,7 @@ func commands() []registration {
 		{"list", list.Name, list.NewCommand},
 		{"run", run.Name, run.NewCommand},
 		{"server", server.Name, server.NewCommand},
-		{"test", test.Name, test.NewCommand},
+		{"test", testcmd.Name, testcmd.NewCommand},
 		{"version", version.Name, version.NewCommand},
 	}
 }

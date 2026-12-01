@@ -8,8 +8,8 @@ import (
 	"github.com/titpetric/phpscript/cmd/phpscript/ast"
 	"github.com/titpetric/phpscript/cmd/phpscript/helpdocs"
 	"github.com/titpetric/phpscript/cmd/phpscript/run"
-	"github.com/titpetric/phpscript/cmd/phpscript/toolchain"
 	"github.com/titpetric/phpscript/internal/flags"
+	"github.com/titpetric/phpscript/toolchain"
 )
 
 // TestCommandsBindWithGlobals binds every command the way decorate does: the

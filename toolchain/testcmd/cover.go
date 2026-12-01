@@ -1,4 +1,4 @@
-package test
+package testcmd
 
 import (
 	"fmt"
@@ -173,7 +173,7 @@ func writeCoverProfile(path string, blocks []profileBlock, mode coverage.Mode) e
 }
 
 // coverFixtures installs one collector per fixture, keeping parallel fixtures off shared state.
-func coverFixtures(fixtures []*tests.Fixture, mode coverage.Mode) {
+func coverFixtures(mode coverage.Mode, fixtures []*tests.Fixture) {
 	for _, fx := range fixtures {
 		fx.SetCoverage(coverage.NewMode(mode))
 	}

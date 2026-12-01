@@ -1,4 +1,4 @@
-package test
+package testcmd
 
 import (
 	"context"

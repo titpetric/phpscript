@@ -1,4 +1,4 @@
-package test_test
+package testcmd_test
 
 import (
 	"bytes"
@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/titpetric/phpscript/cmd/phpscript/test"
+	"github.com/titpetric/phpscript/toolchain/testcmd"
 )
 
 // coverProfileLine finds the profile entry for file starting at line.
@@ -76,7 +76,7 @@ for ($i = 0; $i < 3; $i++) {
 		t.Fatal(err)
 	}
 	os.Stdout = w
-	errRun := test.Run(context.Background(), []string{"suite"}, test.Options{Cover: test.CoverLine, Split: true})
+	errRun := testcmd.Run(context.Background(), []string{"suite"}, testcmd.Options{Cover: testcmd.CoverLine, Split: true})
 	w.Close()
 	os.Stdout = old
 	var stdout bytes.Buffer
@@ -133,13 +133,13 @@ for ($i = 0; $i < 3; $i++) {
 // vocabulary belongs to internal/flags, which all commands share.
 func TestRunCommandCoverConflicts(t *testing.T) {
 	t.Parallel()
-	if err := test.Run(context.Background(), nil, test.Options{Cover: test.CoverLine, Count: 5}); err == nil || !strings.Contains(err.Error(), "cover") {
+	if err := testcmd.Run(context.Background(), nil, testcmd.Options{Cover: testcmd.CoverLine, Count: 5}); err == nil || !strings.Contains(err.Error(), "cover") {
 		t.Errorf("cover with count: err = %v, want a cover conflict", err)
 	}
-	if err := test.Run(context.Background(), nil, test.Options{Cover: test.CoverLine, Time: time.Second}); err == nil || !strings.Contains(err.Error(), "cover") {
+	if err := testcmd.Run(context.Background(), nil, testcmd.Options{Cover: testcmd.CoverLine, Time: time.Second}); err == nil || !strings.Contains(err.Error(), "cover") {
 		t.Errorf("cover with time: err = %v, want a cover conflict", err)
 	}
-	if err := test.Run(context.Background(), nil, test.Options{Cover: test.CoverFunc, JSON: true}); err == nil || !strings.Contains(err.Error(), "json") {
+	if err := testcmd.Run(context.Background(), nil, testcmd.Options{Cover: testcmd.CoverFunc, JSON: true}); err == nil || !strings.Contains(err.Error(), "json") {
 		t.Errorf("cover=func with json: err = %v, want a json conflict", err)
 	}
 }
@@ -222,7 +222,7 @@ echo covered(1), $g->greet(2), prelude_helper();
 }
 
 // runCoverReport runs the suite in a report mode and returns stdout.
-func runCoverReport(t *testing.T, opts test.Options) string {
+func runCoverReport(t *testing.T, opts testcmd.Options) string {
 	t.Helper()
 	old := os.Stdout
 	r, w, err := os.Pipe()
@@ -230,7 +230,7 @@ func runCoverReport(t *testing.T, opts test.Options) string {
 		t.Fatal(err)
 	}
 	os.Stdout = w
-	errRun := test.Run(context.Background(), []string{"suite"}, opts)
+	errRun := testcmd.Run(context.Background(), []string{"suite"}, opts)
 	w.Close()
 	os.Stdout = old
 	var stdout bytes.Buffer
@@ -259,7 +259,7 @@ func reportLine(t *testing.T, report, prefix string) string {
 // nor any .phpt row reaches stdout.
 func TestRunCommandCoverFunc(t *testing.T) {
 	coverReportSuite(t)
-	report := runCoverReport(t, test.Options{Cover: test.CoverFunc, Include: "prelude.php"})
+	report := runCoverReport(t, testcmd.Options{Cover: testcmd.CoverFunc, Include: "prelude.php"})
 
 	for prefix, want := range map[string]string{
 		"suite/lib/functions.php:3:": "covered 100.0%",
@@ -301,7 +301,7 @@ func TestRunCommandCoverFunc(t *testing.T) {
 // TestRunCommandCoverFile covers --cover=file: one row per source, statement-weighted, no fixtures.
 func TestRunCommandCoverFile(t *testing.T) {
 	coverReportSuite(t)
-	report := runCoverReport(t, test.Options{Cover: test.CoverFile, Include: "prelude.php"})
+	report := runCoverReport(t, testcmd.Options{Cover: testcmd.CoverFile, Include: "prelude.php"})
 
 	for prefix, want := range map[string]string{
 		"suite/lib/functions.php:1:": "functions.php 50.0%",
@@ -324,7 +324,7 @@ func TestRunCommandCoverFile(t *testing.T) {
 // holds no fixture table.
 func TestRunCommandFolderSummary(t *testing.T) {
 	coverReportSuite(t)
-	report := runCoverReport(t, test.Options{Cover: test.CoverLine, Include: "prelude.php"})
+	report := runCoverReport(t, testcmd.Options{Cover: testcmd.CoverLine, Include: "prelude.php"})
 
 	// The fixtures load four files and three hold runnable statements; the
 	// interface counts as reached because it has nothing left to reach.
@@ -353,7 +353,7 @@ func TestRunCommandFolderSummary(t *testing.T) {
 // to a per-file report for every folder that loaded a PHP file.
 func TestRunCommandFolderSummaryVerbose(t *testing.T) {
 	coverReportSuite(t)
-	report := runCoverReport(t, test.Options{Cover: test.CoverLine, Include: "prelude.php", Verbose: true})
+	report := runCoverReport(t, testcmd.Options{Cover: testcmd.CoverLine, Include: "prelude.php", Verbose: true})
 
 	if !strings.Contains(report, "| Test |") || !strings.Contains(report, "Coverage") {
 		t.Errorf("verbose run is missing the fixture table or its coverage column:\n%s", report)
@@ -379,7 +379,7 @@ func TestRunCommandFolderSummaryVerbose(t *testing.T) {
 // columns.
 func TestRunCommandFolderSummaryWithoutCover(t *testing.T) {
 	coverReportSuite(t)
-	report := runCoverReport(t, test.Options{Include: "prelude.php"})
+	report := runCoverReport(t, testcmd.Options{Include: "prelude.php"})
 
 	if !strings.Contains(report, "| Path ") || !strings.Contains(report, "| suite ") {
 		t.Errorf("run is missing the folder summary:\n%s", report)

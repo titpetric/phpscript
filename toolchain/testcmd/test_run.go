@@ -1,4 +1,4 @@
-package test
+package testcmd
 
 import (
 	"context"
@@ -173,7 +173,7 @@ func run(ctx context.Context, args, paths []string, found suites, opts Options) 
 	}
 
 	if opts.Cover != "" {
-		coverFixtures(fixtures, opts.coverageMode())
+		coverFixtures(opts.coverageMode(), fixtures)
 	}
 
 	displayPaths := make([]string, len(fixtures))
