@@ -53,12 +53,12 @@ func runPooled(t *testing.T, rt *runner.Runtime, src string) (string, error) {
 // reset alone does that work.
 func TestSessionPoolIsolation(t *testing.T) {
 	recorder := &stateRecorder{}
-	pool := runner.NewSessionPool(1, func() *runner.Runtime {
-		rt := runner.New(io.Discard, runner.Options{RootFS: isolationTree})
+	pool := runner.NewSessionPool(1, func() (*runner.Runtime, error) {
+		rt := mustRuntime(t, io.Discard, runner.Options{RootFS: isolationTree})
 		rt.Observe(recorder)
 		stdlib.Register(rt)
 		rt.FreezeStdlib()
-		return rt
+		return rt, nil
 	})
 
 	cases := []struct {
@@ -213,7 +213,10 @@ func TestSessionPoolIsolation(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			first := pool.Get()
+			first, err := pool.Get()
+			if err != nil {
+				t.Fatal(err)
+			}
 			out, err := runPooled(t, first, tc.first)
 			if tc.firstErr != (err != nil) {
 				t.Fatalf("first program error = %v, expected an error: %v", err, tc.firstErr)
@@ -223,7 +226,10 @@ func TestSessionPoolIsolation(t *testing.T) {
 			}
 			pool.Put(first)
 
-			second := pool.Get()
+			second, err := pool.Get()
+			if err != nil {
+				t.Fatal(err)
+			}
 			defer pool.Put(second)
 			if second != first {
 				t.Fatal("the pool built a second runtime, so the reuse under test never happened")
@@ -247,21 +253,36 @@ func TestSessionPoolIsolation(t *testing.T) {
 // size.
 func TestSessionPoolBounds(t *testing.T) {
 	var built int
-	pool := runner.NewSessionPool(1, func() *runner.Runtime {
+	pool := runner.NewSessionPool(1, func() (*runner.Runtime, error) {
 		built++
-		return runner.New(io.Discard, runner.Options{})
+		return mustRuntime(t, io.Discard, runner.Options{}), nil
 	})
 
-	first, second := pool.Get(), pool.Get()
+	first, err := pool.Get()
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := pool.Get()
+	if err != nil {
+		t.Fatal(err)
+	}
 	if built != 2 {
 		t.Fatalf("two Gets on an empty pool built %d runtimes, want 2", built)
 	}
 	pool.Put(first)
 	pool.Put(second) // over the bound of one, dropped
-	if got := pool.Get(); got != first {
+	got, err := pool.Get()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != first {
 		t.Fatal("Get did not return the runtime Put kept")
 	}
-	if pool.Get() == second {
+	again, err := pool.Get()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again == second {
 		t.Fatal("a Put over the pool's size kept the runtime it should drop")
 	}
 	if built != 3 {

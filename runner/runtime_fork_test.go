@@ -18,7 +18,7 @@ func forkParent(t *testing.T, src string) (*runner.Runtime, *strings.Builder) {
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := mustRuntime(t, &out, runner.Options{})
 	if err := rt.Run(prog); err != nil {
 		t.Fatalf("run: %v", err)
 	}
@@ -133,7 +133,7 @@ func TestRuntime_InvokeClosure(t *testing.T) {
 	}
 
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := mustRuntime(t, &out, runner.Options{})
 
 	got, err := rt.InvokeClosure(decl, int64(41))
 	if err != nil {
@@ -151,7 +151,7 @@ func TestRuntime_InvokeClosure(t *testing.T) {
 // TestForkReplaysImportedAreas covers an opt-in constant installed after the parent froze.
 func TestForkReplaysImportedAreas(t *testing.T) {
 	var parentOut strings.Builder
-	parent := runner.New(&parentOut, runner.Options{Runtime: runner.RuntimeGo})
+	parent := mustRuntime(t, &parentOut, runner.Options{Runtime: runner.RuntimeGo})
 	stdlib.Register(parent)
 	parent.FreezeStdlib()
 

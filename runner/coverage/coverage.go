@@ -26,9 +26,9 @@ import (
 type Mode string
 
 const (
-	// ModeCount counts executions; the profile carries the count.
+	// ModeCount counts executions; the profile records the count.
 	ModeCount Mode = "count"
-	// ModeAtomic marks a statement covered once; the profile carries 0 or 1.
+	// ModeAtomic marks a statement covered once; the profile records 0 or 1.
 	ModeAtomic Mode = "atomic"
 )
 

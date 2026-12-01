@@ -5,6 +5,7 @@ import (
 	"io"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 )
 
@@ -14,7 +15,7 @@ import (
 // the runtime's lookup answers for it.
 func TestRegister(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(io.Discard, runner.Options{Database: New(nil)})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{Database: New(nil)})
 	Register(rt)
 
 	for _, name := range []string{"Database", "Database\\Migrate"} {
@@ -36,7 +37,7 @@ func TestRegister(t *testing.T) {
 // request; putenv writes to the script environment. No provider reads the table.
 func TestRegisterConnections(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(io.Discard, runner.Options{Database: New(nil)})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{Database: New(nil)})
 	RegisterConnections(rt)
 
 	if list := connectionsOf(t, rt); len(list) != 1 || list[0] != "default" {
@@ -73,7 +74,7 @@ func TestRegisterMigrate(t *testing.T) {
 	t.Parallel()
 	provider := New(nil)
 	provider.Register("shop", "sqlite://:memory:")
-	rt := runner.New(io.Discard, runner.Options{Database: provider})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{Database: provider})
 	RegisterMigrate(rt)
 
 	ctor, ok := rt.LookupConstructor("Database\\Migrate")
@@ -125,7 +126,7 @@ func connectionsOf(t *testing.T, rt *runner.Runtime) []string {
 // Runtime\Go\Database\SQL area share: it refuses a name nobody registered.
 func TestConnect(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(io.Discard, runner.Options{Database: New(nil)})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{Database: New(nil)})
 	if _, err := Connect(rt, context.Background(), "nope"); err == nil {
 		t.Fatal("Connect opened a connection nobody registered")
 	}

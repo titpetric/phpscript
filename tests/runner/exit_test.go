@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
@@ -17,7 +18,7 @@ func TestExitInterruptsExecutionWithStatus(t *testing.T) {
 	}
 
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	stdlib.Register(rt)
 
 	err = rt.Run(prog)
@@ -44,7 +45,7 @@ func TestBareDieInterruptsExecution(t *testing.T) {
 	}
 
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	stdlib.Register(rt)
 
 	err = rt.Run(prog)

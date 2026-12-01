@@ -4,6 +4,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 )
 
@@ -32,7 +33,7 @@ func BenchmarkRegisterSuperglobals(b *testing.B) {
 		req.Header.Set(name, value)
 	}
 
-	rt := runner.New(nil, runner.Options{})
+	rt := testutil.Runtime(b, nil, runner.Options{})
 	b.ReportAllocs()
 	for b.Loop() {
 		ctx := runner.FromRequest(req)
@@ -48,7 +49,7 @@ func BenchmarkRegisterAndReadOne(b *testing.B) {
 		req.Header.Set(name, value)
 	}
 
-	rt := runner.New(nil, runner.Options{})
+	rt := testutil.Runtime(b, nil, runner.Options{})
 	program, err := rt.Load(`<?php $uri = $_SERVER["REQUEST_URI"];`)
 	if err != nil {
 		b.Fatal(err)
@@ -73,7 +74,7 @@ func BenchmarkRegisterOnly(b *testing.B) {
 	}
 	ctx := runner.FromRequest(req)
 
-	rt := runner.New(nil, runner.Options{})
+	rt := testutil.Runtime(b, nil, runner.Options{})
 	b.ReportAllocs()
 	for b.Loop() {
 		ctx.Register(rt)

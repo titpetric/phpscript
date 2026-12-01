@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
@@ -120,7 +121,7 @@ func TestRegisteredDiskStorageIsPerRoot(t *testing.T) {
 		if err != nil {
 			t.Fatalf("parse: %v", err)
 		}
-		rt := runner.New(&out, runner.Options{})
+		rt := testutil.Runtime(t, &out, runner.Options{})
 		stdlib.Register(rt)
 		stdlib.RegisterFS(rt, root)
 		if err := rt.Run(prog); err != nil {
@@ -151,7 +152,7 @@ func TestRegister(t *testing.T) {
 	t.Setenv("TMPDIR", t.TempDir())
 
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	session.Register(rt)
 
 	prog, err := parser.Parse(`<?php
@@ -201,7 +202,7 @@ func TestRegisterRoot(t *testing.T) {
 			root := t.TempDir()
 
 			var out strings.Builder
-			rt := runner.New(&out, runner.Options{})
+			rt := testutil.Runtime(t, &out, runner.Options{})
 			session.RegisterRoot(rt, root)
 
 			prog, err := parser.Parse(`<?php
@@ -379,7 +380,7 @@ func runRooted(t *testing.T, root, source string) (string, error) {
 	}
 
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	stdlib.Register(rt)
 	stdlib.RegisterFS(rt, root)
 	runner.NewContext().Register(rt)

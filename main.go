@@ -52,8 +52,8 @@ func main() {
 	}
 	err := start()
 	// A script's exit() ends the process with its code after the command's
-	// deferred work ran: the CPU profile is stopped and the heap profile is
-	// written, and neither happens behind an os.Exit inside the run.
+	// deferred work ran: the command stops the CPU profile and writes the heap
+	// profile, and neither happens behind an os.Exit inside the run.
 	if exitErr, ok := runner.IsExit(err); ok {
 		os.Exit(exitErr.Code)
 	}
@@ -100,9 +100,10 @@ func start() error {
 	}
 
 	// The process environment comes first so `phpscript run` keeps the
-	// connections it had, with the env block of `config/config.yml` on top.
+	// connections it had, with the env block and the database block of
+	// `config/config.yml` on top.
 	env := append(append([]string{}, os.Environ()...), appConfig.Env...)
-	database.Default = database.New(env)
+	database.Default = database.NewConnections(env, appConfig.Database)
 
 	if os.Getenv("DEBUG") != "" {
 		log.Println("sql_drivers", sql.Drivers())

@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
@@ -20,7 +21,7 @@ func runBinding(t *testing.T, name string, fn any, src string) (string, error) {
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	rt.RegisterFunc(name, fn)
 	runErr := rt.Run(program)
 	return out.String(), runErr
@@ -213,7 +214,7 @@ func TestInvokeMethodArgumentRules(t *testing.T) {
 				t.Fatalf("parse: %v", err)
 			}
 			var out strings.Builder
-			rt := runner.New(&out, runner.Options{})
+			rt := testutil.Runtime(t, &out, runner.Options{})
 			rt.RegisterConstructor("Counter", func() counter { return counter{} })
 			runErr := rt.Run(program)
 			if test.wantErr != "" {
@@ -247,7 +248,7 @@ func runInstant(t *testing.T, src string) string {
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	stdlib.Register(rt)
 	if err := rt.Run(program); err != nil {
 		t.Fatalf("run: %v", err)
@@ -361,7 +362,7 @@ func runBindingWithStdlib(t *testing.T, name string, fn any, src string) (string
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	stdlib.Register(rt)
 	rt.RegisterFunc(name, fn)
 	runErr := rt.Run(program)
@@ -440,7 +441,7 @@ func TestThrownExceptionKeepsItsCode(t *testing.T) {
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	stdlib.Register(rt)
 	if err := rt.Run(program); err != nil {
 		t.Fatalf("run: %v", err)
@@ -505,7 +506,7 @@ func TestUndefinedFunctionMessage(t *testing.T) {
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	runErr := runner.New(&out, runner.Options{}).Run(program)
+	runErr := testutil.Runtime(t, &out, runner.Options{}).Run(program)
 	if runErr == nil {
 		t.Fatal("want an error, got nil")
 	}
@@ -520,7 +521,7 @@ func TestUndefinedFunctionMessage(t *testing.T) {
 func TestUndefinedFunctionStubIsNotSticky(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 
 	// The runtime compiles and runs the call site while the name is unknown.
 	// The environment holds the stub before the declaration below runs.

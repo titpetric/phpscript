@@ -47,7 +47,7 @@ type Scope = runner.Scope
 type Context = runner.Context
 
 // New returns a runtime running flat bytecode where it can.
-func New(w io.Writer, opts Options) *Runtime { return runner.NewFlatStack(w, opts) }
+func New(w io.Writer, opts Options) (*Runtime, error) { return runner.NewFlatStack(w, opts) }
 
 // NewExprCache returns a compiled-expression cache to share between runtimes.
 func NewExprCache() *ExprCache { return runner.NewExprCache() }

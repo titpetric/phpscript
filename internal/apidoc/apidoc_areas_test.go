@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 )
 
@@ -65,7 +66,7 @@ func TestAreaGroup(t *testing.T) {
 // namespace where Generate groups by Go package.
 func TestGenerateAreas(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	rt.RegisterFunc("probe_area_fn", func() int { return 1 })
 	page, err := GenerateAreas(rt, "../..", Owners{Funcs: map[string]string{"probe_area_fn": `Runtime\PS\Test\Probe`}})
 	if err != nil {

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/titpetric/phpscript/config"
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/model"
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/runner"
@@ -18,7 +19,7 @@ import (
 
 // TestRuntimeGoReplacesStandardLibrary covers the names each mode holds.
 func TestRuntimeGoReplacesStandardLibrary(t *testing.T) {
-	rt := runner.New(io.Discard, runner.Options{Runtime: runner.RuntimeGo})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{Runtime: runner.RuntimeGo})
 	stdlib.Register(rt)
 	prog, err := rt.Load(`<?php echo "ok";`)
 	if err != nil {
@@ -58,7 +59,7 @@ func TestGoRuntimeServerConfig(t *testing.T) {
 
 	options := cfg.Runner
 	options.RootFS = os.DirFS(dir)
-	rt := runner.New(io.Discard, options)
+	rt := testutil.Runtime(t, io.Discard, options)
 	stdlib.Register(rt)
 	if _, err := rt.LoadFile("server.php"); err != nil {
 		t.Fatalf("parse server: %v", err)
@@ -66,8 +67,8 @@ func TestGoRuntimeServerConfig(t *testing.T) {
 }
 
 // newBindingRuntime builds a runtime with the stdlib and example bindings installed.
-func newBindingRuntime(out *strings.Builder) *runner.Runtime {
-	rt := runner.New(out, runner.Options{})
+func newBindingRuntime(tb testing.TB, out *strings.Builder) *runner.Runtime {
+	rt := testutil.Runtime(tb, out, runner.Options{})
 	stdlib.Register(rt, tests.RegisterBindings)
 	return rt
 }
@@ -80,7 +81,7 @@ func runBinding(t *testing.T, src string) string {
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := newBindingRuntime(&out)
+	rt := newBindingRuntime(t, &out)
 	if err := rt.Run(prog); err != nil {
 		t.Fatalf("run: %v", err)
 	}
@@ -507,7 +508,7 @@ func TestBindingSliceCannotGrow(t *testing.T) {
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := newBindingRuntime(&out)
+	rt := newBindingRuntime(t, &out)
 	err = rt.Run(prog)
 	if err == nil {
 		t.Fatal("appending to a returned slice should fail; if this now works, the guidance in bindings.go needs updating")
@@ -740,7 +741,7 @@ func (m *masher) Out() string { return m.out }
 // shape a host wiring a strategy object uses.
 func TestBindingConstructorTakesACallable(t *testing.T) {
 	var out strings.Builder
-	rt := newBindingRuntime(&out)
+	rt := newBindingRuntime(t, &out)
 	rt.RegisterConstructor("Masher", func(s string, fn func(string) string) (*masher, error) {
 		return &masher{out: fn(s)}, nil
 	})
@@ -1079,7 +1080,7 @@ func benchmarkScript(b *testing.B, src string) {
 		b.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := newBindingRuntime(&out)
+	rt := newBindingRuntime(b, &out)
 	b.ReportAllocs()
 	b.ResetTimer()
 	for b.Loop() {
@@ -1171,7 +1172,7 @@ func benchmarkScriptWith(b *testing.B, src string, register func(*runner.Runtime
 		b.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(b, &out, runner.Options{})
 	register(rt)
 	b.ReportAllocs()
 	b.ResetTimer()

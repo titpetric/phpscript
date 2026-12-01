@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
@@ -148,7 +149,7 @@ func runFSOptions(t *testing.T, root string, request *runner.Context, opts runne
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, opts)
+	rt := testutil.Runtime(t, &out, opts)
 	stdlib.Register(rt)
 	stdlib.RegisterFS(rt, root)
 	if request != nil {

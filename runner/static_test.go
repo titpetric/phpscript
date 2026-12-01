@@ -57,7 +57,7 @@ func TestResolveClassName(t *testing.T) {
 // file.
 func TestClassDefaultScope(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	caller := NewScope()
 	caller.Set("__FILE__", "/app/store.php")
 	caller.Set("__DIR__", "/app")
@@ -89,7 +89,7 @@ func TestClassDefaultScope(t *testing.T) {
 // static call reads.
 func TestStaticBag(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	class := &model.Class{
 		Name: "Loader",
 		Statics: []model.Field{
@@ -125,7 +125,7 @@ func TestStaticBag(t *testing.T) {
 // next read.
 func TestStaticProp(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	class := &model.Class{
 		Name:    "Loader",
 		Statics: []model.Field{{Name: "registered", Default: &model.Lit{Value: int64(0)}}},
@@ -169,7 +169,7 @@ func TestStaticProp(t *testing.T) {
 // initializer from running twice.
 func TestStaticVarBag(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	node := &model.StaticVar{Vars: []model.StaticVarDecl{{Name: "count"}}}
 
 	bag, seeded := rt.staticVarBag(node, NewScope())
@@ -203,7 +203,7 @@ func TestStaticVarBag(t *testing.T) {
 // keeps counting.
 func TestExecStaticVar(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	node := &model.StaticVar{Vars: []model.StaticVarDecl{{Name: "count", Default: &model.Lit{Value: int64(0)}}}}
 
 	first := NewScope()

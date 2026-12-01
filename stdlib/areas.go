@@ -58,7 +58,7 @@ type AreaInfo struct {
 
 // Areas installs each area on a local runtime, reporting definitions and replacements.
 func Areas(profile Profile, namespaces ...string) []AreaInfo {
-	rt := runner.New(io.Discard, runner.Options{SAPI: "cli", RootFS: os.DirFS(".")})
+	rt, _ := runner.New(io.Discard, runner.Options{SAPI: "cli", RootFS: os.DirFS("."), SkipClassMap: true})
 	rt.SetProfile(profile)
 
 	var infos []AreaInfo
@@ -70,7 +70,7 @@ func Areas(profile Profile, namespaces ...string) []AreaInfo {
 
 	for _, name := range runner.Namespaces() {
 		installer, _ := runner.NamespaceInstaller(name)
-		fresh := runner.New(io.Discard, runner.Options{})
+		fresh, _ := runner.New(io.Discard, runner.Options{SkipClassMap: true})
 		infos = append(infos, AreaInfo{Name: name, OptIn: true, Profile: Secure, Delta: fresh.Track(installer)})
 	}
 	return infos

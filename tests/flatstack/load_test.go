@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/titpetric/phpscript/flatstack"
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/model"
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/stdlib"
@@ -58,7 +59,7 @@ func TestFlatstackTableDrivenExecution(t *testing.T) {
 				t.Fatalf("test unexpectedly uses interpreter fallback: %v", err)
 			}
 			var output strings.Builder
-			runtime := flatstack.New(&output, flatstack.Options{})
+			runtime := testutil.FlatRuntime(t, &output, flatstack.Options{})
 			if err := runtime.Run(program); err != nil {
 				t.Fatal(err)
 			}
@@ -105,7 +106,7 @@ func TestFlatstackNativeLanguageCoverage(t *testing.T) {
 				t.Fatalf("expected native bytecode support: %v", err)
 			}
 			var output strings.Builder
-			runtime := flatstack.New(&output, flatstack.Options{})
+			runtime := testutil.FlatRuntime(t, &output, flatstack.Options{})
 			if err := runtime.Run(program); err != nil {
 				t.Fatal(err)
 			}
@@ -126,7 +127,7 @@ func TestFlatstackNativeInclude(t *testing.T) {
 		t.Fatalf("expected native bytecode support: %v", err)
 	}
 	var output strings.Builder
-	runtime := flatstack.New(&output, flatstack.Options{})
+	runtime := testutil.FlatRuntime(t, &output, flatstack.Options{})
 	runtime.SetIncludeResolver(func(path string) (*model.Program, error) {
 		if path != "plugin.php" {
 			t.Fatalf("include path = %q", path)
@@ -151,7 +152,7 @@ func TestFlatstackIncludeDefinesCallerVar(t *testing.T) {
 		t.Fatal(err)
 	}
 	var output strings.Builder
-	runtime := flatstack.New(&output, flatstack.Options{})
+	runtime := testutil.FlatRuntime(t, &output, flatstack.Options{})
 	runtime.SetIncludeResolver(func(path string) (*model.Program, error) {
 		return parser.Parse(`<?php $x = "z";`)
 	})
@@ -174,7 +175,7 @@ func TestFlatstackIncludeOnce(t *testing.T) {
 	}
 	var hits atomic.Int64
 	var output strings.Builder
-	runtime := flatstack.New(&output, flatstack.Options{})
+	runtime := testutil.FlatRuntime(t, &output, flatstack.Options{})
 	runtime.SetIncludeResolver(func(path string) (*model.Program, error) {
 		hits.Add(1)
 		return parser.Parse(`<?php echo "x";`)
@@ -200,7 +201,7 @@ func TestFlatstackIncludeChainSeesPriorIncludeVars(t *testing.T) {
 		t.Fatal(err)
 	}
 	var output strings.Builder
-	runtime := flatstack.New(&output, flatstack.Options{})
+	runtime := testutil.FlatRuntime(t, &output, flatstack.Options{})
 	runtime.SetIncludeResolver(func(path string) (*model.Program, error) {
 		if path == "a.php" {
 			return parser.Parse(`<?php $x = "A";`)
@@ -226,7 +227,7 @@ func TestFlatstackIncludeDoesNotLeakAcrossRuns(t *testing.T) {
 		t.Fatal(err)
 	}
 	var output strings.Builder
-	runtime := flatstack.New(&output, flatstack.Options{})
+	runtime := testutil.FlatRuntime(t, &output, flatstack.Options{})
 	runtime.SetIncludeResolver(func(path string) (*model.Program, error) {
 		return parser.Parse(`<?php $leak = "L";`)
 	})
@@ -251,7 +252,7 @@ func TestFlatstackIncludeInFunctionDoesNotLeakToCaller(t *testing.T) {
 		t.Fatal(err)
 	}
 	var output strings.Builder
-	runtime := flatstack.New(&output, flatstack.Options{})
+	runtime := testutil.FlatRuntime(t, &output, flatstack.Options{})
 	runtime.SetIncludeResolver(func(path string) (*model.Program, error) {
 		return parser.Parse(`<?php $x = "A";`)
 	})
@@ -278,7 +279,7 @@ $storage->get("missing");
 	if err := flatstack.Supports(program); err != nil {
 		t.Fatal(err)
 	}
-	runtime := flatstack.New(io.Discard, flatstack.Options{})
+	runtime := testutil.FlatRuntime(t, io.Discard, flatstack.Options{})
 	runtime.RegisterConstructor("Storage", tests.NewStorage)
 	err = runtime.Run(program)
 	if err == nil || !strings.Contains(err.Error(), "missing key") {
@@ -313,7 +314,7 @@ echo 42;
 		return tests.NewStorage(ctx)
 	}
 	var output strings.Builder
-	runtime := flatstack.New(&output, flatstack.Options{})
+	runtime := testutil.FlatRuntime(t, &output, flatstack.Options{})
 	// compact() is a stdlib registration; without it the interpreter reports an
 	// undefined function, and runs no fallback.
 	stdlib.Register(runtime)
@@ -375,7 +376,7 @@ func TestFlatstackSharedCacheParallel(t *testing.T) {
 			defer wg.Done()
 			for range iterations {
 				var output strings.Builder
-				runtime := flatstack.New(&output, flatstack.Options{})
+				runtime := testutil.FlatRuntime(t, &output, flatstack.Options{})
 				runtime.SetExprCache(cache)
 				if err := runtime.Run(program); err != nil || output.String() != "shared-cache" {
 					failures.Add(1)
@@ -399,7 +400,7 @@ func TestFlatstackHostErrorPropagates(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	runtime := flatstack.New(io.Discard, flatstack.Options{})
+	runtime := testutil.FlatRuntime(t, io.Discard, flatstack.Options{})
 	runtime.RegisterConstructor("Storage", tests.NewStorage)
 	err = runtime.Run(program)
 	if err == nil || !strings.Contains(err.Error(), "missing key") {
@@ -419,7 +420,7 @@ func TestFlatstackOutputErrorPropagates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	runtime := flatstack.New(failingWriter{}, flatstack.Options{})
+	runtime := testutil.FlatRuntime(t, failingWriter{}, flatstack.Options{})
 	err = runtime.Run(program)
 	if err == nil || !strings.Contains(err.Error(), "output unavailable") {
 		t.Fatalf("error = %v, want writer error", err)
@@ -437,7 +438,7 @@ func TestFlatstackRuntimeGlobalUsesFlatBytecode(t *testing.T) {
 	}
 
 	var output strings.Builder
-	runtime := flatstack.New(&output, flatstack.Options{})
+	runtime := testutil.FlatRuntime(t, &output, flatstack.Options{})
 	runtime.SetGlobal("tenant", "acme")
 	if err := runtime.Run(program); err != nil {
 		t.Fatal(err)
@@ -462,7 +463,7 @@ func TestFlatstackHostPanicBecomesError(t *testing.T) {
 	if err := flatstack.Supports(program); err != nil {
 		t.Fatal(err)
 	}
-	runtime := flatstack.New(io.Discard, flatstack.Options{})
+	runtime := testutil.FlatRuntime(t, io.Discard, flatstack.Options{})
 	runtime.RegisterConstructor("PanicHost", func() panicHost { return panicHost{} })
 	err = runtime.Run(program)
 	var panicErr *flatstack.HostPanicError
@@ -510,7 +511,7 @@ try { $host = new PanicHost; } catch (Exception $e) { echo "caught: " . $e; }
 				t.Fatalf("try/catch should compile into flat bytecode: %v", err)
 			}
 			var output strings.Builder
-			runtime := flatstack.New(&output, flatstack.Options{})
+			runtime := testutil.FlatRuntime(t, &output, flatstack.Options{})
 			test.setup(runtime)
 			if err := runtime.Run(program); err != nil {
 				t.Fatalf("caught panic escaped runtime: %v", err)
@@ -587,7 +588,7 @@ echo $sum;
 			if err := flatstack.Supports(program); err != nil {
 				t.Fatalf("budget program must run native: %v", err)
 			}
-			runtime := flatstack.New(io.Discard, flatstack.Options{})
+			runtime := testutil.FlatRuntime(t, io.Discard, flatstack.Options{})
 			stdlib.Register(runtime)
 			if err := runtime.Run(program); err != nil {
 				t.Fatal(err)
@@ -617,7 +618,7 @@ func TestFlatstackDeepConcat(t *testing.T) {
 		t.Fatal(err)
 	}
 	var output strings.Builder
-	runtime := flatstack.New(&output, flatstack.Options{})
+	runtime := testutil.FlatRuntime(t, &output, flatstack.Options{})
 	if err := runtime.Run(program); err != nil {
 		t.Fatal(err)
 	}

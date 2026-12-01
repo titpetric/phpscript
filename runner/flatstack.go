@@ -11,6 +11,16 @@ import (
 	"github.com/titpetric/phpscript/model"
 )
 
+// NewFlatStack returns a Runtime that runs through the flat bytecode backend.
+func NewFlatStack(w io.Writer, opts Options) (*Runtime, error) {
+	rt, err := New(w, opts)
+	if err != nil {
+		return nil, err
+	}
+	rt.flat = true
+	return rt, nil
+}
+
 func (rt *Runtime) runFlat(ast *model.Program) (bool, error) {
 	if rt.errorHandler != nil {
 		// The interpreter can recover per statement through OnError. The flat

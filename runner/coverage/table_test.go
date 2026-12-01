@@ -7,7 +7,7 @@ import (
 )
 
 // TestStmtTable covers the lookup the hot path runs: a statement answers its
-// own entry, a statement that was never registered answers nothing, and a
+// own entry, an unregistered statement answers nothing, and a
 // repeated put keeps the entry already there.
 func TestStmtTable(t *testing.T) {
 	t.Parallel()

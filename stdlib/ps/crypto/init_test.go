@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 )
 
@@ -19,7 +20,7 @@ import (
 // contributed set is this package's alone.
 func TestInitContributesEveryInstaller(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	for _, install := range runner.BindingsFor(runner.ProfileSecure) {
 		install(rt)
 	}
@@ -48,7 +49,7 @@ func TestInitContributesEveryInstaller(t *testing.T) {
 // form for a UUIDv7, with the version and variant bits set.
 func TestRegisterIdentifiers(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	RegisterIdentifiers(rt)
 
 	first, err := rt.InvokeNamed("ulid")

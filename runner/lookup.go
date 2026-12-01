@@ -56,6 +56,9 @@ func (rt *Runtime) lookup(symName string, typ reflect.Type) (reflect.Value, erro
 		return reflect.Value{}, &LookupError{Symbol: symName, Reason: err.Error()}
 	}
 
+	if err := rt.runPrelude(); err != nil {
+		return reflect.Value{}, &LookupError{Symbol: symName, Reason: err.Error()}
+	}
 	name, err := rt.resolveSymbol(symName)
 	if err != nil {
 		return reflect.Value{}, err

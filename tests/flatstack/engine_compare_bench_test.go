@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/titpetric/phpscript/flatstack"
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
 	"github.com/titpetric/phpscript/tests"
@@ -36,8 +37,8 @@ func benchmarkEngines(b *testing.B, source string, register func(*runner.Runtime
 		}
 	}
 
-	b.Run("engine=runner", run(runner.New(io.Discard, runner.Options{})))
-	b.Run("engine=flatstack", run(flatstack.New(io.Discard, flatstack.Options{})))
+	b.Run("engine=runner", run(testutil.Runtime(b, io.Discard, runner.Options{})))
+	b.Run("engine=flatstack", run(testutil.FlatRuntime(b, io.Discard, flatstack.Options{})))
 }
 
 func BenchmarkEngineConcat(b *testing.B) {

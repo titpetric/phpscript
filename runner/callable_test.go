@@ -38,7 +38,7 @@ define("FC_STATIC", Site::shout(...));
 // callableRuntime runs the declarations and answers the runtime holding them.
 func callableRuntime(t testing.TB) *runner.Runtime {
 	t.Helper()
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := mustRuntime(t, io.Discard, runner.Options{})
 	stdlib.Register(rt)
 	program, err := rt.Load(callableDeclarations)
 	if err != nil {
@@ -154,7 +154,7 @@ func TestAsCallableTakesEverySpellingButAnArray(t *testing.T) {
 func TestCallable_Invoke(t *testing.T) {
 	t.Parallel()
 	origin := callableRuntime(t)
-	bare := runner.New(io.Discard, runner.Options{})
+	bare := mustRuntime(t, io.Discard, runner.Options{})
 	stdlib.Register(bare)
 
 	carried := []struct {

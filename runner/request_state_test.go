@@ -12,7 +12,7 @@ import (
 // back, nesting included.
 func TestRuntime_BeginRequest(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	rt.SetIgnoreUserAbort(true)
 
 	outer, cancelOuter := context.WithCancel(context.Background())

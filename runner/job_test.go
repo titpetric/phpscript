@@ -11,7 +11,7 @@ import (
 // matter for the interface itself.
 func TestJobFunc_Run(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 
 	var got *Runtime
 	var job Job = JobFunc(func(r *Runtime) { got = r })

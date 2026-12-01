@@ -4,6 +4,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 )
 
@@ -14,7 +15,7 @@ func TestRegisterWrapper(t *testing.T) {
 		wrappers.Unlock()
 	})
 
-	rt := runner.New(os.Stdout, runner.Options{})
+	rt := testutil.Runtime(t, os.Stdout, runner.Options{})
 	if _, ok, _ := openWrapper(rt, "scratch", "r"); ok {
 		t.Fatal("an unregistered scheme must not open")
 	}

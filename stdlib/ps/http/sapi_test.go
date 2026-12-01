@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
 	"github.com/titpetric/phpscript/stdlib/ps/http"
@@ -15,7 +16,7 @@ import (
 // TestRegisterRequest covers the functions the installer binds.
 func TestRegisterRequest(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	http.RegisterRequest(rt)
 	for _, name := range []string{"header", "http_response_code", "getallheaders"} {
 		if _, ok := rt.LookupFunc(name); !ok {
@@ -41,7 +42,7 @@ func runRequestSAPI(t *testing.T, request runner.Context, sapi, src string, bind
 	t.Helper()
 
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{SAPI: sapi})
+	rt := testutil.Runtime(t, &out, runner.Options{SAPI: sapi})
 	stdlib.Register(rt, bindings...)
 	request.Register(rt)
 
@@ -84,7 +85,7 @@ echo count($headers) . " " . $headers["X-Token"] . " " . $headers["Accept"];
 func TestRequestFunctionsAreInertWithoutARequest(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	stdlib.Register(rt)
 
 	program, err := rt.Load(`<?php

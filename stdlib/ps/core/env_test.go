@@ -4,6 +4,7 @@ import (
 	"io"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 )
 
@@ -17,7 +18,7 @@ import (
 // "NAME" without '=' unsets.
 func TestRegisterEnvironment(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	registerEnvironment(rt)
 
 	putenv, ok := rt.Callable("putenv")

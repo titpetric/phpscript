@@ -21,7 +21,7 @@ func runRedeclare(t *testing.T, src string, files fstest.MapFS) (string, error) 
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{SAPI: "cli", RootFS: files})
+	rt := mustRuntime(t, &out, runner.Options{SAPI: "cli", RootFS: files})
 	stdlib.Register(rt)
 	// Run before reading the buffer: a return statement evaluates its
 	// operands left to right and returning both in one expression would
@@ -132,7 +132,7 @@ func TestDeclaringTheSameFunctionAfterResetSucceeds(t *testing.T) {
 	}
 
 	var first strings.Builder
-	rt := runner.New(&first, runner.Options{SAPI: "cli"})
+	rt := mustRuntime(t, &first, runner.Options{SAPI: "cli"})
 	stdlib.Register(rt)
 	if err := rt.Run(prog); err != nil {
 		t.Fatalf("first run: %v", err)

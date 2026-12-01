@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib/ps/info"
@@ -20,7 +21,7 @@ func TestRegister(t *testing.T) {
 	}
 
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{SAPI: "cli"})
+	rt := testutil.Runtime(t, &out, runner.Options{SAPI: "cli"})
 	if rt.FunctionExists("phpinfo") {
 		t.Fatal("a bare runtime answers for phpinfo before anything registered it")
 	}
@@ -53,7 +54,7 @@ func TestRegisterIgnoresArguments(t *testing.T) {
 	}
 
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{SAPI: "cli"})
+	rt := testutil.Runtime(t, &out, runner.Options{SAPI: "cli"})
 	info.Register(rt)
 	if err := rt.Run(program); err != nil {
 		t.Fatalf("run: %v", err)

@@ -54,6 +54,12 @@ func OverlayBytes(base Config, filename string, data []byte, forbidden []string,
 		result.Mail = nil
 	}
 
+	// The same spelling for `database:`. A site naming the key and leaving it
+	// empty has no connections, and inherits none of the operator's.
+	if connections, ok := declared["database"]; ok && connections == nil {
+		result.Database = nil
+	}
+
 	return result, declared, nil
 }
 

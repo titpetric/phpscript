@@ -12,7 +12,7 @@ import (
 func TestCoalesceAssignResolvesTheTargetOnce(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := New(&out, Options{})
+	rt := mustNew(t, &out, Options{})
 
 	program, err := rt.Load(`<?php
 class Calls { public static $n = 0; }
@@ -52,7 +52,7 @@ echo $held["k"], "|", $fresh["k"], "|", $t[1], $t[2], "|", $i, "|", side()->p, "
 func TestCoalesceAssignLeavesAStringOffsetAlone(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := New(&out, Options{})
+	rt := mustNew(t, &out, Options{})
 
 	program, err := rt.Load(`<?php
 $s = "abc";

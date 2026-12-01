@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib/ps/span"
@@ -14,7 +15,7 @@ import (
 // without stdlib must call Register for start_span to resolve.
 func TestRegister(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(&strings.Builder{}, runner.Options{})
+	rt := testutil.Runtime(t, &strings.Builder{}, runner.Options{})
 	if rt.FunctionExists("start_span") {
 		t.Fatal("a bare runtime answers for start_span before anything registered it")
 	}
@@ -40,7 +41,7 @@ echo "ran";`)
 	}
 
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	span.Register(rt)
 	if err := rt.Run(program); err != nil {
 		t.Fatalf("run: %v", err)

@@ -51,7 +51,7 @@ func TestUseNamespace(t *testing.T) {
 		rt.RegisterFunc("test_counted_probe", func() string { return "installed" })
 	})
 
-	rt := New(&strings.Builder{}, Options{})
+	rt := mustNew(t, &strings.Builder{}, Options{})
 	if rt.FunctionExists("test_counted_probe") {
 		t.Fatal("a bare runtime answers for the binding before anything imported it")
 	}
@@ -81,7 +81,7 @@ func TestUseImports(t *testing.T) {
 		rt.RegisterFunc("test_program_probe", func() string { return "installed" })
 	})
 
-	rt := New(&strings.Builder{}, Options{})
+	rt := mustNew(t, &strings.Builder{}, Options{})
 	rt.useImports([]model.Stmt{
 		&model.Echo{},
 		&model.Use{Imports: []model.UseImport{{Path: "Vendor\\Thing"}, {Path: "Test\\Program"}}},
@@ -101,13 +101,13 @@ func TestUseImportPaths(t *testing.T) {
 	})
 
 	for _, path := range []string{"Test\\Symbol", "Test\\Symbol\\thing", "\\Test\\Symbol"} {
-		rt := New(&strings.Builder{}, Options{})
+		rt := mustNew(t, &strings.Builder{}, Options{})
 		rt.useImport(path)
 		if !rt.FunctionExists("test_symbol_probe") {
 			t.Errorf("%s installed nothing", path)
 		}
 	}
-	rt := New(&strings.Builder{}, Options{})
+	rt := mustNew(t, &strings.Builder{}, Options{})
 	rt.useImport("Test\\Symbol\\thing\\deeper")
 	if rt.FunctionExists("test_symbol_probe") {
 		t.Error("an import two segments below the namespace installed it")
@@ -123,7 +123,7 @@ func TestUseImportReadsAKnownNamespaceOnce(t *testing.T) {
 	RegisterNamespace("Test\\Twice", func(*Runtime) { parentInstalls++ })
 	RegisterNamespace("Test\\Twice\\Child", func(*Runtime) {})
 
-	rt := New(nil, Options{})
+	rt := mustNew(t, nil, Options{})
 	rt.useImport("Test\\Twice\\Child")
 	rt.useImport("Test\\Twice\\Child")
 	if parentInstalls != 0 {

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
@@ -32,7 +33,7 @@ func run(t *testing.T, dir, src string) string {
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	stdlib.Register(rt)
 	pexec.RegisterRoot(rt, dir)
 	if err := rt.Run(program); err != nil {
@@ -46,7 +47,7 @@ func run(t *testing.T, dir, src string) string {
 // process runs, the directory a CLI invocation reads and writes in.
 func TestRegister(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(&strings.Builder{}, runner.Options{})
+	rt := testutil.Runtime(t, &strings.Builder{}, runner.Options{})
 	if rt.FunctionExists("shell_exec") {
 		t.Fatal("a bare runtime answers for shell_exec before anything registered it")
 	}
@@ -90,7 +91,7 @@ func TestRegisterRoot(t *testing.T) {
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	pexec.Register(rt)
 	pexec.RegisterRoot(rt, dir)
 	if err := rt.Run(program); err != nil {

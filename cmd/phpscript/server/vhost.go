@@ -126,13 +126,13 @@ func newVirtualHost(ctx context.Context, host config.VirtualHost, siteConfig con
 		observers = append(observers, telemetry.NewModule(tracer))
 	}
 
-	// The site's connections come from the site env and nowhere else. A
-	// provider holds the credentials; a site cannot name a connection another
-	// site configures. Relative sqlite paths anchor to the site's root: a site
-	// writes its DSN against the site tree, and the directory the server
-	// process runs in is not the site's to know.
+	// The site's connections come from the site database block and env and
+	// nowhere else. A provider holds the credentials; a site cannot name a
+	// connection another site configures. Relative sqlite paths anchor to the
+	// site's root: a site writes its DSN against the site tree, and the
+	// directory the server process runs in is not the site's to know.
 	runnerOptions := siteConfig.Runner
-	runnerOptions.Database = database.NewAt(host.Root, siteConfig.Env)
+	runnerOptions.Database = database.NewAtConnections(host.Root, siteConfig.Env, siteConfig.Database)
 
 	// So do the mail servers. A provider holds the credentials; a site can name
 	// the servers its configuration declares, no others; no script there sees

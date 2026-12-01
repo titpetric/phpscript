@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/model"
 	"github.com/titpetric/phpscript/runner"
 )
@@ -280,7 +281,7 @@ var refusedHashes = []struct{ name, hash string }{
 // It runs through the registered function. PasswordVerify is never called; a
 // decoy belongs in the registration.
 func TestPasswordVerifyRefusesWithoutDeriving(t *testing.T) {
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	Register(rt)
 
 	const rounds = 1000

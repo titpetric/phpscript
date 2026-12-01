@@ -50,7 +50,7 @@ func newHandler(root fs.FS, config config) *handler {
 }
 
 // buildRuntime constructs the pooled runtime shared across requests, installing the standard library once.
-func (h *handler) buildRuntime() *runner.Runtime {
+func (h *handler) buildRuntime() (*runner.Runtime, error) {
 	options := h.config.runnerOptions
 	options.RootFS = h.root
 	options.SAPI = "http"
@@ -59,7 +59,10 @@ func (h *handler) buildRuntime() *runner.Runtime {
 	if h.config.flatstack {
 		construct = runner.NewFlatStack
 	}
-	rt := construct(io.Discard, options)
+	rt, err := construct(io.Discard, options)
+	if err != nil {
+		return nil, err
+	}
 	rt.SetIncludeCache(h.includeCache)
 	rt.SetExprCache(h.exprCache)
 	for _, observer := range h.config.observers {
@@ -70,7 +73,7 @@ func (h *handler) buildRuntime() *runner.Runtime {
 		stdlib.RegisterFS(rt, h.config.rootDir)
 	}
 	rt.FreezeStdlib()
-	return rt
+	return rt, nil
 }
 
 // route returns the endpoint handler, with pattern naming its path parameters in $_REQUEST.
@@ -93,7 +96,11 @@ func (h *handler) serve(w http.ResponseWriter, r *http.Request, file string) {
 	// and the connection enters through BeginRequest the way a Path B worker's
 	// does. The runtime hooks keep the order newRuntime installs for a startup
 	// job: the request context first, then the host's own functions over it.
-	rt := h.pool.Get()
+	rt, err := h.pool.Get()
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 	defer h.pool.Put(rt)
 	rt.PushOutput(&out)
 	defer rt.EndRequest(rt.BeginRequest(r.Context()))

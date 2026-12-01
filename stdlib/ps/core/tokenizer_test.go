@@ -4,6 +4,7 @@ import (
 	"io"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
@@ -19,7 +20,7 @@ import (
 // function or a method too.
 func TestTokenizerConstants(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	stdlib.Register(rt)
 
 	ids := parser.TokenIDs()
@@ -44,7 +45,7 @@ func TestTokenizerConstants(t *testing.T) {
 // the tokenizer never emits answers "UNKNOWN", php's own wording for one.
 func TestTokenName(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	stdlib.Register(rt)
 
 	fn, ok := rt.Callable("token_name")

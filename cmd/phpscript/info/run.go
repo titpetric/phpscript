@@ -42,7 +42,10 @@ func Run(ctx context.Context, args []string, opts Options) error {
 	if len(args) > 0 {
 		return printSourceTree(args)
 	}
-	rt := runner.New(os.Stdout, runner.Options{SAPI: "cli", RootFS: os.DirFS(".")})
+	rt, err := runner.New(os.Stdout, runner.Options{SAPI: "cli", RootFS: os.DirFS(".")})
+	if err != nil {
+		return err
+	}
 	stdlib.Register(rt)
 	stdlib.RegisterFS(rt, ".")
 	// The request-aware functions (header, http_response_code, getallheaders)

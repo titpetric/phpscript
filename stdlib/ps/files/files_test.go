@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib/ps/files"
@@ -42,7 +43,7 @@ func TestWithin(t *testing.T) {
 // keeps one rule for the whole tree.
 func TestHostPath(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(&strings.Builder{}, runner.Options{})
+	rt := testutil.Runtime(t, &strings.Builder{}, runner.Options{})
 	root := filepath.Join("/srv", "site")
 
 	for _, test := range []struct {
@@ -108,7 +109,7 @@ func TestWritableRoots(t *testing.T) {
 
 	// An absolute entry grants no access: the path a script's /srv/shared
 	// resolves to lies beneath the root, never landing inside /srv/shared.
-	if allowed := files.Within(files.HostPath(runner.New(&strings.Builder{}, runner.Options{}), root, "/srv/shared/x"), filepath.FromSlash("/srv/shared")); allowed {
+	if allowed := files.Within(files.HostPath(testutil.Runtime(t, &strings.Builder{}, runner.Options{}), root, "/srv/shared/x"), filepath.FromSlash("/srv/shared")); allowed {
 		t.Error("an absolute writable_paths entry allowed a write")
 	}
 }
@@ -118,7 +119,7 @@ func TestWritableRoots(t *testing.T) {
 // directory.
 func TestRegister(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(&strings.Builder{}, runner.Options{})
+	rt := testutil.Runtime(t, &strings.Builder{}, runner.Options{})
 	if rt.FunctionExists("file_get_contents") {
 		t.Fatal("a bare runtime answers for file_get_contents before anything registered it")
 	}
@@ -150,7 +151,7 @@ func TestRegisterRoot(t *testing.T) {
 	}
 
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	files.RegisterRoot(rt, first)
 	files.RegisterRoot(rt, second)
 	if err := rt.Run(program); err != nil {

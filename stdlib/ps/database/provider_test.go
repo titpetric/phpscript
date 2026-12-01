@@ -95,6 +95,44 @@ func TestDatabaseProviderNewAt(t *testing.T) {
 	}
 }
 
+// TestNewConnections covers the database map a phpscript.yml declares: a name
+// is lowercased, and an entry overrides the environment form.
+func TestNewConnections(t *testing.T) {
+	t.Parallel()
+	provider := NewConnections(
+		[]string{"PLATFORM_DB_SHOP=sqlite://environment.db"},
+		map[string]string{"Shop": "sqlite://map.db", "reports": "sqlite://reports.db"},
+	)
+
+	if got, ok := provider.credential("shop"); !ok || got != "sqlite://map.db" {
+		t.Errorf("credential(shop) = %q, %v, want the map entry", got, ok)
+	}
+	if _, ok := provider.credential("reports"); !ok {
+		t.Error("credential(reports) missing, want the map entry")
+	}
+}
+
+// TestNewAtConnections covers a database map under a site root: a relative
+// sqlite path resolves against that root.
+func TestNewAtConnections(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	provider := NewAtConnections(root, nil, map[string]string{"app": "sqlite://app.db"})
+
+	db, err := provider.Connect(t.Context(), "app")
+	if err != nil {
+		t.Fatalf("Connect: %v", err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+
+	if _, err := db.ExecContext(t.Context(), "CREATE TABLE t (id INTEGER)"); err != nil {
+		t.Fatalf("Exec: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "app.db")); err != nil {
+		t.Errorf("Stat: %v, want app.db under the provider root", err)
+	}
+}
+
 func TestDatabaseProviderFileSQLiteDefaults(t *testing.T) {
 	t.Parallel()
 	provider := NewDatabaseProvider(Open)

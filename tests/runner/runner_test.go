@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/model"
 	"github.com/titpetric/phpscript/modelutil"
 	"github.com/titpetric/phpscript/parser"
@@ -49,7 +50,7 @@ func run(t *testing.T, src string) string {
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	// minimal forwarded stdlib (the README's "bring your stdlib" idea)
 	rt.RegisterFunc("strlen", func(s string) int { return len(s) })
 	rt.RegisterFunc("strtoupper", strings.ToUpper)
@@ -104,7 +105,7 @@ func TestArithmeticWithNumericStrings(t *testing.T) {
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	arr := model.NewArray()
 	arr.Set("pageNumber", "1")
 	rt.SetGlobal("_GET", arr)
@@ -132,7 +133,7 @@ func TestConstructorResultReceivesVariableID(t *testing.T) {
 	}
 	for _, test := range []struct {
 		name string
-		new  func(io.Writer, runner.Options) *runner.Runtime
+		new  func(io.Writer, runner.Options) (*runner.Runtime, error)
 	}{
 		{"interpreter", runner.New},
 		{"flatstack", runner.NewFlatStack},
@@ -140,7 +141,10 @@ func TestConstructorResultReceivesVariableID(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			var out strings.Builder
 			instance := &constructorIDHost{}
-			rt := test.new(&out, runner.Options{})
+			rt, err := test.new(&out, runner.Options{})
+			if err != nil {
+				t.Fatal(err)
+			}
 			rt.RegisterConstructor("Host", func() *constructorIDHost { return instance })
 			if err := rt.Run(program); err != nil {
 				t.Fatal(err)
@@ -159,7 +163,7 @@ func TestNativeBoundMethodUsesUniformCallable(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	rt.RegisterConstructor("Host", func() *contextMethodHost { return &contextMethodHost{} })
 	rt.RegisterFunc("invoke_array", func(fn func(...any) (any, error), args *model.Array) (any, error) {
 		var values []any
@@ -188,7 +192,7 @@ echo ":" . $host->affected_rows();
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	rt.RegisterConstructor("Host", func() *snakeCaseMethodHost { return &snakeCaseMethodHost{} })
 	if err := rt.Run(prog); err != nil {
 		t.Fatalf("run: %v", err)
@@ -208,7 +212,7 @@ func TestAssignExportedGoField(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	rt.RegisterConstructor("Host", func() *host { return instance })
 	if err := rt.Run(prog); err != nil {
 		t.Fatalf("run: %v", err)
@@ -225,7 +229,7 @@ func TestForwardedFunctionContextIncludesScope(t *testing.T) {
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	type contextKey struct{}
 	rt.SetContext(context.WithValue(t.Context(), contextKey{}, "lifecycle"))
 	rt.RegisterFunc("inspect_context", func(ctx context.Context, name string) string {
@@ -254,7 +258,7 @@ func TestSharedExprCacheKeepsNestedExpressionsRuntimeLocal(t *testing.T) {
 			t.Fatalf("parse: %v", err)
 		}
 		var out strings.Builder
-		rt := runner.New(&out, runner.Options{})
+		rt := testutil.Runtime(t, &out, runner.Options{})
 		rt.SetExprCache(cache)
 		rt.RegisterFunc("identity", func(v any) any { return v })
 		if err := rt.Run(prog); err != nil {
@@ -406,7 +410,7 @@ func TestBuiltinOverride(t *testing.T) {
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	// Our own count: PHP arrays count their entries.
 	rt.RegisterFunc("count", func(a any) int {
 		if arr, ok := a.(interface{ Len() int }); ok {
@@ -448,7 +452,7 @@ echo $out;`)
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	rt.RegisterFunc("token_get_all", parser.TokenGetAll)
 	rt.RegisterFunc("token_name", parser.TokenName)
 	// Shape-agnostic, like the real stdlib is_array: TokenGetAll returns a
@@ -482,7 +486,7 @@ func TestNamespaceDeclarationPlacement(t *testing.T) {
 
 func TestClassExistsPropagatesAutoloaderError(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(nil, runner.Options{})
+	rt := testutil.Runtime(t, nil, runner.Options{})
 	want := errors.New("autoload failed")
 	rt.RegisterAutoloader(func(string) error { return want }, false)
 
@@ -510,7 +514,7 @@ func TestRegisterFuncBetweenRuns(t *testing.T) {
 	}
 
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	rt.RegisterFunc("greet", func(s string) string { return "hello " + s })
 	if err := rt.Run(first); err != nil {
 		t.Fatalf("run: %v", err)
@@ -592,7 +596,7 @@ echo $b->render() . "|" . depth(3) . "|" . implode("-", $sizes);`
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	rt.RegisterFunc("strlen", func(s string) int { return len(s) })
 	rt.RegisterFunc("strtoupper", strings.ToUpper)
 	rt.RegisterFunc("implode", func(sep string, items any) string {
@@ -642,7 +646,7 @@ func TestLazyEnvSeesFunctionsRegisteredAfterPooling(t *testing.T) {
 	}
 
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	rt.RegisterFunc("greet", func(s string) string { return "hello " + s })
 	if err := rt.Run(warm); err != nil {
 		t.Fatalf("run: %v", err)
@@ -690,7 +694,7 @@ func TestLazyEnvUndefinedFunctionStillErrors(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	if err := rt.Run(prog); err == nil {
 		t.Fatal("calling an unregistered function: want error, got nil")
 	}
@@ -723,14 +727,18 @@ echo "unreachable";`)
 	const want = "class Store does not declare method has() required by interface Reader"
 	for _, test := range []struct {
 		name string
-		new  func(io.Writer, runner.Options) *runner.Runtime
+		new  func(io.Writer, runner.Options) (*runner.Runtime, error)
 	}{
 		{"interpreter", runner.New},
 		{"flatstack", runner.NewFlatStack},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			var out strings.Builder
-			err := test.new(&out, runner.Options{}).Run(prog)
+			rt, err := test.new(&out, runner.Options{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			err = rt.Run(prog)
 			if err == nil {
 				t.Fatalf("a violated contract ran, with output %q", out.String())
 			}
@@ -780,14 +788,18 @@ echo $store->get("a"), " ", $store->keys(), " ", $store instanceof Reader ? "yes
 	}
 	for _, test := range []struct {
 		name string
-		new  func(io.Writer, runner.Options) *runner.Runtime
+		new  func(io.Writer, runner.Options) (*runner.Runtime, error)
 	}{
 		{"interpreter", runner.New},
 		{"flatstack", runner.NewFlatStack},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			var out strings.Builder
-			if err := test.new(&out, runner.Options{}).Run(prog); err != nil {
+			rt, err := test.new(&out, runner.Options{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := rt.Run(prog); err != nil {
 				t.Fatalf("run: %v", err)
 			}
 			if want := "got:a keys yes"; out.String() != want {

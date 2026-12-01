@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
 	stdruntime "github.com/titpetric/phpscript/stdlib/ps/runtime"
@@ -28,7 +29,7 @@ func run(t *testing.T, name string, router *stdruntime.Router) (string, error) {
 		t.Fatal(err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	stdlib.Register(rt)
 	if router != nil {
 		router.Install(rt)

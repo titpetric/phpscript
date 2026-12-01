@@ -11,10 +11,10 @@ import (
 var flatMailKeys = []string{"host", "port", "username", "password", "from", "insecure"}
 
 // Mail configures the mail servers mail() and `new Mail($name)` send
-// through, keyed by the name a script names; "default" serves a script naming
+// through, keyed by the name a script names. "default" serves a script naming
 // none.
 //
-// The credentials stay here; no script can spell a host or a password or
+// Credentials stay here; no script can spell a host or a password or
 // read one back. A site declaring a mail block gets the servers it named, and
 // inherits none from the operator; docs/configuration.md records this.
 type Mail map[string]mail.Config

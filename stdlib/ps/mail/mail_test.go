@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/model"
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/runner"
@@ -27,7 +28,7 @@ func run(t *testing.T, provider *mailstdlib.Memory, source string) string {
 	if provider != nil {
 		options.Mail = provider
 	}
-	rt := runner.New(&output, options)
+	rt := testutil.Runtime(t, &output, options)
 	stdlib.Register(rt)
 	if err := rt.Run(program); err != nil {
 		t.Fatal(err)
@@ -41,7 +42,7 @@ func run(t *testing.T, provider *mailstdlib.Memory, source string) string {
 // spelling, with a fallback.
 func TestRegister(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	mailstdlib.Register(rt)
 
 	if _, ok := rt.LookupConstructor("Mail"); !ok {
@@ -231,7 +232,7 @@ func TestMail_SendThroughAPlainProvider(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rt := runner.New(&output, runner.Options{Mail: plainProvider{queue}})
+	rt := testutil.Runtime(t, &output, runner.Options{Mail: plainProvider{queue}})
 	stdlib.Register(rt)
 	if err := rt.Run(program); err != nil {
 		t.Fatal(err)

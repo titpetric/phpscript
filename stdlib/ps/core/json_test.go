@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/model"
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/runner"
@@ -20,7 +21,7 @@ func runPHP(t *testing.T, src string) string {
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	stdlib.Register(rt)
 	if err := rt.Run(program); err != nil {
 		t.Fatalf("run: %v", err)
@@ -43,7 +44,7 @@ func runPHP(t *testing.T, src string) string {
 // deciding for a reader it cannot see.
 func TestNoJSONFlagConstants(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	stdlib.Register(rt)
 	for name := range rt.DefinedConstants() {
 		if strings.HasPrefix(name, "JSON_") {

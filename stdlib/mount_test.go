@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
@@ -28,9 +29,9 @@ func mountScript(t *testing.T, profile stdlib.Profile, flat bool, src string) (s
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	if flat {
-		rt = runner.NewFlatStack(&out, runner.Options{})
+		rt = testutil.FlatRuntime(t, &out, runner.Options{})
 	}
 	stdlib.Mount(rt, profile)
 	err = rt.Run(prog)
@@ -55,7 +56,7 @@ echo "none";`
 // TestMountGoBindsHeader covers the request function the go runtime installs.
 func TestMountGoBindsHeader(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(io.Discard, runner.Options{Runtime: "go"})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{Runtime: "go"})
 	stdlib.Mount(rt, stdlib.Secure)
 	for _, name := range []string{"header", "http_response_code", "getallheaders"} {
 		if _, ok := rt.LookupFunc(name); !ok {
@@ -154,7 +155,7 @@ func TestRegisterFSKeepsTheProfile(t *testing.T) {
 				t.Fatalf("parse: %v", err)
 			}
 			var out strings.Builder
-			rt := runner.New(&out, runner.Options{})
+			rt := testutil.Runtime(t, &out, runner.Options{})
 			stdlib.Mount(rt, tc.profile)
 			stdlib.RegisterFS(rt, ".")
 			if err := rt.Run(prog); err != nil {
@@ -171,7 +172,7 @@ func TestRegisterFSKeepsTheProfile(t *testing.T) {
 // built with Options.Areas installs the areas below those namespaces alone.
 // One built without the option installs every area.
 func TestMountSelectedAreas(t *testing.T) {
-	narrow := runner.New(io.Discard, runner.Options{Areas: []string{`Runtime\PS\Core\Strings`}})
+	narrow := testutil.Runtime(t, io.Discard, runner.Options{Areas: []string{`Runtime\PS\Core\Strings`}})
 	stdlib.Register(narrow)
 	if !narrow.FunctionExists("strlen") {
 		t.Error("the selected area is missing strlen")
@@ -189,7 +190,7 @@ func TestMountSelectedAreas(t *testing.T) {
 		}
 	}
 
-	full := runner.New(io.Discard, runner.Options{})
+	full := testutil.Runtime(t, io.Discard, runner.Options{})
 	stdlib.Register(full)
 	for _, name := range []string{"strlen", "array_map", "json_encode", "ob_start"} {
 		if !full.FunctionExists(name) {

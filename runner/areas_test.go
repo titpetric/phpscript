@@ -89,10 +89,10 @@ func TestSelectAreas(t *testing.T) {
 // TestRuntime_Areas covers the accessor: a runtime reports the namespaces its options named.
 func TestRuntime_Areas(t *testing.T) {
 	t.Parallel()
-	if got := New(nil, Options{Areas: []string{`Runtime\PS`}}).Areas(); len(got) != 1 || got[0] != `Runtime\PS` {
+	if got := mustNew(t, nil, Options{Areas: []string{`Runtime\PS`}}).Areas(); len(got) != 1 || got[0] != `Runtime\PS` {
 		t.Errorf("got %v", got)
 	}
-	if got := New(nil, Options{}).Areas(); len(got) != 0 {
+	if got := mustNew(t, nil, Options{}).Areas(); len(got) != 0 {
 		t.Errorf("a default runtime names areas: %v", got)
 	}
 }

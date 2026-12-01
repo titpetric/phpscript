@@ -29,7 +29,11 @@ func RunAreas(t *testing.T, namespace string, areas []string, cases []Case) {
 	t.Helper()
 	for _, tc := range cases {
 		var out strings.Builder
-		rt := runner.New(&out, runner.Options{Areas: areas})
+		rt, err := runner.New(&out, runner.Options{Areas: areas})
+		if err != nil {
+			t.Errorf("%s: runtime: %v", namespace, err)
+			continue
+		}
 		stdlib.Register(rt)
 		program, err := rt.Load("<?php " + tc.Src)
 		if err != nil {

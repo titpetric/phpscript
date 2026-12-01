@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 )
 
@@ -113,7 +114,7 @@ func (h *scannedHolder) Query(statement string) string { return statement }
 		t.Fatal(err)
 	}
 
-	rt := runner.New(nil, runner.Options{})
+	rt := testutil.Runtime(t, nil, runner.Options{})
 	rt.RegisterConstructor("Holder", newScannedHolder)
 
 	docs, err := ScanDocs(rt, dir)

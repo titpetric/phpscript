@@ -16,7 +16,7 @@
 # caller's working tree untouched.
 #
 # This absorbs the atkins release jobs. The asset name
-# bin/<name>-<goos>-<goarch> comes from go:build, and `gh release create
+# bin/<name>-<goos>-<goarch> comes from the build, and `gh release create
 # --verify-tag --title <tag> --latest=false --notes-file -` is the command
 # `worktree changelog` prints for a tag that names no release.
 set -u -o pipefail

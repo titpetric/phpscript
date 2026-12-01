@@ -58,7 +58,7 @@ echo $list[1], "|", *$q, "\n";
 	}
 
 	var out strings.Builder
-	rt := New(&out, Options{Runtime: "go"})
+	rt := mustNew(t, &out, Options{Runtime: "go"})
 	rt.UpdateFilename("main.php")
 	if err := rt.Run(prog); err != nil {
 		t.Fatalf("run: %v", err)
@@ -87,7 +87,7 @@ echo $u->age, "|", *$p, "\n";
 	}
 
 	var out strings.Builder
-	rt := New(&out, Options{Runtime: "go"})
+	rt := mustNew(t, &out, Options{Runtime: "go"})
 	rt.UpdateFilename("main.php")
 	if err := rt.Run(prog); err != nil {
 		t.Fatalf("run: %v", err)

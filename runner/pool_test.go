@@ -16,7 +16,7 @@ import (
 // Zero workers is GOMAXPROCS, the parallelism available for work that is all
 // CPU; zero queue is DefaultQueue.
 func TestPool(t *testing.T) {
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 
 	pool := NewPool(rt, 2, 8, nil)
 	defer pool.Close()
@@ -42,7 +42,7 @@ func TestPool(t *testing.T) {
 // frames.
 func TestPool_Submit(t *testing.T) {
 	t.Parallel()
-	parent := New(io.Discard, Options{})
+	parent := mustNew(t, io.Discard, Options{})
 	pool := NewPool(parent, 1, 4, func() io.Writer { return io.Discard })
 	defer pool.Close()
 
@@ -75,7 +75,7 @@ func TestPool_Submit(t *testing.T) {
 // harmless; a host shutting down may reach Close from more than one place.
 func TestPool_Close(t *testing.T) {
 	t.Parallel()
-	pool := NewPool(New(io.Discard, Options{}), 1, 4, nil)
+	pool := NewPool(mustNew(t, io.Discard, Options{}), 1, 4, nil)
 
 	done := make(chan struct{})
 	go func() {

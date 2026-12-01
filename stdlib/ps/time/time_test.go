@@ -5,6 +5,7 @@ import (
 	"testing"
 	stdtime "time"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/runner"
 	phptime "github.com/titpetric/phpscript/stdlib/ps/time"
@@ -18,7 +19,7 @@ func run(t *testing.T, src string) string {
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	phptime.Register(rt)
 	if err := rt.Run(program); err != nil {
 		t.Fatalf("run: %v", err)
@@ -32,7 +33,7 @@ func run(t *testing.T, src string) string {
 // name is Go's own layout string.
 func TestRegister(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(&strings.Builder{}, runner.Options{})
+	rt := testutil.Runtime(t, &strings.Builder{}, runner.Options{})
 	phptime.Register(rt)
 
 	for _, test := range []struct {
@@ -138,7 +139,7 @@ echo DateTime::date(2026, 10, 13, 8, 0, 0, 0)->format(TIME_RFC3339);`)
 
 	// A second runtime registers its own clock and it still reads the
 	// location the host started in and never the one the first script set.
-	rt := runner.New(&strings.Builder{}, runner.Options{})
+	rt := testutil.Runtime(t, &strings.Builder{}, runner.Options{})
 	phptime.Register(rt)
 	if !rt.FunctionExists("set_timezone") {
 		t.Error("set_timezone does not resolve on a second runtime")

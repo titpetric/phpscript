@@ -9,7 +9,7 @@ import (
 // registers on top, a constant, a class, a function apart.
 func TestTrack(t *testing.T) {
 	t.Parallel()
-	rt := New(nil, Options{})
+	rt := mustNew(t, nil, Options{})
 	rt.RegisterFunc("kept", func() int { return 1 })
 	rt.RegisterFunc("swapped", func() int { return 1 })
 	d := rt.Track(func(rt *Runtime) {

@@ -74,6 +74,14 @@ type Options struct {
 	// script run, a fixture run of the same tree.
 	Include string `yaml:"include"`
 
+	// ClassMap is a map LoadClassMap read ahead of the runtimes a host builds,
+	// so a malformed map fails at startup and not in a worker.
+	ClassMap *ClassMap `yaml:"-"`
+
+	// SkipClassMap leaves the runtime without ext/autoload.json, for a tool
+	// that loads the tree itself.
+	SkipClassMap bool `yaml:"-"`
+
 	// Precompile moves parsing and bytecode compilation off the request and
 	// onto startup. A host walks its source tree through a Precompiler before
 	// it serves anything. LoadFile reads an entrypoint back out of the include

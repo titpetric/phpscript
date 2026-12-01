@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
@@ -16,7 +17,7 @@ import (
 // omits is a family no script can reach.
 func TestRegister(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(&strings.Builder{}, runner.Options{})
+	rt := testutil.Runtime(t, &strings.Builder{}, runner.Options{})
 	if rt.FunctionExists("ob_start") {
 		t.Fatal("a bare runtime answers for ob_start before anything registered it")
 	}
@@ -46,7 +47,7 @@ func runScript(t *testing.T, src string) string {
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	stdlib.Register(rt)
 	if err := rt.Run(program); err != nil {
 		t.Fatalf("run: %v", err)
@@ -135,8 +136,8 @@ func TestBuffersAreScopedToOneRuntime(t *testing.T) {
 	}
 
 	var first, second strings.Builder
-	firstRT := runner.New(&first, runner.Options{})
-	secondRT := runner.New(&second, runner.Options{})
+	firstRT := testutil.Runtime(t, &first, runner.Options{})
+	secondRT := testutil.Runtime(t, &second, runner.Options{})
 	stdlib.Register(firstRT)
 	stdlib.Register(secondRT)
 

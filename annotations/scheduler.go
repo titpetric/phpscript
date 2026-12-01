@@ -129,9 +129,12 @@ func (s *Scheduler) execute(ctx context.Context, job scheduledJob) error {
 	}
 	req := runner.NewContext()
 	req.Argv = append([]string{job.file}, job.spec.Args...)
-	rt := s.config.newRuntime(ctx, s.root, out, "cli", func(rt *runner.Runtime) {
+	rt, err := s.config.newRuntime(ctx, s.root, out, "cli", func(rt *runner.Runtime) {
 		req.Register(rt)
 	})
+	if err != nil {
+		return err
+	}
 	defer s.config.cover(rt)()
 	rt.UpdateFilename(job.file)
 	program, err := rt.Load(string(job.src))

@@ -199,7 +199,7 @@ func (rt *Runtime) autoload(class string, scope *Scope) error {
 			return nil
 		}
 	}
-	return nil
+	return rt.classAutoload(class, scope)
 }
 
 // UnregisterAutoloader removes a callback from the SPL autoload queue. It

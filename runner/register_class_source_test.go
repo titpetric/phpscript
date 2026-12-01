@@ -8,7 +8,7 @@ import (
 func TestRegisterClassSource(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := New(&out, Options{})
+	rt := mustNew(t, &out, Options{})
 	rt.RegisterClassSource("host:shapes.php", `<?php
 interface Shape { public function area(): int; }
 class Square implements Shape { private $s; public function __construct($s) { $this->s = $s; } public function area(): int { return $this->s * $this->s; } }

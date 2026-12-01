@@ -138,8 +138,8 @@ func TestNewAggregator(t *testing.T) {
 	}
 }
 
-// collectWith registers src and charges hits executions to every statement, so
-// a test can tell a count from a mark.
+// collectWith registers src and charges hits executions to every statement.
+// A test then tells a count from a mark.
 func collectWith(t *testing.T, filename, src string, hits int, mode coverage.Mode) *coverage.Collector {
 	t.Helper()
 	program, err := parser.Parse(src)

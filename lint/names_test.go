@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
 )
@@ -30,7 +31,7 @@ func TestSetInclude(t *testing.T) {
 		t.Fatalf("includeFile = %q, want the recorded path", includeFile)
 	}
 
-	rt := runner.New(io.Discard, runner.Options{SAPI: "cli", RootFS: os.DirFS(".")})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{SAPI: "cli", RootFS: os.DirFS(".")})
 	stdlib.Register(rt)
 	if rt.FunctionExists("site_helper") {
 		t.Fatal("the name resolved before the include ran")
@@ -58,7 +59,7 @@ func TestSetIncludeIsQuietWhenItFails(t *testing.T) {
 
 	for _, path := range []string{"", "absent.php", "broken.php"} {
 		SetInclude(path)
-		rt := runner.New(io.Discard, runner.Options{SAPI: "cli", RootFS: os.DirFS(".")})
+		rt := testutil.Runtime(t, io.Discard, runner.Options{SAPI: "cli", RootFS: os.DirFS(".")})
 		stdlib.Register(rt)
 
 		before, _ := rt.DefinedFunctions()

@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
 )
@@ -16,7 +17,7 @@ import (
 func runLimited(t testing.TB, ctx context.Context, src string) (string, error) {
 	t.Helper()
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	stdlib.Register(rt)
 	rt.SetContext(ctx)
 
@@ -215,7 +216,7 @@ while (true) { $n = 1; }
 // reports on. The previous connection comes back afterwards.
 func TestEnterRequestScopesTheConnection(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	stdlib.Register(rt)
 	rt.SetContext(context.Background())
 
@@ -306,7 +307,7 @@ while (true) { $n = 1; }
 func TestTimeLimitDoesNotOutliveItsProgram(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	stdlib.Register(rt)
 
 	first, err := rt.Load(`<?php set_time_limit(1); echo "one";`)
@@ -341,7 +342,7 @@ func TestTimeLimitDoesNotOutliveItsProgram(t *testing.T) {
 func TestDeadlineStillHoldsAfterAShutdownPass(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	stdlib.Register(rt)
 
 	first, err := rt.Load(`<?php register_shutdown_function(function () { echo "closed"; });`)
@@ -381,7 +382,7 @@ func TestDeadlineStillHoldsAfterAShutdownPass(t *testing.T) {
 // rebuilding it ends whatever parks on it.
 func TestSetTimeLimitKeepsTheContextABindingHolds(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	stdlib.Register(rt)
 	rt.SetContext(context.Background())
 

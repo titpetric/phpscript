@@ -15,7 +15,7 @@ import (
 // table is an error; a silent zero never appears.
 func TestFlatHostBinary(t *testing.T) {
 	t.Parallel()
-	host := flatHost{runtime: New(io.Discard, Options{})}
+	host := flatHost{runtime: mustNew(t, io.Discard, Options{})}
 	for _, tc := range []struct {
 		op   string
 		a, b any
@@ -56,7 +56,7 @@ func TestFlatHostBinary(t *testing.T) {
 // the number it spells; `-` keeps the sign of negative zero.
 func TestFlatHostUnary(t *testing.T) {
 	t.Parallel()
-	host := flatHost{runtime: New(io.Discard, Options{})}
+	host := flatHost{runtime: mustNew(t, io.Discard, Options{})}
 	for _, tc := range []struct {
 		op    string
 		value any
@@ -89,7 +89,7 @@ func TestFlatHostUnary(t *testing.T) {
 // as the interpreter behaves.
 func TestFlatHostEntries(t *testing.T) {
 	t.Parallel()
-	host := flatHost{runtime: New(io.Discard, Options{})}
+	host := flatHost{runtime: mustNew(t, io.Discard, Options{})}
 
 	array := model.NewArray()
 	array.Set("a", int64(1))
@@ -123,7 +123,7 @@ func TestFlatHostEntries(t *testing.T) {
 // no change. Runtime.execForeach takes the same view.
 func TestFlatHostSetEntry(t *testing.T) {
 	t.Parallel()
-	host := flatHost{runtime: New(io.Discard, Options{})}
+	host := flatHost{runtime: mustNew(t, io.Discard, Options{})}
 
 	array := model.NewArray()
 	array.Append("a")
@@ -154,7 +154,7 @@ func TestFlatHostSetEntry(t *testing.T) {
 // exception.
 func TestFlatHostThrow(t *testing.T) {
 	t.Parallel()
-	host := flatHost{runtime: New(io.Discard, Options{})}
+	host := flatHost{runtime: mustNew(t, io.Discard, Options{})}
 
 	thrown := errors.New("no such table")
 	if got := host.Throw(thrown); !errors.Is(got, thrown) {
@@ -182,7 +182,7 @@ func TestFlatHostThrow(t *testing.T) {
 func TestFlatHostEcho(t *testing.T) {
 	t.Parallel()
 	base := &bytes.Buffer{}
-	rt := New(base, Options{})
+	rt := mustNew(t, base, Options{})
 	host := flatHost{runtime: rt}
 
 	if err := host.Echo(int64(7)); err != nil {
@@ -211,7 +211,7 @@ func TestFlatHostEcho(t *testing.T) {
 // true` sets IsReadonly.
 func TestFlatHostSetProperty(t *testing.T) {
 	t.Parallel()
-	host := flatHost{runtime: New(io.Discard, Options{})}
+	host := flatHost{runtime: mustNew(t, io.Discard, Options{})}
 
 	obj := model.NewObject(&model.Class{Name: "Counter"})
 	if err := host.SetProperty(obj, "total", int64(2), "="); err != nil {
@@ -248,12 +248,12 @@ func TestFlatHostSetProperty(t *testing.T) {
 // the poll outside its loop altogether.
 func TestFlatHostMemoryCheckInterval(t *testing.T) {
 	t.Parallel()
-	unbounded := flatHost{runtime: New(io.Discard, Options{})}
+	unbounded := flatHost{runtime: mustNew(t, io.Discard, Options{})}
 	if got := unbounded.MemoryCheckInterval(); got != 0 {
 		t.Errorf("MemoryCheckInterval() = %d with no limit, want 0", got)
 	}
 
-	bounded := flatHost{runtime: New(io.Discard, Options{MemoryLimit: Size(1 << 20)})}
+	bounded := flatHost{runtime: mustNew(t, io.Discard, Options{MemoryLimit: Size(1 << 20)})}
 	if got, want := bounded.MemoryCheckInterval(), memCheckInstructions; got != want {
 		t.Errorf("MemoryCheckInterval() = %d with a limit, want %d", got, want)
 	}
@@ -265,7 +265,7 @@ func TestFlatHostMemoryCheckInterval(t *testing.T) {
 // the same expression.
 func TestFlatHostHelpers(t *testing.T) {
 	t.Parallel()
-	host := flatHost{runtime: New(io.Discard, Options{})}
+	host := flatHost{runtime: mustNew(t, io.Discard, Options{})}
 
 	array, ok := host.Array([]model.ArrayItemValue{
 		{Val: "first"},

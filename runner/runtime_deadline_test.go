@@ -13,7 +13,7 @@ import (
 // it. php's rule holds, where the request is the script.
 func TestRequestScopesOnlyItsConnection(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	rt.SetContext(context.Background())
 	rt.SetTimeLimit(time.Hour)
 
@@ -55,7 +55,7 @@ func TestRequestScopesOnlyItsConnection(t *testing.T) {
 // stays off the next.
 func TestRuntime_ClientContext(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	host, hangUp := context.WithCancel(context.Background())
 	rt.SetContext(host)
 
@@ -106,7 +106,7 @@ func TestRuntime_ClientContext(t *testing.T) {
 // limit does end a parked context, as a serving script requires.
 func TestScriptLimitCancelsTheBindingContext(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	rt.SetContext(context.Background())
 
 	parked := rt.Context()
@@ -127,7 +127,7 @@ func TestScriptLimitCancelsTheBindingContext(t *testing.T) {
 // program's deadline to the next program.
 func TestReleaseDeadlineStopsTheTimers(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	rt.SetContext(context.Background())
 	rt.SetTimeLimit(time.Hour)
 	if rt.scriptTimer == nil {

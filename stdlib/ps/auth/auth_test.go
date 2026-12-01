@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
@@ -34,7 +35,7 @@ func run(t *testing.T, root, source string) (string, error) {
 	}
 
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	stdlib.Register(rt)
 	stdlib.RegisterFS(rt, root)
 	err = rt.Run(prog)
@@ -110,7 +111,7 @@ echo $users->authenticate("admin", "hunter2hunter2");
 			}
 
 			var out strings.Builder
-			rt := runner.New(&out, runner.Options{})
+			rt := testutil.Runtime(t, &out, runner.Options{})
 			auth.RegisterRoot(rt, write(t, test.at, bcryptLine))
 			if err := rt.Run(prog); err != nil {
 				t.Fatalf("run: %v (output %q)", err, out.String())
@@ -182,7 +183,7 @@ echo $users->authenticate("admin", "hunter2hunter2");
 	}
 
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	auth.Register(rt)
 	if err := rt.Run(prog); err != nil {
 		t.Fatalf("run: %v (output %q)", err, out.String())

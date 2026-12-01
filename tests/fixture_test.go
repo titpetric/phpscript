@@ -30,6 +30,7 @@ import (
 	"testing/fstest"
 
 	"github.com/titpetric/phpscript/flatstack"
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/model"
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/runner"
@@ -80,14 +81,14 @@ func parseFixture(data []byte) (fixture, error) {
 // buffers output and, on an uncaught error, discards it in favour of an
 // "Internal Server Error" body. It returns the underlying error as well; a
 // fixture can also assert its message through the `error` metadata field.
-func runFixture(ctx context.Context, f fixture) (string, error) {
+func runFixture(tb testing.TB, ctx context.Context, f fixture) (string, error) {
 	prog, err := parser.Parse(f.PHP)
 	if err != nil {
 		return "Internal Server Error", err
 	}
 
 	var out strings.Builder
-	rt := newTestRuntime(&out, ctx, strings.NewReader(f.Stdin))
+	rt := newTestRuntime(tb, &out, ctx, strings.NewReader(f.Stdin))
 
 	if err := rt.Run(prog); err != nil {
 		if _, ok := runner.IsExit(err); ok {
@@ -98,12 +99,12 @@ func runFixture(ctx context.Context, f fixture) (string, error) {
 	return out.String(), nil
 }
 
-func newTestRuntime(out *strings.Builder, ctx context.Context, input ...*strings.Reader) *runner.Runtime {
+func newTestRuntime(tb testing.TB, out *strings.Builder, ctx context.Context, input ...*strings.Reader) *runner.Runtime {
 	options := runner.Options{RootFS: testPHPFS()}
 	if len(input) > 0 {
 		options.Stdin = input[0]
 	}
-	rt := runner.New(out, options)
+	rt := testutil.Runtime(tb, out, options)
 	rt.SetIncludeCache(runner.NewIncludeCache())
 	rt.SetExprCache(runner.NewExprCache())
 	rt.SetContext(context.WithValue(ctx, tenantKey, "acme"))
@@ -208,7 +209,7 @@ echo $storage->tenant() . ":" . $record->value;
 	})
 
 	phpHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		rt := runner.New(w, runner.Options{})
+		rt := testutil.Runtime(b, w, runner.Options{})
 		rt.SetExprCache(sharedExprCache)
 		rt.SetContext(r.Context())
 		rt.RegisterConstructor("Storage", NewStorage)
@@ -217,7 +218,7 @@ echo $storage->tenant() . ":" . $record->value;
 		}
 	})
 	flatHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		rt := flatstack.New(w, flatstack.Options{})
+		rt := testutil.FlatRuntime(b, w, flatstack.Options{})
 		rt.SetExprCache(flatExprCache)
 		rt.SetContext(r.Context())
 		rt.RegisterConstructor("Storage", NewStorage)

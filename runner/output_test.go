@@ -13,7 +13,7 @@ func TestRuntime_PushOutput(t *testing.T) {
 	t.Parallel()
 	var outer, inner bytes.Buffer
 	base := &bytes.Buffer{}
-	rt := New(base, Options{})
+	rt := mustNew(t, base, Options{})
 
 	rt.PushOutput(&outer)
 	if _, err := io.WriteString(rt.Output(), "outer"); err != nil {
@@ -44,7 +44,7 @@ func TestRuntime_PopOutput(t *testing.T) {
 	t.Parallel()
 	var captured bytes.Buffer
 	base := &bytes.Buffer{}
-	rt := New(base, Options{})
+	rt := mustNew(t, base, Options{})
 
 	if rt.PopOutput() {
 		t.Error("PopOutput() = true with no redirection active")
@@ -75,7 +75,7 @@ func TestRuntime_PopOutput(t *testing.T) {
 // request after another and the next request opens at zero.
 func TestRuntime_OutputDepth(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	if got := rt.OutputDepth(); got != 0 {
 		t.Errorf("OutputDepth() = %d on a fresh runtime, want 0", got)
 	}
@@ -104,7 +104,7 @@ func TestRuntime_OutputDepth(t *testing.T) {
 func TestRuntime_Output(t *testing.T) {
 	t.Parallel()
 	base := &bytes.Buffer{}
-	rt := New(base, Options{})
+	rt := mustNew(t, base, Options{})
 	if rt.Output() != io.Writer(base) {
 		t.Error("Output() is not the writer the runtime was built on")
 	}

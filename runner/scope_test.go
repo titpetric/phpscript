@@ -110,7 +110,7 @@ func TestScopeFromContext(t *testing.T) {
 		t.Error("ScopeFromContext() = true on a context carrying no frame")
 	}
 
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	scope := NewScope()
 	scope.Set("rows", int64(3))
 	ctx := rt.contextWithScope(context.Background(), scope)
@@ -134,7 +134,7 @@ func TestEnvFromContext(t *testing.T) {
 		t.Error("EnvFromContext() = true on a context carrying no environment")
 	}
 
-	rt := New(io.Discard, Options{Env: []string{"APP_ENV=testing"}})
+	rt := mustNew(t, io.Discard, Options{Env: []string{"APP_ENV=testing"}})
 	want := rt.Env
 	if want["APP_ENV"] != "testing" {
 		t.Fatalf("rt.Env = %#v, want APP_ENV=testing in it", want)

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/titpetric/phpscript/internal/gotest"
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 	gohttp "github.com/titpetric/phpscript/stdlib/go/net/http"
 )
@@ -77,7 +78,7 @@ func TestNamespace(t *testing.T) {
 	if _, ok := runner.NamespaceInstaller(gohttp.Namespace); !ok {
 		t.Error("the area is not registered")
 	}
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	gohttp.Set.Register(rt)
 	for _, name := range []string{"Request", "Response", "Cookie", "Client"} {
 		if _, ok := rt.LookupConstructor(gohttp.Namespace + `\` + name); !ok {

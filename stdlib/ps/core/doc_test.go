@@ -4,6 +4,7 @@ import (
 	"io"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
 )
@@ -17,7 +18,7 @@ import (
 // running, or whose registration moved, takes its name with it, failing here.
 func TestCoreAreasRegisterThemselves(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	stdlib.Register(rt)
 
 	for file, name := range map[string]string{

@@ -7,12 +7,13 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 )
 
 // TestRegister covers the constructors and functions the area installs.
 func TestRegister(t *testing.T) {
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	Register(rt)
 	if _, ok := rt.LookupConstructor(Namespace + `\ServeMux`); !ok {
 		t.Fatal("Register installed no ServeMux")

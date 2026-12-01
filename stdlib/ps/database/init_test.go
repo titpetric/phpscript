@@ -4,6 +4,7 @@ import (
 	"io"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
 )
@@ -15,7 +16,7 @@ import (
 // list and picks from it.
 func TestDatabaseBindingsAreContributed(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	stdlib.Register(rt)
 
 	for _, name := range []string{"Database", "Database\\Migrate"} {

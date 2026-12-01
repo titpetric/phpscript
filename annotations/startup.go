@@ -67,12 +67,15 @@ func (s *Startup) run(ctx context.Context, file string, src []byte) error {
 }
 
 func (s *Startup) execute(ctx context.Context, file string, src []byte) error {
-	rt := s.config.newRuntime(ctx, s.root, s.config.output, "cli", func(rt *runner.Runtime) {
+	rt, err := s.config.newRuntime(ctx, s.root, s.config.output, "cli", func(rt *runner.Runtime) {
 		runner.NewContext().Register(rt)
 		if s.config.router != nil {
 			s.config.router.Install(rt)
 		}
 	})
+	if err != nil {
+		return err
+	}
 	defer s.config.cover(rt)()
 
 	rt.UpdateFilename(file)

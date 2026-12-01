@@ -123,7 +123,10 @@ func runOnce(ctx context.Context, script, root string, argv []string, config con
 	if config.Flatstack.Enabled {
 		newRuntime = runner.NewFlatStack
 	}
-	rt := newRuntime(os.Stdout, options)
+	rt, err := newRuntime(os.Stdout, options)
+	if err != nil {
+		return err
+	}
 	// The signal context sends Ctrl-C and reload signals to the script. A
 	// binding that blocks - a server parked in wait() - is waiting on this.
 	rt.SetContext(ctx)

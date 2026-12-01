@@ -7,8 +7,8 @@ import (
 	"strings"
 )
 
-// DefaultPort is the port a provider fills in for a server that names none, the
-// plain SMTP port; a submission host listens on 587.
+// DefaultPort is the plain SMTP port. A provider fills it in for a server that
+// names none. Submission hosts listen on 587.
 const DefaultPort = 25
 
 // Config contains the connection and sender settings for one mail server.

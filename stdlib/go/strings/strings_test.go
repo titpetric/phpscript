@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/titpetric/phpscript/internal/gotest"
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 	gostrings "github.com/titpetric/phpscript/stdlib/go/strings"
 )
@@ -28,7 +29,7 @@ func TestRegister(t *testing.T) {
 // TestRegisterInstallsOnImportOnly pins Register adding the names to a runtime,
 // in a namespace the registry answers for when an import names it.
 func TestRegisterInstallsOnImportOnly(t *testing.T) {
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	gostrings.Register(rt)
 	if !rt.FunctionExists(gostrings.Namespace + `\Fields`) {
 		t.Error("Register left Fields undefined")

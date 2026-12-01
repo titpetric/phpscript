@@ -43,7 +43,7 @@ func runSAPI(t *testing.T, ctx runner.Context, sapi, src string) string {
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{SAPI: sapi})
+	rt := mustRuntime(t, &out, runner.Options{SAPI: sapi})
 	stdlib.Register(rt)
 	ctx.Register(rt)
 	if err := rt.Run(prog); err != nil {
@@ -375,7 +375,7 @@ func TestHeaderEmission(t *testing.T) {
 func TestLocationHeaderSetsRedirectStatus(t *testing.T) {
 	t.Parallel()
 	ctx := runner.NewContext()
-	rt := runner.New(&strings.Builder{}, runner.Options{})
+	rt := mustRuntime(t, &strings.Builder{}, runner.Options{})
 	// header() is a standard-library binding that finds this Context through
 	// the runtime context and this test registers the library the way a host
 	// does: stdlib first, request second.
@@ -663,7 +663,7 @@ func TestRequestContext(t *testing.T) {
 	t.Parallel()
 	r := httptest.NewRequest("GET", "/?page=2", nil)
 	ctx := runner.FromRequest(r)
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := mustRuntime(t, io.Discard, runner.Options{})
 	ctx.Register(rt)
 
 	registered, ok := runner.RequestContext(rt.Context())

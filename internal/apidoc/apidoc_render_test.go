@@ -59,9 +59,9 @@ func TestFunc_Signature(t *testing.T) {
 	}
 }
 
-// TestClass_Signature covers the constructor line of a class stub. It prints
-// no return type: PHP's __construct declares none; the class it builds is the
-// heading above the stub.
+// TestClass_Signature covers the constructor line of a class stub. PHP's
+// __construct declares no return type. The class it builds is the heading above
+// the stub.
 func TestClass_Signature(t *testing.T) {
 	t.Parallel()
 	for _, tt := range []struct {

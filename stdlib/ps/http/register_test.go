@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
 	"github.com/titpetric/phpscript/stdlib/ps/http"
@@ -20,7 +21,7 @@ import (
 func TestRegister(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	stdlib.Register(rt)
 	http.Register(rt)
 	rt.SetContext(context.Background())
@@ -108,7 +109,7 @@ func newMux(t *testing.T, declarations string) (*http.Mux, *strings.Builder) {
 	t.Helper()
 
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	stdlib.Register(rt)
 	rt.SetContext(context.Background())
 

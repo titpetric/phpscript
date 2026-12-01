@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/modelutil"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
@@ -14,7 +15,7 @@ import (
 func goRun(t *testing.T, src string) (string, error) {
 	t.Helper()
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	stdlib.Register(rt)
 	program, err := rt.Load(src)
 	if err != nil {
@@ -44,7 +45,7 @@ func goOutput(t *testing.T, src, want string) {
 // per file.
 func TestRegisterGo(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(&strings.Builder{}, runner.Options{})
+	rt := testutil.Runtime(t, &strings.Builder{}, runner.Options{})
 	stdlib.Register(rt)
 	if rt.FunctionExists(`Runtime\Go\make`) {
 		t.Fatal("the go bindings are installed before anything imported them")

@@ -260,7 +260,7 @@ func (rt *Runtime) SetIncludePath(value string) string {
 func (rt *Runtime) IncludePath() string { return rt.includePath }
 
 // ClassExists reports whether a PHP or host-backed class exists. If autoload is
-// true, the registered autoloaders run for a missing class.
+// true, the prelude and the registered autoloaders run for a missing class.
 func (rt *Runtime) ClassExists(name string, autoload bool) (bool, error) {
 	name = strings.TrimPrefix(name, "\\")
 	if rt.hasClass(name) {
@@ -268,6 +268,9 @@ func (rt *Runtime) ClassExists(name string, autoload bool) (bool, error) {
 	}
 	if !autoload {
 		return false, nil
+	}
+	if err := rt.runPrelude(); err != nil {
+		return false, err
 	}
 	if err := rt.autoload(name, rt.newScope()); err != nil {
 		return false, err
@@ -311,8 +314,7 @@ func (rt *Runtime) lookupClass(name string) (*model.Class, bool) {
 	return nil, false
 }
 
-// stdClassFold is the table key stdClass answers under when no class of that
-// name is declared.
+// stdClassFold holds the key stdClass answers under when no class declares that name.
 var stdClassFold = foldName(model.StdClass().Name)
 
 // lookupInterface resolves an interface by exact then folded name.

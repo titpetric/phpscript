@@ -86,7 +86,7 @@ func encodeIndex(docs *apidoc.Docs) ([]byte, error) {
 // built with one installer missing publishes a reference that omits a whole
 // area.
 func listRuntime(root string) *runner.Runtime {
-	rt := runner.New(io.Discard, runner.Options{SAPI: "cli", RootFS: os.DirFS(root)})
+	rt, _ := runner.New(io.Discard, runner.Options{SAPI: "cli", RootFS: os.DirFS(root), SkipClassMap: true})
 	stdlib.Register(rt)
 	stdlib.RegisterFS(rt, root)
 	runner.NewContext().Register(rt)

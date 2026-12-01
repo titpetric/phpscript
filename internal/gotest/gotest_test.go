@@ -4,6 +4,7 @@ import (
 	"io"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
 )
@@ -22,7 +23,7 @@ func TestRunAreas(t *testing.T) {
 	RunAreas(t, `Runtime\PS`, []string{`Runtime\PS`}, cases)
 	RunAreas(t, `Runtime\None`, []string{`Runtime\None`}, []Case{{Src: `echo 1 + 2;`, Want: "3"}})
 
-	rt := runner.New(io.Discard, runner.Options{Areas: []string{`Runtime\None`}})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{Areas: []string{`Runtime\None`}})
 	stdlib.Register(rt)
 	program, err := rt.Load(`<?php echo strlen("abc");`)
 	if err != nil {

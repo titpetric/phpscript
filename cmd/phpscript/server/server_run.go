@@ -259,7 +259,10 @@ func (h *handler) run(w http.ResponseWriter, r *http.Request, filename string, v
 	// The connection enters through BeginRequest, as a Path B worker's does.
 	// connection_aborted answers for this client; ignore_user_abort starts off
 	// for every request.
-	rt := h.pool.Get()
+	rt, err := h.pool.Get()
+	if err != nil {
+		return runner.Context{}, nil, err
+	}
 	defer h.pool.Put(rt)
 	rt.PushOutput(&out)
 	defer rt.EndRequest(rt.BeginRequest(r.Context()))

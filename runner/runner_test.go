@@ -13,7 +13,7 @@ import (
 // and returns that error. The host sees it; PHP execution is not unwound.
 func TestRuntime_RecordError(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 
 	var seen []error
 	rt.OnError(func(err error) { seen = append(seen, err) })

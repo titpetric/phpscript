@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
@@ -64,7 +65,7 @@ func TestMailRecordsAnExternalSpan(t *testing.T) {
 			}
 
 			queue := mailstdlib.NewMemory("default", "marketing")
-			rt := runner.New(&bytes.Buffer{}, runner.Options{Mail: queue})
+			rt := testutil.Runtime(t, &bytes.Buffer{}, runner.Options{Mail: queue})
 			rt.SetContext(ctx)
 			stdlib.Register(rt)
 			if err := rt.Run(program); err != nil {

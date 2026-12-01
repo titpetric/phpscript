@@ -22,7 +22,7 @@ type propertyRecord struct {
 // them.
 func TestPropertyExists(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := mustRuntime(t, io.Discard, runner.Options{})
 
 	class := &model.Class{Name: "Record", Fields: []model.Field{{Name: "id"}}}
 	object := model.NewObject(class)

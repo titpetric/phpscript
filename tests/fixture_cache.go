@@ -83,14 +83,17 @@ func (f *Fixture) cacheMode() string {
 }
 
 // acquireRuntime returns the run's runtime and whether it needs bindings.
-func (f *Fixture) acquireRuntime(ctx context.Context, out io.Writer) (*runner.Runtime, bool) {
+func (f *Fixture) acquireRuntime(ctx context.Context, out io.Writer) (*runner.Runtime, bool, error) {
 	include, expr := f.caches(ctx)
 
-	build := func() *runner.Runtime {
-		rt := runner.New(out, f.runnerOptions())
+	build := func() (*runner.Runtime, error) {
+		rt, err := runner.New(out, f.runnerOptions())
+		if err != nil {
+			return nil, err
+		}
 		rt.SetIncludeCache(include)
 		rt.SetExprCache(expr)
-		return rt
+		return rt, nil
 	}
 
 	if f.cacheScope != CacheWorker {
@@ -99,9 +102,10 @@ func (f *Fixture) acquireRuntime(ctx context.Context, out io.Writer) (*runner.Ru
 			// are the ones already compiled and the session resets and the
 			// caches stay.
 			f.interp.ResetSession(out, f.stdin())
-			return f.interp, false
+			return f.interp, false, nil
 		}
-		return build(), true
+		rt, err := build()
+		return rt, true, err
 	}
 
 	w := currentWorker(ctx)
@@ -115,13 +119,16 @@ func (f *Fixture) acquireRuntime(ctx context.Context, out io.Writer) (*runner.Ru
 		} else {
 			w.interp.Reset(out, f.stdin())
 		}
-		return w.interp, false
+		return w.interp, false, nil
 	}
 
-	rt := build()
+	rt, err := build()
+	if err != nil {
+		return nil, false, err
+	}
 	w.interp = rt
 	w.interpKey = key
-	return rt, true
+	return rt, true, nil
 }
 
 // runtimeKey names the configuration a runtime serves, rebuilt when the key changes.
@@ -235,14 +242,17 @@ func absPath(p string) string {
 func (f *Fixture) cleanState() bool { return f.cacheScope == CacheOff }
 
 // acquireFlatRuntime is acquireRuntime for the bytecode runtime, returning the worker's flat runtime.
-func (f *Fixture) acquireFlatRuntime(ctx context.Context, out io.Writer) (*flatstack.Runtime, *flatstack.ExprCache, bool) {
+func (f *Fixture) acquireFlatRuntime(ctx context.Context, out io.Writer) (*flatstack.Runtime, *flatstack.ExprCache, bool, error) {
 	include, expr := f.flatCaches(ctx)
 
-	build := func() *flatstack.Runtime {
-		rt := flatstack.New(out, f.runnerOptions())
+	build := func() (*flatstack.Runtime, error) {
+		rt, err := flatstack.New(out, f.runnerOptions())
+		if err != nil {
+			return nil, err
+		}
 		rt.SetIncludeCache(include)
 		rt.SetExprCache(expr)
-		return rt
+		return rt, nil
 	}
 
 	if f.cacheScope != CacheWorker {
@@ -250,9 +260,10 @@ func (f *Fixture) acquireFlatRuntime(ctx context.Context, out io.Writer) (*flats
 			// The same fixture again, under --count: the session resets and
 			// the caches stay.
 			f.flatRT.ResetSession(out, f.stdin())
-			return f.flatRT, f.flatExpr, false
+			return f.flatRT, f.flatExpr, false, nil
 		}
-		return build(), expr, true
+		rt, err := build()
+		return rt, expr, true, err
 	}
 
 	w := currentWorker(ctx)
@@ -264,11 +275,14 @@ func (f *Fixture) acquireFlatRuntime(ctx context.Context, out io.Writer) (*flats
 		} else {
 			w.flatRT.Reset(out, f.stdin())
 		}
-		return w.flatRT, expr, false
+		return w.flatRT, expr, false, nil
 	}
 
-	rt := build()
+	rt, err := build()
+	if err != nil {
+		return nil, nil, false, err
+	}
 	w.flatRT = rt
 	w.flatKey = key
-	return rt, expr, true
+	return rt, expr, true, nil
 }

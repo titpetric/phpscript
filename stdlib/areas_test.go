@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 )
 
@@ -61,7 +62,7 @@ func TestAreasSelected(t *testing.T) {
 // prefixes the function and resolves the binding the bare name resolves.
 func TestQualifiedAreaCall(t *testing.T) {
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	Register(rt)
 	program, err := rt.Load(`<?php
 echo \Runtime\PS\Core\Strings\strlen("four"), "|", Runtime\PS\Core\Strings\STRTOUPPER("a"), "|";
@@ -81,7 +82,7 @@ var_dump(function_exists('Runtime\PS\Core\Strings\strlen'), function_exists('Run
 // AreaName's three spellings and a name no area installs.
 func TestQualifiedAreaClass(t *testing.T) {
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	Register(rt)
 	program, err := rt.Load(`<?php
 var_dump(class_exists('Runtime\PS\Database'), class_exists('Runtime\PS\Database\Migrate'));

@@ -11,7 +11,7 @@ import (
 func TestContainerVivifiesEachLevelOnce(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := New(&out, Options{})
+	rt := mustNew(t, &out, Options{})
 
 	program, err := rt.Load(`<?php
 class Calls { public static $n = 0; }

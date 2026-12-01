@@ -57,7 +57,10 @@ func executeFixturePHP(ctx context.Context, f *Fixture) (string, runner.Context,
 
 	var out strings.Builder
 	reqCtx := buildFixtureRequestContext(f)
-	rt, built := f.acquireRuntime(ctx, &out)
+	rt, built, err := f.acquireRuntime(ctx, &out)
+	if err != nil {
+		return "Internal Server Error", runner.Context{}, err
+	}
 	if built {
 		rt.RegisterConstructor("Storage", NewStorage)
 		rt.RegisterConstructor("FailStorage", NewFailStorage)
@@ -109,7 +112,10 @@ func executeFlatstack(ctx context.Context, f *Fixture) (string, runner.Context, 
 
 	var out strings.Builder
 	reqCtx := buildFixtureRequestContext(f)
-	rt, expr, built := f.acquireFlatRuntime(ctx, &out)
+	rt, expr, built, err := f.acquireFlatRuntime(ctx, &out)
+	if err != nil {
+		return "Internal Server Error", runner.Context{}, err
+	}
 	if built {
 		rt.RegisterConstructor("Storage", NewStorage)
 		rt.RegisterConstructor("FailStorage", NewFailStorage)

@@ -52,7 +52,7 @@ func areaRuntime(area string) *runner.Runtime {
 	if rt, ok := areaRuntimes.byArea[area]; ok {
 		return rt
 	}
-	rt := runner.New(io.Discard, runner.Options{SAPI: "cli"})
+	rt, _ := runner.New(io.Discard, runner.Options{SAPI: "cli", SkipClassMap: true})
 	stdlib.Register(rt)
 	rt.UseNamespace(area)
 	areaRuntimes.byArea[area] = rt

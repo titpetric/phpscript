@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/titpetric/phpscript/flatstack"
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/stdlib"
 )
@@ -45,7 +46,7 @@ echo $o->get(), $o instanceof Reader ? ":Reader" : ":no";
 		t.Fatal(err)
 	}
 	var output strings.Builder
-	runtime := flatstack.New(&output, flatstack.Options{})
+	runtime := testutil.FlatRuntime(t, &output, flatstack.Options{})
 	stdlib.Register(runtime)
 	if err := runtime.Run(program); err != nil {
 		t.Fatalf("run: %v", err)

@@ -18,7 +18,7 @@ import (
 func TestIncludeFunc(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := New(&out, Options{})
+	rt := mustNew(t, &out, Options{})
 
 	included, err := rt.Load(`<?php echo "included";`)
 	if err != nil {
@@ -70,7 +70,7 @@ func TestIncludeFunc(t *testing.T) {
 func TestRuntime_RegisterInclude(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := New(&out, Options{RootFS: fstest.MapFS{
+	rt := mustNew(t, &out, Options{RootFS: fstest.MapFS{
 		"vendor/autoload.php": &fstest.MapFile{Data: []byte(`<?php echo "the file ran";`)},
 	}})
 
@@ -131,10 +131,11 @@ func TestRuntime_RegisterInclude(t *testing.T) {
 // class reports it missing.
 func TestRuntime_SPLAutoload(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{RootFS: fstest.MapFS{
+	rt := mustNew(t, io.Discard, Options{RootFS: fstest.MapFS{
 		"lib/app/orders.php": &fstest.MapFile{Data: []byte(`<?php class Orders { public $name = "orders"; }`)},
 		"other/widget.php":   &fstest.MapFile{Data: []byte(`<?php class Widget {}`)},
 	}})
+
 	rt.SetIncludePath("lib" + string(':') + "other")
 
 	declared := func(name string) bool {
@@ -176,7 +177,7 @@ func TestRuntime_SPLAutoload(t *testing.T) {
 // array; comparing those would remove nothing.
 func TestRuntime_UnregisterAutoloader(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 
 	object := model.NewObject(&model.Class{Name: "Loader"})
 	method := func() *model.Array {

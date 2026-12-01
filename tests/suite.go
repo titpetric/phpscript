@@ -97,10 +97,10 @@ func (s *Suite) Provider() model.DatabaseProvider {
 		return nil
 	}
 	s.once.Do(func() {
-		if !config.Declares(s.Declared, "env") {
+		if !config.Declares(s.Declared, "env") && !config.Declares(s.Declared, "database") {
 			return
 		}
-		s.provider = database.New(s.Config.Env)
+		s.provider = database.NewConnections(s.Config.Env, s.Config.Database)
 	})
 	return s.provider
 }
@@ -200,7 +200,10 @@ func (s *Suite) RunHook(ctx context.Context, file string, out io.Writer) error {
 	// the application's own helpers needs the autoloader's declarations.
 	options.Include = s.Include()
 
-	rt := runner.New(out, options)
+	rt, err := runner.New(out, options)
+	if err != nil {
+		return err
+	}
 	rt.RegisterConstructor("Storage", NewStorage)
 	rt.RegisterConstructor("FailStorage", NewFailStorage)
 	registerPanicBindings(rt)

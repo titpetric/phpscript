@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 )
 
@@ -79,7 +80,7 @@ func TestReturnType(t *testing.T) {
 // placeholder parameter names come from the types.
 func TestReflect(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(nil, runner.Options{})
+	rt := testutil.Runtime(t, nil, runner.Options{})
 	rt.RegisterConstructor("Time", newGeneratedTime)
 	rt.RegisterConstructor(`Time\Duration`, newGeneratedDuration)
 	rt.RegisterFunc("DateTime::now", generatedNow)
@@ -166,7 +167,7 @@ func (generatedTime) Add(duration int64) stdtime.Time { return stdtime.Time{} }
 		t.Fatal(err)
 	}
 
-	rt := runner.New(nil, runner.Options{})
+	rt := testutil.Runtime(t, nil, runner.Options{})
 	rt.RegisterConstructor("Time", newGeneratedTime)
 	rt.RegisterConstructor(`Time\Duration`, newGeneratedDuration)
 	rt.RegisterConstructor(`Time\Location`, newGeneratedLocation)

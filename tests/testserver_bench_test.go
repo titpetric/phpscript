@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/model"
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/runner"
@@ -36,7 +37,7 @@ import (
 // benchServerDriver holds the two statements run() reaches before the socket:
 // the limit the real script sets before it listens, then the router passed to
 // Go in place of HTTP\Server. The limit is the script's. The forks do not
-// inherit that limit, there as here. The request's own context arms a worker's
+// inherit that limit, here or there. The request's own context arms a worker's
 // per-statement deadline check, and benchServerRequest below builds one.
 const benchServerDriver = `<?php
 set_time_limit(3600);
@@ -126,7 +127,7 @@ func newTestServerHandler(b *testing.B, workers, queue int) http.Handler {
 	mounted.Stmts = append(mounted.Stmts, driver.Stmts...)
 
 	var routed http.Handler
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(b, io.Discard, runner.Options{})
 	stdlib.Register(rt)
 	rt.RegisterFunc("bench_mux", func(value any) error {
 		mux, ok := value.(http.Handler)

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
 	"github.com/titpetric/phpscript/stdlib/ps/gd"
@@ -32,7 +33,7 @@ func runScriptAt(t *testing.T, dir, src string) (*gd.Image, string) {
 	t.Helper()
 
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	stdlib.Register(rt)
 	// The second registration replaces stdlib.Register's working-directory
 	// install, the way stdlib.RegisterFS reroots a virtual host.
@@ -88,7 +89,7 @@ func writePNG(t *testing.T, path string, width, height int) {
 func TestRegister(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	gd.Register(rt)
 	rt.SetContext(context.Background())
 

@@ -4,6 +4,7 @@ import (
 	"io"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 )
 
@@ -16,7 +17,7 @@ import (
 // This call answers true either way.
 func TestRegisterLog(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 
 	var recorded []string
 	rt.OnError(func(err error) { recorded = append(recorded, err.Error()) })

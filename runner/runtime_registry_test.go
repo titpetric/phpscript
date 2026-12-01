@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/titpetric/phpscript/model"
 )
@@ -16,7 +17,7 @@ import (
 // per run defeats a diff.
 func TestRuntimeSymbolTables(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	rt.RegisterFunc("host_shim", func(args ...any) any { return nil })
 	rt.RegisterConstructor("Storage", func() any { return nil })
 
@@ -100,7 +101,7 @@ function declared_in_php() { return 1; }
 func TestRuntime_SetConst(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := New(&out, Options{})
+	rt := mustNew(t, &out, Options{})
 	rt.SetConst("HOST_NAME", "phpscript")
 
 	if value, defined := rt.Const("HOST_NAME"); !defined || value != "phpscript" {
@@ -133,7 +134,7 @@ func TestRuntime_SetConst(t *testing.T) {
 func TestRuntime_RegisterShutdown(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := New(&out, Options{})
+	rt := mustNew(t, &out, Options{})
 
 	var ran []string
 	rt.RegisterShutdown(func() any { ran = append(ran, "first"); return nil })
@@ -173,7 +174,7 @@ func TestRuntime_RegisterShutdown(t *testing.T) {
 // a write never lands in the snapshot FreezeStdlib took. A reset restores the
 // snapshot whole.
 func TestRuntime_PutEnv(t *testing.T) {
-	rt := New(io.Discard, Options{Env: []string{"KEPT=host"}})
+	rt := mustNew(t, io.Discard, Options{Env: []string{"KEPT=host"}})
 	rt.FreezeStdlib()
 
 	rt.PutEnv("ADDED", "x")
@@ -197,7 +198,7 @@ func TestRuntime_PutEnv(t *testing.T) {
 // TestRuntime_OnReset covers the reset hooks: each registered hook runs once
 // per reset. A binding's own state leaves with the program's.
 func TestRuntime_OnReset(t *testing.T) {
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	var calls int
 	rt.OnReset(func() { calls++ })
 	rt.ResetSession(io.Discard, nil)
@@ -206,11 +207,24 @@ func TestRuntime_OnReset(t *testing.T) {
 	}
 }
 
+// TestClassExistsRunsPrelude covers a host checking a class the include file
+// declares: the autoloading call runs the prelude, the plain one does not.
+func TestClassExistsRunsPrelude(t *testing.T) {
+	files := fstest.MapFS{"bootstrap.php": {Data: []byte("<?php\nclass Booted {}\n")}}
+	rt := mustNew(t, io.Discard, Options{RootFS: files, Include: "bootstrap.php"})
+	if ok, err := rt.ClassExists("Booted", false); err != nil || ok {
+		t.Fatalf("ClassExists(Booted, false) = %v, %v, want false", ok, err)
+	}
+	if ok, err := rt.ClassExists("Booted", true); err != nil || !ok {
+		t.Fatalf("ClassExists(Booted, true) = %v, %v, want the prelude class", ok, err)
+	}
+}
+
 // BenchmarkLookupConstructorMiss prices a `new` on a declared class against a
 // table holding a thousand host constructors: the constructor table misses and
-// the folded index answers, so the cost is a map access and not a scan.
+// the folded index answers. The cost is a map access, with no scan.
 func BenchmarkLookupConstructorMiss(b *testing.B) {
-	rt := New(io.Discard, Options{})
+	rt := mustNew(b, io.Discard, Options{})
 	for i := 0; i < 1000; i++ {
 		rt.RegisterConstructor(fmt.Sprintf("Host%d", i), func() any { return nil })
 	}

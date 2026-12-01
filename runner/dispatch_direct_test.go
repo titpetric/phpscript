@@ -24,7 +24,7 @@ func (w *directTestWriter) WriteString(s string) (int, error) {
 // the value, the arity error and the fall-through alike.
 func TestDirectGoMethodMatchesTheReflectPath(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	scope := func() *Scope { return NewScope() }
 
 	request := httptest.NewRequest("GET", "/users/42?name=tit", nil)

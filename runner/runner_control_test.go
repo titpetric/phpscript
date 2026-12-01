@@ -88,8 +88,8 @@ func TestMatchCatchTypeTakesAnyClauseForANonThrowable(t *testing.T) {
 // TestMatchCatchGoRuntime covers the go runtime's one catch type.
 func TestMatchCatchGoRuntime(t *testing.T) {
 	t.Parallel()
-	goRT := New(nil, Options{Runtime: RuntimeGo})
-	phpRT := New(nil, Options{})
+	goRT := mustNew(t, nil, Options{Runtime: RuntimeGo})
+	phpRT := mustNew(t, nil, Options{})
 	for _, declared := range []string{"", "error", "\\error", "Error"} {
 		for _, err := range []error{errors.New("plain"), &TypeError{Name: "strlen"}, NewRuntimeException("oom", 0)} {
 			if !goRT.matchCatch(declared, err) {
@@ -114,7 +114,7 @@ func TestMatchCatchGoRuntime(t *testing.T) {
 func TestThrowValue(t *testing.T) {
 	t.Parallel()
 	boom := errors.New("boom")
-	goRT := New(nil, Options{Runtime: RuntimeGo})
+	goRT := mustNew(t, nil, Options{Runtime: RuntimeGo})
 	if got := goRT.throwValue(boom); got != boom {
 		t.Errorf("go throw of an error answered %v, want the error itself", got)
 	}
@@ -127,7 +127,7 @@ func TestThrowValue(t *testing.T) {
 		t.Errorf("message: got %q, want %q", got, want)
 	}
 
-	phpRT := New(nil, Options{})
+	phpRT := mustNew(t, nil, Options{})
 	if got := phpRT.throwValue("text"); got == nil || got.Error() != "uncaught exception: text" {
 		t.Errorf("php throw of a string answered %v", got)
 	}

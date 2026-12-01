@@ -8,6 +8,7 @@ import (
 
 	"github.com/titpetric/oida"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
@@ -27,7 +28,7 @@ func BenchmarkRequestCycle(b *testing.B) {
 	req.Header.Set("Cookie", "sid=abc123")
 	ctx := runner.FromRequest(req)
 
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(b, io.Discard, runner.Options{})
 	stdlib.Register(rt)
 
 	b.ReportAllocs()
@@ -73,7 +74,7 @@ echo $n, ":", $_GET["q"];`)
 	}
 	module := telemetry.NewModule(tracer)
 
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(b, io.Discard, runner.Options{})
 	stdlib.Register(rt)
 	rt.Observe(module)
 
@@ -113,7 +114,7 @@ echo $n, ":", $_GET["q"];`)
 	req := httptest.NewRequest("GET", "/search?q=hi&page=2", nil)
 	reqCtx := runner.FromRequest(req)
 
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(b, io.Discard, runner.Options{})
 	stdlib.Register(rt)
 
 	b.ReportAllocs()

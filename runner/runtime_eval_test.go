@@ -22,7 +22,7 @@ func TestScopeBuiltins(t *testing.T) {
 
 	// Each name is resolvable in a scope and absent from the function table,
 	// which is the split the list exists to bridge.
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	for _, name := range builtins {
 		if _, ok := scopeBuiltin(name, NewScope()); !ok {
 			t.Errorf("%s is listed and does not resolve in a scope", name)

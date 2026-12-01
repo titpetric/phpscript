@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
 )
@@ -53,7 +54,7 @@ func runScriptIn(t *testing.T, dir, src string) string {
 func runtimeIn(t *testing.T, dir string) (*runner.Runtime, *strings.Builder) {
 	t.Helper()
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{RootFS: os.DirFS(dir)})
+	rt := testutil.Runtime(t, &out, runner.Options{RootFS: os.DirFS(dir)})
 	stdlib.Register(rt)
 	rt.SetContext(context.Background())
 	return rt, &out

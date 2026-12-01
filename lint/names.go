@@ -38,7 +38,8 @@ func knownRuntime() *runner.Runtime {
 		// The working directory is the source root: an --include path
 		// resolves against the invocation directory. The named file includes
 		// its siblings relative to itself.
-		rt := runner.New(io.Discard, runner.Options{SAPI: "cli", RootFS: os.DirFS(".")})
+		classMap, _ := runner.LoadClassMap(os.DirFS("."), runner.ClassMapName)
+		rt, _ := runner.New(io.Discard, runner.Options{SAPI: "cli", RootFS: os.DirFS("."), ClassMap: classMap})
 		stdlib.Register(rt)
 		stdlib.RegisterFS(rt, ".")
 		// A request context installs the request-aware functions (header,
@@ -165,13 +166,7 @@ func lintUndefinedNames(file string, prog *model.Program, out *[]Diagnostic) {
 		if declared.hasClass(class) || areaClass(areas, class) {
 			return true
 		}
-		// Autoload only when an --include registered one. Composer's
-		// autoloader declares no class until a name reaches it. Including
-		// the file, then refusing to autoload, would leave every PSR-4 class
-		// unknown; that is the finding the flag exists to remove. No
-		// `--include` means no autoloader to run; the
-		// lookup would only cost a miss.
-		known, _ := rt.ClassExists(class, includeFile != "")
+		known, _ := rt.ClassExists(class, true)
 		return known
 	}
 

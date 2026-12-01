@@ -44,7 +44,7 @@ echo $total;
 	}
 
 	var out strings.Builder
-	rt := New(&out, Options{})
+	rt := mustNew(t, &out, Options{})
 	rt.UpdateFilename("main.php")
 	cov := coverage.New()
 	rt.SetCoverage(cov)
@@ -97,7 +97,7 @@ echo used();
 	}
 
 	var out strings.Builder
-	rt := New(&out, Options{RootFS: root})
+	rt := mustNew(t, &out, Options{RootFS: root})
 	rt.UpdateFilename("main.php")
 	cov := coverage.New()
 	rt.SetCoverage(cov)
@@ -135,7 +135,7 @@ echo "covered";
 	}
 
 	var out strings.Builder
-	rt := NewFlatStack(&out, Options{})
+	rt := mustFlatNew(t, &out, Options{})
 	rt.UpdateFilename("main.php")
 	cov := coverage.New()
 	rt.SetCoverage(cov)
@@ -165,7 +165,7 @@ type stubMail struct{ model.MailProvider }
 // provider's fallback.
 func TestRuntimeAnswersForItsOptions(t *testing.T) {
 	t.Parallel()
-	bare := New(io.Discard, Options{})
+	bare := mustNew(t, io.Discard, Options{})
 	if got := bare.SAPI(); got != "" {
 		t.Errorf("SAPI() = %q on a runtime that named none, want empty", got)
 	}
@@ -191,7 +191,7 @@ func TestRuntimeAnswersForItsOptions(t *testing.T) {
 	root := fstest.MapFS{"app/index.php": &fstest.MapFile{Data: []byte(`<?php`)}}
 	stdin := strings.NewReader("piped")
 	database, mail := &stubDatabase{}, &stubMail{}
-	rt := New(io.Discard, Options{
+	rt := mustNew(t, io.Discard, Options{
 		SAPI:          "cgi-phpscript",
 		RootFS:        root,
 		Stdin:         stdin,
@@ -253,7 +253,7 @@ func TestRuntimeAnswersForItsOptions(t *testing.T) {
 // php documents.
 func TestRuntime_SetWorkDir(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{RootFS: fstest.MapFS{
+	rt := mustNew(t, io.Discard, Options{RootFS: fstest.MapFS{
 		"app/lib/helper.php": &fstest.MapFile{Data: []byte(`<?php`)},
 		"app/index.php":      &fstest.MapFile{Data: []byte(`<?php`)},
 	}})
@@ -319,9 +319,10 @@ func TestRuntime_SetWorkDir(t *testing.T) {
 func TestRuntime_IncludeFile(t *testing.T) {
 	t.Parallel()
 	recorder := newTelemetryRecorder(t)
-	rt := New(io.Discard, Options{RootFS: fstest.MapFS{
+	rt := mustNew(t, io.Discard, Options{RootFS: fstest.MapFS{
 		"lib/site.php": &fstest.MapFile{Data: []byte(`<?php class Site {} return "loaded";`)},
 	}})
+
 	rt.Observe(recorder)
 
 	value, err := rt.IncludeFile("lib/site.php")
@@ -369,12 +370,13 @@ func TestRuntime_IncludeFile(t *testing.T) {
 func TestRuntime_Reset(t *testing.T) {
 	t.Parallel()
 	var first strings.Builder
-	rt := New(&first, Options{
+	rt := mustNew(t, &first, Options{
 		Precompile: true,
 		RootFS: fstest.MapFS{
 			"lib.php": &fstest.MapFile{Data: []byte(`<?php class Site {}`)},
 		},
 	})
+
 	// A reset returns to the constants a host froze. The bindings stay
 	// defined, and the program's additions do not. No define() is available
 	// here: the bindings that register one import this package.
@@ -431,7 +433,7 @@ func TestRuntime_Reset(t *testing.T) {
 // A host reads that ending through IsExit without naming the type.
 func TestRuntime_Exit(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 
 	err := rt.Exit(3)
 	if err == nil {
@@ -452,46 +454,5 @@ func TestRuntime_Exit(t *testing.T) {
 	// the status does not have to tell the two apart.
 	if exit, ok := IsExit(rt.Exit(0)); !ok || exit.Code != 0 {
 		t.Error("exit(0) is not recognised as an exit")
-	}
-}
-
-// TestScriptEnvironment covers the values getenv() reads. A nil environment is
-// the process environment, as a CLI run sees. A host that configured one
-// passes it instead. A virtual host always does. A site sees the variables it
-// declared, and the operator's process variables stay out. ScriptEnvironment
-// holds the infrastructure names back either way.
-func TestScriptEnvironment(t *testing.T) {
-	configured := ScriptEnvironment([]string{
-		"APP_ENV=production",
-		"EMPTY=",
-		InfrastructurePrefix + "SECRET=held back",
-		"=no name",
-		"HAS=an=equals",
-	})
-
-	if got := configured["APP_ENV"]; got != "production" {
-		t.Errorf("APP_ENV = %q, want production", got)
-	}
-	if value, present := configured["EMPTY"]; !present || value != "" {
-		t.Errorf("EMPTY = %q, %v, want an empty value that is present", value, present)
-	}
-	if got := configured["HAS"]; got != "an=equals" {
-		t.Errorf("HAS = %q, want everything past the first equals", got)
-	}
-	if _, present := configured[InfrastructurePrefix+"SECRET"]; present {
-		t.Error("an infrastructure variable reached the script environment")
-	}
-	if _, present := configured[""]; present {
-		t.Error("an entry with no name reached the script environment")
-	}
-
-	// A configured environment holds exactly the variables a script sees. A
-	// variable the process holds and the host did not declare is absent.
-	t.Setenv("PHPSCRIPT_TEST_ONLY_IN_PROCESS", "1")
-	if _, present := configured["PHPSCRIPT_TEST_ONLY_IN_PROCESS"]; present {
-		t.Error("a process variable reached a configured environment")
-	}
-	if _, present := ScriptEnvironment(nil)["PHPSCRIPT_TEST_ONLY_IN_PROCESS"]; !present {
-		t.Error("a nil environment did not read the process one")
 	}
 }

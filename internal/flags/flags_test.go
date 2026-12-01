@@ -525,7 +525,7 @@ func TestPreControlFlags(t *testing.T) {
 }
 
 // TestOptions_CoverMode covers --covermode: a valid mode names the collector,
-// a bad one is refused, and naming a mode alone implies --cover.
+// a bad one returns an error, and naming a mode alone implies --cover.
 func TestOptions_CoverMode(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {

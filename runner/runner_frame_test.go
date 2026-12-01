@@ -13,7 +13,7 @@ import (
 // array, empty when the caller stopped there.
 func TestBindParams(t *testing.T) {
 	t.Parallel()
-	rt := New(nil, Options{})
+	rt := mustNew(t, nil, Options{})
 	plain := &model.FuncDecl{Params: []model.Param{
 		{Name: "name"},
 		{Name: "count", Default: &model.Lit{Value: int64(3)}},
@@ -111,7 +111,7 @@ func TestCombineErrors(t *testing.T) {
 // reach. A parameter of the same name beats any capture.
 func TestInvokeClosureCaptures(t *testing.T) {
 	t.Parallel()
-	rt := New(nil, Options{})
+	rt := mustNew(t, nil, Options{})
 
 	cl := &model.Closure{
 		Params: []model.Param{{Name: "name"}},

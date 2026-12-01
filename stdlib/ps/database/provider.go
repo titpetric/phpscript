@@ -51,14 +51,16 @@ func NewDatabaseProvider(open Connector) *DatabaseProvider {
 	}
 }
 
-// New returns a provider holding only the connections named in
-// environment, in PLATFORM_DB_<NAME>=<dsn> form, plus the built-in
-// default. A provider built this way sees that list alone, which
-// keeps one virtual host out of another's databases.
+// New returns a provider holding the connections environment names, in PLATFORM_DB_<NAME>=<dsn> form, plus the built-in default.
 func New(environment []string) *DatabaseProvider {
+	return NewConnections(environment, nil)
+}
+
+// NewConnections returns New's provider with the connections map added, an entry overriding an environment entry of the same name.
+func NewConnections(environment []string, connections map[string]string) *DatabaseProvider {
 	provider := NewDatabaseProvider(Open)
 
-	connections := map[string]string{
+	registered := map[string]string{
 		"default": "sqlite://:memory:",
 	}
 
@@ -68,11 +70,15 @@ func New(environment []string) *DatabaseProvider {
 			if len(pair) != 2 {
 				continue
 			}
-			connections[strings.ToLower(pair[0])] = pair[1]
+			registered[strings.ToLower(pair[0])] = pair[1]
 		}
 	}
 
 	for name, dsn := range connections {
+		registered[strings.ToLower(name)] = dsn
+	}
+
+	for name, dsn := range registered {
 		provider.Register(name, dsn)
 	}
 
@@ -81,7 +87,12 @@ func New(environment []string) *DatabaseProvider {
 
 // NewAt returns New's provider, resolving a relative sqlite path against root.
 func NewAt(root string, environment []string) *DatabaseProvider {
-	provider := New(environment)
+	return NewAtConnections(root, environment, nil)
+}
+
+// NewAtConnections returns NewConnections' provider, resolving a relative sqlite path against root.
+func NewAtConnections(root string, environment []string, connections map[string]string) *DatabaseProvider {
+	provider := NewConnections(environment, connections)
 	provider.root = root
 	return provider
 }

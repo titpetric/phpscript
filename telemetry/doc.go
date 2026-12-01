@@ -8,8 +8,8 @@
 // `*oida.Span`: no copy or adapter exists at runtime.
 //
 // That covers the call sites alone. The recorder and the front end belong to
-// the host platform, which names oida itself. A provider replacement happens
-// there as well. A host passes the tracer that platform built:
+// the host platform, which names oida. A provider replacement happens on that
+// platform too. A host passes the tracer that platform built:
 //
 //	var recorder *platform.TelemetryModule
 //	if svc.Find(&recorder) {

@@ -1,10 +1,31 @@
 package runner
 
 import (
+	"io"
 	"testing"
 
 	"github.com/titpetric/phpscript/model"
 )
+
+// mustNew returns a runtime, failing the test on a class map New refuses.
+func mustNew(t testing.TB, w io.Writer, opts Options) *Runtime {
+	t.Helper()
+	rt, err := New(w, opts)
+	if err != nil {
+		t.Fatalf("new runtime: %v", err)
+	}
+	return rt
+}
+
+// mustFlatNew returns a flat bytecode runtime, failing the test on a class map New refuses.
+func mustFlatNew(t testing.TB, w io.Writer, opts Options) *Runtime {
+	t.Helper()
+	rt, err := NewFlatStack(w, opts)
+	if err != nil {
+		t.Fatalf("new flat runtime: %v", err)
+	}
+	return rt
+}
 
 // TestHelperConcat covers `.`, which renders both operands the way PHP renders
 // them in a string context. A concatenation of an int with a bool spells them
@@ -59,7 +80,7 @@ func TestHelperArray(t *testing.T) {
 	}
 }
 
-// TestHelperIndex covers `base[idx]` over any container a script can index. A
+// TestHelperIndex covers `base[idx]` on any container a script can index. A
 // missing key answers nil, PHP's forgiving access, and raises nothing. A string
 // offset is the byte at that position. It agrees with strlen and the offsets
 // strpos reports. A negative offset counts from the end.

@@ -298,7 +298,7 @@ func TestParseClassModifiers(t *testing.T) {
 }
 
 // A namespaced file may only declare symbols. A modifier the parser does not
-// recognise surfaces there as a rejected file; the parser drops no keyword.
+// recognise surfaces as a rejected file. The parser drops no keyword.
 func TestParseClassModifiersInNamespace(t *testing.T) {
 	t.Parallel()
 	prog := mustParse(t, "<?php\nnamespace App;\nfinal readonly class Thing {}\n")

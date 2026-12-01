@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib/ps/http"
 )
@@ -19,7 +20,7 @@ import (
 func newServer(t *testing.T, ctx context.Context) (*runner.Runtime, *http.Server) {
 	t.Helper()
 
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	rt.SetContext(ctx)
 
 	server, err := http.NewServer(rt, "127.0.0.1:0", nethttp.HandlerFunc(func(w nethttp.ResponseWriter, r *nethttp.Request) {
@@ -53,7 +54,7 @@ func get(t *testing.T, addr string) string {
 // yet.
 func TestServer(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	rt.SetContext(context.Background())
 	handler := nethttp.HandlerFunc(func(nethttp.ResponseWriter, *nethttp.Request) {})
 
@@ -167,7 +168,7 @@ func TestServer_Shutdown(t *testing.T) {
 	}
 
 	// The port is free again; a new server can take the address.
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	rt.SetContext(context.Background())
 	replacement, err := http.NewServer(rt, bound, nethttp.HandlerFunc(func(w nethttp.ResponseWriter, r *nethttp.Request) {}))
 	if err != nil {

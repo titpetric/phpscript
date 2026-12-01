@@ -155,7 +155,7 @@ func runCtxOptions(t *testing.T, ctx runner.Context, opts runner.Options, setup 
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, opts)
+	rt := mustRuntime(t, &out, opts)
 	stdlib.Register(rt)
 	if setup != nil {
 		setup(rt)

@@ -9,6 +9,30 @@ import (
 	"github.com/titpetric/phpscript/runner/coverage"
 )
 
+// TestParseMode covers the value a --covermode flag may name.
+func TestParseMode(t *testing.T) {
+	for _, tt := range []struct {
+		value string
+		want  coverage.Mode
+	}{
+		{"", coverage.DefaultMode},
+		{"count", coverage.ModeCount},
+		{"atomic", coverage.ModeAtomic},
+	} {
+		got, err := coverage.ParseMode(tt.value)
+		if err != nil {
+			t.Errorf("ParseMode(%q) error: %v", tt.value, err)
+			continue
+		}
+		if got != tt.want {
+			t.Errorf("ParseMode(%q) = %q, want %q", tt.value, got, tt.want)
+		}
+	}
+	if _, err := coverage.ParseMode("bogus"); err == nil {
+		t.Error("ParseMode(\"bogus\") answered no error")
+	}
+}
+
 // collect returns a collector holding one registration of src under filename,
 // with count hits charged to each registered statement.
 func collect(t *testing.T, filename, src string, count int) *coverage.Collector {
@@ -186,7 +210,7 @@ func TestCollectorMode(t *testing.T) {
 }
 
 // benchCollector returns a collector over a three-statement program and the
-// first registered statement, so a benchmark charges one lookup per op.
+// first registered statement. A benchmark then charges one lookup per op.
 func benchCollector(b *testing.B, mode coverage.Mode) (*coverage.Collector, model.Stmt) {
 	b.Helper()
 	program, err := parser.Parse("<?php\n$a = 1;\necho $a;\n")

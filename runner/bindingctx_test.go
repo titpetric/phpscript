@@ -20,7 +20,7 @@ type middlewareKey struct{}
 // span.
 func TestBindingContextDerivesFromTheRequest(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 
 	traceOptions := telemetry.NewOptions("phpscript")
 	traceOptions.Enabled = true
@@ -92,7 +92,7 @@ func TestBindingContextDerivesFromTheRequest(t *testing.T) {
 // cancellation. A disconnect ends no binding work.
 func TestBindingContextIgnoreUserAbortDetaches(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 
 	requestCtx, disconnect := context.WithCancel(
 		context.WithValue(context.Background(), middlewareKey{}, "kept"))

@@ -5,7 +5,6 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -52,8 +51,8 @@ type Runtime struct {
 	hoisted map[*model.Program]string
 	classes map[string]*model.Class
 	// classesFold, interfacesFold and constructorsFold key the same names
-	// case-insensitively, so a lookup pays a map access rather than a scan of
-	// the table. A name registers in both; see lookupClass.
+	// case-insensitively. A lookup pays a map access and no scan of the table.
+	// A name registers in both; see lookupClass.
 	classesFold      map[string]*model.Class
 	interfacesFold   map[string]*model.InterfaceDecl
 	constructorsFold map[string]*funcEntry
@@ -100,6 +99,7 @@ type Runtime struct {
 	// behave like `s, err := NewStorage(ctx)` (the error surfaces as a throw).
 	constructors map[string]*funcEntry
 	autoloaders  []any
+	classMap     *ClassMap
 	// classSources are the PHP sources RegisterClassSource declared on demand.
 	classSources []classSource
 	includePath  string
@@ -356,7 +356,23 @@ const (
 )
 
 // New returns a Runtime writing echo output to w, os.Stdout by default.
-func New(w io.Writer, opts Options) *Runtime {
+func New(w io.Writer, opts Options) (*Runtime, error) {
+	rt := newRuntime(w, opts)
+	if opts.ClassMap != nil {
+		rt.classMap = opts.ClassMap
+		return rt, nil
+	}
+	if !opts.SkipClassMap {
+		classMap, err := LoadClassMap(opts.RootFS, ClassMapName)
+		if err != nil {
+			return nil, err
+		}
+		rt.classMap = classMap
+	}
+	return rt, nil
+}
+
+func newRuntime(w io.Writer, opts Options) *Runtime {
 	if w == nil {
 		w = os.Stdout
 	}
@@ -410,39 +426,6 @@ func New(w io.Writer, opts Options) *Runtime {
 		memUsage: runtimeBaseline,
 	}
 	rt.registerCompiledTreeInfo()
-	return rt
-}
-
-// InfrastructurePrefix names the variables that configure phpscript and the
-// platform it runs on: connection strings, the listen address, the telemetry
-// block. They are the host's configuration: getenv() does not answer those
-// variables; no tenant can read the operator's connection strings.
-const InfrastructurePrefix = "PLATFORM_"
-
-// ScriptEnvironment returns the environment scripts read with getenv().
-//
-// A nil environment means the process environment, as in a CLI run. A host
-// that configured one passes it instead. Either way ScriptEnvironment drops the
-// infrastructure variables.
-func ScriptEnvironment(environment []string) map[string]string {
-	if environment == nil {
-		environment = os.Environ()
-	}
-	env := make(map[string]string, len(environment))
-	for _, entry := range environment {
-		name, value, _ := strings.Cut(entry, "=")
-		if name == "" || strings.HasPrefix(name, InfrastructurePrefix) {
-			continue
-		}
-		env[name] = value
-	}
-	return env
-}
-
-// NewFlatStack returns a Runtime that runs through the flat bytecode backend.
-func NewFlatStack(w io.Writer, opts Options) *Runtime {
-	rt := New(w, opts)
-	rt.flat = true
 	return rt
 }
 
@@ -550,6 +533,7 @@ func (rt *Runtime) Reset(out io.Writer, stdin io.Reader) {
 	// The index is version-guarded and would rebuild itself, but it holds a
 	// program pointer per symbol, which is the tree Reset exists to let go of.
 	rt.symbols = nil
+	rt.classMap.reset()
 }
 
 // SetContext installs the lifecycle context auto-injected into registered Go

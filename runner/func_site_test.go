@@ -9,7 +9,7 @@ import (
 // declarations through a doubled include, that file is the only thing naming
 // the include.
 //
-// A site holding no file arrives when a host built the AST itself. A site
+// A site holding no file arrives when a host built the AST. A site
 // holding no line is a program whose line table is empty. Both answer something a
 // caller can write a message around.
 func TestFuncSite(t *testing.T) {

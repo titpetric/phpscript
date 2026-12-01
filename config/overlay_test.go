@@ -118,6 +118,36 @@ func TestOverlayBytes(t *testing.T) {
 		}
 	})
 
+	t.Run("a database map replaces the inherited one", func(t *testing.T) {
+		operator := config.New()
+		operator.Database = map[string]string{"default": "sqlite://operator.db"}
+
+		source := []byte("database:\n  shop: sqlite://shop.db\n")
+		result, _, err := config.OverlayBytes(operator, "site.yml", source, nil, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(result.Database) != 1 {
+			t.Fatalf("database = %+v, want the one connection the file named", result.Database)
+		}
+		if _, ok := result.Database["default"]; ok {
+			t.Error("the operator's connection survived a file that named its own")
+		}
+	})
+
+	t.Run("naming database with nothing under it is no connections", func(t *testing.T) {
+		operator := config.New()
+		operator.Database = map[string]string{"default": "sqlite://operator.db"}
+
+		result, _, err := config.OverlayBytes(operator, "site.yml", []byte("database:\n"), nil, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if result.Database != nil {
+			t.Errorf("database = %+v, want none", result.Database)
+		}
+	})
+
 	t.Run("a flat mail block is refused", func(t *testing.T) {
 		source := []byte("mail:\n  host: mail.site.example\n")
 		if _, _, err := config.OverlayBytes(base, "site.yml", source, nil, ""); err == nil {

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
@@ -21,7 +22,7 @@ func TestEnvironmentIsRuntimeScoped(t *testing.T) {
 			t.Fatalf("parse: %v", err)
 		}
 		var out strings.Builder
-		rt := runner.New(&out, runner.Options{})
+		rt := testutil.Runtime(t, &out, runner.Options{})
 		stdlib.Register(rt)
 		if err := rt.Run(program); err != nil {
 			t.Fatalf("run: %v", err)
@@ -50,7 +51,7 @@ echo getenv("PHPSCRIPT_ASSIGNMENT") === false ? "-missing" : "-present";`)
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	stdlib.Register(rt)
 	if err := rt.Run(program); err != nil {
 		t.Fatalf("run: %v", err)

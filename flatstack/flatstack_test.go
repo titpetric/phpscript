@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/titpetric/phpscript/flatstack"
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/model"
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/runner"
@@ -27,6 +28,17 @@ func parse(t *testing.T, source string) *model.Program {
 		t.Fatalf("parse %q: %v", source, err)
 	}
 	return program
+}
+
+// TestNew covers the flat runtime constructor and its options alias.
+func TestNew(t *testing.T) {
+	rt, err := flatstack.New(io.Discard, flatstack.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rt == nil {
+		t.Fatal("New answered nil")
+	}
 }
 
 // TestExitError covers the alias for the exit error. The embedding API
@@ -58,7 +70,7 @@ func TestExitError(t *testing.T) {
 func TestIsExit(t *testing.T) {
 	t.Parallel()
 	var output strings.Builder
-	runtime := flatstack.New(&output, flatstack.Options{})
+	runtime := testutil.FlatRuntime(t, &output, flatstack.Options{})
 	stdlib.Register(runtime)
 
 	err := runtime.Run(parse(t, `<?php echo "before"; exit(4);`))
@@ -106,7 +118,7 @@ func TestExprCache(t *testing.T) {
 	// both write the same output.
 	for _, run := range []string{"first", "second"} {
 		var output strings.Builder
-		runtime := flatstack.New(&output, flatstack.Options{})
+		runtime := testutil.FlatRuntime(t, &output, flatstack.Options{})
 		runtime.SetExprCache(cache)
 		if err := runtime.Run(program); err != nil {
 			t.Fatalf("%s run: %v", run, err)
@@ -190,7 +202,7 @@ func TestIncludeFunc(t *testing.T) {
 	}
 
 	var output strings.Builder
-	runtime := flatstack.New(&output, flatstack.Options{})
+	runtime := testutil.FlatRuntime(t, &output, flatstack.Options{})
 	runtime.SetIncludeResolver(resolve)
 
 	if err := runtime.Run(parse(t, `<?php echo "a"; include "lib/greet.php"; echo "b";`)); err != nil {
@@ -299,7 +311,7 @@ func TestScopeFromContext(t *testing.T) {
 		total any
 	)
 
-	runtime := flatstack.New(io.Discard, flatstack.Options{})
+	runtime := testutil.FlatRuntime(t, io.Discard, flatstack.Options{})
 	runtime.RegisterFunc("read_total", func(ctx context.Context) (string, error) {
 		scope, ok := flatstack.ScopeFromContext(ctx)
 		found = ok

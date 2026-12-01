@@ -4,6 +4,7 @@ import (
 	"io"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 )
 
@@ -11,7 +12,7 @@ import (
 func randomRuntime(t *testing.T) *runner.Runtime {
 	t.Helper()
 
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	RegisterRandom(rt)
 	return rt
 }

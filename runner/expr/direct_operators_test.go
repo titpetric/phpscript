@@ -102,7 +102,7 @@ func TestDirectCompileUnary(t *testing.T) {
 
 // TestDirectCompileInterp covers the interpolation sub-compiler. The parts
 // write to one builder and the result allocates once. A lone literal part is
-// itself. A literal without parts is the empty string.
+// the whole result. A literal without parts is the empty string.
 func TestDirectCompileInterp(t *testing.T) {
 	t.Parallel()
 	helpers := &Helpers{

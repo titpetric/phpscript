@@ -11,7 +11,7 @@ import (
 // sees nothing; the map is never nil.
 func TestFlatHostFrame(t *testing.T) {
 	t.Parallel()
-	host := &flatHost{runtime: New(io.Discard, Options{})}
+	host := &flatHost{runtime: mustNew(t, io.Discard, Options{})}
 	if host.TakeFrame() != nil {
 		t.Error("a fresh host carries a frame")
 	}
@@ -38,7 +38,7 @@ func TestFlatHostFrame(t *testing.T) {
 // the fallback. A name neither table holds reports the call as undefined.
 func TestFlatHostCall(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	rt.RegisterFunc("double", func(n int64) int64 { return n * 2 })
 	host := &flatHost{runtime: rt}
 

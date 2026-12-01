@@ -127,9 +127,9 @@ func TestLoadSuiteFS(t *testing.T) {
 }
 
 // TestSuite_Provider covers the connections the fixtures below one suite root
-// resolve. A folder that named no env answers nothing; the binding stays on
-// the process environment. A folder that named an env gets only the names
-// only those names, the rule a virtual host is already held to.
+// resolve. A folder that named no env or database answers nothing; the binding
+// stays on the process environment. A folder that named either gets only the
+// names it wrote, the rule a virtual host is already held to.
 func TestSuite_Provider(t *testing.T) {
 	declared := writeSuite(t, "env:\n  - \"PLATFORM_DB_DEFAULT=sqlite://:memory:\"\n")
 	suite, err := LoadSuite(declared, config.New(), true)
@@ -142,6 +142,19 @@ func TestSuite_Provider(t *testing.T) {
 	}
 	if second := suite.Provider(); second != provider {
 		t.Error("Provider() built a second provider; the setup hook and the fixtures must share one pool")
+	}
+
+	mapped := writeSuite(t, "database:\n  app: \"sqlite://:memory:\"\n")
+	mappedSuite, err := LoadSuite(mapped, config.New(), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mappedProvider := mappedSuite.Provider()
+	if mappedProvider == nil {
+		t.Fatal("Provider() answered nothing for a suite that declared database")
+	}
+	if _, err := mappedProvider.Open(t.Context(), "app"); err != nil {
+		t.Errorf("Open(app) through the suite provider: %v", err)
 	}
 
 	plain := writeSuite(t, "test:\n  include: prelude.php\n")

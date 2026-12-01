@@ -40,10 +40,7 @@ type goMethodInfo struct {
 	direct func(base any, args []any) (any, bool, error)
 }
 
-// foldGoName is the key a Go binding name resolves under from PHP: a spelling
-// matches a Go identifier whatever its case and underscores, so get_all,
-// getAll and GetAll all fold to "getall". A PHP variable is exact and never
-// passes through here; only a name that reaches a Go method or field does.
+// foldGoName returns the key a Go binding name resolves under from PHP.
 func foldGoName(name string) string {
 	if !strings.ContainsRune(name, '_') {
 		return strings.ToLower(name)

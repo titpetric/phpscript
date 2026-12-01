@@ -14,7 +14,7 @@ import (
 // read as a measurement, not as an absent one.
 func TestRuntime_CompiledTree(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{
+	rt := mustNew(t, io.Discard, Options{
 		Precompile: true,
 		RootFS: fstest.MapFS{
 			"lib.php": &fstest.MapFile{Data: []byte(`<?php function helper($a) { return $a * 2; }`)},
@@ -44,7 +44,7 @@ func TestRuntime_CompiledTree(t *testing.T) {
 // peak, while php's allocator-level peak counts it.
 func TestRuntimeMemoryReporting(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 
 	base := rt.MemoryUsage()
 	if base <= 0 {

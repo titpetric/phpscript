@@ -14,7 +14,7 @@ import (
 type RuntimeFunc func(*runner.Runtime)
 
 // newRuntime builds the runtime, calling register and configured hooks after the standard library.
-func (c config) newRuntime(ctx context.Context, root fs.FS, out io.Writer, sapi string, register ...RuntimeFunc) *runner.Runtime {
+func (c config) newRuntime(ctx context.Context, root fs.FS, out io.Writer, sapi string, register ...RuntimeFunc) (*runner.Runtime, error) {
 	options := c.runnerOptions
 	options.RootFS = root
 	options.SAPI = sapi
@@ -23,7 +23,10 @@ func (c config) newRuntime(ctx context.Context, root fs.FS, out io.Writer, sapi 
 	if c.flatstack {
 		construct = runner.NewFlatStack
 	}
-	rt := construct(out, options)
+	rt, err := construct(out, options)
+	if err != nil {
+		return nil, err
+	}
 	rt.SetContext(ctx)
 	for _, observer := range c.observers {
 		rt.Observe(observer)
@@ -39,7 +42,7 @@ func (c config) newRuntime(ctx context.Context, root fs.FS, out io.Writer, sapi 
 	for _, fn := range c.runtimeFuncs {
 		fn(rt)
 	}
-	return rt
+	return rt, nil
 }
 
 // cover installs a per-run collector and returns the function adding counts to it.

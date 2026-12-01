@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
@@ -20,7 +21,7 @@ func runScript(t *testing.T, src string) string {
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	stdlib.Register(rt)
 	if err := rt.Run(prog); err != nil {
 		t.Fatalf("run: %v", err)
@@ -258,7 +259,7 @@ func BenchmarkScriptHTMLSpecialChars(b *testing.B) {
 		b.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(b, &out, runner.Options{})
 	stdlib.Register(rt)
 	b.ReportAllocs()
 	b.ResetTimer()
@@ -277,7 +278,7 @@ func BenchmarkScriptArrayMerge(b *testing.B) {
 		b.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(b, &out, runner.Options{})
 	stdlib.Register(rt)
 	b.ReportAllocs()
 	b.ResetTimer()

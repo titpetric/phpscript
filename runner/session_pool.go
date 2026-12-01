@@ -11,22 +11,22 @@ import (
 // serve. A host answering one request after another pays registration once,
 // plus a reset per request. It uses a bounded free list, not sync.Pool:
 // the registered runtime is the asset worth keeping, and sync.Pool drops
-// entries on a collection. A Get on an empty list builds through the
-// constructor; a Put past the bound drops. One pool serves one host. The
+// entries on a collection. A Get on an empty list calls the constructor; a
+// Put past the bound drops. One pool serves one host. The
 // constructor captures a source root, plus the options. A server hosting more
 // than one virtual host keeps a pool per site. A runtime registered for
 // a site's filesystem never answers for another's.
 type SessionPool struct {
 	mu    sync.Mutex
 	free  []*Runtime
-	build func() *Runtime
+	build func() (*Runtime, error)
 	size  int
 }
 
 // NewSessionPool returns a pool of up to size runtimes built by build. Zero
 // size is GOMAXPROCS, the parallelism available for work that is all CPU, the
 // same default Pool takes for its worker count.
-func NewSessionPool(size int, build func() *Runtime) *SessionPool {
+func NewSessionPool(size int, build func() (*Runtime, error)) *SessionPool {
 	if size <= 0 {
 		size = goruntime.GOMAXPROCS(0)
 	}
@@ -38,14 +38,14 @@ func NewSessionPool(size int, build func() *Runtime) *SessionPool {
 }
 
 // Get returns a reset runtime, building one when the list is empty.
-func (p *SessionPool) Get() *Runtime {
+func (p *SessionPool) Get() (*Runtime, error) {
 	p.mu.Lock()
 	if n := len(p.free) - 1; n >= 0 {
 		rt := p.free[n]
 		p.free[n] = nil
 		p.free = p.free[:n]
 		p.mu.Unlock()
-		return rt
+		return rt, nil
 	}
 	p.mu.Unlock()
 	return p.build()

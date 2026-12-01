@@ -66,7 +66,7 @@ func TestRuntimeObserverReceivesExecutionPhases(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
 	recorder := newTelemetryRecorder(t)
-	rt := New(&out, Options{})
+	rt := mustNew(t, &out, Options{})
 	rt.Observe(recorder)
 	program, err := rt.Load(`<?php $a = 1; echo $a; ?>`)
 	if err != nil {
@@ -84,7 +84,7 @@ func TestRuntimeObserverReceivesExecutionPhases(t *testing.T) {
 func TestRuntimeObserverReceivesParseError(t *testing.T) {
 	t.Parallel()
 	recorder := newTelemetryRecorder(t)
-	rt := New(nil, Options{})
+	rt := mustNew(t, nil, Options{})
 	rt.Observe(recorder)
 	if _, err := rt.Load(`<?php echo ;`); err == nil {
 		t.Fatal("expected parse error")
@@ -97,9 +97,10 @@ func TestRuntimeObserverReceivesParseError(t *testing.T) {
 func TestRuntimeObserverReceivesExecutionErrorSpan(t *testing.T) {
 	t.Parallel()
 	recorder := newTelemetryRecorder(t)
-	rt := New(nil, Options{RootFS: fstest.MapFS{
+	rt := mustNew(t, nil, Options{RootFS: fstest.MapFS{
 		"main.php": {Data: []byte(`<?php $value = 1; $value["key"] = 2;`)},
 	}})
+
 	rt.Observe(recorder)
 	program, err := rt.LoadFile("main.php")
 	if err != nil {
@@ -137,9 +138,10 @@ func TestRuntimeContextCarriesActiveSourceLine(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	rt := New(nil, Options{RootFS: fstest.MapFS{
+	rt := mustNew(t, nil, Options{RootFS: fstest.MapFS{
 		"main.php": {Data: []byte("<?php\n\ninspect_context();")},
 	}})
+
 	rt.SetContext(ctx)
 	rt.RegisterFunc("inspect_context", func(ctx context.Context) {
 		telemetry.StartSpan(ctx, "inspect")
@@ -233,9 +235,10 @@ $store->read();
 				t.Fatal(err)
 			}
 
-			rt := New(nil, Options{RootFS: fstest.MapFS{
+			rt := mustNew(t, nil, Options{RootFS: fstest.MapFS{
 				"main.php": {Data: []byte(test.source)},
 			}})
+
 			rt.SetContext(ctx)
 			rt.RegisterFunc("inspect_context", func(ctx context.Context, _ any) {
 				telemetry.StartSpan(ctx, "inspect").End()
@@ -261,7 +264,7 @@ $store->read();
 func TestRuntimeObserverMethodLineAfterNestedCall(t *testing.T) {
 	t.Parallel()
 	recorder := newTelemetryRecorder(t)
-	rt := New(nil, Options{RootFS: fstest.MapFS{
+	rt := mustNew(t, nil, Options{RootFS: fstest.MapFS{
 		"main.php": {Data: []byte(`<?php
 class Pair {
 	function inner() {
@@ -275,6 +278,7 @@ $pair = new Pair;
 $pair->outer($pair->inner());
 `)},
 	}})
+
 	rt.Observe(recorder)
 	program, err := rt.LoadFile("main.php")
 	if err != nil {
@@ -301,7 +305,7 @@ $pair->outer($pair->inner());
 func TestRuntimeObserverErrorLineAfterNestedCall(t *testing.T) {
 	t.Parallel()
 	recorder := newTelemetryRecorder(t)
-	rt := New(nil, Options{RootFS: fstest.MapFS{
+	rt := mustNew(t, nil, Options{RootFS: fstest.MapFS{
 		"main.php": {Data: []byte(`<?php
 function pick() {
 	return "key";
@@ -310,6 +314,7 @@ $value = 1;
 $value[pick()] = 2;
 `)},
 	}})
+
 	rt.Observe(recorder)
 	program, err := rt.LoadFile("main.php")
 	if err != nil {
@@ -332,9 +337,10 @@ $value[pick()] = 2;
 func TestRuntimeObserverReceivesEntrypointFilename(t *testing.T) {
 	t.Parallel()
 	recorder := newTelemetryRecorder(t)
-	rt := New(nil, Options{RootFS: fstest.MapFS{
+	rt := mustNew(t, nil, Options{RootFS: fstest.MapFS{
 		"routes/hello.php": {Data: []byte(`<?php echo "hello";`)},
 	}})
+
 	rt.Observe(recorder)
 	if _, err := rt.LoadFile("routes/hello.php"); err != nil {
 		t.Fatal(err)
@@ -362,7 +368,7 @@ var includeTree = fstest.MapFS{
 func TestRuntimeObserverReceivesIncludedFileCount(t *testing.T) {
 	t.Parallel()
 	recorder := newTelemetryRecorder(t)
-	rt := New(nil, Options{RootFS: includeTree, TraceLevel: TraceLevelDebug})
+	rt := mustNew(t, nil, Options{RootFS: includeTree, TraceLevel: TraceLevelDebug})
 	rt.Observe(recorder)
 	program, err := rt.LoadFile("main.php")
 	if err != nil {
@@ -423,7 +429,7 @@ func TestRuntimeObserverReceivesIncludedFileCount(t *testing.T) {
 func TestRuntimeObserverCollapsesIncludes(t *testing.T) {
 	t.Parallel()
 	recorder := newTelemetryRecorder(t)
-	rt := New(nil, Options{RootFS: includeTree})
+	rt := mustNew(t, nil, Options{RootFS: includeTree})
 	rt.Observe(recorder)
 	program, err := rt.LoadFile("main.php")
 	if err != nil {
@@ -476,9 +482,10 @@ func TestRuntimeObserverTraceLevelMarksFrames(t *testing.T) {
 		t.Run(string(test.level.Level()), func(t *testing.T) {
 			t.Parallel()
 			recorder := newTelemetryRecorder(t)
-			rt := New(nil, Options{TraceLevel: test.level, RootFS: fstest.MapFS{
+			rt := mustNew(t, nil, Options{TraceLevel: test.level, RootFS: fstest.MapFS{
 				"main.php": {Data: []byte(`<?php class Example {} $value = new Example;`)},
 			}})
+
 			rt.Observe(recorder)
 			program, err := rt.LoadFile("main.php")
 			if err != nil {
@@ -504,7 +511,7 @@ func TestRuntimeObserverTraceLevelMarksFrames(t *testing.T) {
 func TestRuntimeObserverTraceLevelOff(t *testing.T) {
 	t.Parallel()
 	recorder := newTelemetryRecorder(t)
-	rt := New(nil, Options{RootFS: includeTree, TraceLevel: TraceLevelOff})
+	rt := mustNew(t, nil, Options{RootFS: includeTree, TraceLevel: TraceLevelOff})
 	rt.SetContext(telemetry.WithTrace(context.Background(), recorder.trace))
 	rt.Observe(recorder)
 	rt.RegisterFunc("measure", func(ctx context.Context) {
@@ -535,9 +542,10 @@ func TestRuntimeObserverTraceLevelOff(t *testing.T) {
 func TestRuntimeObserverReceivesMeasuredConstructor(t *testing.T) {
 	t.Parallel()
 	recorder := newTelemetryRecorder(t)
-	rt := New(nil, Options{RootFS: fstest.MapFS{
+	rt := mustNew(t, nil, Options{RootFS: fstest.MapFS{
 		"main.php": {Data: []byte(`<?php class Example {} $value = new Example;`)},
 	}})
+
 	rt.Observe(recorder)
 	program, err := rt.LoadFile("main.php")
 	if err != nil {
@@ -557,7 +565,7 @@ func TestRuntimeObserverReceivesMeasuredConstructor(t *testing.T) {
 func TestRuntimeObserverReceivesMeasuredPHPMethod(t *testing.T) {
 	t.Parallel()
 	recorder := newTelemetryRecorder(t)
-	rt := New(nil, Options{RootFS: fstest.MapFS{
+	rt := mustNew(t, nil, Options{RootFS: fstest.MapFS{
 		"main.php": {Data: []byte("<?php\ninclude \"Database.php\";\n$db = new Database;\necho $db->get();\n")},
 		"Database.php": {Data: []byte(`<?php
 class Database {
@@ -565,6 +573,7 @@ class Database {
 }
 `)},
 	}})
+
 	rt.Observe(recorder)
 	program, err := rt.LoadFile("main.php")
 	if err != nil {
@@ -591,7 +600,7 @@ class Database {
 func TestRuntimeObserverStaticCallOpensNoSpan(t *testing.T) {
 	t.Parallel()
 	recorder := newTelemetryRecorder(t)
-	rt := New(nil, Options{RootFS: fstest.MapFS{
+	rt := mustNew(t, nil, Options{RootFS: fstest.MapFS{
 		"main.php": {Data: []byte("<?php\ninclude \"Util.php\";\n$u = new Util;\necho Util::twice(2), $u->thrice(2);\n")},
 		"Util.php": {Data: []byte(`<?php
 class Util {
@@ -600,6 +609,7 @@ class Util {
 }
 `)},
 	}})
+
 	rt.Observe(recorder)
 	program, err := rt.LoadFile("main.php")
 	if err != nil {
@@ -638,7 +648,7 @@ func findSpan(trace *telemetry.Trace, name string) *telemetry.Span {
 func TestRuntime_Trace(t *testing.T) {
 	t.Parallel()
 	recorder := newTelemetryRecorder(t)
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	rt.Observe(recorder)
 
 	span := rt.Trace("host work", telemetry.KindInternal)
@@ -651,7 +661,7 @@ func TestRuntime_Trace(t *testing.T) {
 
 	// A runtime nothing observes answers a nil span, and every method on one
 	// does nothing and a host traces unconditionally.
-	if span := New(io.Discard, Options{}).Trace("unobserved"); span != nil {
+	if span := mustNew(t, io.Discard, Options{}).Trace("unobserved"); span != nil {
 		t.Errorf("Trace answered %v with no observer, want nil", span)
 	}
 }
@@ -659,7 +669,7 @@ func TestRuntime_Trace(t *testing.T) {
 func TestRuntime_UpdateStatus(t *testing.T) {
 	t.Parallel()
 	recorder := newTelemetryRecorder(t)
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	rt.Observe(recorder)
 
 	before := len(recorder.states)
@@ -687,7 +697,7 @@ func TestFilenameObserver(t *testing.T) {
 	recorder := newTelemetryRecorder(t)
 	var observer FilenameObserver = recorder
 
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	rt.Observe(recorder)
 	rt.UpdateFilename("app/index.php")
 
@@ -708,7 +718,7 @@ func TestFilenameObserver(t *testing.T) {
 
 	// An observer implementing neither optional half is never called for one.
 	plain := &statusOnlyObserver{}
-	bare := New(io.Discard, Options{})
+	bare := mustNew(t, io.Discard, Options{})
 	bare.Observe(plain)
 	bare.UpdateFilename("app/index.php")
 	bare.UpdateIncludedFiles(1)
@@ -719,7 +729,7 @@ func TestIncludeObserver(t *testing.T) {
 	recorder := newTelemetryRecorder(t)
 	var observer IncludeObserver = recorder
 
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	rt.Observe(recorder)
 	rt.UpdateIncludedFiles(3)
 

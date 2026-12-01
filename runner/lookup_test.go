@@ -15,6 +15,26 @@ import (
 	"github.com/titpetric/phpscript/stdlib"
 )
 
+// mustRuntime returns a runtime, failing the test on a class map New refuses.
+func mustRuntime(t testing.TB, w io.Writer, opts runner.Options) *runner.Runtime {
+	t.Helper()
+	rt, err := runner.New(w, opts)
+	if err != nil {
+		t.Fatalf("new runtime: %v", err)
+	}
+	return rt
+}
+
+// mustFlatRuntime returns a flat bytecode runtime, failing the test on a class map New refuses.
+func mustFlatRuntime(t testing.TB, w io.Writer, opts runner.Options) *runner.Runtime {
+	t.Helper()
+	rt, err := runner.NewFlatStack(w, opts)
+	if err != nil {
+		t.Fatalf("new flat runtime: %v", err)
+	}
+	return rt
+}
+
 // lookupTree is the source root the resolution tests look symbols up in. Two
 // namespaces declare a function of the same short name. The trailing-segment
 // match must disambiguate this case, never guess at it.
@@ -51,9 +71,25 @@ func lookupRuntime(t testing.TB, out io.Writer, files fstest.MapFS) *runner.Runt
 	if out == nil {
 		out = io.Discard
 	}
-	rt := runner.New(out, runner.Options{RootFS: files})
+	rt := mustRuntime(t, out, runner.Options{RootFS: files})
 	stdlib.Register(rt)
 	return rt
+}
+
+// TestLookupRunsPrelude covers a lookup on a runtime whose include declares the
+// function: the include runs on the first lookup and the name resolves.
+func TestLookupRunsPrelude(t *testing.T) {
+	files := fstest.MapFS{"bootstrap.php": {Data: []byte(`<?php
+function booted() { return "booted"; }
+`)}}
+	rt := mustRuntime(t, io.Discard, runner.Options{RootFS: files, Include: "bootstrap.php"})
+	fn, err := runner.Lookup[func() string](rt, "booted")
+	if err != nil {
+		t.Fatalf("Lookup(booted): %v", err)
+	}
+	if got := fn(); got != "booted" {
+		t.Errorf("booted() = %q, want booted", got)
+	}
 }
 
 // TestLookupResolvesQualifiedName pins the resolution order. A name spelled in
@@ -439,7 +475,7 @@ func TestLookupResolvesWithoutPrecompiling(t *testing.T) {
 // resolves against the function table without going near the tree.
 func TestLookupFindsADeclarationAlreadyRun(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := mustRuntime(t, io.Discard, runner.Options{})
 	stdlib.Register(rt)
 
 	program, err := rt.Load(`<?php function triple($n) { return $n * 3; }`)
@@ -479,7 +515,7 @@ func TestLookupConcurrent(t *testing.T) {
 		go func() {
 			defer wg.Done()
 
-			rt := runner.New(io.Discard, runner.Options{RootFS: lookupTree})
+			rt := mustRuntime(t, io.Discard, runner.Options{RootFS: lookupTree})
 			stdlib.Register(rt)
 			rt.SetIncludeCache(includes)
 			rt.SetExprCache(exprs)
@@ -541,7 +577,7 @@ echo $g->say("bob");
 	}
 
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{RootFS: files})
+	rt := mustRuntime(t, &out, runner.Options{RootFS: files})
 	stdlib.Register(rt)
 
 	greet, err := runner.Lookup[func(string) string](rt, "greet")

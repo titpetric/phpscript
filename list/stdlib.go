@@ -16,7 +16,7 @@ import (
 // Stdlib returns everything the runtime options register: the functions, the
 // classes and their methods, and the constants.
 //
-// It answers from the runtime itself; a checked-in list plays no part. A build
+// It answers from the runtime. A checked-in list plays no part. A build
 // reports its actual bindings. It cannot report the doc comment
 // written next to each registration, or the PHP spelling of a parameter name:
 // a generator reads both out of the Go source. A shipped binary does not
@@ -157,10 +157,11 @@ func StdlibMarkdown(symbols []Symbol) string {
 // stdlibRuntime builds the CLI's listing runtime: cli SAPI, every go area.
 func stdlibRuntime(options runner.Options) *runner.Runtime {
 	options.SAPI = "cli"
+	options.SkipClassMap = true
 	if options.RootFS == nil {
 		options.RootFS = os.DirFS(".")
 	}
-	rt := runner.New(io.Discard, options)
+	rt, _ := runner.New(io.Discard, options)
 	stdlib.Register(rt)
 	stdlib.RegisterFS(rt, ".")
 	runner.NewContext().Register(rt)

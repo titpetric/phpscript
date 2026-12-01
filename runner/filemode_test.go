@@ -137,11 +137,11 @@ func TestFileMode_MarshalYAML(t *testing.T) {
 // mode of 0000 that would make a stored upload unreadable.
 func TestRuntimeUploadFileMode(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(nil, runner.Options{})
+	rt := mustRuntime(t, nil, runner.Options{})
 	if got := rt.UploadFileMode(); got != runner.DefaultUploadFileMode {
 		t.Errorf("default = %v, want %v", got, runner.DefaultUploadFileMode)
 	}
-	rt = runner.New(nil, runner.Options{UploadFileMode: 0o600})
+	rt = mustRuntime(t, nil, runner.Options{UploadFileMode: 0o600})
 	if got := rt.UploadFileMode(); got != 0o600 {
 		t.Errorf("configured = %v, want 0600", got)
 	}

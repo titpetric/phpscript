@@ -94,8 +94,8 @@ func TestExprCache_EnsureFlat(t *testing.T) {
 
 // benchExprRuntime builds a runtime with a small function table: names that
 // collide with common builtins plus a plain binding.
-func benchExprRuntime() *Runtime {
-	rt := New(io.Discard, Options{})
+func benchExprRuntime(t testing.TB) *Runtime {
+	rt := mustNew(t, io.Discard, Options{})
 	for _, name := range []string{"count", "filter", "map", "len", "sum", "implode"} {
 		rt.RegisterFunc(name, func(args ...any) any { return nil })
 	}
@@ -138,7 +138,7 @@ func BenchmarkExprCompileDirect(b *testing.B) {
 // steady state: the acquireEnv call, slot binding, and the closure run.
 func benchEval(b *testing.B, e model.Expr) {
 	b.Helper()
-	rt := benchExprRuntime()
+	rt := benchExprRuntime(b)
 	scope := NewScope()
 	scope.Set("a", int64(2))
 	scope.Set("b", int64(3))

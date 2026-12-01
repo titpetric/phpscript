@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/titpetric/phpscript/flatstack"
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/model"
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/tests"
@@ -26,7 +27,7 @@ func mustFlatProgram(tb testing.TB, source string) *model.Program {
 // parallel-load matrix. They gate on Supports.
 func BenchmarkFlatstackPrecompiledConcat(b *testing.B) {
 	program := mustFlatProgram(b, `<?php $a = "hello"; $b = "-world"; echo $a . $b; ?>`)
-	runtime := flatstack.New(io.Discard, flatstack.Options{})
+	runtime := testutil.FlatRuntime(b, io.Discard, flatstack.Options{})
 	if err := runtime.Run(program); err != nil { // warm bytecode cache
 		b.Fatal(err)
 	}
@@ -48,7 +49,7 @@ for ($i = 0; $i < 20; $i += 1) {
 }
 echo $sum;
 ?>`)
-	runtime := flatstack.New(io.Discard, flatstack.Options{})
+	runtime := testutil.FlatRuntime(b, io.Discard, flatstack.Options{})
 	if err := runtime.Run(program); err != nil {
 		b.Fatal(err)
 	}
@@ -70,7 +71,7 @@ func BenchmarkFlatstackParseCompileRun(b *testing.B) {
 		if err != nil {
 			b.Fatal(err)
 		}
-		runtime := flatstack.New(io.Discard, flatstack.Options{})
+		runtime := testutil.FlatRuntime(b, io.Discard, flatstack.Options{})
 		if err := runtime.Run(program); err != nil {
 			b.Fatal(err)
 		}
@@ -88,7 +89,7 @@ echo $storage->tenant() . ":" . $record->value;
 	b.ReportAllocs()
 	b.ResetTimer()
 	b.RunParallel(func(pb *testing.PB) {
-		runtime := flatstack.New(io.Discard, flatstack.Options{})
+		runtime := testutil.FlatRuntime(b, io.Discard, flatstack.Options{})
 		runtime.SetExprCache(cache)
 		runtime.RegisterConstructor("Storage", tests.NewStorage)
 		for pb.Next() {

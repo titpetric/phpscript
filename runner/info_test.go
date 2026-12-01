@@ -16,7 +16,7 @@ import (
 func TestInfoSection(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := mustRuntime(t, &out, runner.Options{})
 
 	calls := 0
 	counter := runner.InfoSection(func(*runner.Runtime) []runner.InfoField {
@@ -60,7 +60,7 @@ func infoOutput(t *testing.T, rt *runner.Runtime, out *strings.Builder) string {
 func TestPHPInfoLeavesOutASectionWithNothingToSay(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := mustRuntime(t, &out, runner.Options{})
 	rt.RegisterInfo("Quiet", func(*runner.Runtime) []runner.InfoField { return nil })
 
 	report := infoOutput(t, rt, &out)
@@ -77,12 +77,13 @@ func TestPHPInfoLeavesOutASectionWithNothingToSay(t *testing.T) {
 func TestPHPInfoReportsTheCompiledTree(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{
+	rt := mustRuntime(t, &out, runner.Options{
 		Precompile: true,
 		RootFS: fstest.MapFS{
 			"lib.php": {Data: []byte(`<?php function helper($a) { return $a * 2; }`)},
 		},
 	})
+
 	rt.SetIncludeCache(runner.NewIncludeCache())
 	rt.SetExprCache(runner.NewExprCache())
 	if _, err := rt.LoadFile("lib.php"); err != nil {
@@ -113,7 +114,7 @@ func TestPHPInfoReportsAMeasuredSize(t *testing.T) {
 	runner.Precompiler{Root: sources, Includes: includes, Exprs: runner.NewExprCache()}.Run()
 
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{Precompile: true, RootFS: sources})
+	rt := mustRuntime(t, &out, runner.Options{Precompile: true, RootFS: sources})
 	rt.SetIncludeCache(includes)
 
 	report := infoOutput(t, rt, &out)

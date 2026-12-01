@@ -46,7 +46,7 @@ if [ ! -s "${files}" ]; then
 	exit 2
 fi
 
-# The same dockerised vale the mdox:lint task runs. The gate and the job that
+# The same dockerised vale the lint job runs. The gate and the job that
 # prints the findings read the same build of the same rules. xargs splits the
 # list into as many invocations as the argument limit needs, and -r keeps an
 # empty list from scanning the whole tree.

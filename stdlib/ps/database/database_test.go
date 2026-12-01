@@ -462,7 +462,7 @@ func TestDatabase_RowsAffected(t *testing.T) {
 }
 
 // newRecordedTrace returns a context holding a recording trace and the trace
-// itself. A test reads back the spans a call left in the trace.
+// value. A test reads back the spans a call left in the trace.
 func newRecordedTrace(t *testing.T) (context.Context, *telemetry.Trace) {
 	t.Helper()
 

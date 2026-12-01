@@ -722,7 +722,7 @@ func TestDispatchPinWantsContext(t *testing.T) {
 // alone. A nil scope is fine, because nothing builds a context for it.
 func TestDispatchPinContextInjection(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	scope := rt.newScope()
 
 	var seen *Scope
@@ -788,7 +788,7 @@ func (*dispatchPinPtrOnly) Hello() string { return "ptronly-hello" }
 // answer matches the cold answer for each receiver type.
 func TestDispatchPinCallGoMethod(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	scopeFor := func() *Scope { return rt.newScope() }
 
 	call := func(base any, method string, args ...any) (any, error) {
@@ -848,7 +848,7 @@ func TestDispatchPinCallGoMethod(t *testing.T) {
 // the receiver's dynamic type and the method name the script used.
 func TestDispatchPinCallGoMethodPanic(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	recv := &dispatchPinReceiver{id: "a"}
 	v, err := rt.callGoMethod(recv, "explode", nil, func() *Scope { return rt.newScope() })
 	if v != nil {
@@ -893,7 +893,7 @@ func TestDispatchPinUniformABI(t *testing.T) {
 	}
 
 	// A registered name resolves through Runtime.Callable to the same answer.
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	rt.RegisterFunc("dispatch_pin_probe", covered)
 	call, ok := rt.Callable("dispatch_pin_probe")
 	if !ok {
@@ -936,7 +936,7 @@ func dispatchPinRun(t *testing.T, rt *Runtime, out *strings.Builder, src string)
 func TestDispatchPinEnvHelperSmoke(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := New(&out, Options{})
+	rt := mustNew(t, &out, Options{})
 	rt.RegisterFunc("probe", func(s string) string { return "[" + s + "]" })
 
 	src := `<?php

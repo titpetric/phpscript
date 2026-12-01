@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/titpetric/phpscript/flatstack"
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/model"
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/runner"
@@ -66,13 +67,13 @@ func FuzzFlatstackDifferential(f *testing.F) {
 		}
 
 		var flatOutput strings.Builder
-		flatRuntime := flatstack.New(&flatOutput, flatstack.Options{})
+		flatRuntime := testutil.FlatRuntime(t, &flatOutput, flatstack.Options{})
 		if err := flatRuntime.Run(program); err != nil {
 			t.Fatal(err)
 		}
 
 		var runnerOutput strings.Builder
-		runnerRuntime := runner.New(&runnerOutput, runner.Options{})
+		runnerRuntime := testutil.Runtime(t, &runnerOutput, runner.Options{})
 		if err := runnerRuntime.Run(program); err != nil {
 			t.Fatal(err)
 		}

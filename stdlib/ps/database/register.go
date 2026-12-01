@@ -94,9 +94,9 @@ func RegisterMigrate(rt *runner.Runtime) {
 	// migration records the project; the credential is only how it connects. A
 	// "<name>:migrate"
 	// credential cannot come from the PLATFORM_DB_<NAME>=<dsn> environment
-	// form: an environment variable name holds no colon. It arrives through
-	// Database::register; a virtual host that owns the connections already
-	// supplies the connections.
+	// form: an environment variable name holds no colon. It arrives as a
+	// `database` map key, or through Database::register; a virtual host that
+	// owns the connections already supplies the connections.
 	//
 	// A name longer than 16 characters fails the run with mig's ErrNoProject,
 	// because 16 is the width of the project column.

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/titpetric/phpscript/flatstack"
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
@@ -16,7 +17,7 @@ import (
 // with its longest branch; Perl syntax answers with its first.
 func TestRegister(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(&strings.Builder{}, runner.Options{})
+	rt := testutil.Runtime(t, &strings.Builder{}, runner.Options{})
 	phpregexp.Register(rt)
 
 	for _, name := range []string{"Regexp\\Compile", "Regexp\\CompilePOSIX"} {
@@ -33,7 +34,7 @@ echo (new Regexp\CompilePOSIX('a|ab'))->find_string("abc");`)
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt = runner.New(&out, runner.Options{})
+	rt = testutil.Runtime(t, &out, runner.Options{})
 	phpregexp.Register(rt)
 	if err := rt.Run(program); err != nil {
 		t.Fatalf("run: %v", err)
@@ -59,8 +60,8 @@ func run(t *testing.T, src string) string {
 		out  *strings.Builder
 		rt   *runner.Runtime
 	}{
-		{name: "runtime", out: &interpreted, rt: runner.New(&interpreted, runner.Options{})},
-		{name: "flatstack", out: &flat, rt: flatstack.New(&flat, flatstack.Options{})},
+		{name: "runtime", out: &interpreted, rt: testutil.Runtime(t, &interpreted, runner.Options{})},
+		{name: "flatstack", out: &flat, rt: testutil.FlatRuntime(t, &flat, flatstack.Options{})},
 	} {
 		stdlib.Register(engine.rt)
 		if err := engine.rt.Run(prog); err != nil {

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib/ps/auth"
 	"github.com/titpetric/phpscript/stdlib/ps/session"
@@ -15,7 +16,7 @@ import (
 
 func sessionContext(t *testing.T, cookies map[string]string) (context.Context, runner.Context) {
 	t.Helper()
-	rt := runner.New(nil, runner.Options{})
+	rt := testutil.Runtime(t, nil, runner.Options{})
 	request := runner.NewContext()
 	request.Cookie = cookies
 	request.Register(rt)
@@ -167,7 +168,7 @@ func TestSessionManagerReadsAServedRequestsCookie(t *testing.T) {
 // *http.Request, with nothing read off it yet.
 func servedContext(t *testing.T, cookie string) (context.Context, runner.Context) {
 	t.Helper()
-	rt := runner.New(nil, runner.Options{})
+	rt := testutil.Runtime(t, nil, runner.Options{})
 	r := httptest.NewRequest(http.MethodGet, "/probe", nil)
 	if cookie != "" {
 		r.AddCookie(&http.Cookie{Name: "session", Value: cookie})

@@ -7,6 +7,7 @@ import (
 	"testing/fstest"
 
 	"github.com/titpetric/phpscript/flatstack"
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/model"
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/runner"
@@ -27,7 +28,7 @@ func runPHP(t *testing.T, rt *runner.Runtime, source string) {
 
 func TestDeferRunsAtFrameReturnInLIFOOrder(t *testing.T) {
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	core.RegisterDefer(rt)
 
 	runPHP(t, rt, `<?php
@@ -49,7 +50,7 @@ defer(function() { echo "-file"; });`)
 
 func TestFlatstackDeferRunsAtFrameReturnInLIFOOrder(t *testing.T) {
 	var out strings.Builder
-	rt := flatstack.New(&out, flatstack.Options{})
+	rt := testutil.FlatRuntime(t, &out, flatstack.Options{})
 	core.RegisterDefer(rt)
 
 	source := `<?php
@@ -90,7 +91,7 @@ func (r *closeRecorder) Close() {
 
 func TestDeferAcceptsNativeBoundMethodReference(t *testing.T) {
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	core.RegisterDefer(rt)
 	rt.RegisterConstructor("Resource", func() *closeRecorder {
 		return &closeRecorder{out: &out}
@@ -112,7 +113,7 @@ echo "-after";`)
 
 func TestFlatstackDeferAcceptsNativeBoundMethodReference(t *testing.T) {
 	var out strings.Builder
-	rt := flatstack.New(&out, flatstack.Options{})
+	rt := testutil.FlatRuntime(t, &out, flatstack.Options{})
 	core.RegisterDefer(rt)
 	rt.RegisterConstructor("Resource", func() *closeRecorder {
 		return &closeRecorder{out: &out}
@@ -145,7 +146,7 @@ echo "-after";`
 
 func TestDeferUsesIncludeFileBoundary(t *testing.T) {
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	core.RegisterDefer(rt)
 	rt.SetIncludeResolver(func(path string) (*model.Program, error) {
 		return parser.Parse(`<?php
@@ -167,7 +168,7 @@ echo "-after";`)
 
 func TestFlatstackDeferUsesIncludeFileBoundary(t *testing.T) {
 	var out strings.Builder
-	rt := flatstack.New(&out, flatstack.Options{})
+	rt := testutil.FlatRuntime(t, &out, flatstack.Options{})
 	core.RegisterDefer(rt)
 	rt.SetIncludeResolver(func(path string) (*model.Program, error) {
 		return parser.Parse(`<?php
@@ -214,7 +215,7 @@ func (r *reentrantRecorder) Old() {
 
 func TestDeferRegisteredDuringUnwindRunsWithoutReplacingOlderCallback(t *testing.T) {
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	core.RegisterDefer(rt)
 	rt.RegisterConstructor("Recorder", func() *reentrantRecorder {
 		return &reentrantRecorder{out: &out}
@@ -235,7 +236,7 @@ func TestDeferRejectsTypedNilCallback(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	rt := runner.New(nil, runner.Options{})
+	rt := testutil.Runtime(t, nil, runner.Options{})
 	core.RegisterDefer(rt)
 	var callback func()
 	rt.SetGlobal("callback", callback)
@@ -254,7 +255,7 @@ register_shutdown_function(function() { echo "-second:" . __FILE__; });
 echo __FILE__ . "-body";
 `)},
 	}
-	rt := runner.New(&out, runner.Options{RootFS: root})
+	rt := testutil.Runtime(t, &out, runner.Options{RootFS: root})
 	core.RegisterShutdown(rt)
 	program, err := rt.LoadFile("main.php")
 	if err != nil {
@@ -280,7 +281,7 @@ echo "-" . __FILE__ . "-open";
 register_shutdown_function(function() { echo "-" . __FILE__ . "-close"; });
 `)},
 	}
-	rt := runner.New(&out, runner.Options{RootFS: root})
+	rt := testutil.Runtime(t, &out, runner.Options{RootFS: root})
 	core.RegisterShutdown(rt)
 	program, err := rt.LoadFile("main.php")
 	if err != nil {
@@ -296,7 +297,7 @@ register_shutdown_function(function() { echo "-" . __FILE__ . "-close"; });
 
 func TestDeferRunsWhenExceptionUnwindsFrame(t *testing.T) {
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	core.RegisterDefer(rt)
 
 	runPHP(t, rt, `<?php
@@ -319,7 +320,7 @@ echo "-end";`)
 
 func TestFlatstackDeferRunsWhenExceptionUnwindsFrame(t *testing.T) {
 	var out strings.Builder
-	rt := flatstack.New(&out, flatstack.Options{})
+	rt := testutil.FlatRuntime(t, &out, flatstack.Options{})
 	core.RegisterDefer(rt)
 	rt.RegisterConstructor("Exception", stdlib.NewException)
 

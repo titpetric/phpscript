@@ -6,6 +6,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 )
 
@@ -148,7 +149,7 @@ func TestMemoryStreamSeekRefusals(t *testing.T) {
 // `memory/foo` is a name php refuses and fopen answers false for.
 func TestOpenMemoryTakesAnArgument(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(os.Stdout, runner.Options{})
+	rt := testutil.Runtime(t, os.Stdout, runner.Options{})
 	for _, scheme := range []string{"memory", "temp", "temp/maxmemory:1024", "TEMP/maxmemory:8"} {
 		handle, ok, err := openWrapper(rt, scheme, "w+")
 		if !ok || err != nil {

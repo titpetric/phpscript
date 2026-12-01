@@ -187,7 +187,7 @@ func TestRoutes(t *testing.T) {
 
 // TestValue covers the nil pointer a caller may pass to any command
 // constructor. One signature covers the commands that read configuration and
-// those that read none; the nil check lives here once.
+// those that read nothing. The nil check lives here once.
 func TestValue(t *testing.T) {
 	t.Parallel()
 	if got := config.Value(nil); got.DocumentRoot != "" || got.Routes.Enabled {

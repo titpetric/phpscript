@@ -28,6 +28,12 @@ type Config struct {
 	Test      Test           `yaml:"test"`
 	Env       []string       `yaml:"env"`
 
+	// Database holds connection strings keyed by the name a script passes to
+	// `new Database($name)`, in `<driver>://<dsn>` form. A name here overrides
+	// one an `env` entry declares, and a file naming the key replaces the
+	// inherited map.
+	Database map[string]string `yaml:"database"`
+
 	// Mail configures the mail servers mail() and `new Mail($name)` send
 	// through, keyed by the name a script names.
 	Mail Mail `yaml:"mail"`

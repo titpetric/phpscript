@@ -49,7 +49,7 @@ func TestApplyAssignOp(t *testing.T) {
 func TestExecAssignTargets(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := New(&out, Options{})
+	rt := mustNew(t, &out, Options{})
 
 	program, err := rt.Load(`<?php
 $n = 1;
@@ -80,7 +80,7 @@ echo $n, "|", $rows[0], "|", $rows["a"] === null ? "gone" : "kept", "|", $obj->n
 func TestAssignValueAnswersWhatItStored(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := New(&out, Options{})
+	rt := mustNew(t, &out, Options{})
 
 	program, err := rt.Load(`<?php
 $a = [];
@@ -118,7 +118,7 @@ echo "|", $x, $y, $z, $w, "|", $order["k"], "|", $m[0], $i;
 func TestReadLValue(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := New(&out, Options{})
+	rt := mustNew(t, &out, Options{})
 
 	program, err := rt.Load(`<?php
 $n = 5;

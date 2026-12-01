@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/titpetric/phpscript/internal/gotest"
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 	gofmt "github.com/titpetric/phpscript/stdlib/go/fmt"
 )
@@ -33,7 +34,7 @@ func TestNamespace(t *testing.T) {
 	if _, ok := runner.NamespaceInstaller(gofmt.Namespace); !ok {
 		t.Error("the area is not registered")
 	}
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	gofmt.Set.Register(rt)
 	if !rt.FunctionExists(gofmt.Namespace + `\Sprintf`) {
 		t.Error("Sprintf is undefined")

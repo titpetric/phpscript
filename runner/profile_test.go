@@ -33,7 +33,7 @@ func TestProfile(t *testing.T) {
 // reroots anything. A runtime nobody mounted answers every area; a host that
 // called Register and not Mount is not read as a narrowed one.
 func TestRuntime_SetProfile(t *testing.T) {
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	if rt.Profile()&ProfileExec == 0 {
 		t.Errorf("a fresh runtime answers %b for Exec, want the area", rt.Profile())
 	}

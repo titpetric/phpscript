@@ -66,7 +66,7 @@ func TestObjectErrorRendering(t *testing.T) {
 
 // TestCatchValue covers the value a catch clause binds. A script that threw an
 // instance gets the instance back. It does not get the wrapper. Everything else
-// binds the error itself; a Go binding's failure reaches `catch` as a value a
+// binds the error. A Go binding's failure reaches `catch` as a value a
 // script can read a message from.
 func TestCatchValue(t *testing.T) {
 	t.Parallel()

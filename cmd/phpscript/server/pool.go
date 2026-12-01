@@ -8,12 +8,15 @@ import (
 )
 
 // buildRuntime constructs one pooled runtime, with the standard library installed once.
-func (h *handler) buildRuntime() *runner.Runtime {
+func (h *handler) buildRuntime() (*runner.Runtime, error) {
 	newRuntime := runner.New
 	if h.flatstack {
 		newRuntime = runner.NewFlatStack
 	}
-	rt := newRuntime(io.Discard, h.phpOptions)
+	rt, err := newRuntime(io.Discard, h.phpOptions)
+	if err != nil {
+		return nil, err
+	}
 	rt.SetIncludeCache(h.includeCache)
 	rt.SetExprCache(h.exprCache)
 	for _, observer := range h.observers {
@@ -24,5 +27,5 @@ func (h *handler) buildRuntime() *runner.Runtime {
 		stdlib.RegisterFS(rt, h.rootDir)
 	}
 	rt.FreezeStdlib()
-	return rt
+	return rt, nil
 }

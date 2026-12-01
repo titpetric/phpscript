@@ -6,6 +6,7 @@ import (
 	"net/mail"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib/go/bindings"
 )
@@ -17,7 +18,7 @@ func TestSet(t *testing.T) {
 	set := bindings.For("net/http").
 		Bind("NewRequest", http.NewRequest).
 		Bind("StatusOK", http.StatusOK)
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	set.Register(rt)
 	if !rt.FunctionExists(`Runtime\Go\Net\HTTP\NewRequest`) {
 		t.Error("NewRequest is undefined")
@@ -76,7 +77,7 @@ func TestSet_Install(t *testing.T) {
 func TestSet_Register(t *testing.T) {
 	t.Parallel()
 	set := bindings.For("net/http").Bind("Get", http.Get)
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	set.Register(rt)
 	set.Register(rt)
 	if !rt.FunctionExists(`Runtime\Go\Net\HTTP\Get`) {

@@ -68,7 +68,7 @@ func TestPrecompilerServesLoadFile(t *testing.T) {
 
 	precompiled, _ := includes.Get("public/index.php")
 
-	rt := runner.New(io.Discard, runner.Options{RootFS: precompileFS, Precompile: true})
+	rt := mustRuntime(t, io.Discard, runner.Options{RootFS: precompileFS, Precompile: true})
 	rt.SetIncludeCache(includes)
 	program, err := rt.LoadFile("public/index.php")
 	if err != nil {
@@ -85,7 +85,7 @@ func TestPrecompilerServesLoadFile(t *testing.T) {
 func TestPrecompilerOffReparses(t *testing.T) {
 	t.Parallel()
 	for _, precompile := range []bool{false, true} {
-		rt := runner.New(io.Discard, runner.Options{RootFS: precompileFS, Precompile: precompile})
+		rt := mustRuntime(t, io.Discard, runner.Options{RootFS: precompileFS, Precompile: precompile})
 		first, err := rt.LoadFile("public/index.php")
 		if err != nil {
 			t.Fatal(err)
@@ -108,7 +108,7 @@ func TestPrecompilerBrokenEntrypointStillFails(t *testing.T) {
 	includes := runner.NewIncludeCache()
 	runner.Precompiler{Root: precompileFS, Includes: includes}.Run()
 
-	rt := runner.New(io.Discard, runner.Options{RootFS: precompileFS, Precompile: true})
+	rt := mustRuntime(t, io.Discard, runner.Options{RootFS: precompileFS, Precompile: true})
 	rt.SetIncludeCache(includes)
 	if _, err := rt.LoadFile("lib/broken.php"); err == nil || !strings.Contains(err.Error(), "parse") {
 		t.Fatalf("err = %v, want a parse error", err)

@@ -32,8 +32,9 @@ import (
 // library; a Pool forks per worker and not per request. The file comment above
 // is the arrangement.
 func (rt *Runtime) Fork(w io.Writer) *Runtime {
-	child := New(w, rt.opts)
+	child := newRuntime(w, rt.opts)
 	child.flat = rt.flat
+	child.classMap = rt.classMap
 	child.includeCache = rt.includeCache
 	child.exprCache = rt.exprCache
 	child.include = rt.include
@@ -126,6 +127,9 @@ func copyEntries(dst, src map[string]*funcEntry) {
 // InvokeNamed runs the PHP function name with args, on a clean stack. A
 // closure is not callable this way: it holds its defining scope.
 func (rt *Runtime) InvokeNamed(name string, args ...any) (any, error) {
+	if err := rt.runPrelude(); err != nil {
+		return nil, err
+	}
 	entry, ok := rt.lookupEntry(name)
 	if !ok {
 		return nil, &LookupError{Symbol: name, Reason: "no PHP function of that name is declared"}

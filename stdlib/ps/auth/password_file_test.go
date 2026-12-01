@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib/ps/crypto"
 )
@@ -348,7 +349,7 @@ func TestNewPasswordFileRoot(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	store, err := NewPasswordFileRoot(rt, root)
 	if err != nil {
 		t.Fatalf("NewPasswordFileRoot(%q) = %v", root, err)
@@ -380,7 +381,7 @@ func TestNewPasswordFileRoot(t *testing.T) {
 func TestDefaultPasswordFileRoot(t *testing.T) {
 	t.Parallel()
 
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 
 	// A valid file authenticates through the deferred parse.
 	root := t.TempDir()

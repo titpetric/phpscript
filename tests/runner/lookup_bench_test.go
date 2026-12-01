@@ -9,6 +9,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
 )
@@ -65,8 +66,8 @@ func BenchmarkLookup(b *testing.B) {
 		b.Fatalf("precompiled %d files, want %d", cached, len(benchLookupTree))
 	}
 
-	newRuntime := func(w io.Writer) *runner.Runtime {
-		rt := runner.New(w, runner.Options{RootFS: benchLookupTree, Precompile: true})
+	newRuntime := func(tb testing.TB, w io.Writer) *runner.Runtime {
+		rt := testutil.Runtime(tb, w, runner.Options{RootFS: benchLookupTree, Precompile: true})
 		stdlib.Register(rt)
 		rt.SetIncludeCache(includes)
 		rt.SetExprCache(exprs)
@@ -79,7 +80,7 @@ func BenchmarkLookup(b *testing.B) {
 	b.Run("bind", func(b *testing.B) {
 		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
-			rt := newRuntime(io.Discard)
+			rt := newRuntime(b, io.Discard)
 			// Resolved once outside the loop. The figure measures binding the
 			// second handler of a tree, not installing the first.
 			if _, err := runner.Lookup[func(*http.Request) string](rt, "App\\Handler\\main"); err != nil {
@@ -101,7 +102,7 @@ func BenchmarkLookup(b *testing.B) {
 	b.Run("invoke", func(b *testing.B) {
 		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
-			handle, err := runner.Lookup[func(*http.Request) string](newRuntime(io.Discard), "App\\Handler\\main")
+			handle, err := runner.Lookup[func(*http.Request) string](newRuntime(b, io.Discard), "App\\Handler\\main")
 			if err != nil {
 				b.Error(err)
 				return
@@ -115,7 +116,7 @@ func BenchmarkLookup(b *testing.B) {
 	b.Run("callable", func(b *testing.B) {
 		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
-			rt := newRuntime(io.Discard)
+			rt := newRuntime(b, io.Discard)
 			// Callable resolves against the function table, and the declaration
 			// must be there; a lookup installs it. This is the same install
 			// without the typed wrapper on top.
@@ -146,7 +147,7 @@ func BenchmarkLookup(b *testing.B) {
 				// No PHP at all: the runtime a request builds, plus the standard
 				// library registered onto the runtime. That share of the figure
 				// below comes from code the script does not touch.
-				lookupBenchmarkSink = len(newRuntime(io.Discard).Env)
+				lookupBenchmarkSink = len(newRuntime(b, io.Discard).Env)
 			}
 		})
 	})
@@ -156,7 +157,7 @@ func BenchmarkLookup(b *testing.B) {
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				var out responseBuffer
-				rt := newRuntime(&out)
+				rt := newRuntime(b, &out)
 				rt.SetContext(request.Context())
 				runner.FromRequest(request).Register(rt)
 
@@ -180,14 +181,14 @@ func BenchmarkLookup(b *testing.B) {
 			b.Fatalf("%s produced %q, want %q", name, got, want)
 		}
 	}
-	handle, err := runner.Lookup[func(*http.Request) string](newRuntime(io.Discard), "App\\Handler\\main")
+	handle, err := runner.Lookup[func(*http.Request) string](newRuntime(b, io.Discard), "App\\Handler\\main")
 	if err != nil {
 		b.Fatal(err)
 	}
 	verify("invoke", handle(request))
 
 	var out responseBuffer
-	entrypoint := newRuntime(&out)
+	entrypoint := newRuntime(b, &out)
 	runner.FromRequest(request).Register(entrypoint)
 	program, err := entrypoint.LoadFile("entrypoint.php")
 	if err == nil {
@@ -233,7 +234,7 @@ function helper_b() { return 2; }
 
 			includes := runner.NewIncludeCache()
 			runner.Precompiler{Root: tree, Includes: includes}.Run()
-			rt := runner.New(io.Discard, runner.Options{RootFS: tree, Precompile: true})
+			rt := testutil.Runtime(b, io.Discard, runner.Options{RootFS: tree, Precompile: true})
 			rt.SetIncludeCache(includes)
 
 			// The last package anda resolution that scanned would scan the
@@ -274,8 +275,8 @@ func BenchmarkLookupHandler(b *testing.B) {
 	exprs := runner.NewExprCache()
 	runner.Precompiler{Root: lookupHandlerTree, Includes: includes}.Run()
 
-	newRuntime := func() *runner.Runtime {
-		rt := runner.New(io.Discard, runner.Options{RootFS: lookupHandlerTree, Precompile: true})
+	newRuntime := func(tb testing.TB) *runner.Runtime {
+		rt := testutil.Runtime(tb, io.Discard, runner.Options{RootFS: lookupHandlerTree, Precompile: true})
 		stdlib.Register(rt)
 		rt.SetIncludeCache(includes)
 		rt.SetExprCache(exprs)
@@ -288,7 +289,7 @@ func BenchmarkLookupHandler(b *testing.B) {
 	})
 
 	fresh := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		h, err := runner.Lookup[http.HandlerFunc](newRuntime(), `App\index`)
+		h, err := runner.Lookup[http.HandlerFunc](newRuntime(b), `App\index`)
 		if err != nil {
 			b.Error(err)
 			return
@@ -297,7 +298,7 @@ func BenchmarkLookupHandler(b *testing.B) {
 	})
 
 	pool := sync.Pool{New: func() any {
-		rt := newRuntime()
+		rt := newRuntime(b)
 		h, err := runner.Lookup[http.HandlerFunc](rt, `App\index`)
 		if err != nil {
 			panic(err)
@@ -313,7 +314,7 @@ func BenchmarkLookupHandler(b *testing.B) {
 	// Same pool, but ResetSession clears the session per request: script
 	// globals, class and function statics, constants and declarations go, and
 	// Lookup binds the symbol again per request.
-	rtPool := sync.Pool{New: func() any { return newRuntime() }}
+	rtPool := sync.Pool{New: func() any { return newRuntime(b) }}
 	reset := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		rt := rtPool.Get().(*runner.Runtime)
 		defer rtPool.Put(rt)
