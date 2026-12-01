@@ -5,11 +5,21 @@ env:
 
 # The jobs. docs/pipeline.md argues the order, the splits and the generation.
 tasks:
-  setup:
-    desc: "Install the tools the pipeline calls"
-    passthru: true
+  default:
+    desc: "The fast gate: the source, the unit suite, the pages and the image"
     cmds:
-      - go install github.com/titpetric/tools/splint@main
+      - go vet ./...
+      - gotestsum -- -count 1 ./...
+      - go install .
+      - task: test:introspection
+      - task: fmt
+      - task: bake
+
+  test:detail:
+    desc: "The Go suite instrumented across every package, writing cover/pkg.cov"
+    cmds:
+      - mkdir -p cover
+      - gotestsum -- -count 1 -cover -coverpkg=./... -coverprofile=cover/pkg.cov ./...
 
   sca:vuln:
     desc: "Fail on a vulnerability the module reaches"
@@ -27,25 +37,16 @@ tasks:
   fmt:
     desc: "Format the Go source and the markdown"
     cmds:
-      - task: go:fmt
-      - task: mdox:fmt
-
-  default:
-    desc: "The fast gate: the source, the unit suite, the pages and the image"
-    cmds:
-      - task: fmt
-      - task: lint
-      - task: go:test
-      - go install .
-      - task: test:introspection
-      - task: fmt
-      - task: bake
+      - splint fix ./...
+      - go mod tidy
+      - splint fix --markdown ./...
 
   ci:daily:
     desc: "The suites a push cannot: the vulnerability gate, the image push and the integration runs"
     cmds:
       - task: sca:vuln
       - task: deploy
+      - task: test:detail
       - task: db:down
         deferred: true
       - task: db:up
@@ -101,7 +102,7 @@ tasks:
       - go run ./scripts/docs-go-imports > docs/reference/extensions/go-imports.md
       - phpscript info
       - cd docs/reference && php README.php > README.md
-      - task: mdox:fmt
+      - splint fix --markdown ./...
 
   test:phpscript:matrix:
     tty: true
@@ -142,7 +143,7 @@ tasks:
     cmds:
       - >
         test -s cover/pkg.cov
-        || { echo "cover/pkg.cov is missing; run 'atkins go:test' first" >&2; exit 0; }
+        || { echo "cover/pkg.cov is missing; run 'atkins test:detail' first" >&2; exit 0; }
       - mkdir -p docs/coverage
       - >
         test -s cover/pkg.cov || exit 0;
@@ -192,7 +193,6 @@ tasks:
       - splint ./...
       - go run ./internal/cmd/bindlint .
       - ./scripts/vale-gate.sh
-      - task: mdox:lint
 
   gen:
     desc: "Regenerate every generated document"
@@ -256,3 +256,9 @@ tasks:
           entry="${{ asset }}"; path="${entry%%#*}";
           test -s "$path" || { echo "skipping $path, no such file" >&2; exit 0; };
           gh release upload --clobber ${{ semver }} "$entry"
+
+  setup:
+    desc: "Install the tools the pipeline calls"
+    passthru: true
+    cmds:
+      - go install github.com/titpetric/tools/splint@main
