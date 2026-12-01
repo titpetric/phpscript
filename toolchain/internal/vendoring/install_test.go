@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/titpetric/phpscript/toolchain/internal/archive"
+	"github.com/titpetric/phpscript/toolchain/internal/autoload"
 	"github.com/titpetric/phpscript/toolchain/internal/gitvcs"
 	"github.com/titpetric/phpscript/toolchain/internal/sumfile"
 )
@@ -68,24 +69,68 @@ func TestInstall(t *testing.T) {
 	}
 }
 
+// readReferences loads the testdata case: one reference per line.
+func readReferences(t *testing.T, path string) []string {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var refs []string
+	for _, line := range strings.Split(string(data), "\n") {
+		if line = strings.TrimSpace(line); line != "" && !strings.HasPrefix(line, "#") {
+			refs = append(refs, line)
+		}
+	}
+	if len(refs) == 0 {
+		t.Fatal("the case names no reference")
+	}
+	return refs
+}
+
 func TestInstallGit(t *testing.T) {
 	if os.Getenv("PHPScript_TEST_TOOLCHAIN") == "" {
 		t.Skip("set PHPScript_TEST_TOOLCHAIN=1 to reach the remotes")
 	}
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
 	ext := t.TempDir()
-	pkg, err := Install(context.Background(), ext, "github.com/titpetric/minitpl/code")
+
+	installed := map[string]sumfile.Package{}
+	for _, ref := range readReferences(t, "../../../testdata/toolchain/references.txt") {
+		pkg, err := Install(context.Background(), ext, ref)
+		if err != nil {
+			t.Fatalf("install %s: %v", ref, err)
+		}
+		installed[pkg.Reference] = pkg
+	}
+
+	minitpl := installed["github.com/titpetric/minitpl"]
+	if minitpl.VCS != sumfile.VCSGit || minitpl.VCSPath != "code" || !strings.HasPrefix(minitpl.VCSRef, "v") {
+		t.Fatalf("minitpl = %+v, want a release tag and the code path", minitpl)
+	}
+	mdedit := installed["git.cdn.si/titpetric/mdedit"]
+	if mdedit.VCS != sumfile.VCSGit || mdedit.VCSPath != "." || !strings.HasPrefix(mdedit.VCSRef, "v") {
+		t.Fatalf("mdedit = %+v, want a release tag and the repository root", mdedit)
+	}
+
+	for _, path := range []string{
+		filepath.Join(ext, "github.com", "titpetric", "minitpl", "code", "MiniTPL", "Compiler.php"),
+		filepath.Join(ext, "git.cdn.si", "titpetric", "mdedit", "mdedit.php"),
+	} {
+		if _, err := os.Stat(path); err != nil {
+			t.Fatalf("vendored file: %v", err)
+		}
+	}
+
+	classes, err := autoload.Scan(ext)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if pkg.VCS != sumfile.VCSGit || pkg.VCSPath != "code" || !strings.HasPrefix(pkg.VCSRef, "v") {
-		t.Fatalf("package = %+v, want a release tag", pkg)
+	if classes["minitpl\\compiler"] == "" || classes["mdedit"] == "" {
+		t.Fatalf("classes = %v, want both packages", classes)
 	}
-	path := filepath.Join(ext, filepath.FromSlash(pkg.Reference), "code", "MiniTPL", "Compiler.php")
-	if _, err := os.Stat(path); err != nil {
-		t.Fatalf("vendored file: %v", err)
-	}
-	_, changed, err := Refresh(context.Background(), ext, pkg)
+
+	_, changed, err := Refresh(context.Background(), ext, minitpl)
 	if err != nil || changed {
 		t.Fatalf("refresh = %v, %v, want no change on a fresh install", changed, err)
 	}
