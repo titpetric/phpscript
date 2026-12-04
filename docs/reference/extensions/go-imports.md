@@ -198,6 +198,7 @@ Each area with every name it binds, in the order `phpscript list --bindings` pri
 
 | Kind     | Name                                     | Signature                  |
 |----------|------------------------------------------|----------------------------|
+| function | [`Exec`](https://pkg.go.dev/os#Exec)     | `Exec(string, string ...): array` |
 | function | [`Getenv`](https://pkg.go.dev/os#Getenv) | `Getenv(string): string`   |
 | constant | [`Stderr`](https://pkg.go.dev/os#Stderr) | `&{0xb316f672120}`         |
 | constant | [`Stdin`](https://pkg.go.dev/os#Stdin)   | `&{0xb316f672060}`         |
