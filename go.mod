@@ -1,6 +1,6 @@
 module github.com/titpetric/phpscript
 
-go 1.27.0
+go 1.27.4
 
 require (
 	github.com/charmbracelet/x/ansi v0.11.10

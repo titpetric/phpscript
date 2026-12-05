@@ -25,9 +25,15 @@ func stmtKey(s model.Stmt) uintptr {
 	return (*[2]uintptr)(unsafe.Pointer(&s))[1]
 }
 
+// hashMul64 holds the golden-ratio odd multiplier a 32-bit word truncates.
+var hashMul64 uint64 = 0x9e3779b97f4a7c15
+
+// hashMul is hashMul64 cut to the pointer width.
+var hashMul = uintptr(hashMul64)
+
 // tableHash spreads the aligned pointer over the table's low bits.
 func tableHash(key, mask uintptr) uintptr {
-	return ((key >> 3) * 0x9e3779b97f4a7c15) & mask
+	return ((key >> 3) * hashMul) & mask
 }
 
 // get returns the entry a statement's pointer holds, or nil.
