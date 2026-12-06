@@ -98,6 +98,14 @@ func (rt *Runtime) useImport(path string) {
 	}
 }
 
+// useGoImport installs the go namespace and the package an import statement names.
+func (rt *Runtime) useGoImport(imported model.UseImport) {
+	if imported.Package != "" {
+		rt.UseNamespace(NamespaceGo)
+	}
+	rt.useImport(imported.Path)
+}
+
 // useImports installs the namespace bindings the statements import, for both engines.
 func (rt *Runtime) useImports(stmts []model.Stmt) {
 	for _, s := range stmts {
@@ -106,7 +114,7 @@ func (rt *Runtime) useImports(stmts []model.Stmt) {
 			continue
 		}
 		for _, imported := range use.Imports {
-			rt.useImport(imported.Path)
+			rt.useGoImport(imported)
 		}
 	}
 }

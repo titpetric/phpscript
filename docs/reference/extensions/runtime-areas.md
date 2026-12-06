@@ -2,12 +2,12 @@
 
 The runtime's bindings answer under namespaces called areas. An area is a group of functions, classes and constants that one Go installer registers, named by a namespace path. Three namespaces hold them:
 
-| Namespace      | Holds                                                                    | Installed                                                  |
-|----------------|--------------------------------------------------------------------------|------------------------------------------------------------|
-| `Runtime\PS`   | phpscript's own surface: php's standard library and the extensions       | by default, first                                          |
-| `Runtime\PX`   | the phpx overlay: the php compatibility work installed over `Runtime\PS` | by default, after `Runtime\PS`                             |
-| `Runtime\Go`   | a subset of go's standard library, written in php                        | by `use` per file, `runner.areas`, or `runner.runtime: go` |
-| `Runtime\None` | no area: the language alone, no binding                                  | when `runner.areas` names it                               |
+| Namespace      | Holds                                                                    | Installed                                        |
+|----------------|--------------------------------------------------------------------------|--------------------------------------------------|
+| `Runtime\PS`   | phpscript's own surface: php's standard library and the extensions       | by default, first                                |
+| `Runtime\PX`   | the phpx overlay: the php compatibility work installed over `Runtime\PS` | by default, after `Runtime\PS`                   |
+| `Runtime\Go`   | a subset of go's standard library, written in php                        | by an `import` per file, or `runner.runtime: go` |
+| `Runtime\None` | no area: the language alone, no binding                                  | when `runner.areas` names it                     |
 
 `phpscript list --areas` prints the areas of a build, each with its definitions.
 
@@ -86,7 +86,7 @@ That runtime installs `Runtime\PS` only. A deeper name narrows further: `Runtime
 
 A name outside the installed areas stays undefined, and `function_exists` answers false. The `--stdlib` flag is the other axis: it selects the `secure` or `exec` profile. The two compose.
 
-`Runtime\Go` is an opt-in namespace, outside the profile areas. Naming it in `runner.areas` installs its bindings beside the default ones. The parser reads every file with go's syntax. The catch rule stays php's: a clause may name `RuntimeException`. `runner.runtime: go` instead replaces the default areas and refuses the key.
+`Runtime\Go` is an opt-in namespace, outside the profile areas. A file that writes `import` installs it and reads go's syntax, whatever list `areas` names.
 
 `runner.runtime` selects the namespace whole. `runtime: go` installs `Runtime\Go` alone. It adds no `Runtime\PS` or `Runtime\PX` area. Every file reads as if it imported the namespace. The configuration refuses a non-empty `runner.areas` alongside. The exception half differs too: no PHP throwable class installs, though the `ob_*` output buffers do, since a template captures `echo` output. A Go error needs no class. [The Go runtime](go-runtime.md) is the surface.
 
@@ -96,12 +96,12 @@ A name outside the installed areas stays undefined, and `function_exists` answer
 
 The [Go imports](go-imports.md#the-bindings) inventory lists every name each area binds, read off the runtime this build reports. `Time\Sleep` takes a string duration such as `"100ms"`. `SQL\Open` takes a connection the host registered. It refuses a DSN from the script.
 
-A script imports one by its name, and the alias calls the function:
+A script imports one by its path, and the bound name calls the function:
 
 ```php
-use Runtime\Go\Strings;
+import "strings";
 
-echo implode("|", Strings\Fields("  a b   c "));   // a|b|c
+echo implode("|", strings.Fields("  a b   c "));   // a|b|c
 ```
 
 The default runtime installs none of these names. The import installs the area on the runtime that runs the file, and `function_exists('Runtime\Go\Strings\Fields')` answers false before it.
@@ -114,7 +114,7 @@ The default runtime installs none of these names. The import installs the area o
 
 The mapping continues down go's import paths. `net/http` maps to `Runtime\Go\Net\HTTP`. `path/filepath` maps to `Runtime\Go\Path\Filepath`. A package that reaches outside the sandbox, such as a network client, registers in a separate profile area, which `stdlib/ps/pexec` does. A host serving untrusted scripts leaves that profile out.
 
-A file that bound the go runtime writes the go spelling of the same import, which resolves to the same area: `import "net/http";` then `http.Get($url)`. [Go imports](go-imports.md) is that statement, the packages it reaches, and the way a binding package declares one.
+A file writes the go spelling of the import, which resolves to the same area: `import "net/http";` then `http.Get($url)`. [Go imports](go-imports.md) is that statement, the packages it reaches, and the way a binding package declares one.
 
 ## Writing an area
 
@@ -128,7 +128,7 @@ func init() {
 
 `RegisterArea` takes the name and the installer. `RegisterProfileArea` adds the profile mask for an area that leaves the sandbox. Two files may register the same name. An installer that registers no name goes under `Runtime\PS\Unnamed`, which `runner.RegisterBinding` still does for a host.
 
-An opt-in area registers through `runner.RegisterNamespace(name, installer)` and names its functions with the full path (`Runtime\Go\Strings\Fields`), which the `use` alias shortens.
+An opt-in area registers through `runner.RegisterNamespace(name, installer)` and names its functions with the full path (`Runtime\Go\Strings\Fields`), which the import alias shortens.
 
 ## Listing the areas
 

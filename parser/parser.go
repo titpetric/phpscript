@@ -30,9 +30,6 @@ type Options struct {
 	// builtins, the []T type and the import statement. The runner sets it from
 	// runner.runtime.
 	GoRuntime bool
-	// GoSyntax reads the same syntax without the go runtime's catch rule, for a
-	// file binding the go area beside the default one.
-	GoSyntax bool
 }
 
 // Parse compiles PHP source into a model.Program.
@@ -65,7 +62,7 @@ func parse(src, file string, opts Options) (*model.Program, error) {
 	// the hint saves the map's rehash-and-copy cycle (rule 6).
 	p := &parser{
 		toks:      toks,
-		goRuntime: opts.GoRuntime || opts.GoSyntax,
+		goRuntime: opts.GoRuntime,
 		goMode:    opts.GoRuntime,
 		spans:     make(map[model.Stmt]model.SourceSpan, len(toks)/16+8),
 	}

@@ -2,8 +2,8 @@
 
 The same routes as [`phpscript-http-bridge`](../phpscript-http-bridge/README.md),
 written against the go runtime namespace. `phpscript.yml` sets
-`runner.runtime: go`, so the source writes no `use Runtime\Go;` line and every
-file reads `import "net/http"` and the go builtins directly.
+`runner.runtime: go`, and every file reads `import "net/http"` and the go
+builtins directly.
 
 ```sh
 phpscript -f testdata/phpscript-go-runtime-server/phpscript.yml \

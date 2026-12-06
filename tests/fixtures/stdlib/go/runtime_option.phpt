@@ -1,8 +1,8 @@
 name: the runtime option reads every file as an import of the go namespace
 description: >
   runner.runtime: go installs Runtime\Go and no area under Runtime\PS or
-  Runtime\PX, and the parser reads a file as though it wrote use Runtime\Go;.
-  The fixture writes an import and the go builtins with no use statement, and
+  Runtime\PX, and the parser reads every file as a go runtime file. The fixture
+  writes an import and the go builtins with no statement selecting them, and
   php cannot parse either, so only phpscript defines the expected output.
 runtime: go
 ---

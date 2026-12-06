@@ -7,9 +7,8 @@ import (
 	"github.com/titpetric/phpscript/model"
 )
 
-// goImportHeader opens a file that may write an import: the go runtime binds
-// the statement, as it binds the builtins.
-const goImportHeader = "<?php\nuse Runtime\\Go;\n"
+// goImportHeader opens a file that may write an import: the statement selects go for the file.
+const goImportHeader = "<?php\n"
 
 // lastExpr returns the expression the last statement of src compiled to.
 func lastExpr(t *testing.T, src string) model.Expr {
@@ -35,9 +34,7 @@ func TestGoImportStatement(t *testing.T) {
 			got = append(got, use.Imports...)
 		}
 	}
-	// The go runtime `use` comes first.
 	want := []model.UseImport{
-		{Path: `Runtime\Go`, Alias: ""},
 		{Path: `Runtime\Go\Net\HTTP`, Alias: "http", Package: "net/http"},
 		{Path: `Runtime\Go\Encoding\JSON`, Alias: "json", Package: "encoding/json"},
 	}
@@ -112,13 +109,12 @@ func TestGoImportInterpolation(t *testing.T) {
 	}
 }
 
-// TestGoImportRefusals covers what stays php's: the statement in a file that
-// bound no go runtime, a path the standard library does not spell, plus a dot
-// an import does not claim.
+// TestGoImportRefusals covers what stays php's: a call to a function named
+// import, a path the standard library does not spell, plus a dot an import does
+// not claim.
 func TestGoImportRefusals(t *testing.T) {
 	t.Parallel()
-	// A file without a go runtime reads `import` as an ordinary name, and the
-	// dot concatenates the two operands.
+	// A parenthesized call names a php function, and the dot concatenates the operands.
 	if call, ok := lastExpr(t, "<?php\nimport(\"net/http\");").(*model.Call); !ok || call.Name != "import" {
 		t.Errorf("import is not a call to php's own name: %T", lastExpr(t, "<?php\nimport(\"net/http\");"))
 	}

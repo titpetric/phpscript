@@ -168,17 +168,6 @@ func TestRegisterFSKeepsTheProfile(t *testing.T) {
 	}
 }
 
-// TestMountGoAreaMixed covers an Areas list naming the opt-in go namespace: its builtins install beside Runtime\PS.
-func TestMountGoAreaMixed(t *testing.T) {
-	rt := testutil.Runtime(t, io.Discard, runner.Options{Areas: []string{runner.NamespacePS, runner.NamespacePX, runner.NamespaceGo}})
-	stdlib.Register(rt)
-	for _, name := range []string{"strlen", "var_dump", `Runtime\Go\make`, `Runtime\Go\len`} {
-		if !rt.FunctionExists(name) {
-			t.Errorf("the mixed runtime lacks %s", name)
-		}
-	}
-}
-
 // TestMountSelectedAreas covers the default runtime's configuration: a runtime
 // built with Options.Areas installs the areas below those namespaces alone.
 // One built without the option installs every area.

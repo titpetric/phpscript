@@ -1,9 +1,4 @@
 name: go conversions
-options:
-  areas:
-    - 'Runtime\PS'
-    - 'Runtime\PX'
-    - 'Runtime\Go'
 runner:
   php: false
 description: >
@@ -14,6 +9,8 @@ description: >
   this output.
 ---
 <?php
+
+import "fmt";
 
 // A narrow type keeps the low bits of the value, as go's conversion does, and
 // the value keeps the type it was given: var_dump names the width. `int64` and

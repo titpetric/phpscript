@@ -53,10 +53,9 @@ type Options struct {
 	Runtime string `yaml:"runtime"`
 
 	// Areas names the namespaces whose bindings the default runtime installs:
-	// Runtime\PS, Runtime\PX, the areas below them such as Runtime\PS\Core, or
-	// the opt-in Runtime\Go. Naming go installs it beside the rest and reads
-	// go's syntax. Empty installs every area a binding package contributed, in
-	// the order PS then PX. The `runner.areas` key of the configuration sets it.
+	// Runtime\PS, Runtime\PX, or the areas below them such as Runtime\PS\Core.
+	// Empty installs every area a binding package contributed, in the order
+	// PS then PX. The `runner.areas` key of the configuration sets it.
 	Areas []string `yaml:"areas"`
 
 	// WorkDir is the directory inside RootFS used as the script working directory.
@@ -183,19 +182,6 @@ func (o Options) Check() error {
 func (o Options) GoRuntime() bool {
 	mode, err := o.runtimeMode()
 	return err == nil && mode == RuntimeGo
-}
-
-// GoSyntax reports whether the parser reads go's syntax: the go runtime, or Areas naming its namespace.
-func (o Options) GoSyntax() bool {
-	if o.GoRuntime() {
-		return true
-	}
-	for _, area := range o.Areas {
-		if foldName(area) == foldName(NamespaceGo) {
-			return true
-		}
-	}
-	return false
 }
 
 // SelectedAreas answers the namespaces the default runtime installs.

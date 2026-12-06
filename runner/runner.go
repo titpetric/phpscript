@@ -375,7 +375,7 @@ func (rt *Runtime) execOne(s model.Stmt, scope *Scope) (any, flow, error) {
 		// included file reaches under either engine: an include runs its
 		// statements here whichever engine ran the include.
 		for _, imported := range n.Imports {
-			rt.useImport(imported.Path)
+			rt.useGoImport(imported)
 		}
 		return nil, flowNormal, nil
 

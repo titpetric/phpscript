@@ -70,7 +70,7 @@ func parseSource(src string) (*model.Program, bool, error) {
 	}
 	// A go runtime file spells what php cannot: `import "net/http";`, a
 	// `{key: value}` map and a `[]T{...}` literal.
-	if goProg, goErr := parser.ParseFileOptions("input.php", src, parser.Options{GoSyntax: true}); goErr == nil {
+	if goProg, goErr := parser.ParseFileOptions("input.php", src, parser.Options{GoRuntime: true}); goErr == nil {
 		return goProg, true, nil
 	}
 	return nil, false, err
@@ -84,7 +84,7 @@ func usesGoRuntime(prog *model.Program) bool {
 			continue
 		}
 		for _, imp := range use.Imports {
-			if strings.EqualFold(strings.TrimPrefix(imp.Path, `\`), `Runtime\Go`) {
+			if imp.Package != "" || strings.EqualFold(strings.TrimPrefix(imp.Path, `\`), `Runtime\Go`) {
 				return true
 			}
 		}

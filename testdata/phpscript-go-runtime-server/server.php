@@ -1,8 +1,7 @@
 <?php
 
-// A server on the go runtime namespace: phpscript.yml sets runtime: go, so no
-// file writes `use Runtime\Go;`, and the source imports go's packages and uses
-// go's request and response types.
+// A server on the go runtime namespace: phpscript.yml sets runtime: go, and
+// the source imports go's packages and uses go's request and response types.
 //
 //	phpscript -f testdata/phpscript-go-runtime-server/phpscript.yml \
 //	    run testdata/phpscript-go-runtime-server/server.php

@@ -162,7 +162,7 @@ func TestGoSliceTypeHintIsKept(t *testing.T) {
 	t.Parallel()
 	in := `<?php
 
-use Runtime\Go;
+import "fmt";
 
 class Totals {
 	public []int64 $counts;

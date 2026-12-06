@@ -1,9 +1,4 @@
 name: go slices
-options:
-  areas:
-    - 'Runtime\PS'
-    - 'Runtime\PX'
-    - 'Runtime\Go'
 runner:
   php: false
 description: >
@@ -13,6 +8,8 @@ description: >
   where php writes an expression, so no php run can answer for this output.
 ---
 <?php
+
+import "fmt";
 
 $s = make([]string, 0, 3);
 echo len($s), ",", cap($s), "\n";

@@ -58,7 +58,7 @@ func (f *Fixture) Runs(r Runner) bool {
 			return *f.Runner.PHP
 		}
 		// php cannot run source written for the go runtime.
-		return !f.runnerOptions().GoSyntax()
+		return !f.runnerOptions().GoRuntime()
 	default:
 		return true
 	}

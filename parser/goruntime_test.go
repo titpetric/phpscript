@@ -359,23 +359,17 @@ func importPath(t *testing.T, src string) string {
 	return use.Imports[0].Path
 }
 
-// TestParseFileOptionsGoRuntime covers a file that writes no use statement.
+// TestParseFileOptionsGoRuntime covers import selecting go with and without the mode.
 func TestParseFileOptionsGoRuntime(t *testing.T) {
-	prog, err := ParseFileOptions("x.php", `<?php import "strings"; echo strings.ToUpper("go");`, Options{GoRuntime: true})
-	if err != nil {
-		t.Fatalf("parse: %v", err)
-	}
-	use, ok := prog.Stmts[0].(*model.Use)
-	if !ok || len(use.Imports) != 1 || use.Imports[0].Package != "strings" {
-		t.Fatalf("no import statement in the parse tree: %#v", prog.Stmts)
-	}
-
-	prog, err = ParseFileOptions("x.php", `<?php import "strings";`, Options{})
-	if err != nil {
-		t.Fatalf("parse without the mode: %v", err)
-	}
-	if _, ok := prog.Stmts[0].(*model.Use); ok {
-		t.Fatal("import parsed as a use statement without the mode")
+	for _, opts := range []Options{{GoRuntime: true}, {}} {
+		prog, err := ParseFileOptions("x.php", `<?php import "strings"; echo strings.ToUpper("go");`, opts)
+		if err != nil {
+			t.Fatalf("parse: %v", err)
+		}
+		use, ok := prog.Stmts[0].(*model.Use)
+		if !ok || len(use.Imports) != 1 || use.Imports[0].Package != "strings" {
+			t.Fatalf("no import statement in the parse tree: %#v", prog.Stmts)
+		}
 	}
 }
 
@@ -396,22 +390,11 @@ func TestParseGoCatch(t *testing.T) {
 	// A php runtime keeps the class clause, with or without the import.
 	for _, src := range []string{
 		`<?php try {} catch (Exception $e) {}`,
-		`<?php use Runtime\Go; try {} catch (Exception $e) {}`,
+		`<?php import "fmt"; try {} catch (Exception $e) {}`,
 	} {
 		if _, err := ParseFileOptions("x.php", src, Options{}); err != nil {
 			t.Errorf("php runtime parse %q: %v", src, err)
 		}
-	}
-}
-
-// TestParseGoSyntaxKeepsPHPCatch covers the parse mode the go area selects: go's syntax, php's catch clause.
-func TestParseGoSyntaxKeepsPHPCatch(t *testing.T) {
-	src := "<?php\n\ntry {\n\tpanic(\"boom\");\n} catch (RuntimeException $e) {\n}\n"
-	if _, err := ParseFileOptions("x.php", src, Options{GoSyntax: true}); err != nil {
-		t.Errorf("go syntax refused a php catch clause: %v", err)
-	}
-	if _, err := ParseFileOptions("x.php", src, Options{GoRuntime: true}); err == nil {
-		t.Error("the go runtime parsed a php catch clause")
 	}
 }
 

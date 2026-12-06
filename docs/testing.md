@@ -322,9 +322,9 @@ runner:
   php: false
 ```
 
-`runner` accepts `flatstack` and `php`. An omitted key runs that runtime. A fixture cannot opt the default runtime out, because the expected-output section states its output. `runtime: go` (or `options.runtime: go`, or `options.areas` naming `Runtime\Go`) opts the php runner out, because php cannot parse the go syntax either reads. `runner: {php: true}` is the only way back in.
+`runner` accepts `flatstack` and `php`. An omitted key runs that runtime. A fixture cannot opt the default runtime out, because the expected-output section states its output. `runtime: go` (or `options.runtime: go`) opts the php runner out, because php cannot parse the go syntax either reads. `runner: {php: true}` is the only way back in.
 
-`runtime: go` parses every file as go and replaces php's areas. A fixture that needs go's syntax beside php's standard library writes no `use` statement: it names `Runtime\Go` in `options.areas` with `Runtime\PS` and `Runtime\PX`. The parser reads go's syntax and the catch rule stays php's.
+A body that writes `import` is a go runtime file: the parser reads go's syntax and the runtime installs `Runtime\Go` beside php's areas. The import alone selects it. The catch rule stays php's. A fixture may catch `RuntimeException` beside an import. `runtime: go` instead replaces php's areas for the whole runtime.
 
 Opt out only when the runtime plays no part in the fixture: `php: false` for those three fixture groups above, `flatstack: false` where a program the bytecode engine compiles must still not run there. Syntax the bytecode engine does not compile needs no opt-out: the harness compiles the program through the flat compiler before running, into the run's own cache so the run reuses the result, and reports the fixture as SKIP for that column. It does not delegate to the compatibility interpreter, which embedding does, since a fallback run would record the interpreter's result and cost in the flatstack column.
 

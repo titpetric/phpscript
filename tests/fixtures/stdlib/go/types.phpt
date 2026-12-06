@@ -1,9 +1,4 @@
 name: go slice types
-options:
-  areas:
-    - 'Runtime\PS'
-    - 'Runtime\PX'
-    - 'Runtime\Go'
 runner:
   php: false
 description: >
@@ -13,6 +8,8 @@ description: >
   file and no php run can answer for this output.
 ---
 <?php
+
+import "fmt";
 
 class Row
 {

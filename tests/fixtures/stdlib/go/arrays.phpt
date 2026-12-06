@@ -1,9 +1,4 @@
 name: go builtins read a slice and a map
-options:
-  areas:
-    - 'Runtime\PS'
-    - 'Runtime\PX'
-    - 'Runtime\Go'
 runner:
   php: false
 description: >
@@ -14,6 +9,8 @@ description: >
   phpscript defines this output.
 ---
 <?php
+
+import "fmt";
 
 // append answers the slice it grew. The literal is full, so appending
 // reallocates and only the result holds the third element.

@@ -1,9 +1,4 @@
 name: go refusals
-options:
-  areas:
-    - 'Runtime\PS'
-    - 'Runtime\PX'
-    - 'Runtime\Go'
 runner:
   php: false
 description: >
@@ -13,6 +8,8 @@ description: >
   this output.
 ---
 <?php
+
+import "fmt";
 
 try {
     panic("boom");

@@ -236,7 +236,7 @@ func (rt *Runtime) scanTree() {
 	if rt.opts.RootFS == nil || rt.includeCache.Len() > 0 {
 		return
 	}
-	Precompiler{Root: rt.opts.RootFS, Includes: rt.includeCache, GoRuntime: rt.opts.GoRuntime(), GoSyntax: rt.opts.GoSyntax()}.Run()
+	Precompiler{Root: rt.opts.RootFS, Includes: rt.includeCache, GoRuntime: rt.opts.GoRuntime()}.Run()
 }
 
 // matchSymbols returns names spelling symName in full, else trailing-segment matches.

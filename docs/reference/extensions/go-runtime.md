@@ -1,20 +1,20 @@
 # Go runtime
 
-A binding is a Go function. The values it takes and returns are Go's: a slice, a map, an integer of a stated width. `use Runtime\Go;` writes those values in php source. `make` allocates the slice a binding reads. `uint8($n)` stays a uint8 across an assignment or a return, and `len` counts either side's collection. The configuration key `runner.runtime: go` selects the namespace for the whole runtime. No file writes the statement.
+A binding is a Go function. The values it takes and returns are Go's: a slice, a map, an integer of a stated width. An `import` selects the go runtime for the file that writes it and spells those values in php source. `make` allocates the slice a binding reads. `uint8($n)` stays a uint8 across an assignment or a return, and `len` counts either side's collection. The configuration key `runner.runtime: go` selects the namespace for the whole runtime. No file writes the statement.
 
 The import binds go's builtin functions and type names, which [godoc](https://pkg.go.dev/builtin) documents: `make`, `append`, `len`, `cap`, `copy`, `delete`, `clear`, `min`, `max`, `panic`, `print`, `println`, and go's type names for booleans, strings and numbers. They answer bare for the rest of the file. Qualified names `Go\make` and `Runtime\Go\make` work wherever the alias reaches. Two further names belong to this runtime: `getenv` answers the variable's value, null for a name the process does not hold, and `numcpu` answers `runtime.NumCPU` without an import. The import also admits the `[]T` and `*T` types, the `pkg.Type` selector its imports spell, the `[...]` and `{...}` composite literals, and the `&x` and `*p` operators. php has no spelling for those.
 
 An import is the more specific name. `min`, `max`, `copy` and `getenv` shadow php's functions of those names in the importing file. `\min([3, 1, 2])` is php's, the way `\strlen($s)` is php's whatever the file imported. `MAKE()` reaches php, which folds a function's case where this binds one spelling.
 
-php's own `use Runtime\Go;` imports a name, not a function: php aliases `Go\make()` onto `Runtime\Go\make()` and leaves a bare `min()` at php's. Binding the bare names is this runtime's addition, on the precedent of php's `use function Acme\min;`, which makes the short name the import and leaves `\min` to php. phpscript reads the plain `use` alone, and `use function Runtime\Go\min;` imports nothing here.
+php's own `use` imports a name, not a function: `Go\make()` aliases `Runtime\Go\make()` while a bare `min()` stays php's. The go runtime binds the builtins bare as well, on the precedent of php's `use function Acme\min;`, which makes the short name the import and leaves `\min` to php.
 
 The names arrive with the import, or with `runner.runtime: go` for every file. No other route exists. A file that imported none of them, with a runtime configured for php, resolves `make` and `len` the way php does. `function_exists("make")` reports false, and the [implemented API inventory](implemented-apis.md) covers the surface php defines. An embedding host installs the area with `rt.UseNamespace("Runtime\\Go")`.
 
 ## The configuration key
 
-`runner.runtime` takes `phpscript` or `go`, with `phpscript` the default. `go` installs `Runtime\Go`. It installs no area under `Runtime\PS` or `Runtime\PX`, and parses every file as though the file wrote `use Runtime\Go;`: the builtins, the `[]T` type and the [import statement](go-imports.md). In that mode, `strlen`, `phpinfo` and the rest of php's surface answer as undefined names. The configuration refuses a non-empty `runner.areas` beside `go`.
+`runner.runtime` takes `phpscript` or `go`, with `phpscript` the default. `go` installs `Runtime\Go`. It installs no area under `Runtime\PS` or `Runtime\PX`, and parses every file as a go runtime file: the builtins, the `[]T` type and the [import statement](go-imports.md). In that mode, `strlen`, `phpinfo` and the rest of php's surface answer as undefined names. The configuration refuses a non-empty `runner.areas` beside `go`.
 
-A third spelling names `Runtime\Go` in `runner.areas` under the default runtime. The bindings install beside `Runtime\PS`. The parser reads go's syntax while the catch rule stays php's.
+Under the default runtime a file that writes `import "pkg"` is a go runtime file itself: the parser reads go's syntax and the runtime installs `Runtime\Go` beside `Runtime\PS`. The catch rule stays php's.
 
 ```yaml
 runner:
@@ -106,8 +106,6 @@ A literal folds while the file parses and reaches no function table at run time.
 A typed value holds one of go's sized widths. The type travels with it across a variable, an array, a slice, a binding, a return, and `var_dump` names the width:
 
 ```php
-use Runtime\Go;
-
 var_dump(int8(300));            // int8(44)
 var_dump(uint8(-1));            // uint8(255)
 var_dump(float32(0.5));         // float32(0.5)
@@ -121,8 +119,6 @@ Arithmetic keeps the width and wraps in it, as go's does. Three rules decide the
 - two different widths answer a `TypeError` reading `Unsupported operand types: int8 + int16`, as go refuses the pair. Write the conversion, as php has no promotion rule between widths to borrow.
 
 ```php
-use Runtime\Go;
-
 var_dump(int8(100) + int8(100));    // int8(-56), where php's ints widen to a float
 var_dump(int8(100) + 1);            // int8(101)
 var_dump(uint8(0) - 1);             // uint8(255)
@@ -145,8 +141,6 @@ An unsigned value past `PHP_INT_MAX` prints what go prints. `echo`, `%d` and `%u
 `[...]` builds a slice, `{key: value}` a map. A literal naming its element type builds the go value that type names. The inferred forms answer `[]any` and `map[string]any`:
 
 ```php
-use Runtime\Go;
-
 $list = [1, 2, 3];                      // []any
 $user = {"name": "ada", "age": 36};     // map[string]any
 $names = []string{"ada", "grace"};      // []string
@@ -164,8 +158,6 @@ A literal is a full slice, and `append` answers the slice it grew. `$s = [1, 2];
 `&x` answers a pointer to the storage x names, and `*$p` reads that storage. An assignment through the pointer writes the storage, while an assignment to the value copies it:
 
 ```php
-use Runtime\Go;
-
 $a = 1;
 $p = &$a;
 *$p = 2;
@@ -185,8 +177,6 @@ The operators arrive with the import, as the literals do. A php file keeps `&` a
 `make`'s first argument is a type, the only argument in the language written that way. The element type is any builtin type name, a class name, or a `[]` nesting of any of them. A class name allocates `any`, the element php stores an instance in.
 
 ```php
-use Runtime\Go;
-
 $s = make([]string, 0, 10);
 $s = append($s, "a", "b");
 echo len($s), ",", cap($s);     // 2,10

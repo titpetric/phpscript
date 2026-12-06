@@ -135,7 +135,7 @@ func parseClassFile(rt *Runtime, file string) *model.Program {
 	if err != nil {
 		return nil
 	}
-	program, err := parser.ParseFileOptions(rootPath(file), string(src), parser.Options{GoRuntime: rt.opts.GoRuntime(), GoSyntax: rt.opts.GoSyntax()})
+	program, err := parser.ParseFileOptions(rootPath(file), string(src), parser.Options{GoRuntime: rt.opts.GoRuntime()})
 	if err != nil {
 		return nil
 	}
