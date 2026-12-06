@@ -10,7 +10,7 @@ import (
 func init() {
 	runner.RegisterNamespace(gobind.Namespace("os/signal"), func(rt *runner.Runtime) {
 		gobind.For("os/signal").
-			// Runtime\Go\Os\Signal\Reset restores the default handling of $signals, so one ends the process.
+			// Runtime\Go\Os\Signal\Reset restores the default handling of $signals. A signal then ends the process.
 			Bind("Reset", signal.Reset).
 			Register(rt)
 	})

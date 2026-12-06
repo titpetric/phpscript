@@ -7,7 +7,7 @@ const VCSGit = "git"
 // VCSArchive names a package vendored from an HTTP archive.
 const VCSArchive = "archive"
 
-// VCSLocal names a code root kept where it is, outside ext.
+// VCSLocal names a code root left in place, outside ext.
 const VCSLocal = "local"
 
 // Package is one vendored package in phpscript.sum.

@@ -90,7 +90,7 @@ The index comes first, the markdown second. The index is a Go file the next buil
 
 `gen:fixtures` is the matrix run again with `-o`, a second execution of the suite. The gate runs on every pipeline invocation and this job does not. Paying for the report on demand is the cheaper half. The command names no `--profile`, `--count` or `--time`: a timing that differs by a millisecond per run would dirty every commit.
 
-`test:phpscript:cover` builds the binary with `-cover` and runs the fixtures with `GOCOVERDIR` set, so the Go code a fixture reaches lands in `cover/fixtures.cov`. `test:detail` covers the suite. The fixtures cover the bindings and runtime code a script drives.
+`test:phpscript:cover` builds the binary with `-cover` and runs the fixtures with `GOCOVERDIR` set. The Go code a fixture reaches lands in `cover/fixtures.cov`. `test:detail` covers the suite. The fixtures cover the bindings and runtime code a script drives.
 
 The Go coverage pair reads the `cover/pkg.cov` that `test:detail` wrote, through the `.md.tpl` template beside each document. `splint coverage` answers this. splint reads the Go source alongside the profile, which lets a row hold the cognitive complexity and the line count next to the percentage, sorted, in markdown tables. Two documents: a reader scans the per-package summary, while the per-function detail serves somebody hunting the gap. Each is the same command with the other template.
 

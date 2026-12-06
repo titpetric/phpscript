@@ -16,8 +16,8 @@ func Scan(root string) (map[string]string, error) {
 }
 
 // ScanRoots maps each lower-cased class name below each root to its file,
-// relative to base. Roots are searched in order; the first declaration of a
-// name wins, so a local root can shadow a vendored one.
+// relative to base. The scan reads roots in order. The first declaration of a
+// name wins. A local root can shadow a vendored one.
 func ScanRoots(base string, roots []string) (map[string]string, error) {
 	classes := map[string]string{}
 	for _, root := range roots {

@@ -145,7 +145,7 @@ func discoverSuites(base config.Config, paths []string) (suites, error) {
 	return result, nil
 }
 
-// discoverSuitesFrom reads suites off disk, or from src when it is not nil.
+// discoverSuitesFrom reads suites off disk, or from src when set.
 func discoverSuitesFrom(src fs.FS, base config.Config, paths []string) (suites, error) {
 	if src == nil {
 		return discoverSuites(base, paths)
