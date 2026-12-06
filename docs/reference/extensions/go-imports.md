@@ -36,11 +36,11 @@ echo "a" . "b";                  // php's concatenation
 echo strings . "x";              // php's too: no member follows the dot
 ```
 
-The import takes the name for the file that wrote it. A file holding a constant named `http` and an `import "net/http"` reads `http . FOO` as the member `FOO` of the package. Name the constant something else, or reach the area by its own name.
+The import takes the name for the file that wrote it. A file holding a constant named `http` and an `import "net/http"` reads `http . FOO` as the member `FOO` of the package. Name the constant something else.
 
 ## One file
 
-An import binds the file that wrote it and reaches neither a file it includes nor a file that includes it. The name is a parser binding, made while the file parses. An include parses its own file: a helper the entry includes writes its own `import "strings";` before it spells `strings.ToUpper`. The entry's import leaves nothing behind in it. Reaching the area by its name, `Runtime\Go\Strings\ToUpper`, needs no import in any file.
+An import binds the file that wrote it and reaches neither a file it includes nor a file that includes it. The name is a parser binding, made while the file parses. An include parses its own file: a helper the entry includes writes its own `import "strings";` before it spells `strings.ToUpper`. The entry's import leaves nothing behind in it. The dotted name is the only name a script writes: no file spells the area.
 
 The top level of the file holds the statement, beside the `use` that admits it. The runtime installs the area from the top-level statements before the file runs. An import below an `if` would name a package the parse resolved while the run never installs it. The parser refuses such an import at the line that writes it.
 
@@ -53,7 +53,7 @@ The top level of the file holds the statement, beside the `use` that admits it. 
 | `new http.Request`        | `Runtime\Go\Net\HTTP\Request`    | a type the area enumerated          |
 | `make([]http.Request, 2)` | `[]Runtime\Go\Net\HTTP\Request`  | the same type, as a slice's element |
 
-The area answers under its own name as well: `Runtime\Go\Net\HTTP\StatusText(404)` needs no import. `function_exists` reports the resolved name. The dotted spelling belongs to the parser. The runtime answers for the area name alone.
+`function_exists` reports the resolved area name. A script writes the dotted spelling, the parser resolves it to that name, and no file imports an area to write one.
 
 ## The packages
 
@@ -79,7 +79,9 @@ The rows below come from the runtime this build binds: `phpscript list --runtime
 
 A package var binds as a constant: `sql.ErrNoRows` arrives as the error value itself, the same value the package returns. Two reads name one value. `throw sql.ErrNoRows` passes the catch clause the error go defines.
 
-A binding is the go symbol itself: the call runs go's function and the value is the one go returns. A slice stays a go slice, a map a go map. A struct is the one class the area makes. No binding converts a value into a phpscript array or object; the PHP shapes belong to `Runtime\PS`.
+A binding is the go symbol itself: the call runs go's function and the value is the one go returns. A slice stays a go slice, a map a go map. A struct is the one class the area makes. No binding converts a value into a phpscript array or object. The PHP shapes belong to `Runtime\PS`.
+
+`sql.Open` binds go's function. The binary links no driver, so a host that wants one imports it, and the name the driver registers is the first argument.
 
 ## The bindings
 
@@ -105,9 +107,11 @@ Each area with every name it binds, in the order `phpscript list --bindings` pri
 | Kind     | Name                                                        | Signature                                |
 |----------|-------------------------------------------------------------|------------------------------------------|
 | function | [`Marshal`](https://pkg.go.dev/encoding/json#Marshal)       | `Marshal(mixed): string`                 |
+| function | [`NewDecoder`](https://pkg.go.dev/encoding/json#NewDecoder) | `NewDecoder(object): object`             |
 | function | [`NewEncoder`](https://pkg.go.dev/encoding/json#NewEncoder) | `NewEncoder(object): object`             |
 | function | [`Unmarshal`](https://pkg.go.dev/encoding/json#Unmarshal)   | `Unmarshal(string, mixed): void`         |
 | function | [`Valid`](https://pkg.go.dev/encoding/json#Valid)           | `Valid(string): bool`                    |
+| class    | [`Decoder`](https://pkg.go.dev/encoding/json#Decoder)       | `new Runtime\Go\Encoding\JSON\Decoder()` |
 | class    | [`Encoder`](https://pkg.go.dev/encoding/json#Encoder)       | `new Runtime\Go\Encoding\JSON\Encoder()` |
 
 ### `Runtime\Go\Errors` (`errors`)
@@ -128,10 +132,12 @@ Each area with every name it binds, in the order `phpscript list --bindings` pri
 
 ### `Runtime\Go\IO` (`io`)
 
-| Kind     | Name                                         | Signature                       |
-|----------|----------------------------------------------|---------------------------------|
-| function | [`ReadAll`](https://pkg.go.dev/io#ReadAll)   | `ReadAll(object): string`       |
-| function | [`ReadFull`](https://pkg.go.dev/io#ReadFull) | `ReadFull(object, string): int` |
+| Kind     | Name                                               | Signature                          |
+|----------|----------------------------------------------------|------------------------------------|
+| function | [`Copy`](https://pkg.go.dev/io#Copy)               | `Copy(object, object): int`        |
+| function | [`ReadAll`](https://pkg.go.dev/io#ReadAll)         | `ReadAll(object): string`          |
+| function | [`ReadFull`](https://pkg.go.dev/io#ReadFull)       | `ReadFull(object, string): int`    |
+| function | [`WriteString`](https://pkg.go.dev/io#WriteString) | `WriteString(object, string): int` |
 
 ### `Runtime\Go\Net\HTTP` (`net/http`)
 
@@ -147,6 +153,7 @@ Each area with every name it binds, in the order `phpscript list --bindings` pri
 | function | [`NewServeMux`](https://pkg.go.dev/net/http#NewServeMux)                             | `NewServeMux(): object`                      |
 | function | [`NotFound`](https://pkg.go.dev/net/http#NotFound)                                   | `NotFound(object, object): void`             |
 | function | [`ParseTime`](https://pkg.go.dev/net/http#ParseTime)                                 | `ParseTime(string): object`                  |
+| function | [`Post`](https://pkg.go.dev/net/http#Post)                                           | `Post(string, string, object): object`       |
 | function | [`StatusText`](https://pkg.go.dev/net/http#StatusText)                               | `StatusText(int): string`                    |
 | constant | [`MethodDelete`](https://pkg.go.dev/net/http#MethodDelete)                           | `"DELETE"`                                   |
 | constant | [`MethodGet`](https://pkg.go.dev/net/http#MethodGet)                                 | `"GET"`                                      |
@@ -212,39 +219,55 @@ Each area with every name it binds, in the order `phpscript list --bindings` pri
 
 ### `Runtime\Go\Strconv` (`strconv`)
 
-| Kind     | Name                                      | Signature           |
-|----------|-------------------------------------------|---------------------|
-| function | [`Atoi`](https://pkg.go.dev/strconv#Atoi) | `Atoi(string): int` |
-| function | [`Itoa`](https://pkg.go.dev/strconv#Itoa) | `Itoa(int): string` |
+| Kind     | Name                                                    | Signature                                   |
+|----------|---------------------------------------------------------|---------------------------------------------|
+| function | [`Atoi`](https://pkg.go.dev/strconv#Atoi)               | `Atoi(string): int`                         |
+| function | [`FormatBool`](https://pkg.go.dev/strconv#FormatBool)   | `FormatBool(bool): string`                  |
+| function | [`FormatFloat`](https://pkg.go.dev/strconv#FormatFloat) | `FormatFloat(float, int, int, int): string` |
+| function | [`FormatInt`](https://pkg.go.dev/strconv#FormatInt)     | `FormatInt(int, int): string`               |
+| function | [`Itoa`](https://pkg.go.dev/strconv#Itoa)               | `Itoa(int): string`                         |
+| function | [`ParseBool`](https://pkg.go.dev/strconv#ParseBool)     | `ParseBool(string): bool`                   |
+| function | [`ParseFloat`](https://pkg.go.dev/strconv#ParseFloat)   | `ParseFloat(string, int): float`            |
+| function | [`ParseInt`](https://pkg.go.dev/strconv#ParseInt)       | `ParseInt(string, int, int): int`           |
 
 ### `Runtime\Go\Strings` (`strings`)
 
-| Kind     | Name                                                    | Signature                                    |
-|----------|---------------------------------------------------------|----------------------------------------------|
-| function | [`Contains`](https://pkg.go.dev/strings#Contains)       | `Contains(string, string): bool`             |
-| function | [`ContainsAny`](https://pkg.go.dev/strings#ContainsAny) | `ContainsAny(string, string): bool`          |
-| function | [`Count`](https://pkg.go.dev/strings#Count)             | `Count(string, string): int`                 |
-| function | [`EqualFold`](https://pkg.go.dev/strings#EqualFold)     | `EqualFold(string, string): bool`            |
-| function | [`Fields`](https://pkg.go.dev/strings#Fields)           | `Fields(string): array`                      |
-| function | [`HasPrefix`](https://pkg.go.dev/strings#HasPrefix)     | `HasPrefix(string, string): bool`            |
-| function | [`HasSuffix`](https://pkg.go.dev/strings#HasSuffix)     | `HasSuffix(string, string): bool`            |
-| function | [`Index`](https://pkg.go.dev/strings#Index)             | `Index(string, string): int`                 |
-| function | [`LastIndex`](https://pkg.go.dev/strings#LastIndex)     | `LastIndex(string, string): int`             |
-| function | [`Repeat`](https://pkg.go.dev/strings#Repeat)           | `Repeat(string, int): string`                |
-| function | [`ReplaceAll`](https://pkg.go.dev/strings#ReplaceAll)   | `ReplaceAll(string, string, string): string` |
-| function | [`Split`](https://pkg.go.dev/strings#Split)             | `Split(string, string): array`               |
-| function | [`ToLower`](https://pkg.go.dev/strings#ToLower)         | `ToLower(string): string`                    |
-| function | [`ToUpper`](https://pkg.go.dev/strings#ToUpper)         | `ToUpper(string): string`                    |
-| function | [`Trim`](https://pkg.go.dev/strings#Trim)               | `Trim(string, string): string`               |
-| function | [`TrimPrefix`](https://pkg.go.dev/strings#TrimPrefix)   | `TrimPrefix(string, string): string`         |
-| function | [`TrimSpace`](https://pkg.go.dev/strings#TrimSpace)     | `TrimSpace(string): string`                  |
-| function | [`TrimSuffix`](https://pkg.go.dev/strings#TrimSuffix)   | `TrimSuffix(string, string): string`         |
+| Kind     | Name                                                    | Signature                                      |
+|----------|---------------------------------------------------------|------------------------------------------------|
+| function | [`Contains`](https://pkg.go.dev/strings#Contains)       | `Contains(string, string): bool`               |
+| function | [`ContainsAny`](https://pkg.go.dev/strings#ContainsAny) | `ContainsAny(string, string): bool`            |
+| function | [`Count`](https://pkg.go.dev/strings#Count)             | `Count(string, string): int`                   |
+| function | [`EqualFold`](https://pkg.go.dev/strings#EqualFold)     | `EqualFold(string, string): bool`              |
+| function | [`Fields`](https://pkg.go.dev/strings#Fields)           | `Fields(string): array`                        |
+| function | [`HasPrefix`](https://pkg.go.dev/strings#HasPrefix)     | `HasPrefix(string, string): bool`              |
+| function | [`HasSuffix`](https://pkg.go.dev/strings#HasSuffix)     | `HasSuffix(string, string): bool`              |
+| function | [`Index`](https://pkg.go.dev/strings#Index)             | `Index(string, string): int`                   |
+| function | [`Join`](https://pkg.go.dev/strings#Join)               | `Join(array, string): string`                  |
+| function | [`LastIndex`](https://pkg.go.dev/strings#LastIndex)     | `LastIndex(string, string): int`               |
+| function | [`NewReader`](https://pkg.go.dev/strings#NewReader)     | `NewReader(string): object`                    |
+| function | [`Repeat`](https://pkg.go.dev/strings#Repeat)           | `Repeat(string, int): string`                  |
+| function | [`Replace`](https://pkg.go.dev/strings#Replace)         | `Replace(string, string, string, int): string` |
+| function | [`ReplaceAll`](https://pkg.go.dev/strings#ReplaceAll)   | `ReplaceAll(string, string, string): string`   |
+| function | [`Split`](https://pkg.go.dev/strings#Split)             | `Split(string, string): array`                 |
+| function | [`SplitN`](https://pkg.go.dev/strings#SplitN)           | `SplitN(string, string, int): array`           |
+| function | [`ToLower`](https://pkg.go.dev/strings#ToLower)         | `ToLower(string): string`                      |
+| function | [`ToUpper`](https://pkg.go.dev/strings#ToUpper)         | `ToUpper(string): string`                      |
+| function | [`Trim`](https://pkg.go.dev/strings#Trim)               | `Trim(string, string): string`                 |
+| function | [`TrimPrefix`](https://pkg.go.dev/strings#TrimPrefix)   | `TrimPrefix(string, string): string`           |
+| function | [`TrimSpace`](https://pkg.go.dev/strings#TrimSpace)     | `TrimSpace(string): string`                    |
+| function | [`TrimSuffix`](https://pkg.go.dev/strings#TrimSuffix)   | `TrimSuffix(string, string): string`           |
+| class    | [`Reader`](https://pkg.go.dev/strings#Reader)           | `new Runtime\Go\Strings\Reader()`              |
 
 ### `Runtime\Go\Time` (`time`)
 
-| Kind     | Name                                     | Signature          |
-|----------|------------------------------------------|--------------------|
-| function | [`Sleep`](https://pkg.go.dev/time#Sleep) | `Sleep(int): void` |
+| Kind     | Name                                                     | Signature                        |
+|----------|----------------------------------------------------------|----------------------------------|
+| function | [`Now`](https://pkg.go.dev/time#Now)                     | `Now(): object`                  |
+| function | [`Parse`](https://pkg.go.dev/time#Parse)                 | `Parse(string, string): object`  |
+| function | [`ParseDuration`](https://pkg.go.dev/time#ParseDuration) | `ParseDuration(string): int`     |
+| function | [`Sleep`](https://pkg.go.dev/time#Sleep)                 | `Sleep(int): void`               |
+| class    | [`Location`](https://pkg.go.dev/time#Location)           | `new Runtime\Go\Time\Location()` |
+| class    | [`Time`](https://pkg.go.dev/time#Time)                   | `new Runtime\Go\Time\Time()`     |
 
 ### `Runtime\Go`
 
@@ -345,13 +368,13 @@ A file declares nothing at package scope: no `const` names the area, and no `var
 
 A binding names the symbol go exports. A helper that converts a value into a phpscript shape is a `Runtime\PS` concern, not this package's.
 
-A new stdlib path lands as one file named for it, with a test in the matching `_test.go`.
+A new stdlib path lands as one file named for it. A `.phpt` fixture under `tests/fixtures/stdlib/go` covers the binding, because the symbol is the standard library's.
 
 ### The types come out of the signatures
 
 `Bind` names functions. The types a script reaches are the ones those signatures already imply. The set walks them: `http.NewRequest` names `*http.Request`, whose fields name `http.Header` and the url behind it, and whose methods name `*http.Cookie`. Every struct of the package the walk reaches registers as a class of the area, and `new http.Request` and `make([]http.Request, 2)` resolve to one.
 
-The walk stops six levels from a bound signature. Past that it pulls in the transitive closure of the standard library for no gain. A struct it does not reach, `http.Client` among them, is one line: `Type(gohttp.Client{})` seeds the walk from the type itself. An interface, a named map and a func type register no class, because `new` would answer a nil of one. The technique is [gozero](https://github.com/titpetric/gozero)'s, which discovers the types behind its bindings the same way.
+The walk stops six levels from a bound signature. Past that it pulls in the transitive closure of the standard library for no gain. A struct it does not reach, `http.Client` among them, is one line: `Type(http.Client{})` seeds the walk from the type itself. An interface, a named map and a func type register no class, because `new` would answer a nil of one. The technique is [gozero](https://github.com/titpetric/gozero)'s, which discovers the types behind its bindings the same way.
 
 ### A package this build does not link
 
@@ -366,12 +389,12 @@ go tool nm $(which phpscript) \
 
 ## What stays out
 
-| Not bound                                | Why                                                                                        |
-|------------------------------------------|--------------------------------------------------------------------------------------------|
-| An aliased import, `import x "net/http"` | The path's last segment is the name. An area reached under another name is the `use` of it |
-| A grouped import, `import ( ... )`       | One path per statement, as the go spelling of a `use` is one name per statement            |
-| `fmt.Println`, `fmt.Printf`              | A script writes its output with `echo`, past the output buffer the runtime holds           |
-| A generic function, `maps.Clone`         | Go holds no value for an uninstantiated generic; the area binds direct symbols or nothing  |
-| A channel, `go`, `select`                | [No channels](go-runtime.md#no-channels); the decision stands                              |
+| Not bound                                | Why                                                                                       |
+|------------------------------------------|-------------------------------------------------------------------------------------------|
+| An aliased import, `import x "net/http"` | The path's last segment is the name, and the parser binds no other                        |
+| A grouped import, `import ( ... )`       | One path per statement, as the go spelling of a `use` is one name per statement           |
+| `fmt.Println`, `fmt.Printf`              | A script writes its output with `echo`, past the output buffer the runtime holds          |
+| A generic function, `maps.Clone`         | Go holds no value for an uninstantiated generic; the area binds direct symbols or nothing |
+| A channel, `go`, `select`                | [No channels](go-runtime.md#no-channels); the decision stands                             |
 
 `phpscript lint` reports a call into an opt-in area as an undefined function, as it does for a `use` of one: the linter reads the file and the areas install on the runtime that runs it.

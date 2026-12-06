@@ -3,8 +3,8 @@ package bindings
 import (
 	"strings"
 
-	"github.com/titpetric/phpscript/internal/gobind"
 	"github.com/titpetric/phpscript/runner"
+	"github.com/titpetric/phpscript/stdlib/go/gobind"
 )
 
 func init() {
@@ -14,6 +14,12 @@ func init() {
 			Bind("Fields", strings.Fields).
 			// Runtime\Go\Strings\Split slices $s into all substrings separated by $sep.
 			Bind("Split", strings.Split).
+			// Runtime\Go\Strings\SplitN slices $s into at most $n substrings separated by $sep.
+			Bind("SplitN", strings.SplitN).
+			// Runtime\Go\Strings\Join joins $elems with $sep.
+			Bind("Join", strings.Join).
+			// Runtime\Go\Strings\NewReader returns a reader that reads from $s.
+			Bind("NewReader", strings.NewReader).
 			// Runtime\Go\Strings\Contains reports whether $substr is within $s.
 			Bind("Contains", strings.Contains).
 			// Runtime\Go\Strings\ContainsAny reports whether any character of $chars is within $s.
@@ -30,6 +36,8 @@ func init() {
 			Bind("Count", strings.Count).
 			// Runtime\Go\Strings\Repeat returns $s repeated $count times.
 			Bind("Repeat", strings.Repeat).
+			// Runtime\Go\Strings\Replace replaces the first $n instances of $old in $s with $new.
+			Bind("Replace", strings.Replace).
 			// Runtime\Go\Strings\ReplaceAll replaces every $old in $s with $new.
 			Bind("ReplaceAll", strings.ReplaceAll).
 			// Runtime\Go\Strings\ToUpper returns $s with its letters in upper case.

@@ -2,6 +2,11 @@ stats:
   imports:
     fixed: 14
 
+# A go binding registers a standard library symbol. tests/fixtures/stdlib/go covers it.
+pairing:
+  allow:
+    - stdlib/go/bindings
+
 # Four paths take a higher limit, argued in docs/testing.md.
 filecheck:
   max-lines: 400

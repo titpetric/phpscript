@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/titpetric/phpscript/internal/gobind"
+	"github.com/titpetric/phpscript/stdlib/go/gobind"
 )
 
 // TestEntry covers the pair a binding writes: the name go spells and the value

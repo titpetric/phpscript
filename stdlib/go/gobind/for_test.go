@@ -3,7 +3,7 @@ package gobind_test
 import (
 	"testing"
 
-	"github.com/titpetric/phpscript/internal/gobind"
+	"github.com/titpetric/phpscript/stdlib/go/gobind"
 )
 
 // TestFor covers what opens a set: a linked path answers a set and a path

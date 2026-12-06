@@ -414,6 +414,8 @@ tests/github/issue_062_test.go   Test_Issue062, the check that fails on a regres
 
 `atkins test:detail` runs the Go suite with `-cover -coverpkg=./...` and writes `cover/pkg.cov`. Instrumenting every package costs a full rebuild. The gate leaves it for `atkins cover` and `atkins gen`.
 
+`atkins test:phpscript:cover` builds the binary with `-cover`, runs the fixture matrix with `GOCOVERDIR` set, and converts the counters to `cover/fixtures.cov`. The suite's tests and a fixture's run reach different code: a binding test is deleted in favour of a fixture, and this is the profile that measures it.
+
 `atkins ci:daily` runs the suites a push cannot: the vulnerability gate, the image push, `test:detail`, the fixtures on all three runtimes and the lifecycle run. It needs a `php` binary and docker. Docker runs the mysql and postgres containers the database fixtures query, and builds the image. `db:up` starts those two services. The deferred `db:down` stops them. Any run that fails partway still leaves nothing running.
 
 `bake` builds `docker/Dockerfile.build` for amd64 and arm64, and `atkins deploy` pushes `titpetric/phpscript:latest-amd64` and `latest-arm64`, tags that follow `main` and are unstable. The gate ends with `bake`, and `ci:daily` deploys it.

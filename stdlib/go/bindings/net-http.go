@@ -3,8 +3,8 @@ package bindings
 import (
 	"net/http"
 
-	"github.com/titpetric/phpscript/internal/gobind"
 	"github.com/titpetric/phpscript/runner"
+	"github.com/titpetric/phpscript/stdlib/go/gobind"
 )
 
 func init() {
@@ -14,6 +14,8 @@ func init() {
 			Bind("Get", http.Get).
 			// Runtime\Go\Net\HTTP\Head issues a HEAD to $url and returns the response.
 			Bind("Head", http.Head).
+			// Runtime\Go\Net\HTTP\Post issues a POST of $body to $url.
+			Bind("Post", http.Post).
 			// Runtime\Go\Net\HTTP\NewRequest builds a request for $method and $url, with $body or null.
 			Bind("NewRequest", http.NewRequest).
 			// Runtime\Go\Net\HTTP\NewServeMux returns an empty mux.

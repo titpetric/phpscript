@@ -3,8 +3,8 @@ package bindings
 import (
 	"os/exec"
 
-	"github.com/titpetric/phpscript/internal/gobind"
 	"github.com/titpetric/phpscript/runner"
+	"github.com/titpetric/phpscript/stdlib/go/gobind"
 )
 
 func init() {

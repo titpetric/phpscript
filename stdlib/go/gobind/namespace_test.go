@@ -3,7 +3,7 @@ package gobind_test
 import (
 	"testing"
 
-	"github.com/titpetric/phpscript/internal/gobind"
+	"github.com/titpetric/phpscript/stdlib/go/gobind"
 )
 
 // TestNamespace covers the area each path opens, including the acronyms the

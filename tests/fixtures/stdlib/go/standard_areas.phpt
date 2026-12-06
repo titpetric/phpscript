@@ -1,21 +1,23 @@
-name: Runtime\Go areas bind go's standard library packages on import
+name: an import binds go's standard library packages under dotted names
 description: >
-  `use Runtime\Go\Strings` installs the strings package's functions under the
-  alias, and `use Runtime\Go\Path` the lexical path functions. The default
-  runtime carries neither. php has no Runtime namespace, so only phpscript
-  defines the expected output.
+  `import "strings"` binds the strings package as `strings`, and
+  `import "path"` the lexical path package as `path`. The dotted name is the
+  only spelling a script writes. php has no import statement and no Runtime
+  namespace, so only phpscript defines the expected output.
 runner:
   php: false
 ---
 <?php
 
-use Runtime\Go\Path;
-use Runtime\Go\Strings;
+use Runtime\Go;
 
-echo implode("|", Strings\Fields("  a b   c ")), "\n";
-echo Strings\ToUpper("go"), " ", Strings\Repeat("ab", 2), " ", Strings\Index("chicken", "ken"), "\n";
-echo Path\Base("/a/b.txt"), " ", Path\Dir("/a/b.txt"), " ", Path\Ext("/a/b.txt"), " ", Path\Join("a", "b", "../c"), "\n";
-var_dump(Path\IsAbs("a/b"));
+import "path";
+import "strings";
+
+echo implode("|", strings.Fields("  a b   c ")), "\n";
+echo strings.ToUpper("go"), " ", strings.Repeat("ab", 2), " ", strings.Index("chicken", "ken"), "\n";
+echo path.Base("/a/b.txt"), " ", path.Dir("/a/b.txt"), " ", path.Ext("/a/b.txt"), " ", path.Join("a", "b", "../c"), "\n";
+var_dump(path.IsAbs("a/b"));
 ---
 a|b|c
 GO abab 4

@@ -3,8 +3,8 @@ package bindings
 import (
 	"encoding/json"
 
-	"github.com/titpetric/phpscript/internal/gobind"
 	"github.com/titpetric/phpscript/runner"
+	"github.com/titpetric/phpscript/stdlib/go/gobind"
 )
 
 func init() {
@@ -18,6 +18,8 @@ func init() {
 			Bind("Valid", json.Valid).
 			// Runtime\Go\Encoding\JSON\NewEncoder returns an encoder writing to $w.
 			Bind("NewEncoder", json.NewEncoder).
+			// Runtime\Go\Encoding\JSON\NewDecoder returns a decoder reading $reader.
+			Bind("NewDecoder", json.NewDecoder).
 			Register(rt)
 	})
 }

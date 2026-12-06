@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/titpetric/phpscript/internal/gobind"
+	"github.com/titpetric/phpscript/stdlib/go/gobind"
 )
 
 // TestSet_Types covers the walk over the bound signatures: the package's types

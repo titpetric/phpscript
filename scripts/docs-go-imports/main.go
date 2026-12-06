@@ -14,10 +14,10 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/titpetric/phpscript/internal/gobind"
 	"github.com/titpetric/phpscript/list"
 	"github.com/titpetric/phpscript/modelutil"
 	"github.com/titpetric/phpscript/runner"
+	"github.com/titpetric/phpscript/stdlib/go/gobind"
 )
 
 const goRuntime = "go"

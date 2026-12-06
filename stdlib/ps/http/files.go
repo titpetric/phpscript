@@ -26,16 +26,6 @@ func registerFiles(rt *runner.Runtime) {
 	rt.RegisterFunc("HTTP\\StripPrefix", stripPrefix("HTTP\\StripPrefix"))
 }
 
-// RegisterGoNames installs the file-serving names in a Go area, as functions.
-func RegisterGoNames(rt *runner.Runtime, area string) {
-	// Runtime\Go\Net\HTTP\ServeFile answers $r with the file at $path, with the content type, the byte range and the conditional headers net/http writes.
-	rt.RegisterFunc(area+`\ServeFile`, serveFile(rt, area+`\ServeFile`))
-	// Runtime\Go\Net\HTTP\FileServer returns the handler that answers with the file under $dir the request path names.
-	rt.RegisterFunc(area+`\FileServer`, fileServer(rt, area+`\FileServer`))
-	// Runtime\Go\Net\HTTP\StripPrefix returns a handler answering through $handler with $prefix cut off the request path.
-	rt.RegisterFunc(area+`\StripPrefix`, stripPrefix(area+`\StripPrefix`))
-}
-
 // serveFile writes one file of the source filesystem to the response.
 func serveFile(rt *runner.Runtime, name string) func(w, r any, path string) error {
 	return func(w, r any, path string) error {

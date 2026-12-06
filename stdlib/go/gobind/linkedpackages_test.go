@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/titpetric/phpscript/internal/gobind"
+	"github.com/titpetric/phpscript/stdlib/go/gobind"
 )
 
 // TestLinkedPackages covers the list itself: sorted for reading, free of the

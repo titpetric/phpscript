@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/titpetric/phpscript/internal/gobind"
 	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
+	"github.com/titpetric/phpscript/stdlib/go/gobind"
 )
 
 // TestSet covers a set end to end on one runtime: a func binds as a function.
