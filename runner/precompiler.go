@@ -35,6 +35,8 @@ type Precompiler struct {
 
 	// GoRuntime parses every file as though it imported Runtime\Go.
 	GoRuntime bool
+	// GoSyntax reads go's syntax without the runtime's catch rule.
+	GoSyntax bool
 }
 
 // Run parses and compiles the tree, and reports how many files it cached. The
@@ -117,7 +119,7 @@ func (p Precompiler) compile(name string) bool {
 	if err != nil {
 		return false
 	}
-	program, err := parser.ParseFileOptions(rootPath(name), string(src), parser.Options{GoRuntime: p.GoRuntime})
+	program, err := parser.ParseFileOptions(rootPath(name), string(src), parser.Options{GoRuntime: p.GoRuntime, GoSyntax: p.GoSyntax})
 	if err != nil {
 		return false
 	}

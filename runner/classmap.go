@@ -16,7 +16,7 @@ import (
 // ClassMapName is the generated class map, relative to Options.RootFS.
 const ClassMapName = "ext/autoload.json"
 
-// ClassMap holds the generated map and the roots a miss is discovered under.
+// ClassMap holds the generated map and the roots it searches on a miss.
 type ClassMap struct {
 	classes map[string]string
 	roots   []string
@@ -31,7 +31,7 @@ type ClassMapDoc struct {
 	Classes map[string]string `json:"classes"`
 }
 
-// LoadClassMap reads the generated map, and answers nil when the tree has none.
+// LoadClassMap reads the generated map, and answers nil for a tree holding no map.
 func LoadClassMap(fsys fs.FS, name string) (*ClassMap, error) {
 	if fsys == nil {
 		return nil, nil
@@ -135,7 +135,7 @@ func parseClassFile(rt *Runtime, file string) *model.Program {
 	if err != nil {
 		return nil
 	}
-	program, err := parser.ParseFileOptions(rootPath(file), string(src), parser.Options{GoRuntime: rt.opts.GoRuntime()})
+	program, err := parser.ParseFileOptions(rootPath(file), string(src), parser.Options{GoRuntime: rt.opts.GoRuntime(), GoSyntax: rt.opts.GoSyntax()})
 	if err != nil {
 		return nil
 	}

@@ -1,15 +1,18 @@
 name: go slices
+options:
+  areas:
+    - 'Runtime\PS'
+    - 'Runtime\PX'
+    - 'Runtime\Go'
 runner:
   php: false
 description: >
-  `use Runtime\Go` binds go's builtins and make allocates a go slice: the
+  The go area binds go's builtins and make allocates a go slice: the
   length and the capacity are the ones it was given, append fills it, and a
   foreach reads it back by index. php rejects the file, which writes a type
   where php writes an expression, so no php run can answer for this output.
 ---
 <?php
-
-use Runtime\Go;
 
 $s = make([]string, 0, 3);
 echo len($s), ",", cap($s), "\n";
@@ -45,7 +48,7 @@ echo "\n";
 // php owns the name copy, so go's is the qualified one. It stops at the
 // shorter of the two, and clear keeps a slice's length.
 $dst = make([]string, 2);
-echo Go\copy($dst, ["a", "b", "c"]), ":";
+echo Runtime\Go\copy($dst, ["a", "b", "c"]), ":";
 foreach ($dst as $v) {
     echo $v;
 }

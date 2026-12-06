@@ -322,7 +322,9 @@ runner:
   php: false
 ```
 
-`runner` accepts `flatstack` and `php`. An omitted key runs that runtime. A fixture cannot opt the default runtime out, because the expected-output section states its output. `runtime: go` (or `options.runtime: go`) opts the php runner out, because php cannot run source written for the go runtime. `runner: {php: true}` is the only way back in.
+`runner` accepts `flatstack` and `php`. An omitted key runs that runtime. A fixture cannot opt the default runtime out, because the expected-output section states its output. `runtime: go` (or `options.runtime: go`, or `options.areas` naming `Runtime\Go`) opts the php runner out, because php cannot parse the go syntax either reads. `runner: {php: true}` is the only way back in.
+
+`runtime: go` parses every file as go and replaces php's areas. A fixture that needs go's syntax beside php's standard library writes no `use` statement: it names `Runtime\Go` in `options.areas` with `Runtime\PS` and `Runtime\PX`. The parser reads go's syntax and the catch rule stays php's.
 
 Opt out only when the runtime plays no part in the fixture: `php: false` for those three fixture groups above, `flatstack: false` where a program the bytecode engine compiles must still not run there. Syntax the bytecode engine does not compile needs no opt-out: the harness compiles the program through the flat compiler before running, into the run's own cache so the run reuses the result, and reports the fixture as SKIP for that column. It does not delegate to the compatibility interpreter, which embedding does, since a fallback run would record the interpreter's result and cost in the flatstack column.
 
@@ -414,7 +416,7 @@ tests/github/issue_062_test.go   Test_Issue062, the check that fails on a regres
 
 `atkins test:detail` runs the Go suite with `-cover -coverpkg=./...` and writes `cover/pkg.cov`. Instrumenting every package costs a full rebuild. The gate leaves it for `atkins cover` and `atkins gen`.
 
-`atkins test:phpscript:cover` builds the binary with `-cover`, runs the fixture matrix with `GOCOVERDIR` set, and converts the counters to `cover/fixtures.cov`. The suite's tests and a fixture's run reach different code: a binding test is deleted in favour of a fixture, and this is the profile that measures it.
+`atkins test:phpscript:cover` builds the binary with `-cover`, runs the fixture matrix with `GOCOVERDIR` set, and converts the counters to `cover/fixtures.cov`. The suite's tests and a fixture's run reach different code: a fixture replaces a binding test. This profile measures it.
 
 `atkins ci:daily` runs the suites a push cannot: the vulnerability gate, the image push, `test:detail`, the fixtures on all three runtimes and the lifecycle run. It needs a `php` binary and docker. Docker runs the mysql and postgres containers the database fixtures query, and builds the image. `db:up` starts those two services. The deferred `db:down` stops them. Any run that fails partway still leaves nothing running.
 

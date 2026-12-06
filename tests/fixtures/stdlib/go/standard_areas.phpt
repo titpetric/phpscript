@@ -4,12 +4,15 @@ description: >
   `import "path"` the lexical path package as `path`. The dotted name is the
   only spelling a script writes. php has no import statement and no Runtime
   namespace, so only phpscript defines the expected output.
+options:
+  areas:
+    - 'Runtime\PS'
+    - 'Runtime\PX'
+    - 'Runtime\Go'
 runner:
   php: false
 ---
 <?php
-
-use Runtime\Go;
 
 import "path";
 import "strings";

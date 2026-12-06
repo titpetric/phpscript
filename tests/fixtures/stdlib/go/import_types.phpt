@@ -6,12 +6,15 @@ description: >
   reads and writes its fields, calls a method of a nested value, and names it
   as the element of a slice. php has none of these names, so only phpscript
   defines this output.
+options:
+  areas:
+    - 'Runtime\PS'
+    - 'Runtime\PX'
+    - 'Runtime\Go'
 runner:
   php: false
 ---
 <?php
-
-use Runtime\Go;
 
 import "net/http";
 

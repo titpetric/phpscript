@@ -21,6 +21,10 @@ func Mount(rt *runner.Runtime, profile Profile, bindings ...func(*runner.Runtime
 	for _, area := range runner.SelectAreas(runner.AreasFor(profile), rt.Areas()) {
 		area.Install(rt)
 	}
+	// An opt-in namespace named in Areas installs beside the selected areas.
+	for _, namespace := range rt.Areas() {
+		rt.UseNamespace(namespace)
+	}
 	for _, register := range bindings {
 		register(rt)
 	}

@@ -32,6 +32,19 @@ func TestOptions_GoRuntime(t *testing.T) {
 	}
 }
 
+// TestOptions_GoSyntax covers the parse mode the runtime selection and the areas name.
+func TestOptions_GoSyntax(t *testing.T) {
+	if !(Options{Runtime: RuntimeGo}).GoSyntax() {
+		t.Error("the go runtime did not read go syntax")
+	}
+	if !(Options{Areas: []string{NamespacePS, NamespaceGo}}).GoSyntax() {
+		t.Error("the go area did not read go syntax")
+	}
+	if (Options{}).GoSyntax() || (Options{Areas: []string{NamespacePS}}).GoSyntax() {
+		t.Error("the default read go syntax")
+	}
+}
+
 // TestOptions_SelectedAreas covers the namespace each mode installs.
 func TestOptions_SelectedAreas(t *testing.T) {
 	areas := []string{NamespacePS}

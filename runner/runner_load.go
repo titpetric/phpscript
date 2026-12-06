@@ -43,7 +43,7 @@ func (rt *Runtime) Load(src string) (*model.Program, error) {
 // loadNamed parses src as the contents of name, the path a script sees.
 func (rt *Runtime) loadNamed(name, src string) (*model.Program, error) {
 	rt.UpdateStatus(telemetry.StateReading)
-	program, err := parser.ParseFileOptions(name, src, parser.Options{GoRuntime: rt.opts.GoRuntime()})
+	program, err := parser.ParseFileOptions(name, src, parser.Options{GoRuntime: rt.opts.GoRuntime(), GoSyntax: rt.opts.GoSyntax()})
 	if err != nil {
 		rt.UpdateStatus(telemetry.StateError)
 	}

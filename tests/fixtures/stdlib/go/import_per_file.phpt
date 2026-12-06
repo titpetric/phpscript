@@ -5,12 +5,15 @@ description: >
   import leaves the name unbound there, and the same call reads as php's
   concatenation. php has no import statement and no Runtime namespace, so only
   phpscript defines this output.
+options:
+  areas:
+    - 'Runtime\PS'
+    - 'Runtime\PX'
+    - 'Runtime\Go'
 runner:
   php: false
 ---
 <?php
-
-use Runtime\Go;
 
 import "strings";
 

@@ -1,15 +1,18 @@
 name: go slice types
+options:
+  areas:
+    - 'Runtime\PS'
+    - 'Runtime\PX'
+    - 'Runtime\Go'
 runner:
   php: false
 description: >
-  A file that imported the go runtime declares a `[]T` type, on a parameter, on
-  a return type and on a property, and the engine reads the slice behind it by
+  A go-syntax file declares a `[]T` type, on a parameter, on a return type and
+  on a property, and the engine reads the slice behind it by
   index and in a foreach. php has no spelling for the type, so it rejects the
   file and no php run can answer for this output.
 ---
 <?php
-
-use Runtime\Go;
 
 class Row
 {

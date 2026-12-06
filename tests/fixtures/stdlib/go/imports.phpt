@@ -5,12 +5,15 @@ description: >
   dot is a name only beside a package the file imported, and a bare name stays
   php's. php has no import statement and no Runtime namespace, so only phpscript
   defines this output.
+options:
+  areas:
+    - 'Runtime\PS'
+    - 'Runtime\PX'
+    - 'Runtime\Go'
 runner:
   php: false
 ---
 <?php
-
-use Runtime\Go;
 
 import "fmt";
 import "net/http";

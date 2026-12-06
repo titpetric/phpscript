@@ -74,10 +74,13 @@ func (f *Fixture) flatCaches(ctx context.Context) (*flatstack.IncludeCache, *fla
 	return w.flatIncludeFor(f.cacheRoot(), f), w.flatExpr
 }
 
-// cacheMode names the parse mode a fixture's caches hold: the two modes parse one body differently.
+// cacheMode names the parse mode a fixture's caches hold: the three modes parse one body differently.
 func (f *Fixture) cacheMode() string {
-	if f.runnerOptions().GoRuntime() {
+	switch {
+	case f.runnerOptions().GoRuntime():
 		return runner.RuntimeGo
+	case f.runnerOptions().GoSyntax():
+		return runner.RuntimeGo + "-syntax"
 	}
 	return runner.RuntimePHPScript
 }
@@ -173,7 +176,7 @@ func (w *worker) includeFor(root string, f *Fixture, expr *runner.ExprCache) *ru
 	c := runner.NewIncludeCache()
 	w.include[key] = c
 	for _, tree := range f.precompileFS() {
-		runner.Precompiler{Root: tree, Includes: c, Exprs: expr, GoRuntime: f.runnerOptions().GoRuntime()}.Run()
+		runner.Precompiler{Root: tree, Includes: c, Exprs: expr, GoRuntime: f.runnerOptions().GoRuntime(), GoSyntax: f.runnerOptions().GoSyntax()}.Run()
 	}
 	return c
 }

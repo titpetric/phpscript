@@ -2,12 +2,12 @@
 
 The runtime's bindings answer under namespaces called areas. An area is a group of functions, classes and constants that one Go installer registers, named by a namespace path. Three namespaces hold them:
 
-| Namespace      | Holds                                                                    | Installed                                  |
-|----------------|--------------------------------------------------------------------------|--------------------------------------------|
-| `Runtime\PS`   | phpscript's own surface: php's standard library and the extensions       | by default, first                          |
-| `Runtime\PX`   | the phpx overlay: the php compatibility work installed over `Runtime\PS` | by default, after `Runtime\PS`             |
-| `Runtime\Go`   | a subset of go's standard library, written in php                        | by `use` per file, or `runner.runtime: go` |
-| `Runtime\None` | no area: the language alone, no binding                                  | when `runner.areas` names it               |
+| Namespace      | Holds                                                                    | Installed                                                  |
+|----------------|--------------------------------------------------------------------------|------------------------------------------------------------|
+| `Runtime\PS`   | phpscript's own surface: php's standard library and the extensions       | by default, first                                          |
+| `Runtime\PX`   | the phpx overlay: the php compatibility work installed over `Runtime\PS` | by default, after `Runtime\PS`                             |
+| `Runtime\Go`   | a subset of go's standard library, written in php                        | by `use` per file, `runner.areas`, or `runner.runtime: go` |
+| `Runtime\None` | no area: the language alone, no binding                                  | when `runner.areas` names it                               |
 
 `phpscript list --areas` prints the areas of a build, each with its definitions.
 
@@ -85,6 +85,8 @@ That runtime installs `Runtime\PS` only. A deeper name narrows further: `Runtime
 `Runtime\None` installs no area. The runtime keeps the language and the exception classes. Every call reads as undefined, `function_exists` included. It suits a plugin host whose scripts compute over values the host passes in. It also suits a test that proves a script needs no binding: `gotest.RunAreas(t, name, []string{runner.NamespaceNone}, cases)`. A host that needs bindings back lists the areas (`Runtime\PS\Core\Strings`). The default, an empty list, is `Runtime\PS`: php's standard library in the global function table.
 
 A name outside the installed areas stays undefined, and `function_exists` answers false. The `--stdlib` flag is the other axis: it selects the `secure` or `exec` profile. The two compose.
+
+`Runtime\Go` is an opt-in namespace, outside the profile areas. Naming it in `runner.areas` installs its bindings beside the default ones. The parser reads every file with go's syntax. The catch rule stays php's: a clause may name `RuntimeException`. `runner.runtime: go` instead replaces the default areas and refuses the key.
 
 `runner.runtime` selects the namespace whole. `runtime: go` installs `Runtime\Go` alone. It adds no `Runtime\PS` or `Runtime\PX` area. Every file reads as if it imported the namespace. The configuration refuses a non-empty `runner.areas` alongside. The exception half differs too: no PHP throwable class installs, though the `ob_*` output buffers do, since a template captures `echo` output. A Go error needs no class. [The Go runtime](go-runtime.md) is the surface.
 

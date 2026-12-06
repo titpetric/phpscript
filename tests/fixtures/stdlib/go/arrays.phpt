@@ -1,4 +1,9 @@
 name: go builtins read a slice and a map
+options:
+  areas:
+    - 'Runtime\PS'
+    - 'Runtime\PX'
+    - 'Runtime\Go'
 runner:
   php: false
 description: >
@@ -9,8 +14,6 @@ description: >
   phpscript defines this output.
 ---
 <?php
-
-use Runtime\Go;
 
 // append answers the slice it grew. The literal is full, so appending
 // reallocates and only the result holds the third element.
@@ -36,7 +39,7 @@ echo len($m), "\n";
 
 // The import binds min and max: a bare one is go's, reading values where
 // php's reads an array, and the leading separator reaches php's.
-echo min(3, 1, 2), Go\max(3, 1, 2), \min([3, 1, 2]), "\n";
+echo min(3, 1, 2), Runtime\Go\max(3, 1, 2), \min([3, 1, 2]), "\n";
 
 // println writes to the output a script echoes to, spaced, with a newline.
 println("a", 1);

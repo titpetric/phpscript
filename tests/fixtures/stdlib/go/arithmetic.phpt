@@ -1,4 +1,9 @@
 name: go typed arithmetic
+options:
+  areas:
+    - 'Runtime\PS'
+    - 'Runtime\PX'
+    - 'Runtime\Go'
 runner:
   php: false
 description: >
@@ -10,8 +15,6 @@ description: >
   so no php run can answer for this output.
 ---
 <?php
-
-use Runtime\Go;
 
 // Two values of one width answer that width and wrap in it.
 var_dump(int8(100) + int8(100));

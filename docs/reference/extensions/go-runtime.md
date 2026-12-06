@@ -14,6 +14,8 @@ The names arrive with the import, or with `runner.runtime: go` for every file. N
 
 `runner.runtime` takes `phpscript` or `go`, with `phpscript` the default. `go` installs `Runtime\Go`. It installs no area under `Runtime\PS` or `Runtime\PX`, and parses every file as though the file wrote `use Runtime\Go;`: the builtins, the `[]T` type and the [import statement](go-imports.md). In that mode, `strlen`, `phpinfo` and the rest of php's surface answer as undefined names. The configuration refuses a non-empty `runner.areas` beside `go`.
 
+A third spelling names `Runtime\Go` in `runner.areas` under the default runtime. The bindings install beside `Runtime\PS`. The parser reads go's syntax while the catch rule stays php's.
+
 ```yaml
 runner:
   runtime: go

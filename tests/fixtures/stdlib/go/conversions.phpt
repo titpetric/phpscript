@@ -1,4 +1,9 @@
 name: go conversions
+options:
+  areas:
+    - 'Runtime\PS'
+    - 'Runtime\PX'
+    - 'Runtime\Go'
 runner:
   php: false
 description: >
@@ -9,8 +14,6 @@ description: >
   this output.
 ---
 <?php
-
-use Runtime\Go;
 
 // A narrow type keeps the low bits of the value, as go's conversion does, and
 // the value keeps the type it was given: var_dump names the width. `int64` and
@@ -42,7 +45,7 @@ var_dump(float32(0.1) == 0.1);
 
 // A go type is in the class table, and new allocates through the conversion.
 var_dump(class_exists('Runtime\Go\int64'));
-var_dump(new Go\int64("7"));
+var_dump(new Runtime\Go\int64("7"));
 ---
 int8(44)
 uint8(255)
