@@ -1,8 +1,10 @@
-package phpval
+package phpval_test
 
 import (
 	"sort"
 	"testing"
+
+	"github.com/titpetric/phpscript/internal/phpval"
 )
 
 // superglobals is the closed set the language defines, in Range's order.
@@ -14,7 +16,7 @@ var superglobals = []string{"_COOKIE", "_ENV", "_FILES", "_GET", "_POST", "_REQU
 func TestAutoGlobals_Set(t *testing.T) {
 	t.Parallel()
 	for _, name := range superglobals {
-		var globals AutoGlobals
+		var globals phpval.AutoGlobals
 		if !globals.Set(name, "value") {
 			t.Errorf("Set(%q) = false, want the superglobal store", name)
 		}
@@ -23,7 +25,7 @@ func TestAutoGlobals_Set(t *testing.T) {
 	for _, name := range []string{
 		"", "_", "_G", "_GE", "x", "GET", "_get", "_GETX", "_SERVERS", "name", "_1234",
 	} {
-		var globals AutoGlobals
+		var globals phpval.AutoGlobals
 		if globals.Set(name, "value") {
 			t.Errorf("Set(%q) = true, want no superglobal of that name", name)
 		}
@@ -35,7 +37,7 @@ func TestAutoGlobals_Set(t *testing.T) {
 // is unset; both let the caller fall through to globals and constants.
 func TestAutoGlobals_Lookup(t *testing.T) {
 	t.Parallel()
-	var globals AutoGlobals
+	var globals phpval.AutoGlobals
 
 	for _, name := range superglobals {
 		if value, ok := globals.Lookup(name); ok || value != nil {
@@ -68,7 +70,7 @@ func TestAutoGlobals_Lookup(t *testing.T) {
 // three.
 func TestAutoGlobals_Range(t *testing.T) {
 	t.Parallel()
-	var globals AutoGlobals
+	var globals phpval.AutoGlobals
 
 	var visited []string
 	globals.Range(func(name string, _ any) { visited = append(visited, name) })
@@ -107,7 +109,7 @@ func TestAutoGlobals_Range(t *testing.T) {
 // alphabetical and the expected list is the sorted one.
 func TestAutoGlobals_RangeVisitsEveryField(t *testing.T) {
 	t.Parallel()
-	var globals AutoGlobals
+	var globals phpval.AutoGlobals
 	for _, name := range superglobals {
 		globals.Set(name, name)
 	}
@@ -137,7 +139,7 @@ func TestAutoGlobals_RangeVisitsEveryField(t *testing.T) {
 // answers a value from the last request.
 func TestAutoGlobals_Reset(t *testing.T) {
 	t.Parallel()
-	var globals AutoGlobals
+	var globals phpval.AutoGlobals
 	for _, name := range superglobals {
 		globals.Set(name, name)
 	}
@@ -170,7 +172,7 @@ func TestAutoGlobals_Reset(t *testing.T) {
 // Lookup cannot answer: an unset superglobal reads false there; a plain
 // variable does too.
 func TestAutoGlobals_Claims(t *testing.T) {
-	var globals AutoGlobals
+	var globals phpval.AutoGlobals
 	for _, name := range []string{"_GET", "_POST", "_COOKIE", "_SERVER", "_ENV", "_REQUEST", "_FILES", "_SESSION"} {
 		if !globals.Claims(name) {
 			t.Errorf("Claims(%q) = false, want the whole closed set claimed", name)

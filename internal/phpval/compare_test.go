@@ -1,8 +1,9 @@
-package phpval
+package phpval_test
 
 import (
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/phpval"
 	"github.com/titpetric/phpscript/model"
 )
 
@@ -124,7 +125,7 @@ func TestCompare(t *testing.T) {
 		{nil, point(1, 2), -1},
 	}
 	for _, c := range cases {
-		if got := Compare(c.x, c.y); got != c.want {
+		if got := phpval.Compare(c.x, c.y); got != c.want {
 			t.Errorf("Compare(%#v, %#v) = %d, want %d", c.x, c.y, got, c.want)
 		}
 	}

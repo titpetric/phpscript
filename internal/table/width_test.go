@@ -1,7 +1,9 @@
-package table
+package table_test
 
 import (
 	"testing"
+
+	pkg "github.com/titpetric/phpscript/internal/table"
 )
 
 // TestWidth covers the measurement every column size rests on: plain text
@@ -15,10 +17,10 @@ func TestWidth(t *testing.T) {
 	}{
 		{"", 0},
 		{"PASS", 4},
-		{ColorGreen + "PASS" + ColorReset, 4},
-		{BoxVertical + " a " + BoxVertical, 5},
+		{pkg.ColorGreen + "PASS" + pkg.ColorReset, 4},
+		{pkg.BoxVertical + " a " + pkg.BoxVertical, 5},
 	} {
-		if got := Width(tc.value); got != tc.want {
+		if got := pkg.Width(tc.value); got != tc.want {
 			t.Errorf("Width(%q) = %d, want %d", tc.value, got, tc.want)
 		}
 	}
@@ -28,11 +30,11 @@ func TestWidth(t *testing.T) {
 // or a test comparing against literal text, both read the plain form.
 func TestStrip(t *testing.T) {
 	t.Parallel()
-	coloured := ColorAmber + "SKIP" + ColorReset
-	if got, want := Strip(coloured), "SKIP"; got != want {
+	coloured := pkg.ColorAmber + "SKIP" + pkg.ColorReset
+	if got, want := pkg.Strip(coloured), "SKIP"; got != want {
 		t.Errorf("Strip(%q) = %q, want %q", coloured, got, want)
 	}
-	if got, want := Strip("plain"), "plain"; got != want {
+	if got, want := pkg.Strip("plain"), "plain"; got != want {
 		t.Errorf("Strip(%q) = %q, want %q", "plain", got, want)
 	}
 }
@@ -41,13 +43,13 @@ func TestStrip(t *testing.T) {
 // measures the column width. A string already that narrow comes back whole.
 func TestTruncate(t *testing.T) {
 	t.Parallel()
-	if got, want := Truncate("abcdef", 3), "abc"; got != want {
+	if got, want := pkg.Truncate("abcdef", 3), "abc"; got != want {
 		t.Errorf("Truncate(abcdef, 3) = %q, want %q", got, want)
 	}
-	if got, want := Truncate("ab", 5), "ab"; got != want {
+	if got, want := pkg.Truncate("ab", 5), "ab"; got != want {
 		t.Errorf("Truncate(ab, 5) = %q, want %q", got, want)
 	}
-	if got := Width(Truncate(ColorRed+"abcdef"+ColorReset, 4)); got != 4 {
+	if got := pkg.Width(pkg.Truncate(pkg.ColorRed+"abcdef"+pkg.ColorReset, 4)); got != 4 {
 		t.Errorf("a coloured cell cut to 4 measures %d, want 4", got)
 	}
 }

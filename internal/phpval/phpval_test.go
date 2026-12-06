@@ -1,9 +1,10 @@
-package phpval
+package phpval_test
 
 import (
 	"math"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/phpval"
 	"github.com/titpetric/phpscript/model"
 )
 
@@ -58,7 +59,7 @@ func TestString(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := String(tt.value); got != tt.want {
+			if got := phpval.String(tt.value); got != tt.want {
 				t.Errorf("String(%#v) = %q, want %q", tt.value, got, tt.want)
 			}
 		})
@@ -81,10 +82,10 @@ func TestStringPrecisionMatchesEcho(t *testing.T) {
 		0.000123456: "0.000123456",
 	}
 	for in, want := range tests {
-		if got := String(in); got != want {
+		if got := phpval.String(in); got != want {
 			t.Errorf("String(%v) = %q, want %q", in, got, want)
 		}
-		if got := FloatString(in); got != want {
+		if got := phpval.FloatString(in); got != want {
 			t.Errorf("FloatString(%v) = %q, want %q", in, got, want)
 		}
 	}
@@ -96,11 +97,11 @@ func TestStringPrecisionMatchesEcho(t *testing.T) {
 func TestStringContextRefusesAnObject(t *testing.T) {
 	t.Parallel()
 	object := model.NewObject(&model.Class{Name: "Point"})
-	_, err := StringContext(object)
+	_, err := phpval.StringContext(object)
 	if err == nil {
 		t.Fatal("StringContext(*model.Object) returned no error")
 	}
-	thrown, ok := err.(*ConversionError)
+	thrown, ok := err.(*phpval.ConversionError)
 	if !ok {
 		t.Fatalf("StringContext returned %T, want *ConversionError", err)
 	}
@@ -111,17 +112,17 @@ func TestStringContextRefusesAnObject(t *testing.T) {
 		t.Errorf("ThrowableClass() = %q, want %q", class, "Error")
 	}
 	// An object that declares no class still names one: stdClass.
-	bare := &ConversionError{}
+	bare := &phpval.ConversionError{}
 	if got, want := bare.Error(), "Object of class stdClass could not be converted to string"; got != want {
 		t.Errorf("ConversionError.Error() = %q, want %q", got, want)
 	}
 	// Everything with a string form passes through unchanged.
 	for _, v := range []any{nil, "text", int64(7), 1.5, true, []string{"a"}} {
-		got, err := StringContext(v)
+		got, err := phpval.StringContext(v)
 		if err != nil {
 			t.Fatalf("StringContext(%#v) returned %v", v, err)
 		}
-		if want := String(v); got != want {
+		if want := phpval.String(v); got != want {
 			t.Errorf("StringContext(%#v) = %q, want %q", v, got, want)
 		}
 	}
@@ -146,7 +147,7 @@ func TestBytes(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			got, ok := Bytes(test.value)
+			got, ok := phpval.Bytes(test.value)
 			if got != test.want || ok != test.ok {
 				t.Errorf("Bytes(%#v) = %q, %v, want %q, %v", test.value, got, ok, test.want, test.ok)
 			}
@@ -154,10 +155,10 @@ func TestBytes(t *testing.T) {
 	}
 
 	// String and GoString agree with it, and echo and var_dump read those.
-	if got := String([]byte("alpha")); got != "alpha" {
+	if got := phpval.String([]byte("alpha")); got != "alpha" {
 		t.Errorf("String([]byte) = %q, want %q", got, "alpha")
 	}
-	if got, ok := GoString([]byte("alpha")); got != "alpha" || !ok {
+	if got, ok := phpval.GoString([]byte("alpha")); got != "alpha" || !ok {
 		t.Errorf("GoString([]byte) = %q, %v, want %q, true", got, ok, "alpha")
 	}
 }
@@ -197,7 +198,7 @@ func TestInt(t *testing.T) {
 		{"-99999999999999999999", math.MinInt64},
 	}
 	for _, tt := range tests {
-		if got := Int(tt.in); got != tt.want {
+		if got := phpval.Int(tt.in); got != tt.want {
 			t.Errorf("Int(%q) = %d, want %d", tt.in, got, tt.want)
 		}
 	}
@@ -221,7 +222,7 @@ func TestDigits(t *testing.T) {
 		{in: uint(math.MaxUint64), want: "18446744073709551615"},
 		{in: float32(2.5), want: "2"},
 	} {
-		got, negative := Digits(test.in)
+		got, negative := phpval.Digits(test.in)
 		if got != test.want || negative != test.negative {
 			t.Errorf("Digits(%#v) = %q/%t, want %q/%t", test.in, got, negative, test.want, test.negative)
 		}
@@ -240,7 +241,7 @@ func TestUint(t *testing.T) {
 		uint64(math.MaxUint64): math.MaxUint64,
 		"7":                    7,
 	} {
-		if got := Uint(in); got != want {
+		if got := phpval.Uint(in); got != want {
 			t.Errorf("Uint(%#v) = %d, want %d", in, got, want)
 		}
 	}
@@ -280,7 +281,7 @@ func TestFloat(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			if got := Float(test.in); got != test.want {
+			if got := phpval.Float(test.in); got != test.want {
 				t.Errorf("Float(%#v) = %v, want %v", test.in, got, test.want)
 			}
 		})
@@ -298,7 +299,7 @@ func TestFloatAgreesWithInt(t *testing.T) {
 		".5", "-.5", "5.", ".", "1.5x", "\n 42",
 	}
 	for _, in := range inputs {
-		if got, want := int64(Float(in)), Int(in); got != want {
+		if got, want := int64(phpval.Float(in)), phpval.Int(in); got != want {
 			t.Errorf("int64(Float(%q)) = %d, Int(%q) = %d", in, got, in, want)
 		}
 	}
@@ -332,7 +333,7 @@ func TestNumber(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			got := Number(test.in)
+			got := phpval.Number(test.in)
 			if got != test.want {
 				t.Errorf("Number(%#v) = %#v, want %#v", test.in, got, test.want)
 			}
@@ -354,14 +355,14 @@ func TestNumberMatchesIntAndFloat(t *testing.T) {
 		5, int64(5), 2.0, "", "abc", ".5", "5.",
 	}
 	for _, in := range inputs {
-		switch n := Number(in).(type) {
+		switch n := phpval.Number(in).(type) {
 		case int64:
-			if n != Int(in) {
-				t.Errorf("Number(%#v) = int64(%d), Int = %d", in, n, Int(in))
+			if n != phpval.Int(in) {
+				t.Errorf("Number(%#v) = int64(%d), Int = %d", in, n, phpval.Int(in))
 			}
 		case float64:
-			if n != Float(in) && !(math.IsNaN(n) && math.IsNaN(Float(in))) {
-				t.Errorf("Number(%#v) = float64(%v), Float = %v", in, n, Float(in))
+			if n != phpval.Float(in) && !(math.IsNaN(n) && math.IsNaN(phpval.Float(in))) {
+				t.Errorf("Number(%#v) = float64(%v), Float = %v", in, n, phpval.Float(in))
 			}
 		}
 	}
@@ -406,7 +407,7 @@ func TestKey(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			if got := Key(test.in); got != test.want {
+			if got := phpval.Key(test.in); got != test.want {
 				t.Errorf("Key(%#v) = %#v, want %#v", test.in, got, test.want)
 			}
 		})
@@ -448,7 +449,7 @@ func TestNumericKey(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.in, func(t *testing.T) {
-			got, ok := NumericKey(test.in)
+			got, ok := phpval.NumericKey(test.in)
 			if got != test.want || ok != test.ok {
 				t.Errorf("NumericKey(%q) = %d, %t, want %d, %t", test.in, got, ok, test.want, test.ok)
 			}
@@ -494,7 +495,7 @@ func TestTruthy(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			if got := Truthy(test.in); got != test.want {
+			if got := phpval.Truthy(test.in); got != test.want {
 				t.Errorf("Truthy(%#v) = %t, want %t", test.in, got, test.want)
 			}
 		})

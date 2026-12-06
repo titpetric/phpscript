@@ -1,8 +1,10 @@
-package phpval
+package phpval_test
 
 import (
 	"math"
 	"testing"
+
+	"github.com/titpetric/phpscript/internal/phpval"
 )
 
 // TestOverflowAddInt covers the overflow detection the float fallback reads. A
@@ -26,7 +28,7 @@ func TestOverflowAddInt(t *testing.T) {
 		{name: "two maxima", x: math.MaxInt64, y: math.MaxInt64},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			got, ok := OverflowAddInt(tt.x, tt.y)
+			got, ok := phpval.OverflowAddInt(tt.x, tt.y)
 			if got != tt.want || ok != tt.ok {
 				t.Errorf("OverflowAddInt(%d, %d) = %d, %t, want %d, %t", tt.x, tt.y, got, ok, tt.want, tt.ok)
 			}
@@ -54,7 +56,7 @@ func TestOverflowSubInt(t *testing.T) {
 		{name: "maximum less minimum", x: math.MaxInt64, y: math.MinInt64},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			got, ok := OverflowSubInt(tt.x, tt.y)
+			got, ok := phpval.OverflowSubInt(tt.x, tt.y)
 			if got != tt.want || ok != tt.ok {
 				t.Errorf("OverflowSubInt(%d, %d) = %d, %t, want %d, %t", tt.x, tt.y, got, ok, tt.want, tt.ok)
 			}
@@ -85,7 +87,7 @@ func TestOverflowMulInt(t *testing.T) {
 		{name: "doubled minimum", x: math.MinInt64, y: 2},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			got, ok := OverflowMulInt(tt.x, tt.y)
+			got, ok := phpval.OverflowMulInt(tt.x, tt.y)
 			if got != tt.want || ok != tt.ok {
 				t.Errorf("OverflowMulInt(%d, %d) = %d, %t, want %d, %t", tt.x, tt.y, got, ok, tt.want, tt.ok)
 			}
@@ -110,7 +112,7 @@ func TestAddInt(t *testing.T) {
 		{name: "past the minimum", x: math.MinInt64, y: -1, want: float64(math.MinInt64) - 1},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := AddInt(tt.x, tt.y); got != tt.want {
+			if got := phpval.AddInt(tt.x, tt.y); got != tt.want {
 				t.Errorf("AddInt(%d, %d) = %#v, want %#v", tt.x, tt.y, got, tt.want)
 			}
 		})
@@ -131,7 +133,7 @@ func TestSubInt(t *testing.T) {
 		{name: "past the maximum", x: math.MaxInt64, y: -1, want: float64(math.MaxInt64) + 1},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := SubInt(tt.x, tt.y); got != tt.want {
+			if got := phpval.SubInt(tt.x, tt.y); got != tt.want {
 				t.Errorf("SubInt(%d, %d) = %#v, want %#v", tt.x, tt.y, got, tt.want)
 			}
 		})
@@ -154,7 +156,7 @@ func TestMulInt(t *testing.T) {
 		{name: "negated minimum", x: math.MinInt64, y: -1, want: float64(math.MinInt64) * -1},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := MulInt(tt.x, tt.y); got != tt.want {
+			if got := phpval.MulInt(tt.x, tt.y); got != tt.want {
 				t.Errorf("MulInt(%d, %d) = %#v, want %#v", tt.x, tt.y, got, tt.want)
 			}
 		})
@@ -184,7 +186,7 @@ func TestDivInt(t *testing.T) {
 		{name: "by zero", x: 7, y: 0, want: int64(0)},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := DivInt(tt.x, tt.y); got != tt.want {
+			if got := phpval.DivInt(tt.x, tt.y); got != tt.want {
 				t.Errorf("DivInt(%d, %d) = %#v, want %#v", tt.x, tt.y, got, tt.want)
 			}
 		})
@@ -211,7 +213,7 @@ func TestModInt(t *testing.T) {
 		{name: "by zero", x: 7, y: 0, want: int64(0)},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := ModInt(tt.x, tt.y); got != tt.want {
+			if got := phpval.ModInt(tt.x, tt.y); got != tt.want {
 				t.Errorf("ModInt(%d, %d) = %#v, want %#v", tt.x, tt.y, got, tt.want)
 			}
 		})

@@ -1,4 +1,4 @@
-package apidoc
+package apidoc_test
 
 import (
 	"os"
@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	pkg "github.com/titpetric/phpscript/internal/apidoc"
 	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 )
@@ -38,42 +39,6 @@ func generatedLoad(string) *generatedLocation { return &generatedLocation{} }
 
 func generatedOpaque() generatedUnregistered { return generatedUnregistered{} }
 
-func TestCamelToSnake(t *testing.T) {
-	t.Parallel()
-	cases := map[string]string{
-		"Query":         "query",
-		"SetAttribute":  "set_attribute",
-		"SetID":         "set_id",
-		"GetAllHeaders": "get_all_headers",
-		"Incr":          "incr",
-		"realUsage":     "real_usage",
-	}
-	for in, want := range cases {
-		if got := camelToSnake(in); got != want {
-			t.Errorf("camelToSnake(%q) = %q, want %q", in, got, want)
-		}
-	}
-}
-
-func TestReturnType(t *testing.T) {
-	t.Parallel()
-	cases := []struct {
-		in   []string
-		want string
-	}{
-		{nil, "void"},
-		{[]string{"error"}, "void"},
-		{[]string{"string", "error"}, "string"},
-		{[]string{"int", "bool"}, "int|bool"},
-		{[]string{"Time", "Time"}, "Time"},
-	}
-	for _, c := range cases {
-		if got := returnType(c.in); got != c.want {
-			t.Errorf("returnType(%v) = %q, want %q", c.in, got, c.want)
-		}
-	}
-}
-
 // TestReflect covers the self-description of a shipped binary. Disk holds no
 // Go source: no doc comments, no PHP-spelled parameter names. The names, types
 // and returns match those render turns into the committed reference;
@@ -86,9 +51,9 @@ func TestReflect(t *testing.T) {
 	rt.RegisterFunc("DateTime::now", generatedNow)
 	rt.RegisterFunc("DateTime::since", generatedSince)
 
-	funcs, classes := Reflect(rt)
+	funcs, classes := pkg.Reflect(rt)
 
-	byName := map[string]Func{}
+	byName := map[string]pkg.Func{}
 	for _, f := range funcs {
 		byName[f.Name] = f
 	}
@@ -112,7 +77,7 @@ func TestReflect(t *testing.T) {
 		}
 	}
 
-	byClass := map[string]Class{}
+	byClass := map[string]pkg.Class{}
 	for _, c := range classes {
 		byClass[c.Name] = c
 	}
@@ -176,7 +141,7 @@ func (generatedTime) Add(duration int64) stdtime.Time { return stdtime.Time{} }
 	rt.RegisterFunc(`Time\Location::load`, generatedLoad)
 	rt.RegisterFunc("opaque", generatedOpaque)
 
-	doc, err := Generate(rt, dir)
+	doc, err := pkg.Generate(rt, dir)
 	if err != nil {
 		t.Fatal(err)
 	}

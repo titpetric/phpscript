@@ -1,9 +1,11 @@
-package phpval
+package phpval_test
 
 import (
 	"math"
 	"reflect"
 	"testing"
+
+	"github.com/titpetric/phpscript/internal/phpval"
 )
 
 // The expected values are php 8.5's, captured with var_dump; see
@@ -39,7 +41,7 @@ func TestIncrement(t *testing.T) {
 		{int64(math.MaxInt64), float64(math.MaxInt64) + 1},
 	}
 	for _, tc := range cases {
-		if got := Increment(tc.in); !reflect.DeepEqual(got, tc.want) {
+		if got := phpval.Increment(tc.in); !reflect.DeepEqual(got, tc.want) {
 			t.Errorf("Increment(%#v) = %#v, want %#v", tc.in, got, tc.want)
 		}
 	}
@@ -62,7 +64,7 @@ func TestDecrement(t *testing.T) {
 		{int64(math.MinInt64), float64(math.MinInt64) - 1},
 	}
 	for _, tc := range cases {
-		if got := Decrement(tc.in); !reflect.DeepEqual(got, tc.want) {
+		if got := phpval.Decrement(tc.in); !reflect.DeepEqual(got, tc.want) {
 			t.Errorf("Decrement(%#v) = %#v, want %#v", tc.in, got, tc.want)
 		}
 	}
@@ -101,7 +103,7 @@ func TestStringNumber(t *testing.T) {
 		{in: "-"},
 	}
 	for _, tc := range cases {
-		got, ok := StringNumber(tc.in)
+		got, ok := phpval.StringNumber(tc.in)
 		if !reflect.DeepEqual(got, tc.want) || ok != tc.ok {
 			t.Errorf("StringNumber(%q) = %#v, %t, want %#v, %t", tc.in, got, ok, tc.want, tc.ok)
 		}

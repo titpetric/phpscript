@@ -1,9 +1,10 @@
-package phpval
+package phpval_test
 
 import (
 	"errors"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/phpval"
 	"github.com/titpetric/phpscript/model"
 )
 
@@ -29,7 +30,7 @@ func TestStrings(t *testing.T) {
 		{name: "map keeps values only", value: map[string]any{"k": "v"}, want: []string{"v"}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := Strings(tt.value)
+			got, err := phpval.Strings(tt.value)
 			if err != nil {
 				t.Fatalf("Strings(%#v) = %v", tt.value, err)
 			}
@@ -52,12 +53,12 @@ func TestStringsRefusesObject(t *testing.T) {
 	t.Parallel()
 	object := model.NewObject(&model.Class{Name: "C"})
 
-	got, err := Strings(scriptArray("a", object, "b"))
+	got, err := phpval.Strings(scriptArray("a", object, "b"))
 	if got != nil {
 		t.Errorf("Strings returned %#v alongside the error, want nil", got)
 	}
 
-	var conversion *ConversionError
+	var conversion *phpval.ConversionError
 	if !errors.As(err, &conversion) {
 		t.Fatalf("Strings error = %v, want a ConversionError", err)
 	}
@@ -87,7 +88,7 @@ func TestValues(t *testing.T) {
 		{name: "single entry map", value: map[string]any{"k": "v"}, want: []any{"v"}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			got := Values(tt.value)
+			got := phpval.Values(tt.value)
 			if len(got) != len(tt.want) {
 				t.Fatalf("Values(%#v) = %#v, want %#v", tt.value, got, tt.want)
 			}
@@ -102,7 +103,7 @@ func TestValues(t *testing.T) {
 	// Values returns a []any as the same backing array and a caller reading it
 	// sees the collection and no copy of it.
 	source := []any{int64(1), int64(2)}
-	returned := Values(source)
+	returned := phpval.Values(source)
 	source[0] = int64(9)
 	if returned[0] != int64(9) {
 		t.Errorf("Values copied a []any: returned[0] = %#v after the source changed", returned[0])

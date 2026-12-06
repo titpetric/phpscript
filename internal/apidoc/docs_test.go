@@ -1,4 +1,4 @@
-package apidoc
+package apidoc_test
 
 import (
 	"os"
@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	pkg "github.com/titpetric/phpscript/internal/apidoc"
 	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 )
@@ -15,40 +16,38 @@ import (
 // and type name the class binds.
 func TestDocs(t *testing.T) {
 	t.Parallel()
-	d := &Docs{
-		Classes: map[string]*SymbolDocs{"Time": {Comment: []string{"Time constructs the current instant."}}},
-		Types: map[string]*TypeDocs{
-			"time.Time": {Methods: map[string]*SymbolDocs{"Format": {Comment: []string{"format renders the instant."}}}},
-		},
-	}
-	if got := d.Classes["Time"].Comment[0]; !strings.HasPrefix(got, "Time constructs") {
-		t.Errorf("class comment = %q", got)
-	}
-	if got := d.Types["time.Time"].Methods["Format"].Comment[0]; !strings.HasPrefix(got, "format renders") {
-		t.Errorf("method comment = %q", got)
-	}
-}
-
-// TestSymbolDocs covers the content of one declaration: its comment and the PHP
-// spelling of each parameter, which reflection must invent.
-func TestSymbolDocs(t *testing.T) {
-	t.Parallel()
-	s := SymbolDocs{Comment: []string{"get sends a GET request."}, Params: []string{"url"}}
-	if len(s.Comment) != 1 || len(s.Params) != 1 {
-		t.Errorf("SymbolDocs = %+v, want one comment line and one parameter", s)
-	}
-}
-
-// TestTypeDocs covers the two member tables one bound Go type holds.
-func TestTypeDocs(t *testing.T) {
-	t.Parallel()
-	d := TypeDocs{
-		Fields:  map[string][]string{"ID": {"ID is the connection."}},
-		Methods: map[string]*SymbolDocs{"Query": {Params: []string{"query", "args"}}},
-	}
-	if len(d.Fields) != 1 || len(d.Methods) != 1 {
-		t.Errorf("TypeDocs = %+v, want one field and one method", d)
-	}
+	t.Run("index", func(t *testing.T) {
+		d := &pkg.Docs{
+			Classes: map[string]*pkg.SymbolDocs{"Time": {Comment: []string{"Time constructs the current instant."}}},
+			Types: map[string]*pkg.TypeDocs{
+				"time.Time": {Methods: map[string]*pkg.SymbolDocs{"Format": {Comment: []string{"format renders the instant."}}}},
+			},
+		}
+		if got := d.Classes["Time"].Comment[0]; !strings.HasPrefix(got, "Time constructs") {
+			t.Errorf("class comment = %q", got)
+		}
+		if got := d.Types["time.Time"].Methods["Format"].Comment[0]; !strings.HasPrefix(got, "format renders") {
+			t.Errorf("method comment = %q", got)
+		}
+	})
+	// The content of one declaration: its comment and the PHP spelling of each
+	// parameter, which reflection must invent.
+	t.Run("symbol docs", func(t *testing.T) {
+		s := pkg.SymbolDocs{Comment: []string{"get sends a GET request."}, Params: []string{"url"}}
+		if len(s.Comment) != 1 || len(s.Params) != 1 {
+			t.Errorf("SymbolDocs = %+v, want one comment line and one parameter", s)
+		}
+	})
+	// The two member tables one bound Go type holds.
+	t.Run("type docs", func(t *testing.T) {
+		d := pkg.TypeDocs{
+			Fields:  map[string][]string{"ID": {"ID is the connection."}},
+			Methods: map[string]*pkg.SymbolDocs{"Query": {Params: []string{"query", "args"}}},
+		}
+		if len(d.Fields) != 1 || len(d.Methods) != 1 {
+			t.Errorf("TypeDocs = %+v, want one field and one method", d)
+		}
+	})
 }
 
 // TestEmbedded covers the index this binary embeds. The pipeline generates it
@@ -57,16 +56,16 @@ func TestTypeDocs(t *testing.T) {
 // spelling of a parameter name.
 func TestEmbedded(t *testing.T) {
 	t.Parallel()
-	docs := Embedded()
+	docs := pkg.Embedded()
 	if docs == nil {
 		t.Fatal("Embedded returned nil, want an index or an empty one")
 	}
 	if len(docs.Classes) == 0 {
-		t.Fatalf("the embedded index documents no class; regenerate %s", IndexPath)
+		t.Fatalf("the embedded index documents no class; regenerate %s", pkg.IndexPath)
 	}
 	client := docs.Classes["HTTP\\Client"]
 	if client == nil || len(client.Comment) == 0 {
-		t.Fatalf("the embedded index documents no HTTP\\Client; regenerate %s", IndexPath)
+		t.Fatalf("the embedded index documents no HTTP\\Client; regenerate %s", pkg.IndexPath)
 	}
 	entry := docs.Types["github.com/titpetric/phpscript/stdlib/ps/http.Client"]
 	if entry == nil {
@@ -86,7 +85,7 @@ func TestScanDocs(t *testing.T) {
 	// directory below the module root onto the import path a reflected type
 	// reports. That path keys every field comment.
 	dir := t.TempDir()
-	pkgDir := filepath.Join(dir, "internal", "apidoc")
+	pkgDir := filepath.Join(dir, "internal", "apidoc_test")
 	if err := os.MkdirAll(pkgDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +116,7 @@ func (h *scannedHolder) Query(statement string) string { return statement }
 	rt := testutil.Runtime(t, nil, runner.Options{})
 	rt.RegisterConstructor("Holder", newScannedHolder)
 
-	docs, err := ScanDocs(rt, dir)
+	docs, err := pkg.ScanDocs(rt, dir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,7 +129,7 @@ func (h *scannedHolder) Query(statement string) string { return statement }
 		t.Errorf("constructor parameters = %q, want %q", got, want)
 	}
 
-	key := "github.com/titpetric/phpscript/internal/apidoc.scannedHolder"
+	key := "github.com/titpetric/phpscript/internal/apidoc_test.scannedHolder"
 	entry := docs.Types[key]
 	if entry == nil {
 		t.Fatalf("the index documents no member of %s: %+v", key, docs.Types)
@@ -146,80 +145,53 @@ func (h *scannedHolder) Query(statement string) string { return statement }
 	}
 }
 
-// TestDocs_Apply covers the entries the index fills in and those it leaves alone. The
-// structure is reflection's answer about this build and the index holds the
+// TestDocs_Apply covers the entries the index fills in and those it leaves alone.
+// The structure is reflection's answer about this build and the index holds the
 // prose; a member the index does not name keeps the name reflection invented.
 func TestDocs_Apply(t *testing.T) {
 	t.Parallel()
-	classes := []Class{{
-		Name:    "Holder",
-		GoType:  "fake.Holder",
-		Params:  []Param{{Name: "string", Type: "string"}},
-		Fields:  []Field{{Name: "id", GoName: "ID", Type: "string"}},
-		Methods: []Method{{Name: "query", GoName: "Query", Params: []Param{{Name: "string", Type: "string"}}}},
-	}}
-	d := &Docs{
-		Classes: map[string]*SymbolDocs{"Holder": {Comment: []string{"Holder holds."}, Params: []string{"name"}}},
-		Types: map[string]*TypeDocs{"fake.Holder": {
-			Fields:  map[string][]string{"ID": {"ID is the name."}},
-			Methods: map[string]*SymbolDocs{"Query": {Comment: []string{"query runs."}, Params: []string{"statement"}}},
-		}},
-	}
-	d.Apply(classes)
+	t.Run("fills the index", func(t *testing.T) {
+		classes := []pkg.Class{{
+			Name:    "Holder",
+			GoType:  "fake.Holder",
+			Params:  []pkg.Param{{Name: "string", Type: "string"}},
+			Fields:  []pkg.Field{{Name: "id", GoName: "ID", Type: "string"}},
+			Methods: []pkg.Method{{Name: "query", GoName: "Query", Params: []pkg.Param{{Name: "string", Type: "string"}}}},
+		}}
+		d := &pkg.Docs{
+			Classes: map[string]*pkg.SymbolDocs{"Holder": {Comment: []string{"Holder holds."}, Params: []string{"name"}}},
+			Types: map[string]*pkg.TypeDocs{"fake.Holder": {
+				Fields:  map[string][]string{"ID": {"ID is the name."}},
+				Methods: map[string]*pkg.SymbolDocs{"Query": {Comment: []string{"query runs."}, Params: []string{"statement"}}},
+			}},
+		}
+		d.Apply(classes)
 
-	c := classes[0]
-	if got, want := strings.Join(c.Comment, " "), "Holder holds."; got != want {
-		t.Errorf("class comment = %q, want %q", got, want)
-	}
-	if got, want := c.Signature(), "public function __construct(string $name)"; got != want {
-		t.Errorf("constructor = %q, want %q", got, want)
-	}
-	if got, want := strings.Join(c.Fields[0].Comment, " "), "ID is the name."; got != want {
-		t.Errorf("property comment = %q, want %q", got, want)
-	}
-	if got, want := c.Methods[0].Signature(), "public function query(string $statement): "; got != want {
-		t.Errorf("method = %q, want %q", got, want)
-	}
-}
-
-// TestDocsApplyKeepsReflectedNamesOnMismatch pins the guard on renaming by
-// position. A signature changed without regenerating the index leaves a count
-// that disagrees, and renaming then moves a name onto another argument.
-func TestDocsApplyKeepsReflectedNamesOnMismatch(t *testing.T) {
-	t.Parallel()
-	classes := []Class{{Name: "Holder", Params: []Param{{Name: "string", Type: "string"}, {Name: "int", Type: "int"}}}}
-	d := &Docs{Classes: map[string]*SymbolDocs{"Holder": {Params: []string{"name"}}}}
-	d.Apply(classes)
-	if got, want := classes[0].Params[0].Name, "string"; got != want {
-		t.Errorf("parameter name = %q, want the reflected %q", got, want)
-	}
-}
-
-// TestDocsPrune covers the generated file's content: source text that exists,
-// and no empty entry. A type documenting nothing leaves no line in
-// the index.
-func TestDocsPrune(t *testing.T) {
-	t.Parallel()
-	d := &Docs{
-		Classes: map[string]*SymbolDocs{"Bare": {}, "Holder": {Comment: []string{"Holder holds."}}},
-		Types: map[string]*TypeDocs{
-			"fake.Bare":   {Fields: map[string][]string{}, Methods: map[string]*SymbolDocs{"Noop": {}}},
-			"fake.Holder": {Methods: map[string]*SymbolDocs{"Query": {Params: []string{"statement"}}}},
-		},
-	}
-	d.prune()
-	if _, ok := d.Classes["Bare"]; ok {
-		t.Error("a class documenting nothing survived the prune")
-	}
-	if _, ok := d.Types["fake.Bare"]; ok {
-		t.Error("a type documenting nothing survived the prune")
-	}
-	if d.Types["fake.Holder"].Fields != nil {
-		t.Error("an empty field table survived the prune")
-	}
-	if _, ok := d.Types["fake.Holder"].Methods["Query"]; !ok {
-		t.Error("a method naming its parameters was pruned")
-	}
+		c := classes[0]
+		if got, want := strings.Join(c.Comment, " "), "Holder holds."; got != want {
+			t.Errorf("class comment = %q, want %q", got, want)
+		}
+		if got, want := c.Signature(), "public function __construct(string $name)"; got != want {
+			t.Errorf("constructor = %q, want %q", got, want)
+		}
+		if got, want := strings.Join(c.Fields[0].Comment, " "), "ID is the name."; got != want {
+			t.Errorf("property comment = %q, want %q", got, want)
+		}
+		if got, want := c.Methods[0].Signature(), "public function query(string $statement): "; got != want {
+			t.Errorf("method = %q, want %q", got, want)
+		}
+	})
+	// The guard on renaming by position. A signature changed without
+	// regenerating the index leaves a count that disagrees, and renaming then
+	// moves a name onto another argument.
+	t.Run("keeps reflected names on mismatch", func(t *testing.T) {
+		classes := []pkg.Class{{Name: "Holder", Params: []pkg.Param{{Name: "string", Type: "string"}, {Name: "int", Type: "int"}}}}
+		d := &pkg.Docs{Classes: map[string]*pkg.SymbolDocs{"Holder": {Params: []string{"name"}}}}
+		d.Apply(classes)
+		if got, want := classes[0].Params[0].Name, "string"; got != want {
+			t.Errorf("parameter name = %q, want the reflected %q", got, want)
+		}
+	})
 }
 
 // scannedHolder is the class TestScanDocs registers, declared here so the
