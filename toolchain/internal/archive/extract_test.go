@@ -1,4 +1,4 @@
-package archive
+package archive_test
 
 import (
 	"archive/tar"
@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	pkg "github.com/titpetric/phpscript/toolchain/internal/archive"
 )
 
 func tgz(t *testing.T, files map[string]string) []byte {
@@ -38,7 +40,7 @@ func TestExtract(t *testing.T) {
 		"app-1.0.0/index.php":     "hello",
 		"app-1.0.0/lib/support/x": "x",
 	})
-	if err := Extract(body, dst); err != nil {
+	if err := pkg.Extract(body, dst); err != nil {
 		t.Fatal(err)
 	}
 	data, err := os.ReadFile(filepath.Join(dst, "index.php"))
@@ -70,7 +72,7 @@ func TestExtractStripsDirEntry(t *testing.T) {
 		t.Fatal(err)
 	}
 	dst := filepath.Join(t.TempDir(), "app")
-	if err := Extract(buf.Bytes(), dst); err != nil {
+	if err := pkg.Extract(buf.Bytes(), dst); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(dst, "index.php")); err != nil {
@@ -81,7 +83,7 @@ func TestExtractStripsDirEntry(t *testing.T) {
 func TestExtractFlatKeepsTopDir(t *testing.T) {
 	dst := filepath.Join(t.TempDir(), "app")
 	body := tgz(t, map[string]string{"app-1.0.0/index.php": "hello"})
-	if err := ExtractFlat(body, dst); err != nil {
+	if err := pkg.ExtractFlat(body, dst); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(dst, "app-1.0.0", "index.php")); err != nil {
@@ -92,7 +94,7 @@ func TestExtractFlatKeepsTopDir(t *testing.T) {
 func TestExtractKeepsTwoTopDirs(t *testing.T) {
 	dst := filepath.Join(t.TempDir(), "app")
 	body := tgz(t, map[string]string{"one/a.txt": "a", "two/b.txt": "b"})
-	if err := Extract(body, dst); err != nil {
+	if err := pkg.Extract(body, dst); err != nil {
 		t.Fatal(err)
 	}
 	for _, name := range []string{"one/a.txt", "two/b.txt"} {
@@ -104,7 +106,7 @@ func TestExtractKeepsTwoTopDirs(t *testing.T) {
 
 func TestExtractRefusesEscape(t *testing.T) {
 	body := tgz(t, map[string]string{"../evil": "x"})
-	if err := Extract(body, t.TempDir()); err == nil || !strings.Contains(err.Error(), "escapes") {
+	if err := pkg.Extract(body, t.TempDir()); err == nil || !strings.Contains(err.Error(), "escapes") {
 		t.Fatalf("extract error = %v, want an escape refusal", err)
 	}
 }
@@ -138,7 +140,7 @@ func symlinkTGZ(t *testing.T, link string) []byte {
 
 func TestExtractSymlink(t *testing.T) {
 	dst := filepath.Join(t.TempDir(), "app")
-	if err := Extract(symlinkTGZ(t, "index.php"), dst); err != nil {
+	if err := pkg.Extract(symlinkTGZ(t, "index.php"), dst); err != nil {
 		t.Fatal(err)
 	}
 	target, err := os.Readlink(filepath.Join(dst, "link.php"))
@@ -148,7 +150,7 @@ func TestExtractSymlink(t *testing.T) {
 }
 
 func TestExtractRefusesEscapingSymlink(t *testing.T) {
-	err := Extract(symlinkTGZ(t, "../outside"), t.TempDir())
+	err := pkg.Extract(symlinkTGZ(t, "../outside"), t.TempDir())
 	if err == nil || !strings.Contains(err.Error(), "escapes") {
 		t.Fatalf("extract error = %v, want an escape refusal", err)
 	}

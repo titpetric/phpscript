@@ -1,7 +1,9 @@
-package gitvcs
+package gitvcs_test
 
 import (
 	"testing"
+
+	pkg "github.com/titpetric/phpscript/toolchain/internal/gitvcs"
 )
 
 func TestURL(t *testing.T) {
@@ -11,7 +13,7 @@ func TestURL(t *testing.T) {
 		"git.example/acme/app": "https://git.example/acme/app.git",
 	}
 	for repo, want := range cases {
-		if got := URL(repo); got != want {
+		if got := pkg.URL(repo); got != want {
 			t.Errorf("URL(%q) = %q, want %q", repo, got, want)
 		}
 	}

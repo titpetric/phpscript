@@ -1,4 +1,4 @@
-package autoload
+package autoload_test
 
 import (
 	"encoding/json"
@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	pkg "github.com/titpetric/phpscript/toolchain/internal/autoload"
 )
 
 func TestWrite(t *testing.T) {
@@ -14,14 +16,14 @@ func TestWrite(t *testing.T) {
 		"acme\\thing": "acme/Thing.php",
 		"acme\\hook":  "acme/Hook.php",
 	}
-	if err := Write(ext, ext, classes, []string{ext}); err != nil {
+	if err := pkg.Write(ext, ext, classes, []string{ext}); err != nil {
 		t.Fatal(err)
 	}
 	blocked := filepath.Join(t.TempDir(), "blocked")
 	if err := os.WriteFile(blocked, nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := Write(ext, blocked, classes, nil); err == nil {
+	if err := pkg.Write(ext, blocked, classes, nil); err == nil {
 		t.Fatal("a file in place of ext answered no error")
 	}
 	data, err := os.ReadFile(filepath.Join(ext, "autoload.php"))
@@ -47,7 +49,7 @@ func TestWriteRoots(t *testing.T) {
 	writeFile(t, filepath.Join(app, "app", "Thing.php"), "<?php\n\nnamespace App;\n\nclass Thing {}\n")
 	writeFile(t, filepath.Join(app, "ext", "acme", "Hook.php"), "<?php\n\nnamespace Acme;\n\ninterface Hook {}\n")
 
-	count, err := WriteRoots(app, "ext", []string{"app"})
+	count, err := pkg.WriteRoots(app, "ext", []string{"app"})
 	if err != nil {
 		t.Fatal(err)
 	}

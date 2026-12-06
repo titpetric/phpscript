@@ -1,4 +1,4 @@
-package installcmd
+package installcmd_test
 
 import (
 	"archive/tar"
@@ -15,6 +15,7 @@ import (
 
 	"github.com/titpetric/phpscript/cmd/phpscript/helpdocs"
 	"github.com/titpetric/phpscript/internal/flags"
+	pkg "github.com/titpetric/phpscript/toolchain/installcmd"
 	"github.com/titpetric/phpscript/toolchain/internal/autoload"
 	"github.com/titpetric/phpscript/toolchain/internal/sumfile"
 )
@@ -42,8 +43,8 @@ func packTGZ(t *testing.T, files map[string]string) []byte {
 }
 
 func TestNewCommand(t *testing.T) {
-	command := NewCommand(nil, &flags.Options{})
-	if command.Name != "install" || command.Title != Name || command.Run == nil || command.Bind == nil {
+	command := pkg.NewCommand(nil, &flags.Options{})
+	if command.Name != "install" || command.Title != pkg.Name || command.Run == nil || command.Bind == nil {
 		t.Fatalf("command = %+v", command)
 	}
 	set := helpdocs.NewFlagSet("install")
@@ -67,10 +68,10 @@ func TestRun(t *testing.T) {
 	defer srv.Close()
 
 	dir := t.TempDir()
-	opts := Options{Sum: filepath.Join(dir, "phpscript.sum"), Ext: filepath.Join(dir, "ext")}
+	opts := pkg.Options{Sum: filepath.Join(dir, "phpscript.sum"), Ext: filepath.Join(dir, "ext")}
 	var out bytes.Buffer
 	opts.Out = &out
-	if err := Run(context.Background(), opts, []string{srv.URL + "/acme/app.tgz?token=x"}); err != nil {
+	if err := pkg.Run(context.Background(), opts, []string{srv.URL + "/acme/app.tgz?token=x"}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -116,8 +117,8 @@ func TestRunLocalRoots(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	opts := Options{Sum: "phpscript.sum", Ext: "ext", Out: &bytes.Buffer{}}
-	if err := Run(context.Background(), opts, []string{srv.URL + "/acme/app.tgz"}); err != nil {
+	opts := pkg.Options{Sum: "phpscript.sum", Ext: "ext", Out: &bytes.Buffer{}}
+	if err := pkg.Run(context.Background(), opts, []string{srv.URL + "/acme/app.tgz"}); err != nil {
 		t.Fatal(err)
 	}
 	loaded, err := sumfile.Load(opts.Sum)
@@ -170,10 +171,10 @@ func TestRunGit(t *testing.T) {
 	}
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
 	dir := t.TempDir()
-	opts := Options{Sum: filepath.Join(dir, "phpscript.sum"), Ext: filepath.Join(dir, "ext")}
+	opts := pkg.Options{Sum: filepath.Join(dir, "phpscript.sum"), Ext: filepath.Join(dir, "ext")}
 	var out bytes.Buffer
 	opts.Out = &out
-	if err := Run(context.Background(), opts, readReferences(t)); err != nil {
+	if err := pkg.Run(context.Background(), opts, readReferences(t)); err != nil {
 		t.Fatal(err)
 	}
 
@@ -182,8 +183,8 @@ func TestRunGit(t *testing.T) {
 		t.Fatal(err)
 	}
 	installed := map[string]sumfile.Package{}
-	for _, pkg := range sum.Packages {
-		installed[pkg.Reference] = pkg
+	for _, entry := range sum.Packages {
+		installed[entry.Reference] = entry
 	}
 	minitpl := installed["github.com/titpetric/minitpl"]
 	if minitpl.VCS != sumfile.VCSGit || minitpl.VCSPath != "code" || !strings.HasPrefix(minitpl.VCSRef, "v") {
@@ -216,7 +217,7 @@ func TestRunGit(t *testing.T) {
 }
 
 func TestRunUsage(t *testing.T) {
-	if err := Run(context.Background(), Options{Out: &bytes.Buffer{}}, nil); err == nil {
+	if err := pkg.Run(context.Background(), pkg.Options{Out: &bytes.Buffer{}}, nil); err == nil {
 		t.Fatal("no reference answered no error")
 	}
 }

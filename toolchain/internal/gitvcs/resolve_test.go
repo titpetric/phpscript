@@ -1,8 +1,10 @@
-package gitvcs
+package gitvcs_test
 
 import (
 	"strings"
 	"testing"
+
+	pkg "github.com/titpetric/phpscript/toolchain/internal/gitvcs"
 )
 
 func TestResolve(t *testing.T) {
@@ -10,7 +12,7 @@ func TestResolve(t *testing.T) {
 		src, _ := seedRepo(t, "main")
 		run(t, src, "tag", "v1.2.3")
 		run(t, "", "-C", mustCache(t), "fetch", "-q", "--tags", "origin")
-		ref, commit, err := Resolve(localRef)
+		ref, commit, err := pkg.Resolve(localRef)
 		if err != nil || ref != "v1.2.3" || len(commit) != 40 {
 			t.Fatalf("resolve = %q, %q, %v", ref, commit, err)
 		}
@@ -18,7 +20,7 @@ func TestResolve(t *testing.T) {
 
 	t.Run("main", func(t *testing.T) {
 		_, cache := seedRepo(t, "main")
-		ref, commit, err := Resolve(localRef)
+		ref, commit, err := pkg.Resolve(localRef)
 		if err != nil || ref != commit || len(commit) != 40 {
 			t.Fatalf("resolve = %q, %q, %v", ref, commit, err)
 		}
@@ -30,7 +32,7 @@ func TestResolve(t *testing.T) {
 
 	t.Run("default branch", func(t *testing.T) {
 		_, cache := seedRepo(t, "master")
-		ref, commit, err := Resolve(localRef)
+		ref, commit, err := pkg.Resolve(localRef)
 		if err != nil || ref != commit || len(commit) != 40 {
 			t.Fatalf("resolve = %q, %q, %v", ref, commit, err)
 		}
@@ -41,20 +43,9 @@ func TestResolve(t *testing.T) {
 	})
 }
 
-func TestParseSymref(t *testing.T) {
-	out := "ref: refs/heads/master\tHEAD\nbd382919c09777c8c880bd28ff2f3eca5dcb6091\tHEAD\n"
-	branch, sha, err := parseSymref(out)
-	if err != nil || branch != "master" || sha != "bd382919c09777c8c880bd28ff2f3eca5dcb6091" {
-		t.Fatalf("parse = %q, %q, %v", branch, sha, err)
-	}
-	if _, _, err := parseSymref("nothing here"); err == nil {
-		t.Fatal("a line with no branch parsed")
-	}
-}
-
 func mustCache(t *testing.T) string {
 	t.Helper()
-	dir, err := CacheDir(localRef)
+	dir, err := pkg.CacheDir(localRef)
 	if err != nil {
 		t.Fatal(err)
 	}

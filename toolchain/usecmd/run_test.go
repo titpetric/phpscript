@@ -1,4 +1,4 @@
-package usecmd
+package usecmd_test
 
 import (
 	"context"
@@ -10,11 +10,12 @@ import (
 
 	"github.com/titpetric/phpscript/internal/flags"
 	"github.com/titpetric/phpscript/toolchain/internal/sumfile"
+	pkg "github.com/titpetric/phpscript/toolchain/usecmd"
 )
 
 func TestNewCommand(t *testing.T) {
-	command := NewCommand(nil, &flags.Options{})
-	if command.Name != "use" || command.Title != Name || command.Run == nil {
+	command := pkg.NewCommand(nil, &flags.Options{})
+	if command.Name != "use" || command.Title != pkg.Name || command.Run == nil {
 		t.Fatalf("command = %+v", command)
 	}
 	if command.Bind != nil {
@@ -22,10 +23,40 @@ func TestNewCommand(t *testing.T) {
 	}
 }
 
-func TestRunUsage(t *testing.T) {
-	for _, args := range [][]string{nil, {"use"}, {"code"}, {"code", "a", "b"}} {
-		if err := Run(context.Background(), args); err == nil {
-			t.Errorf("Run(%v) answered nil, want the usage error", args)
+// TestRunValidation covers the command's argument and code-root checks through
+// the one call the command makes: a bad invocation answers an error and a
+// directory inside the working directory is accepted.
+func TestRunValidation(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	if err := os.Mkdir("app", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile("file.php", []byte("<?php\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, tc := range []struct {
+		args []string
+		ok   bool
+	}{
+		{nil, false},
+		{[]string{"use"}, false},
+		{[]string{"code"}, false},
+		{[]string{"code", "a", "b"}, false},
+		{[]string{"code", "app"}, true},
+		{[]string{"code", "./app"}, true},
+		{[]string{"code", "file.php"}, false},
+		{[]string{"code", "missing"}, false},
+		{[]string{"code", ".."}, false},
+		{[]string{"code", filepath.Join(dir, "app")}, false},
+	} {
+		err := pkg.Run(context.Background(), tc.args)
+		if tc.ok && err != nil {
+			t.Errorf("Run(%v) = %v, want the directory accepted", tc.args, err)
+		}
+		if !tc.ok && err == nil {
+			t.Errorf("Run(%v) answered nil, want an error", tc.args)
 		}
 	}
 }
@@ -39,10 +70,10 @@ func TestRun(t *testing.T) {
 	if err := os.WriteFile(filepath.Join("app", "Thing.php"), []byte("<?php\n\nnamespace App;\n\nclass Thing {}\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := Run(context.Background(), []string{"code", "./app"}); err != nil {
+	if err := pkg.Run(context.Background(), []string{"code", "./app"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := Run(context.Background(), []string{"code", "app"}); err != nil {
+	if err := pkg.Run(context.Background(), []string{"code", "app"}); err != nil {
 		t.Fatal(err)
 	}
 	sum, err := sumfile.Load("phpscript.sum")
@@ -77,36 +108,5 @@ func TestRun(t *testing.T) {
 	}
 	if !strings.Contains(string(php), "'app\\\\thing' => 'app/Thing.php'") {
 		t.Fatalf("autoload.php = %s", php)
-	}
-}
-
-func TestCodeRoot(t *testing.T) {
-	dir := t.TempDir()
-	t.Chdir(dir)
-	if err := os.Mkdir("app", 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile("file.php", []byte("<?php\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	for _, tc := range []struct {
-		path string
-		ok   bool
-	}{
-		{"app", true},
-		{"./app", true},
-		{"file.php", false},
-		{"missing", false},
-		{"..", false},
-		{filepath.Join(dir, "app"), false},
-	} {
-		root, err := codeRoot(tc.path)
-		if tc.ok && err != nil {
-			t.Errorf("codeRoot(%q) = %v, want a root", tc.path, err)
-		}
-		if !tc.ok && err == nil {
-			t.Errorf("codeRoot(%q) = %q, want an error", tc.path, root)
-		}
 	}
 }

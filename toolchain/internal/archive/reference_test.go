@@ -1,7 +1,9 @@
-package archive
+package archive_test
 
 import (
 	"testing"
+
+	pkg "github.com/titpetric/phpscript/toolchain/internal/archive"
 )
 
 func TestReference(t *testing.T) {
@@ -13,12 +15,12 @@ func TestReference(t *testing.T) {
 		"https://cdn.si/acme/app.tgz/":                "cdn.si/acme/app",
 	}
 	for raw, want := range cases {
-		got, err := Reference(raw)
+		got, err := pkg.Reference(raw)
 		if err != nil || got != want {
 			t.Errorf("Reference(%q) = %q, %v, want %q", raw, got, err, want)
 		}
 	}
-	if _, err := Reference("not a url"); err == nil {
+	if _, err := pkg.Reference("not a url"); err == nil {
 		t.Fatal("a URL without a host was accepted")
 	}
 }

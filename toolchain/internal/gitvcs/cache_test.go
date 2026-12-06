@@ -1,14 +1,16 @@
-package gitvcs
+package gitvcs_test
 
 import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	pkg "github.com/titpetric/phpscript/toolchain/internal/gitvcs"
 )
 
 func TestCacheDir(t *testing.T) {
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
-	dir, err := CacheDir("git.cdn.si/acme/app")
+	dir, err := pkg.CacheDir("git.cdn.si/acme/app")
 	if err != nil {
 		t.Fatal(err)
 	}

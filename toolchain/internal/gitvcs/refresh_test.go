@@ -1,10 +1,12 @@
-package gitvcs
+package gitvcs_test
 
 import (
 	"os"
 	"os/exec"
 	"path/filepath"
 	"testing"
+
+	pkg "github.com/titpetric/phpscript/toolchain/internal/gitvcs"
 )
 
 const localRef = "github.com/acme/local"
@@ -37,7 +39,7 @@ func seedRepo(t *testing.T, branch string) (src, cache string) {
 	}
 	run(t, src, "add", ".")
 	run(t, src, "-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q", "-m", "one")
-	cache, err := CacheDir(localRef)
+	cache, err := pkg.CacheDir(localRef)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +52,7 @@ func seedRepo(t *testing.T, branch string) (src, cache string) {
 
 func TestRefresh(t *testing.T) {
 	src, _ := seedRepo(t, "main")
-	if err := Refresh(localRef); err != nil {
+	if err := pkg.Refresh(localRef); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(src, "code", "file.txt"), []byte("two"), 0o644); err != nil {
@@ -59,10 +61,10 @@ func TestRefresh(t *testing.T) {
 	run(t, src, "add", ".")
 	run(t, src, "-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q", "-m", "two")
 	run(t, src, "tag", "v2.0.0")
-	if err := Refresh(localRef); err != nil {
+	if err := pkg.Refresh(localRef); err != nil {
 		t.Fatal(err)
 	}
-	ref, _, err := Resolve(localRef)
+	ref, _, err := pkg.Resolve(localRef)
 	if err != nil || ref != "v2.0.0" {
 		t.Fatalf("resolve = %q, %v, want the fetched tag", ref, err)
 	}

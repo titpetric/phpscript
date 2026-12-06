@@ -1,10 +1,12 @@
-package archive
+package archive_test
 
 import (
 	"context"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	pkg "github.com/titpetric/phpscript/toolchain/internal/archive"
 )
 
 func TestFetch(t *testing.T) {
@@ -23,22 +25,22 @@ func TestFetch(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	var response *Response
-	response, err := Fetch(context.Background(), srv.URL+"/app.tgz", "", "")
+	var response *pkg.Response
+	response, err := pkg.Fetch(context.Background(), srv.URL+"/app.tgz", "", "")
 	if err != nil || string(response.Body) != "body" || response.ETag != `"v1"` {
 		t.Fatalf("response = %+v, %v", response, err)
 	}
-	response, err = Fetch(context.Background(), srv.URL+"/app.tgz", `"v1"`, "")
+	response, err = pkg.Fetch(context.Background(), srv.URL+"/app.tgz", `"v1"`, "")
 	if err != nil || !response.NotModified {
 		t.Fatalf("conditional fetch = %+v, %v", response, err)
 	}
-	if _, err := Fetch(context.Background(), srv.URL+"/missing", "", ""); err == nil {
+	if _, err := pkg.Fetch(context.Background(), srv.URL+"/missing", "", ""); err == nil {
 		t.Fatal("a 404 answered no error")
 	}
 }
 
 func TestStatusError_Error(t *testing.T) {
-	err := (&StatusError{URL: "https://cdn.si/app.tgz", Status: "404 Not Found"}).Error()
+	err := (&pkg.StatusError{URL: "https://cdn.si/app.tgz", Status: "404 Not Found"}).Error()
 	if err == "" || err == "404 Not Found" {
 		t.Fatalf("error = %q", err)
 	}

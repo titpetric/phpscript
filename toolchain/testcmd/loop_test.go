@@ -1,88 +1,154 @@
-package testcmd
+package testcmd_test
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
+	"os"
 	"testing"
 	"time"
 
-	"github.com/titpetric/phpscript/tests"
+	pkg "github.com/titpetric/phpscript/toolchain/testcmd"
 )
 
-func loopFixture(t *testing.T) *tests.Fixture {
+type loopResult struct {
+	Name        string `json:"name"`
+	Runner      string `json:"runner"`
+	Passed      bool   `json:"passed"`
+	Runs        int    `json:"runs"`
+	DurationNs  int64  `json:"duration_ns"`
+	P50Ns       int64  `json:"p50_ns"`
+	P95Ns       int64  `json:"p95_ns"`
+	P99Ns       int64  `json:"p99_ns"`
+	AllocsPerOp uint64 `json:"allocs_per_op"`
+	BytesPerOp  uint64 `json:"bytes_per_op"`
+	Failure     string `json:"failure_reason"`
+}
+
+type loopReport struct {
+	Total   int          `json:"total"`
+	Passed  int          `json:"passed"`
+	Failed  int          `json:"failed"`
+	Results []loopResult `json:"results"`
+}
+
+// loopTree writes the one fixture the loop options run and makes its directory
+// the working directory.
+func loopTree(t *testing.T) {
 	t.Helper()
-	src := "name: loop\ndescription: loop harness fixture\n---\n<?php echo \"ok\";\n---\nok"
-	fx, err := tests.ParseFixture([]byte(src), "loop.phpt")
+	writeTree(t, map[string]string{
+		"loop.phpt": "name: loop\ndescription: loop harness fixture\n---\n<?php echo \"ok\";\n---\nok\n",
+	})
+}
+
+// runLoopJSON runs the loop fixture with JSON on stdout and returns the report.
+func runLoopJSON(t *testing.T, opts pkg.Options) loopReport {
+	t.Helper()
+	opts.JSON = true
+
+	old := os.Stdout
+	r, w, err := os.Pipe()
 	if err != nil {
 		t.Fatal(err)
 	}
-	return fx
+	os.Stdout = w
+	errRun := pkg.Run(context.Background(), []string{"loop.phpt"}, opts)
+	w.Close()
+	os.Stdout = old
+	var buf bytes.Buffer
+	_, _ = buf.ReadFrom(r)
+	if errRun != nil {
+		t.Fatalf("run: %v\n%s", errRun, buf.String())
+	}
+
+	var report loopReport
+	if err := json.Unmarshal(buf.Bytes(), &report); err != nil {
+		t.Fatalf("json: %v\n%s", err, buf.String())
+	}
+	if len(report.Results) == 0 {
+		t.Fatalf("report holds no result: %s", buf.String())
+	}
+	return report
 }
 
-func TestRunFixtureLoopCount(t *testing.T) {
-	fr := runFixtureLoop(context.Background(), loopFixture(t), tests.RunnerRuntime, Options{Count: 5})
-	if fr.Runs != 5 {
-		t.Fatalf("Runs = %d, want 5", fr.Runs)
+// TestRunFixtureCount covers --count: one fixture runs N times in one result.
+func TestRunFixtureCount(t *testing.T) {
+	loopTree(t)
+	report := runLoopJSON(t, pkg.Options{Count: 5})
+
+	if report.Total != 1 || len(report.Results) != 1 {
+		t.Fatalf("report = %+v, want one fixture", report)
 	}
-	if !fr.Result.Passed {
-		t.Fatalf("fixture failed: %s", fr.Result.FailureReason)
+	result := report.Results[0]
+	if result.Runs != 5 {
+		t.Fatalf("Runs = %d, want 5", result.Runs)
+	}
+	if !result.Passed {
+		t.Fatalf("fixture failed: %s", result.Failure)
 	}
 }
 
-func TestRunFixtureLoopTime(t *testing.T) {
-	fr := runFixtureLoop(context.Background(), loopFixture(t), tests.RunnerRuntime, Options{Time: 50 * time.Millisecond})
-	if fr.Runs < 2 {
-		t.Fatalf("Runs = %d, want at least 2 within 50ms", fr.Runs)
+// TestRunFixtureTime covers --time: the fixture repeats until the duration
+// passes and the report carries the latency percentiles it collected.
+func TestRunFixtureTime(t *testing.T) {
+	loopTree(t)
+	const benchTime = 50 * time.Millisecond
+	report := runLoopJSON(t, pkg.Options{Time: benchTime})
+
+	result := report.Results[0]
+	if result.Runs < 2 {
+		t.Fatalf("Runs = %d, want at least 2 within %v", result.Runs, benchTime)
 	}
-	if fr.Total < 50*time.Millisecond {
-		t.Fatalf("Total = %v, want >= 50ms", fr.Total)
+	if result.DurationNs < benchTime.Nanoseconds() {
+		t.Fatalf("duration = %dns, want at least %v", result.DurationNs, benchTime)
+	}
+	if result.P50Ns <= 0 || result.P50Ns > result.P95Ns || result.P95Ns > result.P99Ns {
+		t.Fatalf("percentiles = %d/%d/%d, want p50 <= p95 <= p99 and a measured sample", result.P50Ns, result.P95Ns, result.P99Ns)
 	}
 }
 
-func TestRunFixtureLoopSingleByDefault(t *testing.T) {
-	fr := runFixtureLoop(context.Background(), loopFixture(t), tests.RunnerRuntime, Options{})
-	if fr.Runs != 1 {
-		t.Fatalf("Runs = %d, want 1", fr.Runs)
+// TestRunFixtureSingleByDefault covers a run naming neither --count nor --time:
+// the fixture runs once.
+func TestRunFixtureSingleByDefault(t *testing.T) {
+	loopTree(t)
+	report := runLoopJSON(t, pkg.Options{})
+
+	if report.Results[0].Runs != 1 {
+		t.Fatalf("Runs = %d, want 1", report.Results[0].Runs)
 	}
 }
 
-func TestRunFixtureLoopProfile(t *testing.T) {
-	fr := runFixtureLoop(context.Background(), loopFixture(t), tests.RunnerRuntime, Options{Count: 3, Profile: true})
-	if fr.AllocsPerOp == 0 || fr.BytesPerOp == 0 {
-		t.Fatalf("profile counters empty: allocs=%d bytes=%d", fr.AllocsPerOp, fr.BytesPerOp)
+// TestRunFixtureProfile covers --profile: the per-op allocation counters are
+// reported for a repeated run.
+func TestRunFixtureProfile(t *testing.T) {
+	loopTree(t)
+	report := runLoopJSON(t, pkg.Options{Count: 3, Profile: true})
+
+	result := report.Results[0]
+	if result.AllocsPerOp == 0 || result.BytesPerOp == 0 {
+		t.Fatalf("profile counters empty: allocs=%d bytes=%d", result.AllocsPerOp, result.BytesPerOp)
 	}
 }
 
-func TestRunFixtureSamplesCountAndTime(t *testing.T) {
+// TestRunFixtureSamples covers --count with --time: the benchmark emits one
+// sample per counted run, each measured for the duration.
+func TestRunFixtureSamples(t *testing.T) {
+	loopTree(t)
 	const (
 		count     = 3
 		benchTime = 10 * time.Millisecond
 	)
-	runs := runFixtureSamples(context.Background(), loopFixture(t), tests.RunnerRuntime, Options{
-		Count: count,
-		Time:  benchTime,
-	})
-	if len(runs) != count {
-		t.Fatalf("sample count = %d, want %d", len(runs), count)
-	}
-	for i, run := range runs {
-		if run.Total < benchTime {
-			t.Errorf("sample %d duration = %v, want at least %v", i, run.Total, benchTime)
-		}
-		if run.Runs < 1 {
-			t.Errorf("sample %d operation count = %d, want at least 1", i, run.Runs)
-		}
-	}
-}
+	report := runLoopJSON(t, pkg.Options{Count: count, Time: benchTime})
 
-func TestPercentileNs(t *testing.T) {
-	samples := []int64{10, 20, 30, 40, 50, 60, 70, 80, 90, 100}
-	if got, want := percentileNs(samples, 50), int64(50); got != want {
-		t.Fatalf("p50 = %d, want %d", got, want)
+	if len(report.Results) != count {
+		t.Fatalf("sample count = %d, want %d", len(report.Results), count)
 	}
-	if got, want := percentileNs(samples, 95), int64(100); got != want {
-		t.Fatalf("p95 = %d, want %d", got, want)
-	}
-	if got := percentileNs(nil, 50); got != 0 {
-		t.Fatalf("empty = %d, want 0", got)
+	for i, result := range report.Results {
+		if result.DurationNs < benchTime.Nanoseconds() {
+			t.Errorf("sample %d duration = %dns, want at least %v", i, result.DurationNs, benchTime)
+		}
+		if result.Runs < 1 {
+			t.Errorf("sample %d operation count = %d, want at least 1", i, result.Runs)
+		}
 	}
 }

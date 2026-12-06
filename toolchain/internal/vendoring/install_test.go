@@ -1,4 +1,4 @@
-package vendoring
+package vendoring_test
 
 import (
 	"archive/tar"
@@ -17,6 +17,7 @@ import (
 	"github.com/titpetric/phpscript/toolchain/internal/archive"
 	"github.com/titpetric/phpscript/toolchain/internal/gitvcs"
 	"github.com/titpetric/phpscript/toolchain/internal/sumfile"
+	pkg "github.com/titpetric/phpscript/toolchain/internal/vendoring"
 )
 
 func packTGZ(t *testing.T, files map[string]string) []byte {
@@ -51,16 +52,16 @@ func TestInstall(t *testing.T) {
 	defer srv.Close()
 
 	ext := t.TempDir()
-	pkg, err := Install(context.Background(), ext, srv.URL+"/acme/app.tgz?token=x")
+	parsed, err := pkg.Install(context.Background(), ext, srv.URL+"/acme/app.tgz?token=x")
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := strings.TrimPrefix(srv.URL, "http://") + "/acme/app"
-	if pkg.Reference != want || pkg.VCS != sumfile.VCSArchive || pkg.VCSPath != srv.URL+"/acme/app.tgz?token=x" {
-		t.Fatalf("package = %+v, want reference %q", pkg, want)
+	if parsed.Reference != want || parsed.VCS != sumfile.VCSArchive || parsed.VCSPath != srv.URL+"/acme/app.tgz?token=x" {
+		t.Fatalf("package = %+v, want reference %q", parsed, want)
 	}
-	if pkg.VCSRef != archive.Digest(body) {
-		t.Fatalf("ref = %q, want the archive digest", pkg.VCSRef)
+	if parsed.VCSRef != archive.Digest(body) {
+		t.Fatalf("ref = %q, want the archive digest", parsed.VCSRef)
 	}
 	data, err := os.ReadFile(filepath.Join(ext, filepath.FromSlash(want), "index.php"))
 	if err != nil || string(data) != "hello" {
@@ -110,19 +111,19 @@ func TestInstallGitLocal(t *testing.T) {
 	gitCmd(t, "", "clone", "--bare", "-q", src, cache)
 
 	ext := t.TempDir()
-	pkg, err := Install(context.Background(), ext, repo+"/code")
+	parsed, err := pkg.Install(context.Background(), ext, repo+"/code")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if pkg.Reference != repo || pkg.VCSPath != "code" || len(pkg.VCSRef) != 40 {
-		t.Fatalf("package = %+v, want a commit", pkg)
+	if parsed.Reference != repo || parsed.VCSPath != "code" || len(parsed.VCSRef) != 40 {
+		t.Fatalf("package = %+v, want a commit", parsed)
 	}
 	path := filepath.Join(ext, filepath.FromSlash(repo), "code", "file.txt")
 	if data, err := os.ReadFile(path); err != nil || string(data) != "one" {
 		t.Fatalf("file = %q, %v", data, err)
 	}
 
-	if _, changed, err := Refresh(context.Background(), ext, pkg); err != nil || changed {
+	if _, changed, err := pkg.Refresh(context.Background(), ext, parsed); err != nil || changed {
 		t.Fatalf("refresh = %v, %v, want no change", changed, err)
 	}
 
@@ -132,7 +133,7 @@ func TestInstallGitLocal(t *testing.T) {
 	gitCmd(t, src, "add", ".")
 	gitCmd(t, src, "-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q", "-m", "two")
 	gitCmd(t, src, "tag", "v1.0.0")
-	updated, changed, err := Refresh(context.Background(), ext, pkg)
+	updated, changed, err := pkg.Refresh(context.Background(), ext, parsed)
 	if err != nil || !changed || updated.VCSRef != "v1.0.0" {
 		t.Fatalf("refresh = %+v, %v, %v, want v1.0.0", updated, changed, err)
 	}
@@ -158,11 +159,11 @@ func TestInstallNotModified(t *testing.T) {
 
 	ext := t.TempDir()
 	url := srv.URL + "/acme/app.tgz"
-	first, err := Install(context.Background(), ext, url)
+	first, err := pkg.Install(context.Background(), ext, url)
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := Install(context.Background(), ext, url)
+	second, err := pkg.Install(context.Background(), ext, url)
 	if err != nil || second.VCSRef != first.VCSRef {
 		t.Fatalf("reinstall = %+v, %v, want the cached body", second, err)
 	}
@@ -180,7 +181,7 @@ func TestInstallNotModifiedWithoutCache(t *testing.T) {
 		w.WriteHeader(http.StatusNotModified)
 	}))
 	defer srv.Close()
-	_, err := Install(context.Background(), t.TempDir(), srv.URL+"/acme/app.tgz")
+	_, err := pkg.Install(context.Background(), t.TempDir(), srv.URL+"/acme/app.tgz")
 	if err == nil || !strings.Contains(err.Error(), "no cached body") {
 		t.Fatalf("install error = %v, want the missing cache reported", err)
 	}

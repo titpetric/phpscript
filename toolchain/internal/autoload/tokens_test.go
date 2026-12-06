@@ -1,22 +1,23 @@
-package autoload
+package autoload_test
 
 import (
+	"path/filepath"
 	"testing"
+
+	pkg "github.com/titpetric/phpscript/toolchain/internal/autoload"
 )
 
-func TestTokenDeclarations(t *testing.T) {
-	src := "<?php\n\nnamespace Acme\\Sub;\n\nclass Thing {}\ninterface Hook {}\ntrait Helper {}\n"
-	names := tokenDeclarations(src)
-	want := []string{"Acme\\Sub\\Thing", "Acme\\Sub\\Hook", "Acme\\Sub\\Helper"}
-	if len(names) != len(want) {
-		t.Fatalf("names = %v, want %v", names, want)
+// TestScanReadsTokenFallback covers the scan of a file the parser refuses:
+// the class names come from the tokenizer instead.
+func TestScanReadsTokenFallback(t *testing.T) {
+	ext := t.TempDir()
+	writeFile(t, filepath.Join(ext, "legacy.php"), "<?php\n\nnamespace Legacy;\n\ntrait Old {}\n")
+
+	classes, err := pkg.Scan(ext)
+	if err != nil {
+		t.Fatal(err)
 	}
-	for i := range want {
-		if names[i] != want[i] {
-			t.Fatalf("names = %v, want %v", names, want)
-		}
-	}
-	if got := tokenDeclarations("<?php class Flat {}"); len(got) != 1 || got[0] != "Flat" {
-		t.Fatalf("names = %v, want the bare name", got)
+	if got := classes["legacy\\old"]; got != "legacy.php" {
+		t.Fatalf("legacy\\old = %q, want legacy.php", got)
 	}
 }

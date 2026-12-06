@@ -1,4 +1,4 @@
-package updatecmd
+package updatecmd_test
 
 import (
 	"archive/tar"
@@ -19,6 +19,7 @@ import (
 	"github.com/titpetric/phpscript/toolchain/internal/archive"
 	"github.com/titpetric/phpscript/toolchain/internal/sumfile"
 	"github.com/titpetric/phpscript/toolchain/internal/vendoring"
+	pkg "github.com/titpetric/phpscript/toolchain/updatecmd"
 )
 
 func packTGZ(t *testing.T, content string) []byte {
@@ -42,8 +43,8 @@ func packTGZ(t *testing.T, content string) []byte {
 }
 
 func TestNewCommand(t *testing.T) {
-	command := NewCommand(nil, &flags.Options{})
-	if command.Name != "update" || command.Title != Name || command.Run == nil || command.Bind == nil {
+	command := pkg.NewCommand(nil, &flags.Options{})
+	if command.Name != "update" || command.Title != pkg.Name || command.Run == nil || command.Bind == nil {
 		t.Fatalf("command = %+v", command)
 	}
 	set := helpdocs.NewFlagSet("update")
@@ -83,7 +84,7 @@ func TestRun(t *testing.T) {
 		VCSPath:   url,
 		VCSRef:    archive.Digest(first),
 	}}}
-	opts := Options{Sum: filepath.Join(dir, "phpscript.sum"), Ext: filepath.Join(dir, "ext")}
+	opts := pkg.Options{Sum: filepath.Join(dir, "phpscript.sum"), Ext: filepath.Join(dir, "ext")}
 	if err := sum.Save(opts.Sum); err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +94,7 @@ func TestRun(t *testing.T) {
 
 	var out bytes.Buffer
 	opts.Out = &out
-	if err := Run(context.Background(), opts, nil); err != nil {
+	if err := pkg.Run(context.Background(), opts, nil); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(out.String(), reference+" is up to date") {
@@ -102,13 +103,13 @@ func TestRun(t *testing.T) {
 
 	version.Store(1)
 	out.Reset()
-	if err := Run(context.Background(), opts, []string{reference}); err != nil {
+	if err := pkg.Run(context.Background(), opts, []string{reference}); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(out.String(), "updated "+reference) {
 		t.Fatalf("output = %q", out.String())
 	}
-	if err := Run(context.Background(), opts, []string{"github.com/acme/missing"}); err == nil ||
+	if err := pkg.Run(context.Background(), opts, []string{"github.com/acme/missing"}); err == nil ||
 		!strings.Contains(err.Error(), "no package") {
 		t.Fatalf("unmatched reference = %v, want an error", err)
 	}
@@ -152,25 +153,25 @@ func TestRunGit(t *testing.T) {
 
 	sum := &sumfile.File{}
 	for _, ref := range readReferences(t) {
-		pkg, err := vendoring.Install(context.Background(), ext, ref)
+		entry, err := vendoring.Install(context.Background(), ext, ref)
 		if err != nil {
 			t.Fatalf("install %s: %v", ref, err)
 		}
-		sum.Add(pkg)
+		sum.Add(entry)
 	}
-	opts := Options{Sum: filepath.Join(dir, "phpscript.sum"), Ext: ext}
+	opts := pkg.Options{Sum: filepath.Join(dir, "phpscript.sum"), Ext: ext}
 	if err := sum.Save(opts.Sum); err != nil {
 		t.Fatal(err)
 	}
 
 	var out bytes.Buffer
 	opts.Out = &out
-	if err := Run(context.Background(), opts, nil); err != nil {
+	if err := pkg.Run(context.Background(), opts, nil); err != nil {
 		t.Fatal(err)
 	}
-	for _, pkg := range sum.Packages {
-		if !strings.Contains(out.String(), pkg.Reference+" is up to date") {
-			t.Fatalf("output = %q, want %s up to date", out.String(), pkg.Reference)
+	for _, entry := range sum.Packages {
+		if !strings.Contains(out.String(), entry.Reference+" is up to date") {
+			t.Fatalf("output = %q, want %s up to date", out.String(), entry.Reference)
 		}
 	}
 }
@@ -187,14 +188,14 @@ func TestRunLocal(t *testing.T) {
 		t.Fatal(err)
 	}
 	sum := &sumfile.File{Packages: []sumfile.Package{{Reference: "code", VCS: sumfile.VCSLocal}}}
-	opts := Options{Sum: "phpscript.sum", Ext: "ext"}
+	opts := pkg.Options{Sum: "phpscript.sum", Ext: "ext"}
 	if err := sum.Save(opts.Sum); err != nil {
 		t.Fatal(err)
 	}
 
 	var out bytes.Buffer
 	opts.Out = &out
-	if err := Run(context.Background(), opts, nil); err != nil {
+	if err := pkg.Run(context.Background(), opts, nil); err != nil {
 		t.Fatal(err)
 	}
 	loaded, err := sumfile.Load(opts.Sum)

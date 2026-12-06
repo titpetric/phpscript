@@ -1,10 +1,11 @@
-package vendoring
+package vendoring_test
 
 import (
 	"path/filepath"
 	"testing"
 
 	"github.com/titpetric/phpscript/toolchain/internal/sumfile"
+	pkg "github.com/titpetric/phpscript/toolchain/internal/vendoring"
 )
 
 func TestDest(t *testing.T) {
@@ -18,7 +19,7 @@ func TestDest(t *testing.T) {
 		{sumfile.Package{Reference: "cdn.si/acme/app", VCS: sumfile.VCSArchive, VCSPath: "https://cdn.si/acme/app.tgz"}, filepath.Join("ext", "cdn.si", "acme", "app")},
 	}
 	for _, c := range cases {
-		if got := Dest(ext, c.pkg); got != c.want {
+		if got := pkg.Dest(ext, c.pkg); got != c.want {
 			t.Errorf("Dest(%+v) = %q, want %q", c.pkg, got, c.want)
 		}
 	}
