@@ -156,7 +156,7 @@ func (g *generator) bindingsSections(symbols []list.Symbol) string {
 			rows = append(rows, []string{
 				s.Kind,
 				g.named(group.area, s.Kind, name),
-				"`" + cell(short(group.area, s.Signature)) + "`",
+				"`" + cell(scriptSignature(group.area, s.Signature)) + "`",
 			})
 		}
 		b.WriteString(table([]string{"Kind", "Name", "Signature"}, rows))
@@ -168,6 +168,11 @@ func (g *generator) bindingsSections(symbols []list.Symbol) string {
 // heading already names.
 func short(area, text string) string {
 	return strings.TrimPrefix(text, area+`\`)
+}
+
+// scriptSignature drops the void return, which go spells as no return at all.
+func scriptSignature(area, text string) string {
+	return strings.TrimSuffix(short(area, text), ": void")
 }
 
 // cell escapes what would end a table cell early.

@@ -3024,7 +3024,7 @@ Area `Runtime\PS\HTTP`.
 /**
  * HTTP\Server listens on $addr and answers through $handler, an HTTP\Mux or
  * anything else that answers a request; $workers bounds how many requests the
- * server answers at once and defaults to the number of cores.
+ * server answers at once and defaults to half the cores.
  * $server->listen() binds and returns the address, $server->wait() blocks
  * until the script runs out of time, and $server->shutdown() stops it,
  * letting what is in flight finish.
@@ -3036,27 +3036,13 @@ class HTTP\Server
     // addr answers the address the server bound, empty until it has listened.
     public function addr(): string {}
 
-    /**
-     * close stops the server at once, dropping everything in flight, and returns
-     * the error shutdown() swallows. To let a request in flight finish, a script
-     * calls shutdown().
-     */
+    // close stops the server at once and returns the error shutdown() swallows.
     public function close(): void {}
 
-    /**
-     * listen binds the address, starts answering, and returns the address it
-     * bound. It does not block: the script goes on. It calls wait() when its work
-     * completes.
-     */
+    // listen binds the address, starts answering, and returns the address it bound.
     public function listen(): string {}
 
-    /**
-     * shutdown is http.Server.Shutdown with a second of grace, then Close.
-     * 
-     * It returns no value and throws no error: a register_shutdown_function
-     * callback has nowhere to put one. Calling it twice, or without having
-     * listened, is not an error either.
-     */
+    // shutdown stops the server with a second of grace, then Close, and returns no value.
     public function shutdown(): void {}
 
     // wait blocks until the script runs out of time or its client leaves.

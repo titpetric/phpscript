@@ -66,6 +66,7 @@ The rows below come from the runtime this build binds: `phpscript list --runtime
 | [`errors`](https://pkg.go.dev/errors)               | `Runtime\Go\Errors`        |
 | [`fmt`](https://pkg.go.dev/fmt)                     | `Runtime\Go\Fmt`           |
 | [`io`](https://pkg.go.dev/io)                       | `Runtime\Go\IO`            |
+| [`net`](https://pkg.go.dev/net)                     | `Runtime\Go\Net`           |
 | [`net/http`](https://pkg.go.dev/net/http)           | `Runtime\Go\Net\HTTP`      |
 | [`os`](https://pkg.go.dev/os)                       | `Runtime\Go\Os`            |
 | [`os/exec`](https://pkg.go.dev/os/exec)             | `Runtime\Go\Os\Exec`       |
@@ -109,22 +110,22 @@ Each area with every name it binds, in the order `phpscript list --bindings` pri
 | function | [`Marshal`](https://pkg.go.dev/encoding/json#Marshal)       | `Marshal(mixed): string`                 |
 | function | [`NewDecoder`](https://pkg.go.dev/encoding/json#NewDecoder) | `NewDecoder(object): object`             |
 | function | [`NewEncoder`](https://pkg.go.dev/encoding/json#NewEncoder) | `NewEncoder(object): object`             |
-| function | [`Unmarshal`](https://pkg.go.dev/encoding/json#Unmarshal)   | `Unmarshal(string, mixed): void`         |
+| function | [`Unmarshal`](https://pkg.go.dev/encoding/json#Unmarshal)   | `Unmarshal(string, mixed)`               |
 | function | [`Valid`](https://pkg.go.dev/encoding/json#Valid)           | `Valid(string): bool`                    |
 | class    | [`Decoder`](https://pkg.go.dev/encoding/json#Decoder)       | `new Runtime\Go\Encoding\JSON\Decoder()` |
 | class    | [`Encoder`](https://pkg.go.dev/encoding/json#Encoder)       | `new Runtime\Go\Encoding\JSON\Encoder()` |
 
 ### `Runtime\Go\Errors` (`errors`)
 
-| Kind     | Name                                   | Signature           |
-|----------|----------------------------------------|---------------------|
-| function | [`New`](https://pkg.go.dev/errors#New) | `New(string): void` |
+| Kind     | Name                                   | Signature     |
+|----------|----------------------------------------|---------------|
+| function | [`New`](https://pkg.go.dev/errors#New) | `New(string)` |
 
 ### `Runtime\Go\Fmt` (`fmt`)
 
 | Kind     | Name                                          | Signature                                 |
 |----------|-----------------------------------------------|-------------------------------------------|
-| function | [`Errorf`](https://pkg.go.dev/fmt#Errorf)     | `Errorf(string, mixed ...): void`         |
+| function | [`Errorf`](https://pkg.go.dev/fmt#Errorf)     | `Errorf(string, mixed ...)`               |
 | function | [`Fprintf`](https://pkg.go.dev/fmt#Fprintf)   | `Fprintf(object, string, mixed ...): int` |
 | function | [`Sprint`](https://pkg.go.dev/fmt#Sprint)     | `Sprint(mixed ...): string`               |
 | function | [`Sprintf`](https://pkg.go.dev/fmt#Sprintf)   | `Sprintf(string, mixed ...): string`      |
@@ -139,21 +140,28 @@ Each area with every name it binds, in the order `phpscript list --bindings` pri
 | function | [`ReadFull`](https://pkg.go.dev/io#ReadFull)       | `ReadFull(object, string): int`    |
 | function | [`WriteString`](https://pkg.go.dev/io#WriteString) | `WriteString(object, string): int` |
 
+### `Runtime\Go\Net` (`net`)
+
+| Kind     | Name                                      | Signature                        |
+|----------|-------------------------------------------|----------------------------------|
+| function | [`Listen`](https://pkg.go.dev/net#Listen) | `Listen(string, string): object` |
+
 ### `Runtime\Go\Net\HTTP` (`net/http`)
 
 | Kind     | Name                                                                                 | Signature                                    |
 |----------|--------------------------------------------------------------------------------------|----------------------------------------------|
 | function | [`CanonicalHeaderKey`](https://pkg.go.dev/net/http#CanonicalHeaderKey)               | `CanonicalHeaderKey(string): string`         |
 | function | [`DetectContentType`](https://pkg.go.dev/net/http#DetectContentType)                 | `DetectContentType(string): string`          |
-| function | [`Error`](https://pkg.go.dev/net/http#Error)                                         | `Error(object, string, int): void`           |
+| function | [`Error`](https://pkg.go.dev/net/http#Error)                                         | `Error(object, string, int)`                 |
 | function | [`Get`](https://pkg.go.dev/net/http#Get)                                             | `Get(string): object`                        |
 | function | [`Head`](https://pkg.go.dev/net/http#Head)                                           | `Head(string): object`                       |
-| function | [`ListenAndServe`](https://pkg.go.dev/net/http#ListenAndServe)                       | `ListenAndServe(string, object): void`       |
+| function | [`ListenAndServe`](https://pkg.go.dev/net/http#ListenAndServe)                       | `ListenAndServe(string, object)`             |
 | function | [`NewRequest`](https://pkg.go.dev/net/http#NewRequest)                               | `NewRequest(string, string, object): object` |
 | function | [`NewServeMux`](https://pkg.go.dev/net/http#NewServeMux)                             | `NewServeMux(): object`                      |
-| function | [`NotFound`](https://pkg.go.dev/net/http#NotFound)                                   | `NotFound(object, object): void`             |
+| function | [`NotFound`](https://pkg.go.dev/net/http#NotFound)                                   | `NotFound(object, object)`                   |
 | function | [`ParseTime`](https://pkg.go.dev/net/http#ParseTime)                                 | `ParseTime(string): object`                  |
 | function | [`Post`](https://pkg.go.dev/net/http#Post)                                           | `Post(string, string, object): object`       |
+| function | [`Serve`](https://pkg.go.dev/net/http#Serve)                                         | `Serve(object, object)`                      |
 | function | [`StatusText`](https://pkg.go.dev/net/http#StatusText)                               | `StatusText(int): string`                    |
 | constant | [`MethodDelete`](https://pkg.go.dev/net/http#MethodDelete)                           | `"DELETE"`                                   |
 | constant | [`MethodGet`](https://pkg.go.dev/net/http#MethodGet)                                 | `"GET"`                                      |
@@ -265,7 +273,7 @@ Each area with every name it binds, in the order `phpscript list --bindings` pri
 | function | [`Now`](https://pkg.go.dev/time#Now)                     | `Now(): object`                  |
 | function | [`Parse`](https://pkg.go.dev/time#Parse)                 | `Parse(string, string): object`  |
 | function | [`ParseDuration`](https://pkg.go.dev/time#ParseDuration) | `ParseDuration(string): int`     |
-| function | [`Sleep`](https://pkg.go.dev/time#Sleep)                 | `Sleep(int): void`               |
+| function | [`Sleep`](https://pkg.go.dev/time#Sleep)                 | `Sleep(int)`                     |
 | class    | [`Location`](https://pkg.go.dev/time#Location)           | `new Runtime\Go\Time\Location()` |
 | class    | [`Time`](https://pkg.go.dev/time#Time)                   | `new Runtime\Go\Time\Time()`     |
 
@@ -278,9 +286,9 @@ Each area with every name it binds, in the order `phpscript list --bindings` pri
 | function | `bool`    | `bool(mixed ...): mixed`            |
 | function | `byte`    | `byte(mixed ...): mixed`            |
 | function | `cap`     | `cap(mixed): int`                   |
-| function | `clear`   | `clear(mixed): void`                |
+| function | `clear`   | `clear(mixed)`                      |
 | function | `copy`    | `copy(mixed, mixed): int`           |
-| function | `delete`  | `delete(mixed, mixed): void`        |
+| function | `delete`  | `delete(mixed, mixed)`              |
 | function | `float32` | `float32(mixed ...): mixed`         |
 | function | `float64` | `float64(mixed ...): mixed`         |
 | function | `getenv`  | `getenv(string): mixed`             |
@@ -294,9 +302,9 @@ Each area with every name it binds, in the order `phpscript list --bindings` pri
 | function | `max`     | `max(mixed ...): mixed`             |
 | function | `min`     | `min(mixed ...): mixed`             |
 | function | `numcpu`  | `numcpu(): int`                     |
-| function | `panic`   | `panic(mixed): void`                |
-| function | `print`   | `print(mixed ...): void`            |
-| function | `println` | `println(mixed ...): void`          |
+| function | `panic`   | `panic(mixed)`                      |
+| function | `print`   | `print(mixed ...)`                  |
+| function | `println` | `println(mixed ...)`                |
 | function | `rune`    | `rune(mixed ...): mixed`            |
 | function | `string`  | `string(mixed ...): mixed`          |
 | function | `uint`    | `uint(mixed ...): mixed`            |
@@ -341,7 +349,7 @@ Each area with every name it binds, in the order `phpscript list --bindings` pri
 | function | `apache_request_headers` | `apache_request_headers(): array`       |
 | function | `get_all_headers`        | `get_all_headers(): array`              |
 | function | `getallheaders`          | `getallheaders(): array`                |
-| function | `header`                 | `header(string, mixed ...): void`       |
+| function | `header`                 | `header(string, mixed ...)`             |
 | function | `http_response_code`     | `http_response_code(mixed ...): mixed`  |
 | function | `setcookie`              | `setcookie(string, mixed ...): bool`    |
 | function | `setrawcookie`           | `setrawcookie(string, mixed ...): bool` |

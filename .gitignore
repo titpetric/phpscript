@@ -1,5 +1,6 @@
 vendor
 /phpscript
+!/phpscript/
 /docs/data
 /docs/log
 *.pprof

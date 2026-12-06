@@ -151,13 +151,13 @@ The mux registers straight on the router of the service and keeps no routes, lea
 
 ## The worker pool
 
-`HTTP\Server`'s third argument is how many requests the server answers at once and its fourth is how deep the queue behind them is. Omitted, they are the number of cores and 1024.
+`HTTP\Server`'s third argument is how many requests the server answers at once and its fourth is how deep the queue behind them is. Omitted, they are half the cores, at least two, and 1024.
 
 ```php
 $http = new HTTP\Server($addr, $mux, 4, 64);
 ```
 
-Each worker holds a private runtime, forked from the script's runtime. Workers are the parallelism and the queue is the backpressure. A request that finds every worker busy waits its turn and starts no new runtime. A filling queue means the caller waits, which is the signal that it should. A handler doing no IO can use about as many workers as there are cores, while one that waits on a database wants more.
+Each worker holds a private runtime, forked from the script's runtime. Workers are the parallelism and the queue is the backpressure. A request that finds every worker busy waits its turn and starts no new runtime. A filling queue means the caller waits, which is the signal that it should. A handler doing no IO can use about half the cores, while one that waits on a database wants more.
 
 ## What a handler can reach
 
