@@ -58,7 +58,7 @@ class Server
 
         $workers = intval(getenv('VANILLA_WORKERS'));
         if ($workers < 1) {
-            $workers = 4;
+            $workers = 2;
         }
 
         return [

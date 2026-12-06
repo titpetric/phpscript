@@ -40,17 +40,9 @@ type poolWorker struct {
 }
 
 // NewPool forks rt into workers runtimes, each borrowed by one run at a time.
-//
-// Zero workers is GOMAXPROCS, the parallelism for work that is all CPU. That
-// fits a PHP handler doing no IO; a host whose handlers wait on a database
-// wants more. Zero queue is DefaultQueue.
-//
-// The pool calls output once per worker, for where that worker's runtime
-// writes until a run pushes a writer. A host wanting a run's output
-// somewhere else pushes one inside the run; see Runtime.PushOutput.
 func NewPool(rt *Runtime, workers, queue int, output func() io.Writer) *Pool {
 	if workers <= 0 {
-		workers = goruntime.GOMAXPROCS(0)
+		workers = max(2, goruntime.GOMAXPROCS(0)/2)
 	}
 	if queue <= 0 {
 		queue = DefaultQueue
@@ -78,13 +70,7 @@ func (p *Pool) Workers() int { return p.workers }
 // Queue answers how many runs it holds waiting.
 func (p *Pool) Queue() int { return p.queue }
 
-// Submit runs job on a borrowed runtime and waits for it. It reports whether
-// the job ran.
-//
-// It answers false when ctx ends first, and on a closed pool. For a served
-// request the first is the client leaving: the pool drops a waiting run. A
-// started run continues to notice the disconnect through connection_aborted,
-// because stopping it halfway is the handler's call.
+// Submit runs job on a borrowed runtime and reports whether it ran.
 func (p *Pool) Submit(ctx context.Context, job Job) bool {
 	var done <-chan struct{}
 	if ctx != nil {

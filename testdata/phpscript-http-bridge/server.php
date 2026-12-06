@@ -24,7 +24,7 @@ class Server {
 
 		$workers = intval(getenv("TESTSERVER_WORKERS"));
 		if ($workers < 1) {
-			$workers = 4;
+			$workers = 2;
 		}
 
 		$limit = intval(getenv("TESTSERVER_LIMIT"));

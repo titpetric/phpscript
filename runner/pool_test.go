@@ -13,8 +13,7 @@ import (
 // worker count is the parallelism; the queue depth is the backpressure. A
 // caller can read both back off the pool it holds.
 //
-// Zero workers is GOMAXPROCS, the parallelism available for work that is all
-// CPU; zero queue is DefaultQueue.
+// Zero workers is half GOMAXPROCS, at least two; zero queue is DefaultQueue.
 func TestPool(t *testing.T) {
 	rt := mustNew(t, io.Discard, Options{})
 
@@ -29,8 +28,8 @@ func TestPool(t *testing.T) {
 
 	defaults := NewPool(rt, 0, 0, nil)
 	defer defaults.Close()
-	if got, want := defaults.Workers(), goruntime.GOMAXPROCS(0); got != want {
-		t.Errorf("Workers() = %d on a zero worker count, want GOMAXPROCS %d", got, want)
+	if got, want := defaults.Workers(), max(2, goruntime.GOMAXPROCS(0)/2); got != want {
+		t.Errorf("Workers() = %d on a zero worker count, want %d", got, want)
 	}
 	if got := defaults.Queue(); got != DefaultQueue {
 		t.Errorf("Queue() = %d on a zero queue, want DefaultQueue %d", got, DefaultQueue)

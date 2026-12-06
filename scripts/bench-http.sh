@@ -80,11 +80,11 @@ side="${1:-before}"
 segments="${BENCH_SEGMENTS:-6}"
 duration="${BENCH_DURATION:-3s}"
 warmup="${BENCH_WARMUP:-2s}"
-# Concurrency 1 is the delta. 4 is the queueing table and is never the headline:
+# Concurrency 1 is the delta. 2 is the queueing table and is never the headline:
 # the PHP side answers TESTSERVER_WORKERS requests at once behind the queue of
 # 64 the script's `config()` sets. Above the worker count the comparison stops
 # being honest.
-concurrencies="${BENCH_CONCURRENCY:-1 4}"
+concurrencies="${BENCH_CONCURRENCY:-1 2}"
 # The six sides, one directory each under testdata/. The default pair is the
 # one that needs no docker; the rest are opt-in.
 #
@@ -95,7 +95,8 @@ concurrencies="${BENCH_CONCURRENCY:-1 4}"
 #	vanilla-apache   testdata/php-vanilla on apache with mod_php
 #	vanilla-nginx    testdata/php-vanilla on nginx with php-fpm
 targets="${BENCH_TARGETS:-goserver bridge}"
-workers="${TESTSERVER_WORKERS:-4}"
+workers="${TESTSERVER_WORKERS:-$(( $(nproc) / 2 ))}"
+[ "$workers" -lt 2 ] && workers=2
 # The vanilla profiles listen here and answer this many requests at once, which
 # is TESTSERVER_WORKERS on the other three. compose.yml reads all three.
 vanilla_port="${VANILLA_PORT:-8098}"
@@ -191,7 +192,7 @@ command -v phpscript | grep -q "^$root/bin/" || {
 	echo "GOMEMLIMIT: $GOMEMLIMIT"
 	echo "GOGC: $GOGC"
 	echo "cores: $(nproc)"
-	echo "GOMAXPROCS: unset: both servers take every core"
+	echo "GOMAXPROCS: unset; both servers answer on $workers workers"
 	echo "binary: $(command -v phpscript)"
 	echo "go floor: $root/bin/testserver-go"
 	echo "load generator: $(wrk --version 2>&1 | head -1)"
@@ -401,6 +402,14 @@ stop_server() {
 	esac
 	[ -n "${server_pid:-}" ] || return 0
 	kill "$server_pid" 2>/dev/null || true
+	for _ in $(seq 1 50); do
+		kill -0 "$server_pid" 2>/dev/null || break
+		sleep 0.1
+	done
+	if kill -0 "$server_pid" 2>/dev/null; then
+		echo "$server_kind ignored SIGTERM for 5s, killed" >&2
+		kill -KILL "$server_pid" 2>/dev/null || true
+	fi
 	wait "$server_pid" 2>/dev/null || true
 	server_pid=""
 	server_kind=""

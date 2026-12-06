@@ -79,17 +79,19 @@ func routes() *http.ServeMux {
 	return mux
 }
 
+const indexBody = "phpscript test server\n\n" +
+	"GET  /             this page ('{$}' anchors it; a bare\n" +
+	"                   'GET /' is a net/http subtree and would\n" +
+	"                   answer for every path nothing else claimed)\n" +
+	"GET  /hello        a greeting\n" +
+	"GET  /users/{id}   reads a path value\n" +
+	"POST /echo         reports the request it was given\n" +
+	"GET  /slow         holds the connection, and notices if you leave\n" +
+	"GET  /info         runtime information\n"
+
 func index(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	fmt.Fprint(w, "phpscript test server\n\n")
-	fmt.Fprint(w, "GET  /             this page ('{$}' anchors it; a bare\n")
-	fmt.Fprint(w, "                   'GET /' is a net/http subtree and would\n")
-	fmt.Fprint(w, "                   answer for every path nothing else claimed)\n")
-	fmt.Fprint(w, "GET  /hello        a greeting\n")
-	fmt.Fprint(w, "GET  /users/{id}   reads a path value\n")
-	fmt.Fprint(w, "POST /echo         reports the request it was given\n")
-	fmt.Fprint(w, "GET  /slow         holds the connection, and notices if you leave\n")
-	fmt.Fprint(w, "GET  /info         runtime information\n")
+	_, _ = io.WriteString(w, indexBody)
 }
 
 func hello(w http.ResponseWriter, r *http.Request) {
@@ -98,7 +100,7 @@ func hello(w http.ResponseWriter, r *http.Request) {
 	if name == "" {
 		name = "world"
 	}
-	fmt.Fprintf(w, "hello %s\n", name)
+	_, _ = io.WriteString(w, "hello "+name+"\n")
 }
 
 func showUser(w http.ResponseWriter, r *http.Request) {
