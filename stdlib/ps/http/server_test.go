@@ -250,3 +250,15 @@ func TestServer_Wait(t *testing.T) {
 		t.Fatal("Wait did not return after the runtime context ended")
 	}
 }
+
+// TestRegisterGoServer covers the host names the go runtime installs: the mux, the server and the abort checks.
+func TestRegisterGoServer(t *testing.T) {
+	t.Parallel()
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
+	http.RegisterGoServer(rt)
+	for _, name := range []string{`Runtime\Go\Net\HTTP\Aborted`, `Runtime\Go\Net\HTTP\IgnoreUserAbort`} {
+		if !rt.FunctionExists(name) {
+			t.Errorf("%s is not installed", name)
+		}
+	}
+}

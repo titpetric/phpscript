@@ -35,7 +35,7 @@ The first run creates the `docker-container` builder `phpscript`, because the de
 
 ## The jobs outside the default pipeline
 
-`setup` installs the one tool `atkins.yml` calls by name, `splint`, at the revision its repository holds. The repository changes it. A tag would lag a fix made for a job here.
+`setup` installs the tools `atkins.yml` calls by name, `splint` and `ruleslint`, at the revision their repository holds. The repository changes them. A tag would lag a fix made for a job here.
 
 `bench` delegates to two jobs. `taskset -c 3` narrows the affinity mask to one core. Go reads that mask for `GOMAXPROCS`, leaving a `b.RunParallel` benchmark there to run a single goroutine: a contention fix measures as zero, a contention regression as nothing. `bench:pinned` skips three parallel benchmarks. `bench:parallel` runs them unpinned, at the higher `-count`: a parallel benchmark on a shared box is the noisiest number in the set. `BenchmarkLookupTreeSize` is serial, and the `$` anchoring the first selector name keeps it in the pinned job.
 
@@ -90,6 +90,8 @@ The index comes first, the markdown second. The index is a Go file the next buil
 
 `gen:fixtures` is the matrix run again with `-o`, a second execution of the suite. The gate runs on every pipeline invocation and this job does not. Paying for the report on demand is the cheaper half. The command names no `--profile`, `--count` or `--time`: a timing that differs by a millisecond per run would dirty every commit.
 
+`test:phpscript:cover` builds the binary with `-cover` and runs the fixtures with `GOCOVERDIR` set, so the Go code a fixture reaches lands in `cover/fixtures.cov`. `test:detail` covers the suite. The fixtures cover the bindings and runtime code a script drives.
+
 The Go coverage pair reads the `cover/pkg.cov` that `test:detail` wrote, through the `.md.tpl` template beside each document. `splint coverage` answers this. splint reads the Go source alongside the profile, which lets a row hold the cognitive complexity and the line count next to the percentage, sorted, in markdown tables. Two documents: a reader scans the per-package summary, while the per-function detail serves somebody hunting the gap. Each is the same command with the other template.
 
 A tree without a measurement leaves the documents alone and writes no empty report. The coverage pair needs `atkins test:detail`. It names the missing input and exits 0.
@@ -103,6 +105,8 @@ Each release asset keeps its basename. `docs/coverage/phpscript.md` links `phpsc
 `splint ./...` runs bare, over all rules at all severities: one finding fails the run. It had a ratchet over `scripts/splint-baseline.json` until the tree reached zero. A baseline records the findings of the commit that writes it: eighteen files over the length limit stayed there while nobody lowered the number, and the count drifted above the recorded number without failing anything. The target for each rule is zero.
 
 vale keeps its gate: its exit status reads a rule's level alone. Three write-good rules at `level: warning` printed 4,606 findings and passed. [`scripts/vale-gate.sh`](../scripts/vale-gate.sh) states the reasoning. Its baseline holds no rule at all.
+
+`ruleslint` reads `.ruleslint.conf`: every file under `stdlib/go/bindings` binds one import path from `init()`, with the names inside the installer closure `runner.RegisterNamespace` takes. A file declares no package-level `const`, `var` or `type`: the init body spells the area and nothing outlives the call. The principle is the tree's: the tree avoids package state, and a table belongs to the function that reads it.
 
 `bindlint` is the house rule splint cannot see. A binding that points at `*model.Array` or `*model.Object` answers for the values the interpreter built and refuses the Go slice, map or struct another binding returned. [Allocation and performance](allocation-performance.md) states the rules it reads.
 

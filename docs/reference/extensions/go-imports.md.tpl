@@ -36,11 +36,11 @@ echo "a" . "b";                  // php's concatenation
 echo strings . "x";              // php's too: no member follows the dot
 ```
 
-The import takes the name for the file that wrote it. A file holding a constant named `http` and an `import "net/http"` reads `http . FOO` as the member `FOO` of the package. Name the constant something else, or reach the area by its own name.
+The import takes the name for the file that wrote it. A file holding a constant named `http` and an `import "net/http"` reads `http . FOO` as the member `FOO` of the package. Name the constant something else.
 
 ## One file
 
-An import binds the file that wrote it and reaches neither a file it includes nor a file that includes it. The name is a parser binding, made while the file parses. An include parses its own file: a helper the entry includes writes its own `import "strings";` before it spells `strings.ToUpper`. The entry's import leaves nothing behind in it. Reaching the area by its name, `Runtime\Go\Strings\ToUpper`, needs no import in any file.
+An import binds the file that wrote it and reaches neither a file it includes nor a file that includes it. The name is a parser binding, made while the file parses. An include parses its own file: a helper the entry includes writes its own `import "strings";` before it spells `strings.ToUpper`. The entry's import leaves nothing behind in it. The dotted name is the only name a script writes: no file spells the area.
 
 The top level of the file holds the statement, beside the `use` that admits it. The runtime installs the area from the top-level statements before the file runs. An import below an `if` would name a package the parse resolved while the run never installs it. The parser refuses such an import at the line that writes it.
 
@@ -53,7 +53,7 @@ The top level of the file holds the statement, beside the `use` that admits it. 
 | `new http.Request`        | `Runtime\Go\Net\HTTP\Request`    | a type the area enumerated          |
 | `make([]http.Request, 2)` | `[]Runtime\Go\Net\HTTP\Request`  | the same type, as a slice's element |
 
-The area answers under its own name as well: `Runtime\Go\Net\HTTP\StatusText(404)` needs no import. `function_exists` reports the resolved name. The dotted spelling belongs to the parser. The runtime answers for the area name alone.
+`function_exists` reports the resolved area name. A script writes the dotted spelling, the parser resolves it to that name, and no file imports an area to write one.
 
 ## The packages
 
@@ -61,7 +61,11 @@ The rows below come from the runtime this build binds: `phpscript list --runtime
 
 {{PACKAGES}}
 
-A package var binds as a constant: `sql.ErrNoRows` arrives as the error value itself, the same value the package returns. Two reads name one value. `throw sql.ErrNoRows` passes the catch clause the error go defines. `json.NewEncoder` takes any `io.Writer`, the response writer a handler holds included. `Encode` converts a php array the way `json_encode` does and appends go's newline.
+A package var binds as a constant: `sql.ErrNoRows` arrives as the error value itself, the same value the package returns. Two reads name one value. `throw sql.ErrNoRows` passes the catch clause the error go defines.
+
+A binding is the go symbol itself: the call runs go's function and the value is the one go returns. A slice stays a go slice, a map a go map. A struct is the one class the area makes. No binding converts a value into a phpscript array or object. The PHP shapes belong to `Runtime\PS`.
+
+`sql.Open` binds go's function. The binary links no driver, so a host that wants one imports it, and the name the driver registers is the first argument.
 
 ## The bindings
 
@@ -71,36 +75,33 @@ Each area with every name it binds, in the order `phpscript list --bindings` pri
 
 ## Writing a package
 
-A binding package names what it binds, one entry per name, and `stdlib/go/bindings` does the rest:
+Every go area is under `stdlib/go/bindings`, one file per import path, named for the path with dashes: `encoding-json.go`, `net-http.go`, `os-exec.go`. A file is package `bindings`. It imports go's package under its own name. `net-http.go` writes `http.NewRequest`, never an alias:
 
 ```go
-package http
-
-import (
-	gohttp "net/http"
-
-	"github.com/titpetric/phpscript/stdlib/go/bindings"
-)
-
-var Set = bindings.For("net/http").
-	Bind("NewRequest", gohttp.NewRequest).
-	Bind("StatusOK", gohttp.StatusOK).
-	Type(gohttp.Client{})
+// net-http.go
 
 func init() {
-	Set.Install()
+	runner.RegisterNamespace(gobind.Namespace("net/http"), func(rt *runner.Runtime) {
+		gobind.For("net/http").
+			Bind("NewRequest", http.NewRequest).
+			Bind("StatusOK", http.StatusOK).
+			Type(http.Client{}).
+			Register(rt)
+	})
 }
 ```
 
-An entry is a triple: the import path of the set, the name go spells, the value. A func binds as a function of the area, and every other value as one of its constants. `Install` contributes the area, and the import installs it on the runtime that reads the file.
+A file declares nothing at package scope: no `const` names the area, and no `var` holds a set. `init()` registers the area with the bindings in its closure. `gobind.Namespace` spells the area, `gobind.For` discovers the types the signatures reach, and `.ruleslint.conf` fails a file that declares package state.
 
-The folder is the area, as every binding folder is: `stdlib/go/net/http` is `Runtime\Go\Net\HTTP`. A new package lands as a folder of its import path, with its names in one file and its test beside it.
+A binding names the symbol go exports. A helper that converts a value into a phpscript shape is a `Runtime\PS` concern, not this package's.
+
+A new stdlib path lands as one file named for it. A `.phpt` fixture under `tests/fixtures/stdlib/go` covers the binding, because the symbol is the standard library's.
 
 ### The types come out of the signatures
 
 `Bind` names functions. The types a script reaches are the ones those signatures already imply. The set walks them: `http.NewRequest` names `*http.Request`, whose fields name `http.Header` and the url behind it, and whose methods name `*http.Cookie`. Every struct of the package the walk reaches registers as a class of the area, and `new http.Request` and `make([]http.Request, 2)` resolve to one.
 
-The walk stops six levels from a bound signature. Past that it pulls in the transitive closure of the standard library for no gain. A struct it does not reach, `http.Client` among them, is one line: `Type(gohttp.Client{})` seeds the walk from the type itself. An interface, a named map and a func type register no class, because `new` would answer a nil of one. The technique is [gozero](https://github.com/titpetric/gozero)'s, which discovers the types behind its bindings the same way.
+The walk stops six levels from a bound signature. Past that it pulls in the transitive closure of the standard library for no gain. A struct it does not reach, `http.Client` among them, is one line: `Type(http.Client{})` seeds the walk from the type itself. An interface, a named map and a func type register no class, because `new` would answer a nil of one. The technique is [gozero](https://github.com/titpetric/gozero)'s, which discovers the types behind its bindings the same way.
 
 ### A package this build does not link
 
@@ -117,10 +118,10 @@ go tool nm $(which phpscript) \
 
 | Not bound                                | Why                                                                                        |
 |------------------------------------------|--------------------------------------------------------------------------------------------|
-| An aliased import, `import x "net/http"` | The path's last segment is the name. An area reached under another name is the `use` of it |
+| An aliased import, `import x "net/http"` | The path's last segment is the name, and the parser binds no other               |
 | A grouped import, `import ( ... )`       | One path per statement, as the go spelling of a `use` is one name per statement            |
 | `fmt.Println`, `fmt.Printf`              | A script writes its output with `echo`, past the output buffer the runtime holds           |
-| `http.ListenAndServe`, `http.HandleFunc` | `HTTP\Server` owns the re-entry a php handler needs                                        |
+| A generic function, `maps.Clone`         | Go holds no value for an uninstantiated generic; the area binds direct symbols or nothing  |
 | A channel, `go`, `select`                | [No channels](go-runtime.md#no-channels); the decision stands                              |
 
 `phpscript lint` reports a call into an opt-in area as an undefined function, as it does for a `use` of one: the linter reads the file and the areas install on the runtime that runs it.

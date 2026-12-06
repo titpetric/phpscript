@@ -16,15 +16,15 @@ func TestURL(t *testing.T) {
 	}{
 		{`Runtime\Go\Net\HTTP`, "function", `Runtime\Go\Net\HTTP\StatusText`, "https://pkg.go.dev/net/http#StatusText"},
 		{`Runtime\Go\Net\HTTP`, "constant", `Runtime\Go\Net\HTTP\StatusOK`, "https://pkg.go.dev/net/http#StatusOK"},
-		{`Runtime\Go\Net\HTTP`, "class", `Runtime\Go\Net\HTTP\Mux`, "https://pkg.go.dev/net/http#ServeMux"},
+		{`Runtime\Go\Net\HTTP`, "class", `Runtime\Go\Net\HTTP\ServeMux`, "https://pkg.go.dev/net/http#ServeMux"},
 		{`Runtime\Go\Net\HTTP`, "class", `Runtime\Go\Net\HTTP\Request`, "https://pkg.go.dev/net/http#Request"},
-		{`Runtime\Go\Net\HTTP`, "method", `Runtime\Go\Net\HTTP\Mux::handle`, "https://pkg.go.dev/net/http#ServeMux.Handle"},
-		{`Runtime\Go\Net\HTTP`, "method", `Runtime\Go\Net\HTTP\ServeMux::serve_http`, "https://pkg.go.dev/net/http#ServeMux.ServeHTTP"},
+		{`Runtime\Go\Net\HTTP`, "method", `Runtime\Go\Net\HTTP\ServeMux::HandleFunc`, "https://pkg.go.dev/net/http#ServeMux.HandleFunc"},
+		{`Runtime\Go\Net\HTTP`, "method", `Runtime\Go\Net\HTTP\ServeMux::ServeHTTP`, "https://pkg.go.dev/net/http#ServeMux.ServeHTTP"},
 		{`Runtime\Go\Database\SQL`, "constant", `Runtime\Go\Database\SQL\ErrNoRows`, "https://pkg.go.dev/database/sql#ErrNoRows"},
 		// A name the runtime adds alongside the package has no page to link.
 		{`Runtime\Go\Net\HTTP`, "function", `Runtime\Go\Net\HTTP\Aborted`, ""},
 		{`Runtime\Go\Net\HTTP`, "function", `Runtime\Go\Net\HTTP\IgnoreUserAbort`, ""},
-		{`Runtime\Go\Net\HTTP`, "method", `Runtime\Go\Net\HTTP\Mux::use`, ""},
+		{`Runtime\Go\Net\HTTP`, "method", `Runtime\Go\Net\HTTP\ServeMux::Use`, ""},
 		// The builtins answer from the namespace; no import path names them.
 		{`Runtime\Go`, "function", `Runtime\Go\len`, ""},
 	} {
@@ -40,7 +40,7 @@ func TestSplitClassName(t *testing.T) {
 	for _, tc := range []struct {
 		name, area, short string
 	}{
-		{`Runtime\Go\Net\HTTP\Mux`, `Runtime\Go\Net\HTTP`, "Mux"},
+		{`Runtime\Go\Net\HTTP\ServeMux`, `Runtime\Go\Net\HTTP`, "ServeMux"},
 		{"stdClass", "", "stdClass"},
 	} {
 		area, short := splitClassName(tc.name)

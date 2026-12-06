@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"reflect"
 	"sort"
 	"strconv"
 	"strings"
@@ -193,7 +194,7 @@ func paramTypes(params []apidoc.Param) string {
 	return strings.Join(parts, ", ")
 }
 
-// constantValue renders value as a script would write it.
+// constantValue renders value as a script would write it, a handle as its go type.
 func constantValue(value any) string {
 	switch v := value.(type) {
 	case string:
@@ -207,6 +208,21 @@ func constantValue(value any) string {
 		return "false"
 	case nil:
 		return "null"
+	case error:
+		return fmt.Sprint(v)
+	}
+	if opaque(reflect.TypeOf(value)) {
+		return reflect.TypeOf(value).String()
 	}
 	return fmt.Sprint(value)
+}
+
+// opaque reports whether a constant's value is a handle fmt.Sprint would render as fields.
+func opaque(kind reflect.Type) bool {
+	switch kind.Kind() {
+	case reflect.Pointer, reflect.Struct, reflect.Map, reflect.Slice, reflect.Array,
+		reflect.Func, reflect.Chan, reflect.UnsafePointer:
+		return true
+	}
+	return false
 }

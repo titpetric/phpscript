@@ -244,3 +244,23 @@ func TestStdlibMarkdownIsATable(t *testing.T) {
 		}
 	}
 }
+
+// TestStdlibConstantsRenderHandlesAsTheirType covers a package var whose value
+// is a handle: Stderr names *os.File where fmt.Sprint prints the struct.
+func TestStdlibConstantsRenderHandlesAsTheirType(t *testing.T) {
+	t.Parallel()
+	index := map[string]string{}
+	for _, s := range list.Stdlib(runner.Options{Runtime: "go"}) {
+		index[s.Kind+" "+s.Name] = s.Signature
+	}
+	for name, want := range map[string]string{
+		`constant Runtime\Go\Os\Stderr`:              "*os.File",
+		`constant Runtime\Go\Os\Stdin`:               "*os.File",
+		`constant Runtime\Go\Os\Stdout`:              "*os.File",
+		`constant Runtime\Go\Database\SQL\ErrNoRows`: "sql: no rows in result set",
+	} {
+		if got := index[name]; got != want {
+			t.Errorf("%s = %q, want %q", name, got, want)
+		}
+	}
+}

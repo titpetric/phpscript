@@ -1,8 +1,28 @@
 package http
 
 import (
+	nethttp "net/http"
+
 	"github.com/titpetric/phpscript/runner"
 )
+
+// RegisterGoServer installs the server host under Runtime\Go, which runs a script as the handler: net/http routes and listens, and the mux calls PHP functions.
+func RegisterGoServer(rt *runner.Runtime) {
+	// Runtime\Go\Net\HTTP\ServeMux routes requests to PHP callables with net/http's patterns.
+	rt.RegisterConstructor(`Runtime\Go\Net\HTTP\ServeMux`, func() *Mux { return NewMux(rt) })
+	// Runtime\Go\Net\HTTP\Mux is ServeMux under the name phpscript spells it.
+	rt.RegisterConstructor(`Runtime\Go\Net\HTTP\Mux`, func() *Mux { return NewMux(rt) })
+	// Runtime\Go\Net\HTTP\Server listens on $addr and answers through $handler, with $workers and a queue depth.
+	rt.RegisterConstructor(`Runtime\Go\Net\HTTP\Server`, func(addr string, handler any, workers ...int64) (*Server, error) {
+		return NewServer(rt, addr, handler, workers...)
+	})
+	// Runtime\Go\Net\HTTP\Aborted reports whether the client of $r has gone.
+	rt.RegisterFunc(`Runtime\Go\Net\HTTP\Aborted`, func(r *nethttp.Request) bool {
+		return r != nil && r.Context().Err() != nil
+	})
+	// Runtime\Go\Net\HTTP\IgnoreUserAbort keeps the handler running when the client leaves.
+	rt.RegisterFunc(`Runtime\Go\Net\HTTP\IgnoreUserAbort`, func() { rt.SetIgnoreUserAbort(true) })
+}
 
 // Register installs the HTTP\Client and HTTP\Request bindings on rt.
 func Register(rt *runner.Runtime) {

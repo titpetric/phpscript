@@ -58,6 +58,7 @@ tasks:
       - task: db:up
       - task: test:phpscript:run
       - task: test:phpscript:matrix
+      - task: test:phpscript:cover
       - task: test:lifecycle
 
   deploy:
@@ -117,6 +118,19 @@ tasks:
       include: .env.testing
     cmds:
       - phpscript test --matrix -v ./tests/...
+
+  test:phpscript:cover:
+    desc: "Run the fixtures through a coverage build, writing cover/fixtures.cov"
+    passthru: true
+    env:
+      include: .env.testing
+    cmds:
+      - mkdir -p cover
+      - go build -cover -covermode=atomic -coverpkg=./... -o bin/phpscriptcov .
+      - rm -rf cover/fixtures
+      - mkdir -p cover/fixtures
+      - GOCOVERDIR=cover/fixtures bin/phpscriptcov test --matrix ./tests/fixtures/...
+      - go tool covdata textfmt -i=cover/fixtures -o cover/fixtures.cov
 
   gen:fixtures:
     desc: "Generate docs/test-fixtures.md from a matrix run of the whole suite"
@@ -197,6 +211,7 @@ tasks:
     passthru: true
     cmds:
       - splint ./...
+      - ruleslint
       - go run ./internal/cmd/bindlint .
       - ./scripts/vale-gate.sh
 
@@ -268,3 +283,4 @@ tasks:
     passthru: true
     cmds:
       - go install github.com/titpetric/tools/splint@main
+      - go install github.com/titpetric/tools/ruleslint@main
