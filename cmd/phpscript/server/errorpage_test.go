@@ -1,4 +1,4 @@
-package server
+package server_test
 
 import (
 	"bytes"
@@ -9,6 +9,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	pkg "github.com/titpetric/phpscript/cmd/phpscript/server"
 	"github.com/titpetric/phpscript/runner"
 )
 
@@ -31,9 +32,9 @@ var errorPageFS = fstest.MapFS{
 	"public/declared.php": {Data: []byte(`<?php header("Content-Type: application/json"); http_response_code(404);`)},
 }
 
-func newErrorPageHandler(t *testing.T, files fstest.MapFS) *handler {
+func newErrorPageHandler(t *testing.T, files fstest.MapFS) http.Handler {
 	t.Helper()
-	h, err := newHandler(files, "", DefaultDocumentRoot, runner.Options{}, false, false)
+	h, err := pkg.NewHandler(files)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -361,9 +362,9 @@ func TestErrorPageMayChooseItsOwnStatus(t *testing.T) {
 // document root is writable, and the page never runs.
 func TestErrorPageInAWritableDirectoryIsNotRun(t *testing.T) {
 	t.Parallel()
-	h, err := newHandler(
-		fstest.MapFS{"public/404.php": {Data: []byte(`<?php echo "uploaded";`)}},
-		"/srv/site", DefaultDocumentRoot,
+	root := writeTree(t, fstest.MapFS{"public/404.php": {Data: []byte(`<?php echo "uploaded";`)}})
+	module, err := pkg.NewModule(
+		root, pkg.DefaultDocumentRoot,
 		runner.Options{WritablePaths: []string{"public"}},
 		false, false,
 	)
@@ -371,7 +372,7 @@ func TestErrorPageInAWritableDirectoryIsNotRun(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	rr := fetch(h, http.MethodGet, "/missing", map[string]string{"Accept": browserAccept})
+	rr := fetch(mount(t, module), http.MethodGet, "/missing", map[string]string{"Accept": browserAccept})
 	if rr.Code != http.StatusNotFound || rr.Body.String() != "404 page not found\n" {
 		t.Fatalf("status = %d, body = %q", rr.Code, rr.Body.String())
 	}

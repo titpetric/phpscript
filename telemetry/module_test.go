@@ -1,4 +1,4 @@
-package telemetry
+package telemetry_test
 
 import (
 	"context"
@@ -9,14 +9,16 @@ import (
 	"testing"
 
 	chi "github.com/go-chi/chi/v5"
+
+	pkg "github.com/titpetric/phpscript/telemetry"
 )
 
 // newTestModule takes the host's place: it builds the recorder the platform
 // would build and passes the module its tracer.
-func newTestModule(t *testing.T) *Module {
+func newTestModule(t *testing.T) *pkg.Module {
 	t.Helper()
 
-	options := NewOptions("phpscript")
+	options := pkg.NewOptions("phpscript")
 	options.Enabled = true
 	options.ServiceName = "phpscript"
 	options.RouteFunc = func(r *http.Request) string {
@@ -25,11 +27,11 @@ func newTestModule(t *testing.T) *Module {
 		}
 		return ""
 	}
-	tracer, err := New(options)
+	tracer, err := pkg.New(options)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return NewModule(tracer)
+	return pkg.NewModule(tracer)
 }
 
 func TestModuleRecordsRequestsAndServesFrontEnd(t *testing.T) {
@@ -39,13 +41,13 @@ func TestModuleRecordsRequestsAndServesFrontEnd(t *testing.T) {
 
 	router := chi.NewRouter()
 	router.Use(tracer.Middleware)
-	if err := Mount(router, tracer); err != nil {
+	if err := pkg.Mount(router, tracer); err != nil {
 		t.Fatal(err)
 	}
 	router.Get("/users/{id}", func(w http.ResponseWriter, r *http.Request) {
 		// Whatever the request runs instruments through the context, the same
 		// way a PHP binding below the interpreter does.
-		StartSpan(r.Context(), "load user", KindDatabase).End()
+		pkg.StartSpan(r.Context(), "load user", pkg.KindDatabase).End()
 		_, _ = w.Write([]byte("user"))
 	})
 
@@ -54,7 +56,7 @@ func TestModuleRecordsRequestsAndServesFrontEnd(t *testing.T) {
 	if recorded.Code != http.StatusOK {
 		t.Fatalf("status = %d", recorded.Code)
 	}
-	id := recorded.Header().Get(RequestIDHeader)
+	id := recorded.Header().Get(pkg.RequestIDHeader)
 	if id == "" {
 		t.Fatal("Request-Id header is empty")
 	}
@@ -70,13 +72,13 @@ func TestModuleRecordsRequestsAndServesFrontEnd(t *testing.T) {
 	if trace.Name != "GET /users/{id}" || trace.HTTP.Route != "/users/{id}" {
 		t.Fatalf("trace = %+v", trace)
 	}
-	if len(trace.Spans) != 2 || trace.Spans[1].Name != "load user" || trace.Spans[1].Kind != KindDatabase {
+	if len(trace.Spans) != 2 || trace.Spans[1].Name != "load user" || trace.Spans[1].Kind != pkg.KindDatabase {
 		t.Fatalf("spans = %+v", trace.Spans)
 	}
 
 	front := httptest.NewRecorder()
-	router.ServeHTTP(front, httptest.NewRequest(http.MethodGet, DefaultPath+"/traces", nil))
-	if front.Code != http.StatusOK || !strings.Contains(front.Body.String(), DefaultPath+"/trace/"+id) {
+	router.ServeHTTP(front, httptest.NewRequest(http.MethodGet, pkg.DefaultPath+"/traces", nil))
+	if front.Code != http.StatusOK || !strings.Contains(front.Body.String(), pkg.DefaultPath+"/trace/"+id) {
 		t.Fatalf("front end status = %d, body = %q", front.Code, front.Body.String())
 	}
 
@@ -95,13 +97,13 @@ func TestModuleObservesRuntimeReports(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	module.UpdateStatus(ctx, StateWriting)
+	module.UpdateStatus(ctx, pkg.StateWriting)
 	module.UpdateFilename(ctx, "public/index.php")
 	module.UpdateIncludedFiles(ctx, 3)
-	module.Trace(ctx, "include header.php", KindTemplate).End()
+	module.Trace(ctx, "include header.php", pkg.KindTemplate).End()
 	module.Tracer().Finish(trace)
 
-	if trace.State != StateWriting {
+	if trace.State != pkg.StateWriting {
 		t.Fatalf("state = %q, want W", trace.State)
 	}
 
@@ -112,7 +114,7 @@ func TestModuleObservesRuntimeReports(t *testing.T) {
 	if root.SourceText() != "public/index.php" {
 		t.Fatalf("root span source = %q", root.SourceText())
 	}
-	if len(trace.Spans) != 2 || trace.Spans[1].Kind != KindTemplate || !trace.Spans[1].Ended() {
+	if len(trace.Spans) != 2 || trace.Spans[1].Kind != pkg.KindTemplate || !trace.Spans[1].Ended() {
 		t.Fatalf("spans = %+v", trace.Spans)
 	}
 }
@@ -123,7 +125,7 @@ func TestModuleTracksLifecycleWork(t *testing.T) {
 	failure := errors.New("startup failed")
 
 	err := module.TrackLifecycle(context.Background(), "@startup boot.php", "boot.php", func(ctx context.Context) error {
-		StartSpan(ctx, "connect").End()
+		pkg.StartSpan(ctx, "connect").End()
 		return failure
 	})
 	if !errors.Is(err, failure) {
@@ -138,10 +140,10 @@ func TestModuleTracksLifecycleWork(t *testing.T) {
 	// Startup work arrives outside the network and lands on a background
 	// trace. A request lacking a method lands there too.
 	trace := traces[0]
-	if trace.Name != "@startup boot.php" || trace.HTTP != nil || TraceHost(trace) != BackgroundHost {
+	if trace.Name != "@startup boot.php" || trace.HTTP != nil || pkg.TraceHost(trace) != pkg.BackgroundHost {
 		t.Fatalf("trace = %+v", trace)
 	}
-	if trace.State != StateError || trace.ErrorText != failure.Error() {
+	if trace.State != pkg.StateError || trace.ErrorText != failure.Error() {
 		t.Fatalf("state = %q, error = %q", trace.State, trace.ErrorText)
 	}
 	if len(trace.Spans) != 2 || trace.Spans[0].Filename != "boot.php" || trace.Spans[1].Filename != "boot.php" {
@@ -151,9 +153,9 @@ func TestModuleTracksLifecycleWork(t *testing.T) {
 
 func TestInstrumentationWithoutATraceDoesNothing(t *testing.T) {
 	t.Parallel()
-	ctx := WithSpanLine(WithSpanFilename(context.Background(), "index.php"), 12)
+	ctx := pkg.WithSpanLine(pkg.WithSpanFilename(context.Background(), "index.php"), 12)
 
-	span := StartSpan(ctx, "orphan", KindInternal)
+	span := pkg.StartSpan(ctx, "orphan", pkg.KindInternal)
 	if span != nil {
 		t.Fatalf("span = %+v, want nil without a trace", span)
 	}

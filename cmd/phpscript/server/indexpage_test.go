@@ -1,4 +1,4 @@
-package server
+package server_test
 
 import (
 	"net/http"
@@ -6,6 +6,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	pkg "github.com/titpetric/phpscript/cmd/phpscript/server"
 	"github.com/titpetric/phpscript/runner"
 )
 
@@ -66,7 +67,10 @@ func TestIndexPageFallsBackThroughTheNameList(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			h := newErrorPageHandler(t, test.files)
+			h, err := pkg.NewHandler(test.files)
+			if err != nil {
+				t.Fatal(err)
+			}
 			rr := fetch(h, http.MethodGet, test.path, nil)
 			if rr.Code != http.StatusOK || rr.Body.String() != test.body {
 				t.Fatalf("status = %d, body = %q, want %q", rr.Code, rr.Body.String(), test.body)
@@ -84,11 +88,14 @@ func TestIndexPageFallsBackThroughTheNameList(t *testing.T) {
 // it answers any other dead link.
 func TestDirectoryWithoutAnIndexIsNotFound(t *testing.T) {
 	t.Parallel()
-	h := newErrorPageHandler(t, fstest.MapFS{
+	h, err := pkg.NewHandler(fstest.MapFS{
 		"public/index.php":        {Data: []byte(`<?php echo "home";`)},
 		"public/404.html":         {Data: []byte(`<h1>gone</h1>`)},
 		"public/assets/style.css": {Data: []byte(`body { color: red; }`)},
 	})
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	rr := fetch(h, http.MethodGet, "/assets/", nil)
 	if rr.Code != http.StatusNotFound {
@@ -110,9 +117,12 @@ func TestDirectoryWithoutAnIndexIsNotFound(t *testing.T) {
 // too high.
 func TestDirectoryWithoutASlashRedirects(t *testing.T) {
 	t.Parallel()
-	h := newErrorPageHandler(t, fstest.MapFS{
+	h, err := pkg.NewHandler(fstest.MapFS{
 		"public/docs/index.html": {Data: []byte(`<h1>docs</h1>`)},
 	})
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	rr := fetch(h, http.MethodGet, "/docs?page=2", nil)
 	if rr.Code != http.StatusMovedPermanently {
@@ -128,9 +138,9 @@ func TestDirectoryWithoutASlashRedirects(t *testing.T) {
 // a writable directory is content: it goes out as bytes and does not execute.
 func TestIndexPageInAWritableDirectoryIsNotRun(t *testing.T) {
 	t.Parallel()
-	h, err := newHandler(
-		fstest.MapFS{"public/uploads/index.php": {Data: []byte(`<?php echo "uploaded";`)}},
-		"/srv/site", DefaultDocumentRoot,
+	root := writeTree(t, fstest.MapFS{"public/uploads/index.php": {Data: []byte(`<?php echo "uploaded";`)}})
+	module, err := pkg.NewModule(
+		root, pkg.DefaultDocumentRoot,
 		runner.Options{WritablePaths: []string{"public/uploads"}},
 		false, false,
 	)
@@ -138,7 +148,7 @@ func TestIndexPageInAWritableDirectoryIsNotRun(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	rr := fetch(h, http.MethodGet, "/uploads/", nil)
+	rr := fetch(mount(t, module), http.MethodGet, "/uploads/", nil)
 	if rr.Code != http.StatusOK || rr.Body.String() != `<?php echo "uploaded";` {
 		t.Fatalf("status = %d, body = %q, want the file as bytes", rr.Code, rr.Body.String())
 	}

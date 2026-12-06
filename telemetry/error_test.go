@@ -1,4 +1,4 @@
-package telemetry
+package telemetry_test
 
 import (
 	"context"
@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"testing"
+
+	pkg "github.com/titpetric/phpscript/telemetry"
 )
 
 // TestRecordable covers which errors fail a span. A query that found no rows
@@ -29,7 +31,7 @@ func TestRecordable(t *testing.T) {
 		{name: "a syntax error", err: errors.New(`near "slect": syntax error`), want: true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			if got := Recordable(test.err); got != test.want {
+			if got := pkg.Recordable(test.err); got != test.want {
 				t.Errorf("Recordable(%v) = %t, want %t", test.err, got, test.want)
 			}
 		})

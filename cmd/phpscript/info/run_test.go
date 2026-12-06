@@ -1,4 +1,4 @@
-package info
+package info_test
 
 import (
 	"bytes"
@@ -9,52 +9,57 @@ import (
 	"strings"
 	"testing"
 
+	pkg "github.com/titpetric/phpscript/cmd/phpscript/info"
 	"github.com/titpetric/phpscript/internal/flags"
 )
 
-func TestRunPrintsRuntime(t *testing.T) {
-	out := captureStdout(t, func() {
-		if err := Run(context.Background(), nil, Options{}); err != nil {
-			t.Fatal(err)
+// TestRun covers the summary, the binding sections -v adds, and the source
+// tree an argument selects.
+func TestRun(t *testing.T) {
+	t.Run("prints runtime", func(t *testing.T) {
+		out := captureStdout(t, func() {
+			if err := pkg.Run(context.Background(), nil, pkg.Options{}); err != nil {
+				t.Fatal(err)
+			}
+		})
+		if !strings.Contains(out, "# phpscript") || !strings.Contains(out, "Runtime => phpscript") {
+			t.Fatalf("info output:\n%s", out)
+		}
+		if strings.Contains(out, "# Classes") {
+			t.Fatalf("verbose section without -v:\n%s", out)
 		}
 	})
-	if !strings.Contains(out, "# phpscript") || !strings.Contains(out, "Runtime => phpscript") {
-		t.Fatalf("info output:\n%s", out)
-	}
-	if strings.Contains(out, "# Classes") {
-		t.Fatalf("verbose section without -v:\n%s", out)
-	}
-}
 
-func TestRunVerboseListsBindings(t *testing.T) {
-	out := captureStdout(t, func() {
-		if err := Run(context.Background(), nil, Options{Verbose: true}); err != nil {
-			t.Fatal(err)
+	t.Run("verbose lists bindings", func(t *testing.T) {
+		out := captureStdout(t, func() {
+			if err := pkg.Run(context.Background(), nil, pkg.Options{Verbose: true}); err != nil {
+				t.Fatal(err)
+			}
+		})
+		for _, want := range []string{"# Classes", "## Database", "new Database", "## Functions", "`phpinfo()`"} {
+			if !strings.Contains(out, want) {
+				t.Fatalf("missing %q in:\n%s", want, out)
+			}
 		}
 	})
-	for _, want := range []string{"# Classes", "## Database", "new Database", "## Functions", "`phpinfo()`"} {
-		if !strings.Contains(out, want) {
-			t.Fatalf("missing %q in:\n%s", want, out)
-		}
-	}
-}
 
-func TestRunSourceTree(t *testing.T) {
-	dir := t.TempDir()
-	src := filepath.Join(dir, "sample.php")
-	if err := os.WriteFile(src, []byte("<?php\nclass Sample {\n\tfunction run($x) {}\n}\nfunction helper() {}\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	out := captureStdout(t, func() {
-		if err := Run(context.Background(), []string{dir}, Options{}); err != nil {
+	t.Run("source tree", func(t *testing.T) {
+		dir := t.TempDir()
+		src := filepath.Join(dir, "sample.php")
+		if err := os.WriteFile(src, []byte("<?php\nclass Sample {\n\tfunction run($x) {}\n}\nfunction helper() {}\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
-	})
-	for _, want := range []string{"# Source", "### Sample", "function run($x)", "function helper()"} {
-		if !strings.Contains(out, want) {
-			t.Fatalf("missing %q in:\n%s", want, out)
+		out := captureStdout(t, func() {
+			if err := pkg.Run(context.Background(), []string{dir}, pkg.Options{}); err != nil {
+				t.Fatal(err)
+			}
+		})
+		for _, want := range []string{"# Source", "### Sample", "function run($x)", "function helper()"} {
+			if !strings.Contains(out, want) {
+				t.Fatalf("missing %q in:\n%s", want, out)
+			}
 		}
-	}
+	})
 }
 
 // TestNewCommand covers the settings the constructor applies to the command:
@@ -63,13 +68,13 @@ func TestRunSourceTree(t *testing.T) {
 // command built with -v set prints the binding sections; one built without -v
 // prints the summary alone.
 func TestNewCommand(t *testing.T) {
-	command := NewCommand(nil, &flags.Options{})
+	command := pkg.NewCommand(nil, &flags.Options{})
 
 	if command.Name != "info" {
 		t.Errorf("Name = %q, want %q", command.Name, "info")
 	}
-	if command.Title != Name {
-		t.Errorf("Title = %q, want %q", command.Title, Name)
+	if command.Title != pkg.Name {
+		t.Errorf("Title = %q, want %q", command.Title, pkg.Name)
 	}
 	if command.Bind != nil {
 		t.Error("Bind is set, want nil: -v is the shared flag, not one of this command's")
@@ -85,7 +90,7 @@ func TestNewCommand(t *testing.T) {
 	}
 
 	verbose := captureStdout(t, func() {
-		if err := NewCommand(nil, &flags.Options{Verbose: true}).Run(context.Background(), nil); err != nil {
+		if err := pkg.NewCommand(nil, &flags.Options{Verbose: true}).Run(context.Background(), nil); err != nil {
 			t.Fatalf("Run: %v", err)
 		}
 	})

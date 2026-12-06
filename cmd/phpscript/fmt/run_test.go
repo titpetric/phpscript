@@ -1,4 +1,4 @@
-package fmt
+package fmt_test
 
 import (
 	"bytes"
@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/spf13/pflag"
+
+	pkg "github.com/titpetric/phpscript/cmd/phpscript/fmt"
 )
 
 // TestNewCommand covers the single flag this command owns. -l is the pipeline
@@ -18,13 +20,13 @@ import (
 // commands. This command reads neither; both arguments are nil here.
 func TestNewCommand(t *testing.T) {
 	t.Parallel()
-	command := NewCommand(nil, nil)
+	command := pkg.NewCommand(nil, nil)
 
 	if command.Name != "fmt" {
 		t.Errorf("Name = %q, want %q", command.Name, "fmt")
 	}
-	if command.Title != Name {
-		t.Errorf("Title = %q, want %q", command.Title, Name)
+	if command.Title != pkg.Name {
+		t.Errorf("Title = %q, want %q", command.Title, pkg.Name)
 	}
 	if command.Bind == nil {
 		t.Fatal("Bind is nil, want the --list flag")
@@ -67,13 +69,13 @@ func TestRun(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			out := captureStdout(t, func() {
-				if err := Run([]string{script}, test.list); err != nil {
+			out := captureStdio(t, func() {
+				if err := pkg.Run([]string{script}, test.list); err != nil {
 					t.Fatalf("Run: %v", err)
 				}
 			})
-			if !strings.Contains(out, script) {
-				t.Errorf("stdout does not name the file:\n%s", out)
+			if !strings.Contains(out.stdout, script) {
+				t.Errorf("stdout does not name the file:\n%s", out.stdout)
 			}
 
 			after, err := os.ReadFile(script)
@@ -105,16 +107,17 @@ func TestRunReportsSkippedFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	var out, errOut bytes.Buffer
-	if err := run([]string{dir}, false, &out, &errOut); err != nil {
-		t.Fatalf("run: %v", err)
-	}
+	out := captureStdio(t, func() {
+		if err := pkg.Run([]string{dir}, false); err != nil {
+			t.Fatalf("Run: %v", err)
+		}
+	})
 
-	if !strings.Contains(errOut.String(), "skipped "+broken) {
-		t.Errorf("stderr does not report the skipped file:\n%s", errOut.String())
+	if !strings.Contains(out.stderr, "skipped "+broken) {
+		t.Errorf("stderr does not report the skipped file:\n%s", out.stderr)
 	}
-	if !strings.Contains(out.String(), filepath.Join(dir, "ok.php")) {
-		t.Errorf("the file beside it was not formatted:\n%s", out.String())
+	if !strings.Contains(out.stdout, filepath.Join(dir, "ok.php")) {
+		t.Errorf("the file beside it was not formatted:\n%s", out.stdout)
 	}
 	after, err := os.ReadFile(broken)
 	if err != nil {
@@ -125,25 +128,37 @@ func TestRunReportsSkippedFiles(t *testing.T) {
 	}
 }
 
-// captureStdout runs fn with os.Stdout on a pipe and returns the captured
-// output. Run writes to os.Stdout directly, and the file descriptor is the only place
-// to read its output from.
-func captureStdout(t *testing.T, fn func()) string {
+// captured is the stdout and stderr one run wrote.
+type captured struct {
+	stdout string
+	stderr string
+}
+
+// captureStdio runs fn with os.Stdout and os.Stderr on pipes and returns both.
+func captureStdio(t *testing.T, fn func()) captured {
 	t.Helper()
 
-	saved := os.Stdout
-	reader, writer, err := os.Pipe()
+	savedOut, savedErr := os.Stdout, os.Stderr
+	outR, outW, err := os.Pipe()
 	if err != nil {
 		t.Fatal(err)
 	}
-	os.Stdout = writer
-	fn()
-	writer.Close()
-	os.Stdout = saved
-
-	var buf bytes.Buffer
-	if _, err := io.Copy(&buf, reader); err != nil {
+	errR, errW, err := os.Pipe()
+	if err != nil {
 		t.Fatal(err)
 	}
-	return buf.String()
+	os.Stdout, os.Stderr = outW, errW
+	fn()
+	outW.Close()
+	errW.Close()
+	os.Stdout, os.Stderr = savedOut, savedErr
+
+	var stdout, stderr bytes.Buffer
+	if _, err := io.Copy(&stdout, outR); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := io.Copy(&stderr, errR); err != nil {
+		t.Fatal(err)
+	}
+	return captured{stdout: stdout.String(), stderr: stderr.String()}
 }

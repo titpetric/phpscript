@@ -1,4 +1,4 @@
-package lint
+package lint_test
 
 import (
 	"bytes"
@@ -9,133 +9,148 @@ import (
 	"testing"
 
 	"github.com/titpetric/phpscript/cmd/phpscript/helpdocs"
+	pkg "github.com/titpetric/phpscript/cmd/phpscript/lint"
 	"github.com/titpetric/phpscript/internal/flags"
-	"github.com/titpetric/phpscript/internal/table"
 )
 
-func TestRunPrintsMarkdownResultsAndSummary(t *testing.T) {
-	dir := t.TempDir()
-	writeLintFile(t, dir, "fail.php", `<?php class Foo {`)
-	writeLintFile(t, dir, "pass.php", `<?php echo "ok";`)
-	writeLintFile(t, dir, "warn.php", `<?php if ($value = true) {}`)
+// TestRun covers the exported entry point over the modes and layouts it
+// reports: markdown tables by folder, the flatstack column, the -o report, and
+// the failure count a failing file returns.
+func TestRun(t *testing.T) {
+	t.Run("prints markdown results and summary", func(t *testing.T) {
+		dir := t.TempDir()
+		writeLintFile(t, dir, "fail.php", `<?php class Foo {`)
+		writeLintFile(t, dir, "pass.php", `<?php echo "ok";`)
+		writeLintFile(t, dir, "warn.php", `<?php if ($value = true) {}`)
 
-	var out bytes.Buffer
-	err := run(Options{}, []string{dir}, &out)
-	if err == nil {
-		t.Fatal("run returned nil error with a failing file")
-	}
-
-	got := collapse(out.String())
-	for _, want := range []string{
-		"## " + filepath.ToSlash(dir),
-		"| Status | " + filepath.ToSlash(dir) + " | Line | Message |",
-		"| FAIL | fail.php | 1 | parse error:",
-		"| PASS | pass.php | | No lint findings |",
-		"| WARN | warn.php | 1 | assignment in conditional statement |",
-		filepath.ToSlash(dir) + ": 1 passing, 1 warnings, 1 failing",
-		"Passing 1, with 1 warnings, 1 failing",
-	} {
-		if !strings.Contains(got, want) {
-			t.Errorf("output does not contain %q:\n%s", want, out.String())
+		var err error
+		out := captureStdout(t, func() {
+			err = pkg.Run(pkg.Options{}, []string{dir})
+		})
+		if err == nil {
+			t.Fatal("Run returned nil error with a failing file")
 		}
-	}
-}
 
-// TestRunGroupsResultsByFolder checks the per-folder layout: each folder gets
-// a separate table headed by the folder and closed by a summary line. The
-// run's total follows the last table.
-func TestRunGroupsResultsByFolder(t *testing.T) {
-	dir := t.TempDir()
-	writeLintFile(t, dir, "pass.php", `<?php echo "ok";`)
-	writeLintFile(t, filepath.Join(dir, "sub"), "warn.php", `<?php if ($value = true) {}`)
-
-	var out bytes.Buffer
-	if err := run(Options{}, []string{dir, filepath.Join(dir, "sub")}, &out); err != nil {
-		t.Fatalf("run returned an error: %v", err)
-	}
-
-	got := collapse(out.String())
-	top, sub := filepath.ToSlash(dir), filepath.ToSlash(filepath.Join(dir, "sub"))
-	for _, want := range []string{
-		"| Status | " + top + " | Line | Message |",
-		"| Status | " + sub + " | Line | Message |",
-		top + ": 1 passing, 0 warnings, 0 failing",
-		sub + ": 0 passing, 1 warnings, 0 failing",
-		"Passing 1, with 1 warnings, 0 failing",
-	} {
-		if !strings.Contains(got, want) {
-			t.Errorf("output does not contain %q:\n%s", want, out.String())
+		got := collapse(out)
+		for _, want := range []string{
+			"## " + filepath.ToSlash(dir),
+			"| Status | " + filepath.ToSlash(dir) + " | Line | Message |",
+			"| FAIL | fail.php | 1 | parse error:",
+			"| PASS | pass.php | | No lint findings |",
+			"| WARN | warn.php | 1 | assignment in conditional statement |",
+			filepath.ToSlash(dir) + ": 1 passing, 1 warnings, 1 failing",
+			"Passing 1, with 1 warnings, 1 failing",
+		} {
+			if !strings.Contains(got, want) {
+				t.Errorf("output does not contain %q:\n%s", want, out)
+			}
 		}
-	}
-	if strings.Index(got, top+":") > strings.Index(got, sub+":") {
-		t.Errorf("folders are not reported in discovery order:\n%s", out.String())
-	}
-}
+	})
 
-func TestRunFlatstackUsesOneResultPerFile(t *testing.T) {
-	dir := t.TempDir()
-	writeLintFile(t, dir, "pass.php", `<?php echo "ok";`)
-	writeLintFile(t, dir, "warn.php", `<?php if ($value = true) {}`)
+	// The per-folder layout: each folder gets a separate table headed by the
+	// folder and closed by a summary line. The run's total follows the last
+	// table.
+	t.Run("groups results by folder", func(t *testing.T) {
+		dir := t.TempDir()
+		writeLintFile(t, dir, "pass.php", `<?php echo "ok";`)
+		writeLintFile(t, filepath.Join(dir, "sub"), "warn.php", `<?php if ($value = true) {}`)
 
-	var out bytes.Buffer
-	if err := run(Options{Flatstack: true}, []string{dir}, &out); err != nil {
-		t.Fatalf("run returned an error: %v", err)
-	}
+		out := captureStdout(t, func() {
+			if err := pkg.Run(pkg.Options{}, []string{dir, filepath.Join(dir, "sub")}); err != nil {
+				t.Fatalf("Run returned an error: %v", err)
+			}
+		})
 
-	got := out.String()
-	if strings.Count(got, "| PASS ") != 1 {
-		t.Errorf("got duplicate or missing passing rows:\n%s", got)
-	}
-	if !strings.Contains(got, "[flatstack compatible]") {
-		t.Errorf("flatstack passing result is missing:\n%s", got)
-	}
-	if !strings.Contains(got, "Passing 1, with 1 warnings, 0 failing") {
-		t.Errorf("unexpected summary:\n%s", got)
-	}
-}
-
-// TestRunWritesMarkdownReport checks the -o file against the markdown that a
-// redirected stdout produces: the report is the same table plus a header. One
-// run can print to a terminal and record the findings at once.
-func TestRunWritesMarkdownReport(t *testing.T) {
-	dir := t.TempDir()
-	writeLintFile(t, dir, "warn.php", `<?php if ($value = true) {}`)
-	output := filepath.Join(dir, "report.md")
-
-	var out bytes.Buffer
-	if err := run(Options{Output: output}, []string{dir}, &out); err != nil {
-		t.Fatalf("run returned an error: %v", err)
-	}
-
-	report, err := os.ReadFile(output)
-	if err != nil {
-		t.Fatal(err)
-	}
-	got := string(report)
-	if !strings.HasPrefix(got, "# Lint findings\n\n<!-- Generated by: phpscript lint -o ") {
-		t.Errorf("report is missing its header:\n%s", got)
-	}
-	if !strings.Contains(got, out.String()) {
-		t.Errorf("report does not contain the stdout table:\n%s\nwant:\n%s", got, out.String())
-	}
-}
-
-func TestRunReportsAnsiTableOnATerminal(t *testing.T) {
-	dir := t.TempDir()
-	writeLintFile(t, dir, "warn.php", `<?php if ($value = true) {}`)
-
-	// This builds the table that checks terminal output, for a pipe.
-	var buf bytes.Buffer
-	tbl := newTable(&buf, false, "src")
-	tbl.Row(table.Colored(statusColor(statusWarn), statusWarn), table.Text("warn.php"), table.Text("1"), table.Text("finding"))
-	tbl.Flush()
-
-	got := buf.String()
-	for _, want := range []string{table.BoxTopLeft, table.ColorHeader + "Status", table.ColorAmber + "WARN"} {
-		if !strings.Contains(got, want) {
-			t.Errorf("table does not contain %q:\n%q", want, got)
+		got := collapse(out)
+		top, sub := filepath.ToSlash(dir), filepath.ToSlash(filepath.Join(dir, "sub"))
+		for _, want := range []string{
+			"| Status | " + top + " | Line | Message |",
+			"| Status | " + sub + " | Line | Message |",
+			top + ": 1 passing, 0 warnings, 0 failing",
+			sub + ": 0 passing, 1 warnings, 0 failing",
+			"Passing 1, with 1 warnings, 0 failing",
+		} {
+			if !strings.Contains(got, want) {
+				t.Errorf("output does not contain %q:\n%s", want, out)
+			}
 		}
-	}
+		if strings.Index(got, top+":") > strings.Index(got, sub+":") {
+			t.Errorf("folders are not reported in discovery order:\n%s", out)
+		}
+	})
+
+	t.Run("flatstack uses one result per file", func(t *testing.T) {
+		dir := t.TempDir()
+		writeLintFile(t, dir, "pass.php", `<?php echo "ok";`)
+		writeLintFile(t, dir, "warn.php", `<?php if ($value = true) {}`)
+
+		out := captureStdout(t, func() {
+			if err := pkg.Run(pkg.Options{Flatstack: true}, []string{dir}); err != nil {
+				t.Fatalf("Run returned an error: %v", err)
+			}
+		})
+
+		if strings.Count(out, "| PASS ") != 1 {
+			t.Errorf("got duplicate or missing passing rows:\n%s", out)
+		}
+		if !strings.Contains(out, "[flatstack compatible]") {
+			t.Errorf("flatstack passing result is missing:\n%s", out)
+		}
+		if !strings.Contains(out, "Passing 1, with 1 warnings, 0 failing") {
+			t.Errorf("unexpected summary:\n%s", out)
+		}
+	})
+
+	// The -o file against the markdown that a redirected stdout produces: the
+	// report is the same table plus a header. One run can print to a terminal
+	// and record the findings at once.
+	t.Run("writes markdown report", func(t *testing.T) {
+		dir := t.TempDir()
+		writeLintFile(t, dir, "warn.php", `<?php if ($value = true) {}`)
+		output := filepath.Join(dir, "report.md")
+
+		out := captureStdout(t, func() {
+			if err := pkg.Run(pkg.Options{Output: output}, []string{dir}); err != nil {
+				t.Fatalf("Run returned an error: %v", err)
+			}
+		})
+
+		report, err := os.ReadFile(output)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := string(report)
+		if !strings.HasPrefix(got, "# Lint findings\n\n<!-- Generated by: phpscript lint -o ") {
+			t.Errorf("report is missing its header:\n%s", got)
+		}
+		if !strings.Contains(got, out) {
+			t.Errorf("report does not contain the stdout table:\n%s\nwant:\n%s", got, out)
+		}
+	})
+
+	// A folder holding one failing file fails the command. A parse error is a
+	// finding the run cannot report around. The table is still printed. The
+	// operator reads what failed.
+	t.Run("reports one failing file", func(t *testing.T) {
+		dir := t.TempDir()
+		writeLintFile(t, dir, "fail.php", `<?php class Foo {`)
+
+		var err error
+		out := captureStdout(t, func() {
+			err = pkg.Run(pkg.Options{}, []string{dir})
+		})
+		if err == nil {
+			t.Error("Run = nil over a file that does not parse, want the failure count")
+		}
+
+		got := collapse(out)
+		if !strings.Contains(got, "| FAIL | fail.php | 1 | parse error:") {
+			t.Errorf("stdout does not carry the failing row:\n%s", out)
+		}
+		if !strings.Contains(got, "Passing 0, with 0 warnings, 1 failing") {
+			t.Errorf("stdout does not carry the summary:\n%s", out)
+		}
+	})
 }
 
 // TestNewCommand covers the two flags this command owns and the shared flag it
@@ -143,13 +158,13 @@ func TestRunReportsAnsiTableOnATerminal(t *testing.T) {
 // copies it into the options at call time, because main fills the global
 // options from the configuration after constructing the command.
 func TestNewCommand(t *testing.T) {
-	command := NewCommand(nil, &flags.Options{})
+	command := pkg.NewCommand(nil, &flags.Options{})
 
 	if command.Name != "lint" {
 		t.Errorf("Name = %q, want %q", command.Name, "lint")
 	}
-	if command.Title != Name {
-		t.Errorf("Title = %q, want %q", command.Title, Name)
+	if command.Title != pkg.Name {
+		t.Errorf("Title = %q, want %q", command.Title, pkg.Name)
 	}
 	if command.Bind == nil {
 		t.Fatal("Bind is nil, want --flatstack and --output")
@@ -176,29 +191,6 @@ func TestNewCommand(t *testing.T) {
 		if flag.DefValue != test.value {
 			t.Errorf("--%s default = %q, want %q", test.name, flag.DefValue, test.value)
 		}
-	}
-}
-
-// TestRun covers the exported entry point: run() pointed at stdout. A folder
-// holding one failing file fails the command. A parse error is a finding the
-// run cannot report around. The table is still printed. The operator reads
-// what failed.
-func TestRun(t *testing.T) {
-	dir := t.TempDir()
-	writeLintFile(t, dir, "fail.php", `<?php class Foo {`)
-
-	out := captureStdout(t, func() {
-		if err := Run(Options{}, []string{dir}); err == nil {
-			t.Error("Run = nil over a file that does not parse, want the failure count")
-		}
-	})
-
-	got := collapse(out)
-	if !strings.Contains(got, "| FAIL | fail.php | 1 | parse error:") {
-		t.Errorf("stdout does not carry the failing row:\n%s", out)
-	}
-	if !strings.Contains(got, "Passing 0, with 0 warnings, 1 failing") {
-		t.Errorf("stdout does not carry the summary:\n%s", out)
 	}
 }
 

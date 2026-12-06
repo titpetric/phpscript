@@ -1,4 +1,4 @@
-package ast
+package ast_test
 
 import (
 	"bytes"
@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	pkg "github.com/titpetric/phpscript/cmd/phpscript/ast"
 )
 
 // TestNewCommand covers the shape every phpscript command shares: the
@@ -16,13 +18,13 @@ import (
 // The shared flags are all it binds.
 func TestNewCommand(t *testing.T) {
 	t.Parallel()
-	command := NewCommand(nil, nil)
+	command := pkg.NewCommand(nil, nil)
 
 	if command.Name != "ast" {
 		t.Errorf("Name = %q, want %q", command.Name, "ast")
 	}
-	if command.Title != Name {
-		t.Errorf("Title = %q, want %q", command.Title, Name)
+	if command.Title != pkg.Name {
+		t.Errorf("Title = %q, want %q", command.Title, pkg.Name)
 	}
 	if command.Bind != nil {
 		t.Error("Bind is set, want nil: the ast command declares no flags of its own")
@@ -45,7 +47,7 @@ func TestRun(t *testing.T) {
 	}
 
 	out := captureStdout(t, func() {
-		if err := Run([]string{script}); err != nil {
+		if err := pkg.Run([]string{script}); err != nil {
 			t.Fatalf("Run: %v", err)
 		}
 	})
@@ -63,13 +65,13 @@ func TestRun(t *testing.T) {
 		t.Errorf("the echo token does not carry line 2:\n%s", out)
 	}
 
-	if err := Run(nil); err == nil {
+	if err := pkg.Run(nil); err == nil {
 		t.Error("Run(nil) = nil, want the usage error")
 	}
 	if _, err := os.Stat(filepath.Join(dir, "missing.php")); err == nil {
 		t.Fatal("the missing file exists")
 	}
-	if err := Run([]string{filepath.Join(dir, "missing.php")}); err == nil {
+	if err := pkg.Run([]string{filepath.Join(dir, "missing.php")}); err == nil {
 		t.Error("Run over a file that is not there = nil, want the read error")
 	}
 }

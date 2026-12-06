@@ -1,4 +1,4 @@
-package version
+package version_test
 
 import (
 	"bytes"
@@ -6,57 +6,55 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	pkg "github.com/titpetric/phpscript/cmd/phpscript/version"
 )
 
-// TestInfo covers the sentinel each field holds. A build without ldflags
-// fills Commit, CommitTime and Branch with "unknown". A line reading
-// "Commit: unknown" is noise. Run prints each field only when it holds
-// something else. The version line is always printed, because
-// "dev" is itself the report of an unreleased binary.
-func TestInfo(t *testing.T) {
-	out := render(t, Info{Version: "dev", Commit: "unknown", CommitTime: "unknown", Branch: "unknown"})
-
-	if !strings.Contains(out, "  Version:     dev\n") {
-		t.Errorf("the version line is missing:\n%s", out)
-	}
-	for _, label := range []string{"  Commit:", "  CommitTime:", "  Branch:"} {
-		if strings.Contains(out, label) {
-			t.Errorf("%q is printed for an unknown value:\n%s", label, out)
-		}
-	}
-}
-
-// TestRun covers the VCS block an injected build prints. Run cuts the commit
-// to twelve characters, the width of a git short hash and the column does not
-// hold forty characters nobody compares by eye. The full hash stays in the
-// Info; the cut touches the printed form alone.
+// TestRun covers the printed report: each field a build without ldflags leaves
+// at its sentinel is dropped, and an injected build prints the VCS block with
+// the commit cut to twelve characters.
 func TestRun(t *testing.T) {
-	out := render(t, Info{
-		Version:    "1.4.0",
-		Commit:     "4d681de0a1b2c3d4e5f60718293a4b5c6d7e8f90",
-		CommitTime: "2026-10-09T11:02:17Z",
-		Branch:     "main",
+	t.Run("unknown fields are dropped", func(t *testing.T) {
+		out := render(t, pkg.Info{Version: "dev", Commit: "unknown", CommitTime: "unknown", Branch: "unknown"})
+
+		if !strings.Contains(out, "  Version:     dev\n") {
+			t.Errorf("the version line is missing:\n%s", out)
+		}
+		for _, label := range []string{"  Commit:", "  CommitTime:", "  Branch:"} {
+			if strings.Contains(out, label) {
+				t.Errorf("%q is printed for an unknown value:\n%s", label, out)
+			}
+		}
 	})
 
-	for _, want := range []string{
-		"  Version:     1.4.0\n",
-		"  Commit:      4d681de0a1b2\n",
-		"  CommitTime:  2026-10-09T11:02:17Z\n",
-		"  Branch:      main\n",
-	} {
-		if !strings.Contains(out, want) {
-			t.Errorf("output does not contain %q:\n%s", want, out)
-		}
-	}
-	if strings.Contains(out, "4d681de0a1b2c") {
-		t.Errorf("the commit was printed past twelve characters:\n%s", out)
-	}
+	t.Run("vcs block", func(t *testing.T) {
+		out := render(t, pkg.Info{
+			Version:    "1.4.0",
+			Commit:     "4d681de0a1b2c3d4e5f60718293a4b5c6d7e8f90",
+			CommitTime: "2026-10-09T11:02:17Z",
+			Branch:     "main",
+		})
 
-	// Run prints a short commit whole: the cut is a ceiling. It adds no padding.
-	short := render(t, Info{Version: "1.4.0", Commit: "4d681de", CommitTime: "unknown", Branch: "unknown"})
-	if !strings.Contains(short, "  Commit:      4d681de\n") {
-		t.Errorf("a short commit was not printed whole:\n%s", short)
-	}
+		for _, want := range []string{
+			"  Version:     1.4.0\n",
+			"  Commit:      4d681de0a1b2\n",
+			"  CommitTime:  2026-10-09T11:02:17Z\n",
+			"  Branch:      main\n",
+		} {
+			if !strings.Contains(out, want) {
+				t.Errorf("output does not contain %q:\n%s", want, out)
+			}
+		}
+		if strings.Contains(out, "4d681de0a1b2c") {
+			t.Errorf("the commit was printed past twelve characters:\n%s", out)
+		}
+
+		// Run prints a short commit whole: the cut is a ceiling. It adds no padding.
+		short := render(t, pkg.Info{Version: "1.4.0", Commit: "4d681de", CommitTime: "unknown", Branch: "unknown"})
+		if !strings.Contains(short, "  Commit:      4d681de\n") {
+			t.Errorf("a short commit was not printed whole:\n%s", short)
+		}
+	})
 }
 
 // TestNewCommand covers where the command reads its figures from. Build is a
@@ -64,21 +62,21 @@ func TestRun(t *testing.T) {
 // reads it at call time and takes no argument for it. Build information
 // describes the binary; the configuration or a flag cannot supply it.
 func TestNewCommand(t *testing.T) {
-	command := NewCommand(nil, nil)
+	command := pkg.NewCommand(nil, nil)
 
 	if command.Name != "version" {
 		t.Errorf("Name = %q, want %q", command.Name, "version")
 	}
-	if command.Title != Name {
-		t.Errorf("Title = %q, want %q", command.Title, Name)
+	if command.Title != pkg.Name {
+		t.Errorf("Title = %q, want %q", command.Title, pkg.Name)
 	}
 	if command.Bind != nil {
 		t.Error("Bind is set, want nil: the version command declares no flags")
 	}
 
-	saved := Build
-	t.Cleanup(func() { Build = saved })
-	Build = Info{Version: "9.9.9", Commit: "unknown", CommitTime: "unknown", Branch: "unknown"}
+	saved := pkg.Build
+	t.Cleanup(func() { pkg.Build = saved })
+	pkg.Build = pkg.Info{Version: "9.9.9", Commit: "unknown", CommitTime: "unknown", Branch: "unknown"}
 
 	out := captureStdout(t, func() {
 		if err := command.Run(t.Context(), nil); err != nil {
@@ -91,11 +89,11 @@ func TestNewCommand(t *testing.T) {
 }
 
 // render runs Run on one Info and returns the printed output.
-func render(t *testing.T, info Info) string {
+func render(t *testing.T, info pkg.Info) string {
 	t.Helper()
 
 	return captureStdout(t, func() {
-		if err := Run(info); err != nil {
+		if err := pkg.Run(info); err != nil {
 			t.Fatalf("Run: %v", err)
 		}
 	})

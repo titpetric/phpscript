@@ -1,8 +1,10 @@
-package telemetry
+package telemetry_test
 
 import (
 	"context"
 	"testing"
+
+	pkg "github.com/titpetric/phpscript/telemetry"
 )
 
 // TestSourceValue covers the values a foreign context value returns for the
@@ -11,13 +13,13 @@ import (
 // unwrapped context does.
 func TestSourceValue(t *testing.T) {
 	t.Parallel()
-	carrier := WithSpanLine(WithSpanFilename(context.Background(), "x"), 1)
+	carrier := pkg.WithSpanLine(pkg.WithSpanFilename(context.Background(), "x"), 1)
 	ctx := carrierThrough{Context: context.Background(), filename: "public/index.php", line: 23}
-	if filename, line := SpanSource(ctx); filename != "public/index.php" || line != 23 {
+	if filename, line := pkg.SpanSource(ctx); filename != "public/index.php" || line != 23 {
 		t.Errorf("SpanSource() = %q, %d, want the carried fields", filename, line)
 	}
 	empty := carrierThrough{Context: carrier}
-	if filename, line := SpanSource(empty); filename != "x" || line != 1 {
+	if filename, line := pkg.SpanSource(empty); filename != "x" || line != 1 {
 		t.Errorf("SpanSource() = %q, %d, want the parent's values when the fields are empty", filename, line)
 	}
 }
@@ -31,7 +33,7 @@ type carrierThrough struct {
 }
 
 func (c carrierThrough) Value(key any) any {
-	if v, ok := SourceValue(key, c.filename, c.line); ok {
+	if v, ok := pkg.SourceValue(key, c.filename, c.line); ok {
 		return v
 	}
 	return c.Context.Value(key)
@@ -56,31 +58,31 @@ func TestSpanSource(t *testing.T) {
 		},
 		{
 			name:     "file and line",
-			ctx:      WithSpanLine(WithSpanFilename(context.Background(), "public/index.php"), 23),
+			ctx:      pkg.WithSpanLine(pkg.WithSpanFilename(context.Background(), "public/index.php"), 23),
 			filename: "public/index.php",
 			line:     23,
 		},
 		{
 			name: "an empty filename is dropped",
-			ctx:  WithSpanFilename(context.Background(), ""),
+			ctx:  pkg.WithSpanFilename(context.Background(), ""),
 		},
 		{
 			name: "a zero line is dropped",
-			ctx:  WithSpanLine(context.Background(), 0),
+			ctx:  pkg.WithSpanLine(context.Background(), 0),
 		},
 		{
 			name: "a negative line is dropped",
-			ctx:  WithSpanLine(context.Background(), -1),
+			ctx:  pkg.WithSpanLine(context.Background(), -1),
 		},
 		{
 			name:     "the innermost frame answers",
-			ctx:      WithSpanLine(WithSpanLine(WithSpanFilename(context.Background(), "queries/users.php"), 1), 9),
+			ctx:      pkg.WithSpanLine(pkg.WithSpanLine(pkg.WithSpanFilename(context.Background(), "queries/users.php"), 1), 9),
 			filename: "queries/users.php",
 			line:     9,
 		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			filename, line := SpanSource(test.ctx)
+			filename, line := pkg.SpanSource(test.ctx)
 			if filename != test.filename || line != test.line {
 				t.Errorf("SpanSource() = %q, %d, want %q, %d", filename, line, test.filename, test.line)
 			}
@@ -99,7 +101,7 @@ func TestWithSpanFilename(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	StartSpan(WithSpanLine(WithSpanFilename(ctx, "queries/users.php"), 23), "SELECT users", KindDatabase).End()
+	pkg.StartSpan(pkg.WithSpanLine(pkg.WithSpanFilename(ctx, "queries/users.php"), 23), "SELECT users", pkg.KindDatabase).End()
 
 	spans := trace.Clone().Spans
 	span := spans[len(spans)-1]
@@ -109,7 +111,7 @@ func TestWithSpanFilename(t *testing.T) {
 
 	// A span started without a location records none and a Go-only call does
 	// not inherit the line of whatever ran before it.
-	StartSpan(ctx, "flush", KindInternal).End()
+	pkg.StartSpan(ctx, "flush", pkg.KindInternal).End()
 	spans = trace.Clone().Spans
 	if last := spans[len(spans)-1]; last.Filename != "" || last.Line != 0 {
 		t.Errorf("span source = %q:%d, want nothing recorded", last.Filename, last.Line)

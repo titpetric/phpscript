@@ -1,9 +1,11 @@
-package telemetry
+package telemetry_test
 
 import (
 	"context"
 	"errors"
 	"testing"
+
+	pkg "github.com/titpetric/phpscript/telemetry"
 )
 
 // TestInstrumentationUnderADisabledTracer covers the nil safety this package
@@ -13,7 +15,7 @@ import (
 // A binding can then instrument without testing whether telemetry is on.
 func TestInstrumentationUnderADisabledTracer(t *testing.T) {
 	t.Parallel()
-	tracer, err := New(NewOptions("phpscript"))
+	tracer, err := pkg.New(pkg.NewOptions("phpscript"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -22,7 +24,7 @@ func TestInstrumentationUnderADisabledTracer(t *testing.T) {
 	}
 
 	ctx, trace, err := tracer.StartTrace(context.Background(), "GET /index.php")
-	if !errors.Is(err, ErrDisabled) {
+	if !errors.Is(err, pkg.ErrDisabled) {
 		t.Fatalf("StartTrace() = %v, want ErrDisabled", err)
 	}
 	if trace != nil {
@@ -31,12 +33,12 @@ func TestInstrumentationUnderADisabledTracer(t *testing.T) {
 
 	// The location a PHP frame published is still in the context and this is
 	// the path a binding takes in a process where nobody turned recording on.
-	ctx = WithSpanLine(WithSpanFilename(ctx, "public/index.php"), 12)
+	ctx = pkg.WithSpanLine(pkg.WithSpanFilename(ctx, "public/index.php"), 12)
 
-	if span := StartSpan(ctx, "SELECT users", KindDatabase); span != nil {
+	if span := pkg.StartSpan(ctx, "SELECT users", pkg.KindDatabase); span != nil {
 		t.Fatalf("StartSpan() = %+v, want nil without a trace", span)
 	}
-	nested, span := Start(ctx, "render", KindTemplate)
+	nested, span := pkg.Start(ctx, "render", pkg.KindTemplate)
 	if span != nil {
 		t.Fatalf("Start() = %+v, want nil without a trace", span)
 	}
@@ -49,17 +51,17 @@ func TestInstrumentationUnderADisabledTracer(t *testing.T) {
 
 	failure := errors.New("connect: refused")
 	ran := false
-	got := Do(nested, "connect", func(context.Context) error {
+	got := pkg.Do(nested, "connect", func(context.Context) error {
 		ran = true
 		return failure
-	}, KindExternal)
+	}, pkg.KindExternal)
 	if !ran {
 		t.Error("Do did not call fn, want the work run whether or not it is traced")
 	}
 	if !errors.Is(got, failure) {
 		t.Errorf("Do() = %v, want the error fn returned", got)
 	}
-	if got := TraceID(nested); got != "" {
+	if got := pkg.TraceID(nested); got != "" {
 		t.Errorf("TraceID() = %q, want an empty string with nothing traced", got)
 	}
 }

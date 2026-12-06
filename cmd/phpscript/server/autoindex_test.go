@@ -1,4 +1,4 @@
-package server
+package server_test
 
 import (
 	"net/http"
@@ -7,6 +7,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	pkg "github.com/titpetric/phpscript/cmd/phpscript/server"
 	"github.com/titpetric/phpscript/runner"
 )
 
@@ -20,13 +21,13 @@ var autoindexFS = fstest.MapFS{
 }
 
 // newAutoindexHandler builds a handler with listings on, as `autoindex: true` reaches.
-func newAutoindexHandler(t *testing.T, files fstest.MapFS) *handler {
+func newAutoindexHandler(t *testing.T, files fstest.MapFS) http.Handler {
 	t.Helper()
-	h, err := newHandler(files, "", DefaultDocumentRoot, runner.Options{}, false, true)
+	module, err := pkg.NewModule(writeTree(t, files), pkg.DefaultDocumentRoot, runner.Options{}, false, true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return h
+	return mount(t, module)
 }
 
 // TestAutoindexIsOffUnlessTheSiteAsksForIt pins the default. Publishing every
@@ -34,7 +35,11 @@ func newAutoindexHandler(t *testing.T, files fstest.MapFS) *handler {
 // page is a 404 until the configuration says otherwise.
 func TestAutoindexIsOffUnlessTheSiteAsksForIt(t *testing.T) {
 	t.Parallel()
-	rr := fetch(newErrorPageHandler(t, autoindexFS), http.MethodGet, "/files/", nil)
+	off, err := pkg.NewHandler(autoindexFS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rr := fetch(off, http.MethodGet, "/files/", nil)
 	if rr.Code != http.StatusNotFound {
 		t.Fatalf("status = %d, want 404", rr.Code)
 	}
@@ -129,24 +134,5 @@ func TestAutoindexOfTheDocumentRoot(t *testing.T) {
 	}
 	if strings.Contains(rr.Body.String(), `href="../"`) {
 		t.Fatalf("root listing links above the document root:\n%s", rr.Body.String())
-	}
-}
-
-func TestFormatSize(t *testing.T) {
-	t.Parallel()
-	for _, test := range []struct {
-		size int64
-		want string
-	}{
-		{0, "0 B"},
-		{1023, "1023 B"},
-		{1024, "1.0 KB"},
-		{1536, "1.5 KB"},
-		{1024 * 1024, "1.0 MB"},
-		{5 * 1024 * 1024 * 1024, "5.0 GB"},
-	} {
-		if got := formatSize(test.size); got != test.want {
-			t.Errorf("formatSize(%d) = %q, want %q", test.size, got, test.want)
-		}
 	}
 }

@@ -1,19 +1,21 @@
-package telemetry
+package telemetry_test
 
 import (
 	"context"
 	"errors"
 	"testing"
+
+	pkg "github.com/titpetric/phpscript/telemetry"
 )
 
 // newRecordingTracer returns a tracer that records. oida records only when the
 // caller enables it. Tests that read traces back enable it.
-func newRecordingTracer(t *testing.T) *Tracer {
+func newRecordingTracer(t *testing.T) *pkg.Tracer {
 	t.Helper()
 
-	options := NewOptions("phpscript")
+	options := pkg.NewOptions("phpscript")
 	options.Enabled = true
-	tracer, err := New(options)
+	tracer, err := pkg.New(options)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +34,7 @@ func TestTrace(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	StartSpan(ctx, "SELECT users", KindDatabase).End()
+	pkg.StartSpan(ctx, "SELECT users", pkg.KindDatabase).End()
 	tracer.Finish(trace)
 
 	recorded := trace.Clone()
@@ -45,10 +47,10 @@ func TestTrace(t *testing.T) {
 	if len(recorded.Spans) != 2 {
 		t.Fatalf("spans = %+v, want the root span and the one below it", recorded.Spans)
 	}
-	if recorded.Spans[0].Name != "GET /index.php" || recorded.Spans[0].Kind != KindInternal {
+	if recorded.Spans[0].Name != "GET /index.php" || recorded.Spans[0].Kind != pkg.KindInternal {
 		t.Errorf("root span = %+v", recorded.Spans[0])
 	}
-	if recorded.Spans[1].Name != "SELECT users" || recorded.Spans[1].Kind != KindDatabase {
+	if recorded.Spans[1].Name != "SELECT users" || recorded.Spans[1].Kind != pkg.KindDatabase {
 		t.Errorf("recorded span = %+v", recorded.Spans[1])
 	}
 	if !recorded.Spans[1].Ended() || recorded.Spans[1].Duration <= 0 {
@@ -69,20 +71,20 @@ func TestDo(t *testing.T) {
 	}
 
 	var inner context.Context
-	if err := Do(ctx, "warm cache", func(ctx context.Context) error {
+	if err := pkg.Do(ctx, "warm cache", func(ctx context.Context) error {
 		inner = ctx
 		return nil
-	}, KindCache); err != nil {
+	}, pkg.KindCache); err != nil {
 		t.Fatalf("Do() = %v on a call that succeeded", err)
 	}
-	if span := SpanFromContext(inner); span == nil || span.Name != "warm cache" {
+	if span := pkg.SpanFromContext(inner); span == nil || span.Name != "warm cache" {
 		t.Errorf("fn ran under span %+v, want the one Do opened", span)
 	}
 
 	failure := errors.New("connect: refused")
-	if got := Do(ctx, "connect", func(context.Context) error {
+	if got := pkg.Do(ctx, "connect", func(context.Context) error {
 		return failure
-	}, KindExternal); !errors.Is(got, failure) {
+	}, pkg.KindExternal); !errors.Is(got, failure) {
 		t.Fatalf("Do() = %v, want the error fn returned", got)
 	}
 
@@ -90,10 +92,10 @@ func TestDo(t *testing.T) {
 	if len(spans) != 3 {
 		t.Fatalf("spans = %+v, want the root span and one per call", spans)
 	}
-	if spans[1].Name != "warm cache" || spans[1].Kind != KindCache || spans[1].Err() != nil {
+	if spans[1].Name != "warm cache" || spans[1].Kind != pkg.KindCache || spans[1].Err() != nil {
 		t.Errorf("span of the call that succeeded = %+v", spans[1])
 	}
-	if spans[2].Name != "connect" || spans[2].Kind != KindExternal {
+	if spans[2].Name != "connect" || spans[2].Kind != pkg.KindExternal {
 		t.Fatalf("span of the call that failed = %+v", spans[2])
 	}
 	if !spans[2].Ended() || spans[2].ErrorText != failure.Error() {
@@ -108,7 +110,7 @@ func TestDo(t *testing.T) {
 // host uses to pass an existing trace to the interpreter.
 func TestTraceFromContext(t *testing.T) {
 	t.Parallel()
-	if got := TraceFromContext(context.Background()); got != nil {
+	if got := pkg.TraceFromContext(context.Background()); got != nil {
 		t.Errorf("TraceFromContext() = %+v on a bare context, want nil", got)
 	}
 
@@ -117,12 +119,12 @@ func TestTraceFromContext(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := TraceFromContext(ctx); got != trace {
+	if got := pkg.TraceFromContext(ctx); got != trace {
 		t.Errorf("TraceFromContext() = %p, want the trace %p", got, trace)
 	}
 
-	carried := WithTrace(context.Background(), trace)
-	if got := TraceFromContext(carried); got != trace {
+	carried := pkg.WithTrace(context.Background(), trace)
+	if got := pkg.TraceFromContext(carried); got != trace {
 		t.Errorf("TraceFromContext() = %p after WithTrace, want %p", got, trace)
 	}
 }
@@ -134,7 +136,7 @@ func TestTraceFromContext(t *testing.T) {
 // beneath a span whose End has run.
 func TestSpanFromContext(t *testing.T) {
 	t.Parallel()
-	if got := SpanFromContext(context.Background()); got != nil {
+	if got := pkg.SpanFromContext(context.Background()); got != nil {
 		t.Errorf("SpanFromContext() = %+v on a bare context, want nil", got)
 	}
 
@@ -144,19 +146,19 @@ func TestSpanFromContext(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	root := SpanFromContext(ctx)
+	root := pkg.SpanFromContext(ctx)
 	if root == nil || root.Name != "GET /index.php" {
 		t.Fatalf("SpanFromContext() = %+v, want the root span", root)
 	}
 
-	nested, span := Start(ctx, "render", KindTemplate)
-	if got := SpanFromContext(nested); got != span {
+	nested, span := pkg.Start(ctx, "render", pkg.KindTemplate)
+	if got := pkg.SpanFromContext(nested); got != span {
 		t.Errorf("SpanFromContext() = %p, want the span Start opened, %p", got, span)
 	}
 	span.End()
 
-	leaf := StartSpan(ctx, "SELECT users", KindDatabase)
-	if got := SpanFromContext(ctx); got != root {
+	leaf := pkg.StartSpan(ctx, "SELECT users", pkg.KindDatabase)
+	if got := pkg.SpanFromContext(ctx); got != root {
 		t.Errorf("SpanFromContext() = %p after StartSpan, want the parent %p", got, root)
 	}
 	leaf.End()
@@ -167,7 +169,7 @@ func TestSpanFromContext(t *testing.T) {
 // trace, and the empty string for a context holding no trace.
 func TestTraceID(t *testing.T) {
 	t.Parallel()
-	if got := TraceID(context.Background()); got != "" {
+	if got := pkg.TraceID(context.Background()); got != "" {
 		t.Errorf("TraceID() = %q on a bare context, want an empty string", got)
 	}
 
@@ -176,7 +178,7 @@ func TestTraceID(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := TraceID(ctx); got != trace.ID {
+	if got := pkg.TraceID(ctx); got != trace.ID {
 		t.Errorf("TraceID() = %q, want the trace identifier %q", got, trace.ID)
 	}
 }
@@ -189,7 +191,7 @@ func TestTraceID(t *testing.T) {
 func TestNewStorageDisk(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
-	store, err := NewStorageDisk(2, root)
+	store, err := pkg.NewStorageDisk(2, root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -211,7 +213,7 @@ func TestNewStorageDisk(t *testing.T) {
 		t.Fatalf("Len() = %d, %v, want 1 retained trace", got, err)
 	}
 
-	reopened, err := NewStorageDisk(2, root)
+	reopened, err := pkg.NewStorageDisk(2, root)
 	if err != nil {
 		t.Fatal(err)
 	}

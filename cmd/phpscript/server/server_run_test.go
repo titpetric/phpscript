@@ -1,4 +1,4 @@
-package server
+package server_test
 
 import (
 	"context"
@@ -10,7 +10,10 @@ import (
 	"testing"
 	"testing/fstest"
 
+	chi "github.com/go-chi/chi/v5"
+
 	"github.com/titpetric/phpscript/annotations"
+	pkg "github.com/titpetric/phpscript/cmd/phpscript/server"
 	"github.com/titpetric/phpscript/config"
 	"github.com/titpetric/phpscript/internal/flags"
 	"github.com/titpetric/phpscript/runner"
@@ -43,13 +46,13 @@ echo "hello " . $_REQUEST["name"];
 // flags.
 func TestNewCommand(t *testing.T) {
 	t.Parallel()
-	command := NewCommand(nil, &flags.Options{})
+	command := pkg.NewCommand(nil, &flags.Options{})
 
 	if command.Name != "server" {
 		t.Errorf("Name = %q, want %q", command.Name, "server")
 	}
-	if command.Title != Name {
-		t.Errorf("Title = %q, want %q", command.Title, Name)
+	if command.Title != pkg.Name {
+		t.Errorf("Title = %q, want %q", command.Title, pkg.Name)
 	}
 	if command.Bind != nil {
 		t.Error("Bind is set, want nil: the server reads the configuration, not flags of its own")
@@ -66,17 +69,17 @@ func TestNewCommand(t *testing.T) {
 func TestModule(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(root, DefaultDocumentRoot), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, pkg.DefaultDocumentRoot), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, DefaultDocumentRoot, "index.php"), []byte(`<?php echo "served";`), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, pkg.DefaultDocumentRoot, "index.php"), []byte(`<?php echo "served";`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(root, "secret.txt"), []byte("not public"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
-	module, err := NewModule(root, DefaultDocumentRoot, runner.Options{}, false, false)
+	module, err := pkg.NewModule(root, pkg.DefaultDocumentRoot, runner.Options{}, false, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,6 +87,7 @@ func TestModule(t *testing.T) {
 		t.Errorf("Name() = %q, want %q", module.Name(), "phpserver")
 	}
 
+	handler := mount(t, module)
 	for _, test := range []struct {
 		path string
 		code int
@@ -93,7 +97,7 @@ func TestModule(t *testing.T) {
 		{path: "/secret.txt", code: http.StatusNotFound},
 	} {
 		rr := httptest.NewRecorder()
-		module.handler.ServeHTTP(rr, httptest.NewRequest(http.MethodGet, test.path, nil))
+		handler.ServeHTTP(rr, httptest.NewRequest(http.MethodGet, test.path, nil))
 		if rr.Code != test.code {
 			t.Errorf("GET %s status = %d, want %d", test.path, rr.Code, test.code)
 		}
@@ -110,24 +114,23 @@ func TestModule(t *testing.T) {
 func TestModule_Mount(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(root, DefaultDocumentRoot), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, pkg.DefaultDocumentRoot), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, DefaultDocumentRoot, "index.php"), []byte(`<?php echo "files";`), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, pkg.DefaultDocumentRoot, "index.php"), []byte(`<?php echo "files";`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
-	module, err := NewModule(root, DefaultDocumentRoot, runner.Options{}, false, false)
+	module, err := pkg.NewModule(root, pkg.DefaultDocumentRoot, runner.Options{}, false, false)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	router := newRouter()
+	router := chi.NewRouter()
 	router.Get("/claimed", func(w http.ResponseWriter, _ *http.Request) {
 		w.Write([]byte("router"))
 	})
-	var mounted Router = router
-	if err := module.Mount(context.Background(), mounted); err != nil {
+	if err := module.Mount(context.Background(), router); err != nil {
 		t.Fatalf("Mount: %v", err)
 	}
 
@@ -145,7 +148,7 @@ func TestModule_Mount(t *testing.T) {
 
 func TestHandlerServesPublicFilesAndPHP(t *testing.T) {
 	t.Parallel()
-	h, err := NewHandler(testFS)
+	h, err := pkg.NewHandler(testFS)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -175,11 +178,11 @@ func TestHandlerServesPublicFilesAndPHP(t *testing.T) {
 
 func TestRouteModuleServesAnnotatedRoutes(t *testing.T) {
 	t.Parallel()
-	handler, err := NewHandler(testFS)
+	handler, err := pkg.NewHandler(testFS)
 	if err != nil {
 		t.Fatal(err)
 	}
-	router := newRouter()
+	router := chi.NewRouter()
 	routes := annotations.NewRoute(testFS, annotations.WithExcludedDirectory("public"))
 	if err := routes.Mount(context.Background(), router); err != nil {
 		t.Fatal(err)
@@ -195,7 +198,7 @@ func TestRouteModuleServesAnnotatedRoutes(t *testing.T) {
 
 func TestHandlerDoesNotOwnDebugFrontEnd(t *testing.T) {
 	t.Parallel()
-	h, err := NewHandler(testFS)
+	h, err := pkg.NewHandler(testFS)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -208,7 +211,7 @@ func TestHandlerDoesNotOwnDebugFrontEnd(t *testing.T) {
 
 func TestHandlerRecordsPHPSpan(t *testing.T) {
 	t.Parallel()
-	h, err := newTracedHandler(testFS)
+	h, err := newTracedHandler(t, testFS)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -259,7 +262,7 @@ func TestHandlerRecordsExitAsFailureOnlyOnANonZeroCode(t *testing.T) {
 		{path: "/failed.php", body: "failed", wantError: true},
 	} {
 		t.Run(test.path, func(t *testing.T) {
-			h, recorder, err := newTracedServer(testFS)
+			h, recorder, err := newTracedServer(t, testFS)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -280,15 +283,19 @@ func TestHandlerRecordsExitAsFailureOnlyOnANonZeroCode(t *testing.T) {
 	}
 }
 
-func newTracedHandler(root fstest.MapFS) (http.Handler, error) {
-	handler, _, err := newTracedServer(root)
+// newTracedHandler serves one tree with the tracing middleware and front end
+// the platform would wire.
+func newTracedHandler(t *testing.T, root fstest.MapFS) (http.Handler, error) {
+	handler, _, err := newTracedServer(t, root)
 	return handler, err
 }
 
 // newTracedServer replaces the platform: it builds the recorder, wires the
 // middleware and the front end the platform would wire, and passes the observer
 // the tracer that recorder owns.
-func newTracedServer(root fstest.MapFS) (http.Handler, *telemetry.Module, error) {
+func newTracedServer(t *testing.T, root fstest.MapFS) (http.Handler, *telemetry.Module, error) {
+	t.Helper()
+
 	options := telemetry.NewOptions("phpscript")
 	options.Enabled = true
 	options.ServiceName = "phpscript"
@@ -297,22 +304,25 @@ func newTracedServer(root fstest.MapFS) (http.Handler, *telemetry.Module, error)
 		return nil, nil, err
 	}
 	recorder := telemetry.NewModule(tracer)
-	handler, err := newHandler(root, "", DefaultDocumentRoot, runner.Options{}, false, false, recorder)
+
+	module, err := pkg.NewModule(writeTree(t, root), pkg.DefaultDocumentRoot, runner.Options{}, false, false, recorder)
 	if err != nil {
 		return nil, nil, err
 	}
-	router := newRouter()
+	router := chi.NewRouter()
 	router.Use(tracer.Middleware)
 	if err := telemetry.Mount(router, tracer); err != nil {
 		return nil, nil, err
 	}
-	router.Handle("/*", handler)
+	if err := module.Mount(context.Background(), router); err != nil {
+		return nil, nil, err
+	}
 	return router, recorder, nil
 }
 
 func TestHandlerDoesNotExposeProjectFilesOrPublicAnnotations(t *testing.T) {
 	t.Parallel()
-	h, err := NewHandler(testFS)
+	h, err := pkg.NewHandler(testFS)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -338,67 +348,30 @@ func TestPlatformOptionsComeFromTheServerBlock(t *testing.T) {
 	}
 }
 
-// site writes an application root with body at index and returns it.
-func site(t *testing.T, name, body string) string {
+// writeTree writes a MapFS to a fresh directory and returns its root.
+func writeTree(t *testing.T, root fstest.MapFS) string {
 	t.Helper()
 
-	root := filepath.Join(t.TempDir(), name)
-	public := filepath.Join(root, "public")
-	if err := os.MkdirAll(public, 0o755); err != nil {
-		t.Fatal(err)
+	dir := t.TempDir()
+	for name, file := range root {
+		path := filepath.Join(dir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, file.Data, 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if err := os.WriteFile(filepath.Join(public, "index.php"), []byte("<?php echo \""+body+"\";"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(root, "phpscript.yml"), []byte("telemetry:\n  enabled: false\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	return root
+	return dir
 }
 
-// operatorConfig writes the file the server starts from, and returns the path.
-// These tests rewrite and reload that file.
-func operatorConfig(t *testing.T, source string) string {
+// mount serves a module alone, on the catch-all path it claims.
+func mount(t *testing.T, module *pkg.Module) http.Handler {
 	t.Helper()
 
-	path := filepath.Join(t.TempDir(), "config.yml")
-	if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
+	router := chi.NewRouter()
+	if err := module.Mount(context.Background(), router); err != nil {
 		t.Fatal(err)
 	}
-	return path
-}
-
-// body fetches the index of one virtual host.
-func body(t *testing.T, url, host string) (int, string) {
-	t.Helper()
-
-	request, err := http.NewRequest(http.MethodGet, url+"/", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	request.Host = host
-
-	response, err := http.DefaultClient.Do(request)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer response.Body.Close()
-
-	buf := make([]byte, 64)
-	n, _ := response.Body.Read(buf)
-	return response.StatusCode, string(buf[:n])
-}
-
-// managerFixture is a started manager and the file it reads.
-type managerFixture struct {
-	manager  *Manager
-	filename string
-}
-
-func (f *managerFixture) rewrite(t *testing.T, source string) {
-	t.Helper()
-
-	if err := os.WriteFile(f.filename, []byte(source), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	return router
 }

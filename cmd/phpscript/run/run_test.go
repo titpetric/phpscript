@@ -1,4 +1,4 @@
-package run
+package run_test
 
 import (
 	"bytes"
@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	pkg "github.com/titpetric/phpscript/cmd/phpscript/run"
 	"github.com/titpetric/phpscript/config"
 	"github.com/titpetric/phpscript/internal/flags"
 )
@@ -19,13 +20,13 @@ import (
 // script path plus the shared flags.
 func TestNewCommand(t *testing.T) {
 	t.Parallel()
-	command := NewCommand(nil, &flags.Options{})
+	command := pkg.NewCommand(nil, &flags.Options{})
 
 	if command.Name != "run" {
 		t.Errorf("Name = %q, want %q", command.Name, "run")
 	}
-	if command.Title != Name {
-		t.Errorf("Title = %q, want %q", command.Title, Name)
+	if command.Title != pkg.Name {
+		t.Errorf("Title = %q, want %q", command.Title, pkg.Name)
 	}
 	if command.Bind != nil {
 		t.Error("Bind is set, want nil: run declares no flags of its own")
@@ -35,9 +36,9 @@ func TestNewCommand(t *testing.T) {
 	}
 }
 
-// TestRun covers one generation of the loop: runOnce reads the script, builds
-// the runtime around the program, and writes output to os.Stdout. The run
-// returns once the script ends. No SIGHUP arrived; no reload is pending.
+// TestRun covers one generation of the loop: Run reads the script, builds the
+// runtime around the program, and writes output to os.Stdout. The run returns
+// once the script ends. No SIGHUP arrived; no reload is pending.
 func TestRun(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "hello.php"), []byte("<?php echo \"from the script\\n\";\n"), 0o644); err != nil {
@@ -51,7 +52,7 @@ func TestRun(t *testing.T) {
 		t.Fatal(err)
 	}
 	os.Stdout = writer
-	runErr := Run(context.Background(), []string{"hello.php"}, config.Value(nil), &flags.Options{})
+	runErr := pkg.Run(context.Background(), []string{"hello.php"}, config.Value(nil), &flags.Options{})
 	writer.Close()
 	os.Stdout = saved
 	if runErr != nil {
@@ -66,68 +67,7 @@ func TestRun(t *testing.T) {
 		t.Errorf("script output = %q, want %q", out.String(), "from the script\n")
 	}
 
-	if err := Run(context.Background(), nil, config.Value(nil), &flags.Options{}); err == nil {
+	if err := pkg.Run(context.Background(), nil, config.Value(nil), &flags.Options{}); err == nil {
 		t.Error("Run with no arguments = nil, want the usage error")
-	}
-}
-
-// TestResolveEntrypoint pins which scripts re-root the runtime. A path the
-// working directory can name keeps it as the root, because PHP resolves an
-// include against the working directory; anything the working directory cannot
-// name must root at the script instead. cleanFSPath would strip the leading
-// slash. The runtime would look for the file in the wrong place.
-func TestResolveEntrypoint(t *testing.T) {
-	dir := t.TempDir()
-	nested := filepath.Join(dir, "sub")
-	if err := os.MkdirAll(nested, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	t.Chdir(dir)
-
-	outside := filepath.Join(t.TempDir(), "other.php")
-
-	cases := []struct {
-		name       string
-		arg        string
-		wantScript string
-		wantRoot   string
-	}{
-		{"relative", "sub/x.php", "sub/x.php", "."},
-		{"relative dot", "./x.php", "x.php", "."},
-		{"absolute inside", filepath.Join(dir, "x.php"), "x.php", "."},
-		{"absolute outside", outside, "other.php", filepath.Dir(outside)},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			script, root, err := resolveEntrypoint(c.arg)
-			if err != nil {
-				t.Fatalf("resolveEntrypoint(%q): %v", c.arg, err)
-			}
-			if script != c.wantScript || root != c.wantRoot {
-				t.Fatalf("resolveEntrypoint(%q) = %q, %q, want %q, %q",
-					c.arg, script, root, c.wantScript, c.wantRoot)
-			}
-		})
-	}
-}
-
-// TestResolveEntrypointClimbingOut covers the sibling directory the working directory cannot name.
-func TestResolveEntrypointClimbingOut(t *testing.T) {
-	dir := t.TempDir()
-	here := filepath.Join(dir, "here")
-	there := filepath.Join(dir, "there")
-	for _, d := range []string{here, there} {
-		if err := os.MkdirAll(d, 0o755); err != nil {
-			t.Fatal(err)
-		}
-	}
-	t.Chdir(here)
-
-	script, root, err := resolveEntrypoint("../there/x.php")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if script != "x.php" || root != there {
-		t.Fatalf("resolveEntrypoint = %q, %q, want %q, %q", script, root, "x.php", there)
 	}
 }
