@@ -42,9 +42,14 @@ func (s *Set) Register(rt *runner.Runtime) {
 		// A struct is what `new` makes sense of. An interface, a named map or
 		// a func type the package declares reaches a script as the value a
 		// binding answered with, and constructing one would answer a nil.
-		if kind.Kind() == reflect.Struct {
-			rt.RegisterConstructor(s.area+`\`+name, constructor(kind))
+		if kind.Kind() != reflect.Struct {
+			continue
 		}
+		// A host constructor wins: the walk fills only a name no host registered.
+		if _, exists := rt.LookupConstructor(s.area + `\` + name); exists {
+			continue
+		}
+		rt.RegisterConstructor(s.area+`\`+name, constructor(kind))
 	}
 }
 
