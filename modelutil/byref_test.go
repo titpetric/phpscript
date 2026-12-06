@@ -1,7 +1,9 @@
-package modelutil
+package modelutil_test
 
 import (
 	"testing"
+
+	"github.com/titpetric/phpscript/modelutil"
 )
 
 // TestByRefArg covers the argument positions a builtin writes back through,
@@ -36,7 +38,7 @@ func TestByRefArg(t *testing.T) {
 		{name: `App\preg_match`, fallback: "preg_match", index: 0},
 		{name: "strlen", index: 0},
 	} {
-		if got := ByRefArg(tc.name, tc.fallback, tc.index); got != tc.want {
+		if got := modelutil.ByRefArg(tc.name, tc.fallback, tc.index); got != tc.want {
 			t.Errorf("ByRefArg(%q, %q, %d) = %v, want %v", tc.name, tc.fallback, tc.index, got, tc.want)
 		}
 	}

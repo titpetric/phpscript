@@ -1,9 +1,11 @@
-package model
+package model_test
 
 import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/titpetric/phpscript/model"
 )
 
 // TestNode covers the two marker interfaces the runner switches on. A statement
@@ -15,54 +17,54 @@ import (
 // a value-producing expression; one node fills both positions.
 func TestNode(t *testing.T) {
 	t.Parallel()
-	statements := map[string]Node{
-		"Foreach":   &Foreach{},
-		"DoWhile":   &DoWhile{},
-		"Use":       &Use{},
-		"Declare":   &Declare{},
-		"Unset":     &Unset{},
-		"StaticVar": &StaticVar{},
-		"Global":    &Global{},
-		"ConstDecl": &ConstDecl{},
-		"Throw":     &Throw{},
-		"Try":       &Try{},
-		"Break":     &Break{},
-		"Continue":  &Continue{},
+	statements := map[string]model.Node{
+		"Foreach":   &model.Foreach{},
+		"DoWhile":   &model.DoWhile{},
+		"Use":       &model.Use{},
+		"Declare":   &model.Declare{},
+		"Unset":     &model.Unset{},
+		"StaticVar": &model.StaticVar{},
+		"Global":    &model.Global{},
+		"ConstDecl": &model.ConstDecl{},
+		"Throw":     &model.Throw{},
+		"Try":       &model.Try{},
+		"Break":     &model.Break{},
+		"Continue":  &model.Continue{},
 	}
 	for name, node := range statements {
-		if _, ok := node.(Stmt); !ok {
+		if _, ok := node.(model.Stmt); !ok {
 			t.Errorf("%s is no Stmt, so no statement list holds it", name)
 		}
-		if _, ok := node.(Expr); ok {
+		if _, ok := node.(model.Expr); ok {
 			t.Errorf("%s is an Expr as well, which of the statements only Include is", name)
 		}
 	}
 
-	expressions := map[string]Node{
-		"Ref":        &Ref{},
-		"ClassConst": &ClassConst{},
-		"StaticProp": &StaticProp{},
-		"Cast":       &Cast{},
-		"AssignExpr": &AssignExpr{},
-		"ListExpr":   &ListExpr{},
-		"GoLit":      &GoLit{},
-		"AddrOf":     &AddrOf{},
-		"Deref":      &Deref{},
+	expressions := map[string]model.Node{
+		"Ref":        &model.Ref{},
+		"ClassConst": &model.ClassConst{},
+		"StaticProp": &model.StaticProp{},
+		"Cast":       &model.Cast{},
+		"AssignExpr": &model.AssignExpr{},
+		"ListExpr":   &model.ListExpr{},
+		"GoLit":      &model.GoLit{},
+		"AddrOf":     &model.AddrOf{},
+		"Deref":      &model.Deref{},
 	}
 	for name, node := range expressions {
-		if _, ok := node.(Expr); !ok {
+		if _, ok := node.(model.Expr); !ok {
 			t.Errorf("%s is no Expr, so nothing evaluates it", name)
 		}
-		if _, ok := node.(Stmt); ok {
+		if _, ok := node.(model.Stmt); ok {
 			t.Errorf("%s is a Stmt as well, which of the expressions only Include is", name)
 		}
 	}
 
-	var include Node = &Include{Keyword: "require_once", Once: true}
-	if _, ok := include.(Stmt); !ok {
+	var include model.Node = &model.Include{Keyword: "require_once", Once: true}
+	if _, ok := include.(model.Stmt); !ok {
 		t.Error("Include is no Stmt, so a statement list cannot hold it")
 	}
-	if _, ok := include.(Expr); !ok {
+	if _, ok := include.(model.Expr); !ok {
 		t.Error("Include is no Expr, so `$x = include 'f.php'` has no node")
 	}
 }
@@ -76,13 +78,13 @@ func TestNode(t *testing.T) {
 // then hold their source line; neither node is zero-sized.
 func TestSourceSpan(t *testing.T) {
 	t.Parallel()
-	first := &Break{Line: 4}
-	middle := &Continue{Line: 6}
-	last := &Break{Line: 9}
+	first := &model.Break{Line: 4}
+	middle := &model.Continue{Line: 6}
+	last := &model.Break{Line: 9}
 
-	prog := &Program{
-		Stmts: []Stmt{first, middle, last},
-		SourceSpans: map[Stmt]SourceSpan{
+	prog := &model.Program{
+		Stmts: []model.Stmt{first, middle, last},
+		SourceSpans: map[model.Stmt]model.SourceSpan{
 			first:  {Start: 4, End: 4},
 			middle: {Start: 6, End: 6},
 			last:   {Start: 9, End: 9},
@@ -101,14 +103,14 @@ func TestSourceSpan(t *testing.T) {
 		}
 	}
 
-	same := map[Stmt]SourceSpan{}
-	same[&Break{Line: 4}] = SourceSpan{Start: 4, End: 4}
-	same[&Break{Line: 4}] = SourceSpan{Start: 7, End: 7}
+	same := map[model.Stmt]model.SourceSpan{}
+	same[&model.Break{Line: 4}] = model.SourceSpan{Start: 4, End: 4}
+	same[&model.Break{Line: 4}] = model.SourceSpan{Start: 7, End: 7}
 	if got := len(same); got != 2 {
 		t.Errorf("two Break nodes written on one line share %d map key, want 2 keys", got)
 	}
 
-	span := SourceSpan{Start: 10, End: 12}
+	span := model.SourceSpan{Start: 10, End: 12}
 	if got := span.End - span.Start + 1; got != 3 {
 		t.Errorf("the span 10 to 12 covers %d lines, want 3", got)
 	}
@@ -123,8 +125,8 @@ func TestSourceSpan(t *testing.T) {
 // spelling into the first.
 func TestArrayItem(t *testing.T) {
 	t.Parallel()
-	appended := ArrayItem{Val: &Lit{Value: "v"}}
-	keyedNull := ArrayItem{Key: &Lit{Value: nil}, Val: &Lit{Value: "v"}}
+	appended := model.ArrayItem{Val: &model.Lit{Value: "v"}}
+	keyedNull := model.ArrayItem{Key: &model.Lit{Value: nil}, Val: &model.Lit{Value: "v"}}
 
 	if appended.Key != nil {
 		t.Error("a list-style entry carries a key expression")
@@ -132,19 +134,19 @@ func TestArrayItem(t *testing.T) {
 	if keyedNull.Key == nil {
 		t.Fatal("`[null => v]` lost its key expression")
 	}
-	if got := keyedNull.Key.(*Lit).Value; got != nil {
+	if got := keyedNull.Key.(*model.Lit).Value; got != nil {
 		t.Errorf("the key literal holds %v, want nil", got)
 	}
 
-	lit := &ArrayLit{Items: []ArrayItem{appended, keyedNull}}
-	var keys []Expr
+	lit := &model.ArrayLit{Items: []model.ArrayItem{appended, keyedNull}}
+	var keys []model.Expr
 	for _, item := range lit.Items {
 		if item.Val == nil {
 			t.Error("an entry carries no value")
 		}
 		keys = append(keys, item.Key)
 	}
-	if want := []Expr{nil, keyedNull.Key}; !reflect.DeepEqual(keys, want) {
+	if want := []model.Expr{nil, keyedNull.Key}; !reflect.DeepEqual(keys, want) {
 		t.Errorf("the literal's keys are %v, want %v", keys, want)
 	}
 }
@@ -160,14 +162,14 @@ func TestUse(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
 		name  string
-		stmt  *Use
+		stmt  *model.Use
 		kind  string
 		alias string
 	}{
-		{"class", &Use{Imports: []UseImport{{Path: `A\B\C`}}}, "", ""},
-		{"aliased class", &Use{Imports: []UseImport{{Path: `A\B\C`, Alias: "D"}}}, "", "D"},
-		{"function", &Use{Kind: "function", Imports: []UseImport{{Path: `A\f`}}}, "function", ""},
-		{"const", &Use{Kind: "const", Imports: []UseImport{{Path: `A\K`}}}, "const", ""},
+		{"class", &model.Use{Imports: []model.UseImport{{Path: `A\B\C`}}}, "", ""},
+		{"aliased class", &model.Use{Imports: []model.UseImport{{Path: `A\B\C`, Alias: "D"}}}, "", "D"},
+		{"function", &model.Use{Kind: "function", Imports: []model.UseImport{{Path: `A\f`}}}, "function", ""},
+		{"const", &model.Use{Kind: "const", Imports: []model.UseImport{{Path: `A\K`}}}, "const", ""},
 	} {
 		if got := tc.stmt.Kind; got != tc.kind {
 			t.Errorf("%s: Kind = %q, want %q", tc.name, got, tc.kind)
@@ -180,7 +182,7 @@ func TestUse(t *testing.T) {
 		}
 	}
 
-	grouped := &Use{Imports: []UseImport{{Path: "A"}, {Path: "B", Alias: "C"}}}
+	grouped := &model.Use{Imports: []model.UseImport{{Path: "A"}, {Path: "B", Alias: "C"}}}
 	if got := len(grouped.Imports); got != 2 {
 		t.Errorf("`use A, B as C;` holds %d imports, want 2", got)
 	}
@@ -195,8 +197,8 @@ func TestUse(t *testing.T) {
 // flag is the only thing separating the two.
 func TestDeclare(t *testing.T) {
 	t.Parallel()
-	strict := &Declare{Directives: []DeclareDirective{
-		{Name: "strict_types", Value: &Lit{Value: int64(1)}},
+	strict := &model.Declare{Directives: []model.DeclareDirective{
+		{Name: "strict_types", Value: &model.Lit{Value: int64(1)}},
 	}}
 	if strict.Block {
 		t.Error("`declare(strict_types=1);` is marked as the block spelling")
@@ -211,8 +213,8 @@ func TestDeclare(t *testing.T) {
 		t.Error("the directive carries no value")
 	}
 
-	empty := &Declare{
-		Directives: []DeclareDirective{{Name: "ticks", Value: &Lit{Value: int64(1)}}},
+	empty := &model.Declare{
+		Directives: []model.DeclareDirective{{Name: "ticks", Value: &model.Lit{Value: int64(1)}}},
 		Block:      true,
 	}
 	if !empty.Block {
@@ -222,9 +224,9 @@ func TestDeclare(t *testing.T) {
 		t.Errorf("the block holds %d statements, want 0", got)
 	}
 
-	pair := &Declare{Directives: []DeclareDirective{
-		{Name: "ticks", Value: &Lit{Value: int64(1)}},
-		{Name: "strict_types", Value: &Lit{Value: int64(1)}},
+	pair := &model.Declare{Directives: []model.DeclareDirective{
+		{Name: "ticks", Value: &model.Lit{Value: int64(1)}},
+		{Name: "strict_types", Value: &model.Lit{Value: int64(1)}},
 	}}
 	if got := len(pair.Directives); got != 2 {
 		t.Errorf("`declare(ticks=1, strict_types=1)` holds %d directives, want 2", got)
@@ -237,10 +239,10 @@ func TestDeclare(t *testing.T) {
 // $y;`, a literal for `static $y = null;`.
 func TestStaticVar(t *testing.T) {
 	t.Parallel()
-	decl := &StaticVar{Vars: []StaticVarDecl{
-		{Name: "count", Default: &Lit{Value: int64(0)}},
+	decl := &model.StaticVar{Vars: []model.StaticVarDecl{
+		{Name: "count", Default: &model.Lit{Value: int64(0)}},
 		{Name: "seen"},
-		{Name: "cache", Default: &Lit{Value: nil}},
+		{Name: "cache", Default: &model.Lit{Value: nil}},
 	}}
 
 	if got := len(decl.Vars); got != 3 {
@@ -260,7 +262,7 @@ func TestStaticVar(t *testing.T) {
 	if decl.Vars[2].Default == nil {
 		t.Fatal("`static $cache = null;` lost its initializer")
 	}
-	if got := decl.Vars[2].Default.(*Lit).Value; got != nil {
+	if got := decl.Vars[2].Default.(*model.Lit).Value; got != nil {
 		t.Errorf("the initializer holds %v, want nil", got)
 	}
 }
@@ -275,13 +277,13 @@ func TestStaticVar(t *testing.T) {
 // the error, and the parser records the order a consumer reads.
 func TestCatch(t *testing.T) {
 	t.Parallel()
-	try := &Try{
-		Body: []Stmt{&Throw{X: &New{Class: "RuntimeException"}}},
-		Catches: []Catch{
+	try := &model.Try{
+		Body: []model.Stmt{&model.Throw{X: &model.New{Class: "RuntimeException"}}},
+		Catches: []model.Catch{
 			{Type: "TypeError", Var: "e", Line: 4},
 			{Type: "RuntimeException|LogicException", Var: "err", Line: 6},
 		},
-		Finally:     []Stmt{&Echo{Args: []Expr{&Lit{Value: "done"}}}},
+		Finally:     []model.Stmt{&model.Echo{Args: []model.Expr{&model.Lit{Value: "done"}}}},
 		FinallyLine: 8,
 	}
 
@@ -321,16 +323,16 @@ func TestCatch(t *testing.T) {
 // apart from Cases because it matches no value.
 func TestSwitchCase(t *testing.T) {
 	t.Parallel()
-	sw := &Switch{
-		Cond: &Var{Name: "code"},
-		Cases: []SwitchCase{
-			{Value: &Lit{Value: int64(200)}, Line: 3},
-			{Value: &Lit{Value: int64(201)}, Line: 4, Body: []Stmt{
-				&Echo{Args: []Expr{&Lit{Value: "ok"}}},
-				&Break{Line: 6},
+	sw := &model.Switch{
+		Cond: &model.Var{Name: "code"},
+		Cases: []model.SwitchCase{
+			{Value: &model.Lit{Value: int64(200)}, Line: 3},
+			{Value: &model.Lit{Value: int64(201)}, Line: 4, Body: []model.Stmt{
+				&model.Echo{Args: []model.Expr{&model.Lit{Value: "ok"}}},
+				&model.Break{Line: 6},
 			}},
 		},
-		Default: []Stmt{&Echo{Args: []Expr{&Lit{Value: "other"}}}},
+		Default: []model.Stmt{&model.Echo{Args: []model.Expr{&model.Lit{Value: "other"}}}},
 	}
 
 	if got := len(sw.Cases); got != 2 {
@@ -367,12 +369,12 @@ func TestSwitchCase(t *testing.T) {
 // nothing for a body assigning to a captured name; its test covers that.
 func TestClosureUse(t *testing.T) {
 	t.Parallel()
-	total := &Var{Name: "total"}
-	fn := &Closure{
-		Params: []Param{{Name: "item"}},
-		Uses:   []ClosureUse{{Name: "total", ByRef: true}, {Name: "sep"}},
-		Body: []Stmt{
-			&Assign{Target: total, Op: "+=", Value: &Var{Name: "item"}},
+	total := &model.Var{Name: "total"}
+	fn := &model.Closure{
+		Params: []model.Param{{Name: "item"}},
+		Uses:   []model.ClosureUse{{Name: "total", ByRef: true}, {Name: "sep"}},
+		Body: []model.Stmt{
+			&model.Assign{Target: total, Op: "+=", Value: &model.Var{Name: "item"}},
 		},
 	}
 

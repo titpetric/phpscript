@@ -1,9 +1,11 @@
-package annotations
+package annotations_test
 
 import (
 	"context"
 	"net/http"
 	"testing"
+
+	"github.com/titpetric/phpscript/annotations"
 )
 
 // TestModule covers the zero module every annotation module embeds: it
@@ -11,9 +13,9 @@ import (
 // Options.Modules filters on.
 func TestModule(t *testing.T) {
 	t.Parallel()
-	module := newModule("phpprobe")
-	if module.Name() != "phpprobe" {
-		t.Errorf("Name() = %q, want phpprobe", module.Name())
+	module := annotations.NewBindings(annotations.WithModuleSuffix("phpprobe"))
+	if got := module.Name(); got != "phpbindings:phpprobe" {
+		t.Errorf("Name() = %q, want phpbindings:phpprobe", got)
 	}
 	// The hooks a module leaves alone answer nil and a module writes the one
 	// or two it has and inherits the rest.
@@ -31,8 +33,11 @@ func TestModule(t *testing.T) {
 func TestRouter(t *testing.T) {
 	t.Parallel()
 	recorder := &recordingRouter{}
-	registrar := platformRegistrar{Router: recorder}
-	registrar.Handle(http.MethodGet, "/c/{tail...}", http.NotFoundHandler())
+	bindings := annotations.NewBindings()
+	bindings.Handle(http.MethodGet, "/c/{tail...}", http.NotFoundHandler())
+	if err := bindings.Mount(context.Background(), recorder); err != nil {
+		t.Fatalf("Mount: %v", err)
+	}
 
 	if recorder.method != http.MethodGet {
 		t.Errorf("method = %q, want GET", recorder.method)
@@ -47,7 +52,7 @@ func TestRouter(t *testing.T) {
 // other interface methods panic: any call would claim something about the
 // library nothing here states.
 type recordingRouter struct {
-	Router
+	annotations.Router
 	method string
 	path   string
 }

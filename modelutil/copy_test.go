@@ -1,10 +1,11 @@
-package modelutil
+package modelutil_test
 
 import (
 	"reflect"
 	"testing"
 
 	"github.com/titpetric/phpscript/model"
+	"github.com/titpetric/phpscript/modelutil"
 )
 
 // TestCopyValue covers PHP's assignment semantics. An array is a value; a copy
@@ -21,7 +22,7 @@ func TestCopyValue(t *testing.T) {
 	source := model.NewArray()
 	source.Set("a", nested)
 
-	copied, ok := CopyValue(source).(*model.Array)
+	copied, ok := modelutil.CopyValue(source).(*model.Array)
 	if !ok {
 		t.Fatal("CopyValue on an *model.Array answered another type")
 	}
@@ -44,18 +45,18 @@ func TestCopyValue(t *testing.T) {
 	}
 
 	obj := model.NewStdClass()
-	if CopyValue(obj) != obj {
+	if modelutil.CopyValue(obj) != obj {
 		t.Error("CopyValue copied an object, which PHP holds by handle")
 	}
-	if got := CopyValue("text"); got != "text" {
+	if got := modelutil.CopyValue("text"); got != "text" {
 		t.Errorf("CopyValue(%q) = %v", "text", got)
 	}
-	if got := CopyValue(nil); got != nil {
+	if got := modelutil.CopyValue(nil); got != nil {
 		t.Errorf("CopyValue(nil) = %v, want nil", got)
 	}
 
 	native := []string{"a"}
-	passed, ok := CopyValue(native).([]string)
+	passed, ok := modelutil.CopyValue(native).([]string)
 	if !ok {
 		t.Fatal("CopyValue on a []string answered another type")
 	}
@@ -70,7 +71,7 @@ func TestCopyValue(t *testing.T) {
 // array answers nil; a caller holding one needs no guard.
 func TestCopyArray(t *testing.T) {
 	t.Parallel()
-	if got := CopyArray(nil); got != nil {
+	if got := modelutil.CopyArray(nil); got != nil {
 		t.Errorf("CopyArray(nil) = %v, want nil", got)
 	}
 
@@ -79,7 +80,7 @@ func TestCopyArray(t *testing.T) {
 	source.Append("second")
 	source.Set("k", "v")
 
-	out := CopyArray(source)
+	out := modelutil.CopyArray(source)
 	if got, want := out.Len(), source.Len(); got != want {
 		t.Fatalf("the copy holds %d entries, want %d", got, want)
 	}
@@ -128,7 +129,7 @@ func TestRootName(t *testing.T) {
 		{"call", &model.Call{Name: "f"}, ""},
 		{"nothing", nil, ""},
 	} {
-		if got := RootName(tc.expr); got != tc.want {
+		if got := modelutil.RootName(tc.expr); got != tc.want {
 			t.Errorf("%s: RootName() = %q, want %q", tc.name, got, tc.want)
 		}
 	}
@@ -189,12 +190,12 @@ func TestAssignsTo(t *testing.T) {
 			Body: []model.Stmt{&model.Assign{Target: v, Op: "+=", Value: one}},
 		}}}, false},
 	} {
-		if got := AssignsTo(v, tc.body); got != tc.want {
+		if got := modelutil.AssignsTo(v, tc.body); got != tc.want {
 			t.Errorf("%s: AssignsTo() = %v, want %v", tc.name, got, tc.want)
 		}
 	}
 
-	if !AssignsTo(one, []model.Stmt{&model.Echo{Args: []model.Expr{one}}}) {
+	if !modelutil.AssignsTo(one, []model.Stmt{&model.Echo{Args: []model.Expr{one}}}) {
 		t.Error("AssignsTo() = false for a target with no name to root on, want true")
 	}
 }

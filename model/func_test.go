@@ -1,7 +1,9 @@
-package model
+package model_test
 
 import (
 	"testing"
+
+	"github.com/titpetric/phpscript/model"
 )
 
 // TestFunc covers the two shapes a callable value takes. A PHP declaration
@@ -9,7 +11,7 @@ import (
 // the value holds to decide how to invoke it.
 func TestFunc(t *testing.T) {
 	t.Parallel()
-	declared := Func{Decl: &FuncDecl{Name: "greet"}}
+	declared := model.Func{Decl: &model.FuncDecl{Name: "greet"}}
 	if declared.Decl == nil || declared.Decl.Name != "greet" {
 		t.Errorf("a declared Func lost its declaration: %#v", declared)
 	}
@@ -17,7 +19,7 @@ func TestFunc(t *testing.T) {
 		t.Error("a declared Func carries a Go value")
 	}
 
-	host := Func{Go: func(name string) string { return name }}
+	host := model.Func{Go: func(name string) string { return name }}
 	if host.Go == nil {
 		t.Error("a host Func lost its Go value")
 	}
@@ -25,7 +27,7 @@ func TestFunc(t *testing.T) {
 		t.Error("a host Func carries a declaration")
 	}
 
-	if zero := (Func{}); zero.Decl != nil || zero.Go != nil {
+	if zero := (model.Func{}); zero.Decl != nil || zero.Go != nil {
 		t.Errorf("the zero Func is not empty: %#v", zero)
 	}
 }

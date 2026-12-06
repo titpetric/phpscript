@@ -1,10 +1,11 @@
-package parser
+package parser_test
 
 import (
 	"strings"
 	"testing"
 
 	"github.com/titpetric/phpscript/model"
+	"github.com/titpetric/phpscript/parser"
 )
 
 // goCall returns the call the last statement of src compiled to. A namespaced
@@ -151,7 +152,7 @@ func TestGoRuntimeMakeType(t *testing.T) {
 	}
 
 	for _, src := range []string{"make([], 1);", "make([]$type, 1);", "make([]int 1);"} {
-		if _, err := Parse("<?php\nimport \"fmt\";\n" + src); err == nil {
+		if _, err := parser.Parse("<?php\nimport \"fmt\";\n" + src); err == nil {
 			t.Errorf("%s parsed, want an error", src)
 		}
 	}
@@ -187,7 +188,7 @@ func TestGoRuntimeSliceHint(t *testing.T) {
 
 	// The syntax comes with the import, as the bare names do: a file that
 	// imported none of it reads php's grammar, which has no slice type.
-	if _, err := Parse("<?php\nfunction f([]int $a) {}"); err == nil {
+	if _, err := parser.Parse("<?php\nfunction f([]int $a) {}"); err == nil {
 		t.Error("a slice hint parsed in a file that imported nothing")
 	}
 }
@@ -208,10 +209,10 @@ func TestGoRuntimeSelectorHint(t *testing.T) {
 		}
 	}
 
-	if _, err := Parse("<?php\nfunction f(http.Request $r) {}"); err == nil {
+	if _, err := parser.Parse("<?php\nfunction f(http.Request $r) {}"); err == nil {
 		t.Error("a dotted hint parsed in a file that imported nothing")
 	}
-	if _, err := Parse("<?php\nfunction f(*http.Request $r) {}"); err == nil {
+	if _, err := parser.Parse("<?php\nfunction f(*http.Request $r) {}"); err == nil {
 		t.Error("a pointer hint parsed in a file that imported nothing")
 	}
 }
@@ -267,7 +268,7 @@ func TestGoLiteralParsing(t *testing.T) {
 	}
 
 	for _, src := range []string{"array(1, 2)", "[1 => 2]", "{\"a\"}", "[]any{{1}}", "map[string]any{\"a\": {1}}"} {
-		if _, err := Parse("<?php\nimport \"fmt\";\n$a = " + src + ";"); err == nil {
+		if _, err := parser.Parse("<?php\nimport \"fmt\";\n$a = " + src + ";"); err == nil {
 			t.Errorf("%s parsed, want an error", src)
 		}
 	}
@@ -306,7 +307,7 @@ func TestGoPointerParsing(t *testing.T) {
 	}
 
 	// go takes the address of storage alone: a call answers no address.
-	if _, err := Parse("<?php\nimport \"fmt\";\n$p = &f();"); err == nil {
+	if _, err := parser.Parse("<?php\nimport \"fmt\";\n$p = &f();"); err == nil {
 		t.Error("&f() parsed, want an error")
 	}
 
@@ -324,8 +325,8 @@ func TestGoPointerParsing(t *testing.T) {
 
 // TestParseFileOptionsGoRuntime covers import selecting go with and without the mode.
 func TestParseFileOptionsGoRuntime(t *testing.T) {
-	for _, opts := range []Options{{GoRuntime: true}, {}} {
-		prog, err := ParseFileOptions("x.php", `<?php import "strings"; echo strings.ToUpper("go");`, opts)
+	for _, opts := range []parser.Options{{GoRuntime: true}, {}} {
+		prog, err := parser.ParseFileOptions("x.php", `<?php import "strings"; echo strings.ToUpper("go");`, opts)
 		if err != nil {
 			t.Fatalf("parse: %v", err)
 		}
@@ -343,11 +344,11 @@ func TestParseGoCatch(t *testing.T) {
 		`<?php try { throw "x"; } catch (\error $e) { echo $e; }`,
 		`<?php try { throw "x"; } catch ($e) { echo $e; }`,
 	} {
-		if _, err := ParseFileOptions("x.php", src, Options{GoRuntime: true}); err != nil {
+		if _, err := parser.ParseFileOptions("x.php", src, parser.Options{GoRuntime: true}); err != nil {
 			t.Errorf("parse %q: %v", src, err)
 		}
 	}
-	if _, err := ParseFileOptions("x.php", `<?php try {} catch (Exception $e) {}`, Options{GoRuntime: true}); err == nil {
+	if _, err := parser.ParseFileOptions("x.php", `<?php try {} catch (Exception $e) {}`, parser.Options{GoRuntime: true}); err == nil {
 		t.Error("the go runtime parsed a catch clause naming Exception")
 	}
 	// A php runtime keeps the class clause, with or without the import.
@@ -355,7 +356,7 @@ func TestParseGoCatch(t *testing.T) {
 		`<?php try {} catch (Exception $e) {}`,
 		`<?php import "fmt"; try {} catch (Exception $e) {}`,
 	} {
-		if _, err := ParseFileOptions("x.php", src, Options{}); err != nil {
+		if _, err := parser.ParseFileOptions("x.php", src, parser.Options{}); err != nil {
 			t.Errorf("php runtime parse %q: %v", src, err)
 		}
 	}
@@ -366,10 +367,10 @@ func TestParseGoStrictEquality(t *testing.T) {
 	for _, op := range []string{"===", "!=="} {
 		src := `<?php $a = 1 == 1;`
 		src = strings.ReplaceAll(src, "==", op)
-		if _, err := ParseFileOptions("x.php", src, Options{GoRuntime: true}); err == nil {
+		if _, err := parser.ParseFileOptions("x.php", src, parser.Options{GoRuntime: true}); err == nil {
 			t.Errorf("the go runtime parsed %s", op)
 		}
-		if _, err := ParseFileOptions("x.php", src, Options{}); err != nil {
+		if _, err := parser.ParseFileOptions("x.php", src, parser.Options{}); err != nil {
 			t.Errorf("the php runtime refused %s: %v", op, err)
 		}
 	}

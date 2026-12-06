@@ -1,7 +1,9 @@
-package model
+package model_test
 
 import (
 	"testing"
+
+	"github.com/titpetric/phpscript/model"
 )
 
 // TestStdClass covers the single class behind every stdClass instance. Two
@@ -16,8 +18,8 @@ import (
 // table. This value is never reached.
 func TestStdClass(t *testing.T) {
 	t.Parallel()
-	class := StdClass()
-	if class != StdClass() {
+	class := model.StdClass()
+	if class != model.StdClass() {
 		t.Fatal("two calls answered two classes")
 	}
 	if got := class.Name; got != "stdClass" {
@@ -45,12 +47,12 @@ func TestStdClass(t *testing.T) {
 // only. A property written on one instance is invisible on another.
 func TestNewStdClass(t *testing.T) {
 	t.Parallel()
-	first, second := NewStdClass(), NewStdClass()
+	first, second := model.NewStdClass(), model.NewStdClass()
 
 	if first == second {
 		t.Fatal("two calls answered one instance")
 	}
-	if first.Class != StdClass() || second.Class != StdClass() {
+	if first.Class != model.StdClass() || second.Class != model.StdClass() {
 		t.Error("an instance points at a class other than the shared one")
 	}
 	if got := first.Len(); got != 0 {
@@ -64,7 +66,7 @@ func TestNewStdClass(t *testing.T) {
 	if _, ok := second.Prop("id"); ok {
 		t.Error("a property written on one instance is readable on another")
 	}
-	if got := len(StdClass().Fields); got != 0 {
+	if got := len(model.StdClass().Fields); got != 0 {
 		t.Errorf("the shared class declares %d fields after a dynamic property, want 0", got)
 	}
 }

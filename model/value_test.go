@@ -1,8 +1,10 @@
-package model
+package model_test
 
 import (
 	"reflect"
 	"testing"
+
+	"github.com/titpetric/phpscript/model"
 )
 
 // TestArrayItemValue covers the already-evaluated array entry the transpiled
@@ -14,13 +16,13 @@ import (
 // position and the third entry lands at 1.
 func TestArrayItemValue(t *testing.T) {
 	t.Parallel()
-	items := []ArrayItemValue{
+	items := []model.ArrayItemValue{
 		{Val: "first"},
 		{Key: "k", Val: "v"},
 		{Val: "second"},
 	}
 
-	out := NewArraySize(len(items))
+	out := model.NewArraySize(len(items))
 	for _, item := range items {
 		if item.Key == nil {
 			out.Append(item.Val)
@@ -45,7 +47,7 @@ func TestArrayItemValue(t *testing.T) {
 
 	// An integer key is a key, not an append: `[2 => "x"]` sets the position it
 	// names and the next append follows it.
-	explicit := NewArray()
+	explicit := model.NewArray()
 	explicit.Set(int64(2), "x")
 	explicit.Append("y")
 	if got, want := explicit.Keys(), []any{int64(2), int64(3)}; !reflect.DeepEqual(got, want) {

@@ -1,9 +1,9 @@
-package lint
+package lint_test
 
 import (
 	"testing"
 
-	"github.com/titpetric/phpscript/parser"
+	"github.com/titpetric/phpscript/lint"
 )
 
 // TestFileAcceptsNamesAnImportedAreaBinds covers the names an opt-in area
@@ -45,7 +45,7 @@ func TestFileAcceptsNamesAnImportedAreaBinds(t *testing.T) {
 		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			diags, err := File("areas.php", test.src)
+			diags, err := lint.File("areas.php", test.src)
 			if err != nil {
 				t.Fatalf("File returned an error: %v", err)
 			}
@@ -61,12 +61,29 @@ func TestFileAcceptsNamesAnImportedAreaBinds(t *testing.T) {
 // runtime.
 func TestProgramAreasReadsInstallersOnly(t *testing.T) {
 	t.Parallel()
-	prog, err := parser.Parse("<?php\nuse App\\Models\\User;\nuse Runtime\\Go\\Strings;\n")
-	if err != nil {
-		t.Fatal(err)
-	}
-	areas := programAreas(prog)
-	if len(areas) != 1 || areas[0] != `Runtime\Go\Strings` {
-		t.Errorf("programAreas = %v, want the one installer path", areas)
+	for _, test := range []struct {
+		name string
+		src  string
+		want int
+	}{
+		{
+			name: "an installer namespace builds its runtime",
+			src:  "<?php\nuse Runtime\\Go\\Strings;\necho Strings\\ToUpper(\"a\");\n",
+		},
+		{
+			name: "a php namespace builds no runtime",
+			src:  "<?php\nuse App\\Models\\User;\necho User::load();\n",
+			want: 1,
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			diags, err := lint.File("areas.php", test.src)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(diags) != test.want {
+				t.Errorf("got %d diagnostics, want %d: %+v", len(diags), test.want, diags)
+			}
+		})
 	}
 }

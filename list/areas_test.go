@@ -1,9 +1,10 @@
-package list
+package list_test
 
 import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/list"
 	"github.com/titpetric/phpscript/runner"
 )
 
@@ -11,8 +12,8 @@ import (
 // the overlay layers follow; the Go namespace is opt-in. A namespace argument
 // narrows the rows.
 func TestAreas(t *testing.T) {
-	rows := Areas(runner.Options{})
-	byName := map[string]AreaRow{}
+	rows := list.Areas(runner.Options{})
+	byName := map[string]list.AreaRow{}
 	for _, r := range rows {
 		byName[r.Area] = r
 	}
@@ -22,16 +23,16 @@ func TestAreas(t *testing.T) {
 	if r := byName[`Runtime\Go`]; r.Layer != "opt-in" || r.Functions == 0 {
 		t.Errorf("go area = %+v", r)
 	}
-	for _, r := range Areas(runner.Options{}, `Runtime\PX`) {
+	for _, r := range list.Areas(runner.Options{}, `Runtime\PX`) {
 		if r.Layer != "px" {
 			t.Errorf("%s is not an overlay area", r.Area)
 		}
 	}
-	if got := AreasMarkdown(rows); !strings.Contains(got, "| Area") || !strings.Contains(got, `Runtime\PS\Core\Strings`) {
+	if got := list.AreasMarkdown(rows); !strings.Contains(got, "| Area") || !strings.Contains(got, `Runtime\PS\Core\Strings`) {
 		t.Errorf("markdown misses the header or an area:\n%.200s", got)
 	}
 
-	for _, r := range Areas(runner.Options{Runtime: runner.RuntimeGo}) {
+	for _, r := range list.Areas(runner.Options{Runtime: runner.RuntimeGo}) {
 		if !strings.HasPrefix(r.Area, `Runtime\Go`) {
 			t.Errorf("the go listing holds %s", r.Area)
 		}
@@ -40,7 +41,7 @@ func TestAreas(t *testing.T) {
 
 // TestStdlibSymbolsCarryAnArea covers the area column of --bindings.
 func TestStdlibSymbolsCarryAnArea(t *testing.T) {
-	for _, s := range Stdlib(runner.Options{}) {
+	for _, s := range list.Stdlib(runner.Options{}) {
 		if s.Kind == "function" && s.Name == "strlen" && s.Area != `Runtime\PS\Core\Strings` {
 			t.Errorf("strlen area = %q", s.Area)
 		}

@@ -1,10 +1,11 @@
-package modelutil
+package modelutil_test
 
 import (
 	"reflect"
 	"testing"
 
 	"github.com/titpetric/phpscript/model"
+	"github.com/titpetric/phpscript/modelutil"
 )
 
 // stringList is the smallest model.Collection that is not an *Array: a view of
@@ -79,15 +80,15 @@ func TestCollection(t *testing.T) {
 	var _ model.Collection = model.NewArray()
 
 	var view model.Collection = stringList{"a", "b", "c"}
-	if got, ok := LenValues(view); !ok || got != 3 {
+	if got, ok := modelutil.LenValues(view); !ok || got != 3 {
 		t.Errorf("LenValues() = (%d, %v), want (3, true)", got, ok)
 	}
-	if !IsCollection(view) {
+	if !modelutil.IsCollection(view) {
 		t.Error("IsCollection() = false on a model.Collection")
 	}
 
 	var keys, vals []any
-	RangeValues(view, func(key, val any) bool {
+	modelutil.RangeValues(view, func(key, val any) bool {
 		keys = append(keys, key)
 		vals = append(vals, val)
 		return true
@@ -100,7 +101,7 @@ func TestCollection(t *testing.T) {
 	}
 
 	var missing *model.Array
-	if got, ok := LenValues(missing); ok || got != 0 {
+	if got, ok := modelutil.LenValues(missing); ok || got != 0 {
 		t.Errorf("LenValues() = (%d, %v) on a nil *model.Array, want (0, false)", got, ok)
 	}
 }
@@ -148,12 +149,12 @@ func TestKeyed(t *testing.T) {
 	if bag.Has("host") {
 		t.Error(`Has("host") = true after Delete`)
 	}
-	if got, ok := LenValues(bag); !ok || got != 2 {
+	if got, ok := modelutil.LenValues(bag); !ok || got != 2 {
 		t.Errorf("LenValues() = (%d, %v), want (2, true)", got, ok)
 	}
 
 	var keys []any
-	RangeValues(bag, func(key, _ any) bool {
+	modelutil.RangeValues(bag, func(key, _ any) bool {
 		keys = append(keys, key)
 		return true
 	})

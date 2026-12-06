@@ -1,10 +1,11 @@
-package parser
+package parser_test
 
 import (
 	"strings"
 	"testing"
 
 	"github.com/titpetric/phpscript/model"
+	"github.com/titpetric/phpscript/parser"
 )
 
 // goImportHeader opens a file that may write an import: the statement selects go for the file.
@@ -58,7 +59,7 @@ func TestGoTypeNeedsImport(t *testing.T) {
 		`<?php $m = map[string]int{"a": 1};`,
 		`<?php $m = map[string]map[string]int{"a": {}};`,
 	} {
-		_, err := Parse(src)
+		_, err := parser.Parse(src)
 		if err == nil || !strings.Contains(err.Error(), "needs an import statement") {
 			t.Errorf("%q parsed without an import: %v", src, err)
 		}
@@ -68,7 +69,7 @@ func TestGoTypeNeedsImport(t *testing.T) {
 		`<?php $m = map[0];`,
 		goImportHeader + `import "fmt"; $s = []string{"a"};`,
 	} {
-		if _, err := Parse(src); err != nil {
+		if _, err := parser.Parse(src); err != nil {
 			t.Errorf("%q refused: %v", src, err)
 		}
 	}
@@ -145,14 +146,14 @@ func TestGoImportRefusals(t *testing.T) {
 		t.Errorf("import is not a call to php's own name: %T", lastExpr(t, "<?php\nimport(\"net/http\");"))
 	}
 	// A module path reaches no area, and the parse says which line asked.
-	_, err := Parse(goImportHeader + "import \"github.com/titpetric/phpscript\";")
+	_, err := parser.Parse(goImportHeader + "import \"github.com/titpetric/phpscript\";")
 	if err == nil || !strings.Contains(err.Error(), "no go package path") {
 		t.Errorf("a module path parsed: %v", err)
 	}
 	// The statement is file level: the runtime installs the area from the
 	// top-level statements before the file runs. The parser refuses a nested
 	// one, which would name an area the run never installs.
-	_, err = Parse(goImportHeader + "if (false) {\nimport \"net/http\";\n}")
+	_, err = parser.Parse(goImportHeader + "if (false) {\nimport \"net/http\";\n}")
 	if err == nil || !strings.Contains(err.Error(), "only allowed at the top level") {
 		t.Errorf("a nested import parsed: %v", err)
 	}

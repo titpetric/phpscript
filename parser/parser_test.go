@@ -1,4 +1,4 @@
-package parser
+package parser_test
 
 import (
 	"fmt"
@@ -6,11 +6,12 @@ import (
 	"testing"
 
 	"github.com/titpetric/phpscript/model"
+	"github.com/titpetric/phpscript/parser"
 )
 
 func mustParse(t *testing.T, src string) *model.Program {
 	t.Helper()
-	prog, err := Parse(src)
+	prog, err := parser.Parse(src)
 	if err != nil {
 		t.Fatalf("parse %q: %v", src, err)
 	}
@@ -24,7 +25,7 @@ func mustParse(t *testing.T, src string) *model.Program {
 // spelled by the runtime, never by the host.
 func TestParseFile(t *testing.T) {
 	t.Parallel()
-	program, err := ParseFile("app/pages/index.php", "<?php\necho __FILE__;\necho __DIR__;\necho __LINE__;")
+	program, err := parser.ParseFile("app/pages/index.php", "<?php\necho __FILE__;\necho __DIR__;\necho __LINE__;")
 	if err != nil {
 		t.Fatalf("ParseFile: %v", err)
 	}
@@ -320,7 +321,7 @@ func TestParseClassModifiersRejected(t *testing.T) {
 		"final function f() {}":     "expected class after class modifiers",
 	}
 	for src, want := range cases {
-		if _, err := Parse("<?php " + src); err == nil || !strings.Contains(err.Error(), want) {
+		if _, err := parser.Parse("<?php " + src); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: err = %v, want one containing %q", src, err, want)
 		}
 	}
@@ -376,7 +377,7 @@ func TestParseClassHeritageRejected(t *testing.T) {
 		"class A implements B, {": "expected interface name after implements",
 	}
 	for src, want := range cases {
-		if _, err := Parse("<?php " + src); err == nil || !strings.Contains(err.Error(), want) {
+		if _, err := parser.Parse("<?php " + src); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: err = %v, want one containing %q", src, err, want)
 		}
 	}
@@ -439,7 +440,7 @@ func TestParseInterfaceRejected(t *testing.T) {
 		"interface A { $x; }":           "unexpected token in interface body",
 	}
 	for src, want := range cases {
-		if _, err := Parse("<?php " + src); err == nil || !strings.Contains(err.Error(), want) {
+		if _, err := parser.Parse("<?php " + src); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: err = %v, want one containing %q", src, err, want)
 		}
 	}
@@ -450,7 +451,7 @@ func TestParseInterfaceRejected(t *testing.T) {
 // whatever follows it.
 func TestParseNamespacedStatementRejected(t *testing.T) {
 	t.Parallel()
-	_, err := Parse("<?php\nnamespace App;\n\nclass Thing {}\n\necho \"hi\";\n")
+	_, err := parser.Parse("<?php\nnamespace App;\n\nclass Thing {}\n\necho \"hi\";\n")
 	if err == nil {
 		t.Fatal("a top-level statement in a namespaced file must be rejected")
 	}
@@ -470,7 +471,7 @@ func TestParseNamespacedStatementRejected(t *testing.T) {
 func TestParseNamespacedPreambleAllowed(t *testing.T) {
 	t.Parallel()
 	src := "<?php\ndeclare(strict_types=1);\n\nnamespace App;\n\nuse Vendor\\Thing;\n\nfunction f() {\n\techo \"hi\";\n}\n"
-	if _, err := Parse(src); err != nil {
+	if _, err := parser.Parse(src); err != nil {
 		t.Fatalf("parse: %v", err)
 	}
 }
@@ -561,7 +562,7 @@ func TestParseAmpersandIsNotSwallowed(t *testing.T) {
 	if got := exprShape(echo.Args[0]); got != "(6 & 3)" {
 		t.Fatalf("echo arg = %s, want (6 & 3)", got)
 	}
-	if _, err := Parse(`<?php echo & 3;`); err == nil {
+	if _, err := parser.Parse(`<?php echo & 3;`); err == nil {
 		t.Fatal("a reference marker in front of a literal must be rejected")
 	}
 }
@@ -576,7 +577,7 @@ func TestParseReferenceMarkerBeforeVariable(t *testing.T) {
 		`<?php foreach ($rows as &$row) { $row = 1; }`,
 		`<?php $fn = function () use (&$b) { return $b; };`,
 	} {
-		if _, err := Parse(src); err != nil {
+		if _, err := parser.Parse(src); err != nil {
 			t.Errorf("parse %q: %v", src, err)
 		}
 	}
@@ -867,7 +868,7 @@ $value = $closure(...);
 func TestParseFirstClassCallableRejectedForNew(t *testing.T) {
 	t.Parallel()
 	// php refuses it too: there is no callable in a construction to take.
-	if _, err := Parse(`<?php $a = new Greeter(...);`); err == nil {
+	if _, err := parser.Parse(`<?php $a = new Greeter(...);`); err == nil {
 		t.Fatal("new Greeter(...) parsed, want an error")
 	} else if !strings.Contains(err.Error(), "Closure for a new expression") {
 		t.Errorf("error = %v, want it to name the new expression", err)
@@ -935,7 +936,7 @@ func BenchmarkParse(b *testing.B) {
 	b.SetBytes(int64(len(benchSource)))
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {
-		if _, err := Parse(benchSource); err != nil {
+		if _, err := parser.Parse(benchSource); err != nil {
 			b.Fatal(err)
 		}
 	}
