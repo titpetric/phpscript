@@ -142,7 +142,6 @@ class Server {
 
 	function run() {
 		$config = $this->config();
-
 		set_time_limit($config["limit"]);
 
 		// The third argument is how many requests the server answers at once and the
@@ -151,7 +150,6 @@ class Server {
 		// is the backpressure: a request that finds every worker busy waits
 		// its turn.
 		$http = new HTTP\Server($config["addr"], $this->mount(), $config["workers"], $config["queue"]);
-
 		$http->listen();
 
 		// Stopping the server is the script's own business. The shutdown pass
@@ -173,5 +171,4 @@ class Server {
 }
 
 $server = new Server;
-
 $server->run();
