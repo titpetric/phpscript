@@ -37,8 +37,8 @@ func recordingTrace(t *testing.T) (context.Context, *telemetry.Trace) {
 }
 
 // TestLoggerTrace covers the logger's effect on the trace: Error fails the
-// span the work runs in and leaves it open, Warn leaves it clean, and no other
-// line is recorded.
+// span the work runs in and leaves it open, Warn leaves it clean, and the trace
+// records no other line.
 func TestLoggerTrace(t *testing.T) {
 	t.Run("error fails the span", func(t *testing.T) {
 		t.Parallel()

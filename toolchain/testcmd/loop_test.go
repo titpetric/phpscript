@@ -89,7 +89,7 @@ func TestRunFixtureCount(t *testing.T) {
 }
 
 // TestRunFixtureTime covers --time: the fixture repeats until the duration
-// passes and the report carries the latency percentiles it collected.
+// passes and the report prints the latency percentiles it collected.
 func TestRunFixtureTime(t *testing.T) {
 	loopTree(t)
 	const benchTime = 50 * time.Millisecond
@@ -118,8 +118,8 @@ func TestRunFixtureSingleByDefault(t *testing.T) {
 	}
 }
 
-// TestRunFixtureProfile covers --profile: the per-op allocation counters are
-// reported for a repeated run.
+// TestRunFixtureProfile covers --profile: the report prints the per-op
+// allocation counters for a repeated run.
 func TestRunFixtureProfile(t *testing.T) {
 	loopTree(t)
 	report := runLoopJSON(t, pkg.Options{Count: 3, Profile: true})

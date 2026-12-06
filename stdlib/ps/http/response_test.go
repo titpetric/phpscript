@@ -10,7 +10,7 @@ import (
 )
 
 // TestResponseHeaders covers the header set a script walks with foreach: a
-// repeated header is joined with ", ", not dropped. Header() answers one name
+// repeated header joins with ", " into one value. Header() answers one name
 // case-insensitively.
 func TestResponseHeaders(t *testing.T) {
 	t.Parallel()

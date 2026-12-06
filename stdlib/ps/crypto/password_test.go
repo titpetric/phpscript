@@ -230,7 +230,7 @@ func TestIsPasswordHash(t *testing.T) {
 // derivation can turn any of them into a match. The first three hold no salt
 // or tag. The fourth is bcrypt's 1997 spelling without a revision marker, and
 // php's crypt refuses that spelling. The last is argon2 1.0: it derives a different
-// tag from the same parameters, and the parse refuses it as unreadable.
+// tag from the same parameters. The parse refuses it as unreadable.
 var refusedHashes = []struct{ name, hash string }{
 	{"empty", ""},
 	{"not-a-hash", "not-a-hash"},

@@ -87,8 +87,8 @@ func TestEscapeshellarg(t *testing.T) {
 }
 
 // lastLine runs command through system() in a script and answers the printed
-// page. The script prefixes the return value so the command's own output
-// cannot be mistaken for it.
+// page. The script prefixes the return value so the command's own output does
+// not read as the return value.
 func lastLine(t *testing.T, command string) string {
 	t.Helper()
 

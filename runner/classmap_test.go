@@ -42,9 +42,9 @@ func runClassMap(t *testing.T, files fstest.MapFS, src string) string {
 	return out.String()
 }
 
-// TestClassMap covers a map read ahead of the runtime, the document the
-// generator writes, a hit, discovery below a root, a fork sharing the map, and
-// the refusal and the skip a malformed map gets.
+// TestClassMap covers a map read ahead of the runtime, its generated document,
+// a hit, discovery below a root, a fork sharing the map, and the refusal and
+// the skip a malformed map gets.
 func TestClassMap(t *testing.T) {
 	t.Run("load", func(t *testing.T) {
 		if cm, err := rt.LoadClassMap(classMapTree(), rt.ClassMapName); err != nil || cm == nil {

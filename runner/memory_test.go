@@ -56,7 +56,7 @@ func TestEstimateValueSize(t *testing.T) {
 		filled.Append("abcdefgh")
 
 		// EstimateValueSize([]any{v}) is the slice header plus one shallow
-		// element, so the total reads the per-entry cost.
+		// element. The total reads the per-entry cost.
 		for _, tc := range []struct {
 			name  string
 			value any

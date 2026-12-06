@@ -8,8 +8,8 @@ import (
 
 // TestArithmeticErrors covers the class names a catch clause takes for the two
 // arithmetic errors. There is no class hierarchy here: a clause reads the name
-// from ThrowableClass and matches "Error" on its suffix, so the name must end
-// in Error for `catch (Error $e)` to take it.
+// from ThrowableClass and matches "Error" on its suffix. The name must end in
+// Error for `catch (Error $e)` to take it.
 func TestArithmeticErrors(t *testing.T) {
 	t.Parallel()
 

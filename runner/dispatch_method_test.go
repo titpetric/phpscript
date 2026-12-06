@@ -17,9 +17,9 @@ func (methodReceiver) Get() string           { return "get" }
 func (methodReceiver) TakeInt(n int64) int64 { return n }
 func (methodReceiver) Fail() error           { return dispatchFail }
 
-// TestMethodCallError covers the naming a method call's error carries: the
-// arity and type errors name the method the script spelled. An unrelated
-// error travels unchanged.
+// TestMethodCallError covers the name a method call's error reports: the arity
+// and type errors name the method the script spelled. An unrelated error stays
+// as it is.
 func TestMethodCallError(t *testing.T) {
 	t.Parallel()
 	globals := map[string]any{"recv": methodReceiver{}}

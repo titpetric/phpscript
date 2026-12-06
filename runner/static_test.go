@@ -5,8 +5,8 @@ import (
 )
 
 // TestStatic covers a class's static properties and the `static $x` statement:
-// the storage is shared by every instance and call, an undeclared property
-// reads as null, and an initializer runs only once.
+// every instance and call shares the storage. An undeclared property reads as
+// null. An initializer runs only once.
 func TestStatic(t *testing.T) {
 	t.Parallel()
 

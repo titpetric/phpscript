@@ -17,8 +17,8 @@ import (
 
 // This file pins the observable behaviour of the call-dispatch machinery
 // ahead of its consolidation into registration-time invokers: every test here
-// holds before and after that refactor and goes through Callable, the public
-// API, and the interpreter.
+// holds before and after that refactor and reaches Callable, the public API,
+// and the interpreter.
 //
 // The single lever is Go's type identity: the fast and reflect paths answer the
 // same for every shape. Calling the same behaviour through two spellings turns
@@ -905,7 +905,7 @@ func TestDispatchPinUniformABI(t *testing.T) {
 		t.Fatalf("got %#v, want %q", v, "[65]")
 	}
 
-	// A non-callable value is refused.
+	// Callable refuses a value that is not callable.
 	if _, ok := r.Callable(42); ok {
 		t.Fatal("Callable resolved an int")
 	}

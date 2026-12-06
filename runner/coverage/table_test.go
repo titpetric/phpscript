@@ -30,7 +30,7 @@ func TestStatementTable(t *testing.T) {
 			t.Fatalf("blocks = %+v, want the one registered statement counted once", blocks)
 		}
 
-		// A statement from a program that was never registered answers nothing.
+		// A statement from a program the collector never registered answers nothing.
 		other, err := parser.Parse("<?php\necho 2;\n")
 		if err != nil {
 			t.Fatalf("parse: %v", err)

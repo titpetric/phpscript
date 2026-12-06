@@ -81,7 +81,7 @@ func TestDatabaseReadonlyRefusesWritingStatements(t *testing.T) {
 	}
 
 	// The same statement on an unrestricted client is never refused. A
-	// comment-only statement and an empty one cannot run, so only the read-only
+	// comment-only statement and an empty one cannot run. Only the read-only
 	// side classifies them.
 	database.IsReadonly = false
 	for _, test := range statements {

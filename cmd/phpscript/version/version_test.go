@@ -10,9 +10,9 @@ import (
 	pkg "github.com/titpetric/phpscript/cmd/phpscript/version"
 )
 
-// TestRun covers the printed report: each field a build without ldflags leaves
-// at its sentinel is dropped, and an injected build prints the VCS block with
-// the commit cut to twelve characters.
+// TestRun covers the printed report: a build without ldflags drops each field
+// at its sentinel, and an injected build prints the VCS block with the commit
+// cut to twelve characters.
 func TestRun(t *testing.T) {
 	t.Run("unknown fields are dropped", func(t *testing.T) {
 		out := render(t, pkg.Info{Version: "dev", Commit: "unknown", CommitTime: "unknown", Branch: "unknown"})

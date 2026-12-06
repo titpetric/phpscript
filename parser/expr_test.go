@@ -59,9 +59,9 @@ func expression(t *testing.T, src string) model.Expr {
 // comparison, the shifts are tighter than concatenation and looser than
 // addition. Every level binds to the left.
 //
-// `??` and `<=>` share a level with the operators they sit beside, and the word
+// `??` and `<=>` share a level with their neighbouring operators. The word
 // operators fold below assignment. A parenthesized group folds first whatever
-// the levels say, and the parser keeps the node so the formatter prints the
+// the levels say. The parser keeps the node. The formatter prints the
 // parentheses the author wrote.
 func TestPrecedence(t *testing.T) {
 	t.Parallel()

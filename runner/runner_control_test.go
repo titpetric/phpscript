@@ -11,7 +11,7 @@ import (
 )
 
 // TestCatch covers the clause a try enters: the declared type matches the name
-// the throwable records, Exception and Error split on the name's suffix, and a
+// the throwable records, Exception and Error split on the name's suffix. A
 // union takes the error when any alternative does. There is no hierarchy: a
 // RuntimeException does not reach a LogicException clause.
 func TestCatch(t *testing.T) {

@@ -9,7 +9,7 @@ import (
 
 // TestIdent covers the slot spelling of a PHP name. `$this` keeps the bare
 // name and a variable maps to one slot; a bare constant of the same spelling
-// maps to another, so a variable and a constant share no storage.
+// maps to another. A variable and a constant share no storage.
 func TestIdent(t *testing.T) {
 	t.Parallel()
 	r := mustNew(t, nil, rt.Options{})

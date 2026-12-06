@@ -98,7 +98,7 @@ func TestDatabaseProviderNewAt(t *testing.T) {
 }
 
 // TestNewConnections covers the database map a phpscript.yml declares: a name
-// is lowercased, and an entry overrides the environment form.
+// reads as lowercase, and an entry overrides the environment form.
 func TestNewConnections(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
@@ -118,7 +118,7 @@ func TestNewConnections(t *testing.T) {
 		t.Fatalf("Exec: %v", err)
 	}
 
-	// The map entry answered, not the environment one.
+	// The map entry answered. The environment entry did not.
 	if _, err := os.Stat(overriding); err != nil {
 		t.Errorf("Stat: %v, want the map entry's database", err)
 	}

@@ -177,7 +177,7 @@ func TestRunGit(t *testing.T) {
 }
 
 // TestRunLocal covers a local root: update fetches nothing, refreshes the
-// class map over the tree, and leaves the sum entry as it was.
+// class map over the tree, and leaves the sum entry unchanged.
 func TestRunLocal(t *testing.T) {
 	dir := t.TempDir()
 	t.Chdir(dir)

@@ -164,9 +164,9 @@ func TestAnswered(t *testing.T) {
 
 // TestWriteResponse pins that WriteResponse flushes a response in one place:
 // the headers the script staged, then the status, then the body. A status of
-// zero writes nothing and leaves net/http its 200. A status it cannot send is
-// treated as no status at all, so a script cannot bring the handler down by
-// naming a number.
+// zero writes nothing and leaves net/http its 200. The runtime treats a status
+// it cannot send as no status. A script naming a number cannot bring the
+// handler down.
 func TestWriteResponse(t *testing.T) {
 	t.Parallel()
 

@@ -13,9 +13,8 @@ import (
 func TestLexer(t *testing.T) {
 	t.Parallel()
 
-	// PHP's integer and float spellings, and the value the parser hands the
-	// runtime. The literal too large for an int widens to a float, never
-	// rejecting it.
+	// PHP's integer and float spellings, and the value the runtime receives.
+	// The literal too large for an int widens to a float, never rejecting it.
 	t.Run("number literals", func(t *testing.T) {
 		cases := []struct {
 			src  string
@@ -33,8 +32,8 @@ func TestLexer(t *testing.T) {
 			{"1e3", float64(1000)},
 			{"1E-3", 0.001},
 			{"1.5e+10", 1.5e+10},
-			// A hex literal owns its digits: the "e" in 0x1e is a digit, not
-			// an exponent.
+			// A hex literal owns its digits: the "e" in 0x1e is a digit. A
+			// hex literal has no exponent.
 			{"0x1e", int64(30)},
 			{"9223372036854775808", float64(9223372036854775808)},
 		}

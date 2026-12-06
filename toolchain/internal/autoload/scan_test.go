@@ -46,8 +46,8 @@ func TestScan(t *testing.T) {
 	}
 }
 
-// TestScanRoots covers several roots under one base: values are base-relative
-// and the first root declaring a name wins.
+// TestScanRoots covers two roots under one base: values are base-relative and
+// the first root declaring a name wins.
 func TestScanRoots(t *testing.T) {
 	base := t.TempDir()
 	writeFile(t, filepath.Join(base, "app", "Thing.php"), "<?php\n\nnamespace Acme;\n\nclass Thing {}\n")
