@@ -86,6 +86,20 @@ func TestGoPointerOperatorsKeepTheirSpelling(t *testing.T) {
 	}
 }
 
+// A folded go conversion prints the call back: the value alone would read as php's width.
+func TestGoConversionPrintsItsType(t *testing.T) {
+	t.Parallel()
+	in := "<?php\n\nuse Runtime\\Go;\n\nvar_dump(-int8(-128));\nvar_dump(uint8(-1));\nvar_dump(float32(0.5));\n"
+	want := "<?php\n\nuse Runtime\\Go\n\nvar_dump(-int8(-128))\nvar_dump(uint8(255))\nvar_dump(float32(0.5))\n"
+	out, err := formatter.Source(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out != want {
+		t.Fatalf("formatting a go conversion produced:\n%s\nwant:\n%s", out, want)
+	}
+}
+
 // A file that writes the area name itself prints the import's spelling, the
 // way php's own `use` shortens a name the file imported.
 func TestGoImportShortensTheAreaName(t *testing.T) {

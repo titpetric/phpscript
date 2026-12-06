@@ -13,12 +13,9 @@ func (p *printer) expr(e model.Expr) string {
 	case nil:
 		return ""
 	case *model.Lit:
-		// A parsed string literal keeps its source spelling: single quotes do
-		// not interpolate and do not escape a double quote, which makes them
-		// readable for HTML and regular expressions.
-		// A literal holding a carriage return is the exception, because the
-		// output has its line endings normalised, which would edit the value.
-		if _, ok := n.Value.(string); ok && n.Raw != "" && !strings.Contains(n.Raw, "\r") {
+		// A parsed literal keeps its source spelling, a string's quotes and a
+		// folded go conversion's type alike; a carriage return does not.
+		if n.Raw != "" && !strings.Contains(n.Raw, "\r") {
 			return n.Raw
 		}
 		return p.lit(n.Value)

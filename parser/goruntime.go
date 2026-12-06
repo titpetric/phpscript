@@ -127,7 +127,11 @@ func (p *parser) goFold(name string, args []model.Expr) (model.Expr, bool) {
 	if lit, isLit := args[0].(*model.Lit); isLit && folded == lit.Value {
 		return lit, true
 	}
-	return p.newLit(folded), true
+	// The value alone would print as php's own width. The literal keeps the
+	// call the formatter prints back.
+	lit := p.newLit(folded)
+	lit.Raw = fmt.Sprintf("%s(%v)", name, folded)
+	return lit, true
 }
 
 // goLitValue reads a literal argument's value, folding a unary minus into it.

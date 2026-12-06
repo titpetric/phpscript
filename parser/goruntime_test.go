@@ -404,6 +404,17 @@ func TestParseGoCatch(t *testing.T) {
 	}
 }
 
+// TestParseGoSyntaxKeepsPHPCatch covers the parse mode the go area selects: go's syntax, php's catch clause.
+func TestParseGoSyntaxKeepsPHPCatch(t *testing.T) {
+	src := "<?php\n\ntry {\n\tpanic(\"boom\");\n} catch (RuntimeException $e) {\n}\n"
+	if _, err := ParseFileOptions("x.php", src, Options{GoSyntax: true}); err != nil {
+		t.Errorf("go syntax refused a php catch clause: %v", err)
+	}
+	if _, err := ParseFileOptions("x.php", src, Options{GoRuntime: true}); err == nil {
+		t.Error("the go runtime parsed a php catch clause")
+	}
+}
+
 // TestParseGoStrictEquality covers the comparison operators the runtime refuses.
 func TestParseGoStrictEquality(t *testing.T) {
 	for _, op := range []string{"===", "!=="} {
