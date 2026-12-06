@@ -70,9 +70,11 @@ The rows below come from the runtime this build binds: `phpscript list --runtime
 | [`net/http`](https://pkg.go.dev/net/http)           | `Runtime\Go\Net\HTTP`      |
 | [`os`](https://pkg.go.dev/os)                       | `Runtime\Go\Os`            |
 | [`os/exec`](https://pkg.go.dev/os/exec)             | `Runtime\Go\Os\Exec`       |
+| [`os/signal`](https://pkg.go.dev/os/signal)         | `Runtime\Go\Os\Signal`     |
 | [`path`](https://pkg.go.dev/path)                   | `Runtime\Go\Path`          |
 | [`strconv`](https://pkg.go.dev/strconv)             | `Runtime\Go\Strconv`       |
 | [`strings`](https://pkg.go.dev/strings)             | `Runtime\Go\Strings`       |
+| [`syscall`](https://pkg.go.dev/syscall)             | `Runtime\Go\Syscall`       |
 | [`time`](https://pkg.go.dev/time)                   | `Runtime\Go\Time`          |
 | -                                                   | `Runtime\Go`               |
 | -                                                   | `Runtime\PS\Compat`        |
@@ -82,7 +84,7 @@ A package var binds as a constant: `sql.ErrNoRows` arrives as the error value it
 
 A binding is the go symbol itself: the call runs go's function and the value is the one go returns. A slice stays a go slice, a map a go map. A struct is the one class the area makes. No binding converts a value into a phpscript array or object. The PHP shapes belong to `Runtime\PS`.
 
-`sql.Open` binds go's function. The binary links no driver, so a host that wants one imports it, and the name the driver registers is the first argument.
+`sql.Open` binds go's function. The binary links no driver. A host that wants one imports it. The name the driver registers is the first argument.
 
 ## The bindings
 
@@ -194,13 +196,14 @@ Each area with every name it binds, in the order `phpscript list --bindings` pri
 
 ### `Runtime\Go\Os` (`os`)
 
-| Kind     | Name                                     | Signature                  |
-|----------|------------------------------------------|----------------------------|
-| function | [`Getenv`](https://pkg.go.dev/os#Getenv) | `Getenv(string): string`   |
-| constant | [`Stderr`](https://pkg.go.dev/os#Stderr) | `*os.File`                 |
-| constant | [`Stdin`](https://pkg.go.dev/os#Stdin)   | `*os.File`                 |
-| constant | [`Stdout`](https://pkg.go.dev/os#Stdout) | `*os.File`                 |
-| class    | [`File`](https://pkg.go.dev/os#File)     | `new Runtime\Go\Os\File()` |
+| Kind     | Name                                           | Signature                  |
+|----------|------------------------------------------------|----------------------------|
+| function | [`Getenv`](https://pkg.go.dev/os#Getenv)       | `Getenv(string): string`   |
+| constant | [`Interrupt`](https://pkg.go.dev/os#Interrupt) | `interrupt`                |
+| constant | [`Stderr`](https://pkg.go.dev/os#Stderr)       | `*os.File`                 |
+| constant | [`Stdin`](https://pkg.go.dev/os#Stdin)         | `*os.File`                 |
+| constant | [`Stdout`](https://pkg.go.dev/os#Stdout)       | `*os.File`                 |
+| class    | [`File`](https://pkg.go.dev/os#File)           | `new Runtime\Go\Os\File()` |
 
 ### `Runtime\Go\Os\Exec` (`os/exec`)
 
@@ -212,6 +215,12 @@ Each area with every name it binds, in the order `phpscript list --bindings` pri
 | constant | [`ErrNotFound`](https://pkg.go.dev/os/exec#ErrNotFound)       | `executable file not found in $PATH`          |
 | constant | [`ErrWaitDelay`](https://pkg.go.dev/os/exec#ErrWaitDelay)     | `exec: WaitDelay expired before I/O complete` |
 | class    | [`Cmd`](https://pkg.go.dev/os/exec#Cmd)                       | `new Runtime\Go\Os\Exec\Cmd()`                |
+
+### `Runtime\Go\Os\Signal` (`os/signal`)
+
+| Kind     | Name                                          | Signature           |
+|----------|-----------------------------------------------|---------------------|
+| function | [`Reset`](https://pkg.go.dev/os/signal#Reset) | `Reset(object ...)` |
 
 ### `Runtime\Go\Path` (`path`)
 
@@ -265,6 +274,13 @@ Each area with every name it binds, in the order `phpscript list --bindings` pri
 | function | [`TrimSpace`](https://pkg.go.dev/strings#TrimSpace)     | `TrimSpace(string): string`                    |
 | function | [`TrimSuffix`](https://pkg.go.dev/strings#TrimSuffix)   | `TrimSuffix(string, string): string`           |
 | class    | [`Reader`](https://pkg.go.dev/strings#Reader)           | `new Runtime\Go\Strings\Reader()`              |
+
+### `Runtime\Go\Syscall` (`syscall`)
+
+| Kind     | Name                                            | Signature    |
+|----------|-------------------------------------------------|--------------|
+| constant | [`SIGINT`](https://pkg.go.dev/syscall#SIGINT)   | `interrupt`  |
+| constant | [`SIGTERM`](https://pkg.go.dev/syscall#SIGTERM) | `terminated` |
 
 ### `Runtime\Go\Time` (`time`)
 
@@ -399,7 +415,7 @@ go tool nm $(which phpscript) \
 
 | Not bound                                | Why                                                                                       |
 |------------------------------------------|-------------------------------------------------------------------------------------------|
-| An aliased import, `import x "net/http"` | The path's last segment is the name, and the parser binds no other                        |
+| An aliased import, `import x "net/http"` | The path's last segment is the name. The parser binds no other                            |
 | A grouped import, `import ( ... )`       | One path per statement, as the go spelling of a `use` is one name per statement           |
 | `fmt.Println`, `fmt.Printf`              | A script writes its output with `echo`, past the output buffer the runtime holds          |
 | A generic function, `maps.Clone`         | Go holds no value for an uninstantiated generic; the area binds direct symbols or nothing |

@@ -18,6 +18,8 @@ func init() {
 			Bind("Stdout", os.Stdout).
 			// Runtime\Go\Os\Stdin is the process standard input stream.
 			Bind("Stdin", os.Stdin).
+			// Runtime\Go\Os\Interrupt is the process's interrupt signal, Ctrl-C.
+			Bind("Interrupt", os.Interrupt).
 			Register(rt)
 	})
 }

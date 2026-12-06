@@ -65,7 +65,7 @@ A package var binds as a constant: `sql.ErrNoRows` arrives as the error value it
 
 A binding is the go symbol itself: the call runs go's function and the value is the one go returns. A slice stays a go slice, a map a go map. A struct is the one class the area makes. No binding converts a value into a phpscript array or object. The PHP shapes belong to `Runtime\PS`.
 
-`sql.Open` binds go's function. The binary links no driver, so a host that wants one imports it, and the name the driver registers is the first argument.
+`sql.Open` binds go's function. The binary links no driver. A host that wants one imports it. The name the driver registers is the first argument.
 
 ## The bindings
 
@@ -118,7 +118,7 @@ go tool nm $(which phpscript) \
 
 | Not bound                                | Why                                                                                        |
 |------------------------------------------|--------------------------------------------------------------------------------------------|
-| An aliased import, `import x "net/http"` | The path's last segment is the name, and the parser binds no other               |
+| An aliased import, `import x "net/http"` | The path's last segment is the name. The parser binds no other                    |
 | A grouped import, `import ( ... )`       | One path per statement, as the go spelling of a `use` is one name per statement            |
 | `fmt.Println`, `fmt.Printf`              | A script writes its output with `echo`, past the output buffer the runtime holds           |
 | A generic function, `maps.Clone`         | Go holds no value for an uninstantiated generic; the area binds direct symbols or nothing  |
