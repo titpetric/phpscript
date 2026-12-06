@@ -5,6 +5,7 @@ import (
 
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib/go/gobind"
+	pshttp "github.com/titpetric/phpscript/stdlib/ps/http"
 )
 
 func init() {
@@ -58,5 +59,7 @@ func init() {
 			Type(http.Client{}).
 			Type(http.Server{}).
 			Register(rt)
+		// The server host runs the script; Runtime\PS\HTTP owns the class.
+		pshttp.RegisterGoServer(rt)
 	})
 }
