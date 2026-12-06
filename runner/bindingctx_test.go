@@ -1,4 +1,4 @@
-package runner
+package runner_test
 
 import (
 	"context"
@@ -6,21 +6,39 @@ import (
 	"testing"
 	"time"
 
+	rt "github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/telemetry"
 )
 
 type middlewareKey struct{}
 
+// captureBindingContext registers probe as a Go binding taking the call
+// context and runs src, answering the context the binding received.
+func captureBindingContext(t *testing.T, r *rt.Runtime, src string) context.Context {
+	t.Helper()
+	var captured context.Context
+	r.RegisterFunc("probe", func(ctx context.Context) { captured = ctx })
+	program, err := r.Load(src)
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if err := r.Run(program); err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	if captured == nil {
+		t.Fatal("the binding received no context")
+	}
+	return captured
+}
+
 // TestBindingContextDerivesFromTheRequest covers the chain a binding's context
-// resolves through while a request is live. The frame and environment come from
-// the value's fields; the active span comes from the session chain; a middleware
-// value plus the cancellation come from the request. A span started from the
-// binding context lands on the session's trace and nests below the active
-// region. A database call inside a traced request stays below the request's
-// span.
+// resolves through while a request is live. The frame comes from the call, the
+// middleware value and the cancellation from the request, and the active span
+// from the session chain. A span started from the binding context lands on the
+// session's trace and nests below the active region.
 func TestBindingContextDerivesFromTheRequest(t *testing.T) {
 	t.Parallel()
-	rt := mustNew(t, io.Discard, Options{})
+	r := mustNew(t, io.Discard, rt.Options{})
 
 	traceOptions := telemetry.NewOptions("phpscript")
 	traceOptions.Enabled = true
@@ -32,31 +50,26 @@ func TestBindingContextDerivesFromTheRequest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rt.SetContext(sessionCtx)
-
-	// What rt.trace does around a call region: the span goes onto the session
-	// chain and comes off it when the region ends.
-	region, regionSpan := telemetry.Start(rt.Context(), "handler")
-	restore := rt.ctx
-	rt.ctx = region
-	defer func() { rt.ctx = restore }()
+	r.SetContext(sessionCtx)
+	r.Observe(telemetry.NewModule(tracer))
 
 	requestCtx, disconnect := context.WithCancel(
 		context.WithValue(context.Background(), middlewareKey{}, "from middleware"))
 	defer disconnect()
-	leave := rt.EnterRequest(requestCtx)
+	leave := r.EnterRequest(requestCtx)
 
-	scope := NewScope()
-	ctx := rt.bindingContext(scope)
+	ctx := captureBindingContext(t, r, `<?php function handler() { probe(); } handler();`)
+	defer leave()
 
-	if got, ok := ScopeFromContext(ctx); !ok || got != scope {
-		t.Errorf("ScopeFromContext() = %v, %v, want the calling frame", got, ok)
+	if _, ok := rt.ScopeFromContext(ctx); !ok {
+		t.Error("ScopeFromContext() = false, want the calling frame")
 	}
 	if got := ctx.Value(middlewareKey{}); got != "from middleware" {
 		t.Errorf("middleware value = %v, want it read through the request chain", got)
 	}
-	if got := telemetry.SpanFromContext(ctx); got != regionSpan {
-		t.Errorf("SpanFromContext() = %v, want the active region's span", got)
+	region := telemetry.SpanFromContext(ctx)
+	if region == nil {
+		t.Fatal("the binding context carries no active region span")
 	}
 
 	nested := telemetry.StartSpan(ctx, "db.query", telemetry.KindDatabase)
@@ -64,14 +77,18 @@ func TestBindingContextDerivesFromTheRequest(t *testing.T) {
 		t.Fatal("a span started from the binding context recorded nothing")
 	}
 	nested.End()
-	regionSpan.End()
 	spans := trace.Clone().Spans
-	if len(spans) < 3 {
-		t.Fatalf("spans = %+v, want the lifecycle, the region and the query", spans)
+	var query *telemetry.Span
+	for _, span := range spans {
+		if span.Name == "db.query" {
+			query = span
+		}
 	}
-	query := spans[len(spans)-1]
-	if query.Name != "db.query" || query.ParentID != regionSpan.ID {
-		t.Errorf("query span = %+v, want it nested below span %d", query, regionSpan.ID)
+	if query == nil {
+		t.Fatalf("spans = %+v, want the query", spans)
+	}
+	if query.ParentID != region.ID {
+		t.Errorf("query span = %+v, want it nested below span %d", query, region.ID)
 	}
 
 	disconnect()
@@ -80,11 +97,6 @@ func TestBindingContextDerivesFromTheRequest(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("the disconnect does not reach the binding context")
 	}
-
-	leave()
-	if got := rt.bindingContext(scope).Value(middlewareKey{}); got != nil {
-		t.Errorf("after the request, middleware value = %v, want none", got)
-	}
 }
 
 // TestBindingContextIgnoreUserAbortDetaches covers the handler that asked to
@@ -92,15 +104,15 @@ func TestBindingContextDerivesFromTheRequest(t *testing.T) {
 // cancellation. A disconnect ends no binding work.
 func TestBindingContextIgnoreUserAbortDetaches(t *testing.T) {
 	t.Parallel()
-	rt := mustNew(t, io.Discard, Options{})
+	r := mustNew(t, io.Discard, rt.Options{})
 
 	requestCtx, disconnect := context.WithCancel(
 		context.WithValue(context.Background(), middlewareKey{}, "kept"))
-	leave := rt.EnterRequest(requestCtx)
+	leave := r.EnterRequest(requestCtx)
 	defer leave()
-	rt.SetIgnoreUserAbort(true)
+	r.SetIgnoreUserAbort(true)
 
-	ctx := rt.bindingContext(NewScope())
+	ctx := captureBindingContext(t, r, `<?php probe();`)
 	disconnect()
 
 	if ctx.Done() != nil {

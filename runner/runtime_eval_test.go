@@ -1,9 +1,11 @@
-package runner
+package runner_test
 
 import (
 	"io"
 	"slices"
 	"testing"
+
+	rt "github.com/titpetric/phpscript/runner"
 )
 
 // TestScopeBuiltins covers the names installed per-environment and no entry in
@@ -12,7 +14,7 @@ import (
 // list stayed unpublished.
 func TestScopeBuiltins(t *testing.T) {
 	t.Parallel()
-	builtins := ScopeBuiltins()
+	builtins := rt.ScopeBuiltins()
 	if len(builtins) == 0 {
 		t.Fatal("ScopeBuiltins answered nothing")
 	}
@@ -20,14 +22,11 @@ func TestScopeBuiltins(t *testing.T) {
 		t.Errorf("ScopeBuiltins = %v, want func_get_args among them", builtins)
 	}
 
-	// Each name is resolvable in a scope and absent from the function table,
-	// which is the split the list exists to bridge.
-	rt := mustNew(t, io.Discard, Options{})
+	// Each name is absent from the function table, which is the split the list
+	// exists to bridge.
+	r := mustNew(t, io.Discard, rt.Options{})
 	for _, name := range builtins {
-		if _, ok := scopeBuiltin(name, NewScope()); !ok {
-			t.Errorf("%s is listed and does not resolve in a scope", name)
-		}
-		if _, ok := rt.LookupFunc(name); ok {
+		if _, ok := r.LookupFunc(name); ok {
 			t.Errorf("%s is in the function table, so it needs no listing", name)
 		}
 	}

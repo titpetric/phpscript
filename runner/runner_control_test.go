@@ -1,125 +1,157 @@
-package runner
+package runner_test
 
 import (
 	"errors"
-	"fmt"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/titpetric/phpscript/model"
+	rt "github.com/titpetric/phpscript/runner"
 )
 
-// phpThrowable is a test double for the binding-side exception value, which
-// names the PHP class a script constructed it as.
-type phpThrowable struct {
-	class string
-	msg   string
-}
-
-func (e *phpThrowable) Error() string { return e.msg }
-
-func (e *phpThrowable) ThrowableClass() string { return e.class }
-
-func TestMatchCatchTypeUsesTheClassName(t *testing.T) {
+// TestCatch covers the clause a try enters: the declared type matches the name
+// the throwable records, Exception and Error split on the name's suffix, and a
+// union takes the error when any alternative does. There is no hierarchy: a
+// RuntimeException does not reach a LogicException clause.
+func TestCatch(t *testing.T) {
 	t.Parallel()
-	tests := []struct {
-		thrown   string
-		declared string
-		want     bool
+
+	const notFound = `class NotFound { public $message = "boom"; } `
+	setup := func(r *rt.Runtime) {
+		r.RegisterFunc("boom", func() error { return errors.New("plain") })
+		r.RegisterFunc("want_int", func(n int) {})
+		r.RegisterFunc("want_one", func(int64) {})
+	}
+	for _, tc := range []struct {
+		name    string
+		src     string
+		want    string
+		wantErr bool
 	}{
-		// matchCatchType compares the name and a clause takes the class it names.
-		{"Exception", "Exception", true},
-		{"Exception", "Throwable", true},
-		{"Exception", "", true},
-		{"Exception", "\\Exception", true},
-		{"RuntimeException", "RuntimeException", true},
-		{"RuntimeException", "runtimeexception", true},
-
-		// Exception and Error split on the name's suffix.
-		{"RuntimeException", "Exception", true},
-		{"NotFound", "Exception", true},
-		{"TypeError", "Exception", false},
-		{"ValueError", "Exception", false},
-		{"Error", "Exception", false},
-		{"TypeError", "Error", true},
-		{"MyError", "Error", true},
-		{"RuntimeException", "Error", false},
-
-		// A union takes the error when any alternative does.
-		{"RuntimeException", "LogicException|RuntimeException", true},
-		{"RuntimeException", "LogicException|TypeError", false},
-
-		// There is no hierarchy. Every row here would pass under one and must
-		// not here: see docs/design.md.
-		{"InvalidArgumentException", "LogicException", false},
-		{"OverflowException", "RuntimeException", false},
-		{"ArgumentCountError", "TypeError", false},
-		{"DivisionByZeroError", "ArithmeticError", false},
-		{"RuntimeException", "LogicException", false},
-	}
-
-	for _, tt := range tests {
-		err := &phpThrowable{class: tt.thrown, msg: "boom"}
-		if got := matchCatchType(tt.declared, err); got != tt.want {
-			t.Errorf("catch (%s) of %s: got %v, want %v", tt.declared, tt.thrown, got, tt.want)
-		}
-	}
-}
-
-// TestMatchCatchTypeTakesAnyClauseForANonThrowable holds the contract a host
-// binding relies on: an error a Go function returned, or a panic recovered at
-// the call boundary, belongs to no PHP class. The catch a script already wrote
-// must reach them, whichever throwable class it names.
-func TestMatchCatchTypeTakesAnyClauseForANonThrowable(t *testing.T) {
-	t.Parallel()
-	for _, err := range []error{
-		errors.New("plain go error"),
-		fmt.Errorf("wrapped: %w", errors.New("inner")),
-		&HostPanicError{Callable: "Storage.Get", Value: "boom"},
+		{
+			name: "exception clause",
+			src:  notFound + `try { throw new NotFound; } catch (Exception $e) { echo "caught"; }`,
+			want: "caught",
+		},
+		{
+			name:    "error clause misses a class not ending in Error",
+			src:     notFound + `try { throw new NotFound; } catch (Error $e) { echo "wrong"; }`,
+			wantErr: true,
+		},
+		{
+			name: "exact class in any case",
+			src:  notFound + `try { throw new NotFound; } catch (notfound $e) { echo "caught"; }`,
+			want: "caught",
+		},
+		{
+			name: "Throwable takes anything",
+			src:  notFound + `try { throw new NotFound; } catch (Throwable $e) { echo "caught"; }`,
+			want: "caught",
+		},
+		{
+			name: "no hierarchy",
+			src:  `class LogicFailure { public $message = "x"; } try { throw new LogicFailure; } catch (LogicException $e) { echo "wrong"; } catch (LogicFailure $e) { echo "caught"; }`,
+			want: "caught",
+		},
+		{
+			name:    "a parent clause does not take a child",
+			src:     notFound + `try { throw new NotFound; } catch (RuntimeException $e) { echo "wrong"; }`,
+			wantErr: true,
+		},
+		{
+			name: "union",
+			src:  notFound + `try { throw new NotFound; } catch (LogicException|NotFound $e) { echo "caught"; }`,
+			want: "caught",
+		},
+		{
+			name: "Error takes a name ending in Error",
+			src:  `try { 1 % 0; } catch (Error $e) { echo "caught"; }`,
+			want: "caught",
+		},
+		{
+			name:    "Exception misses a name ending in Error",
+			src:     `try { 1 % 0; } catch (Exception $e) { echo "wrong"; }`,
+			wantErr: true,
+		},
+		{
+			name: "a binding's error reaches any clause",
+			src:  `try { boom(); } catch (Exception $e) { echo "caught"; }`,
+			want: "caught",
+		},
+		{
+			name: "a type error names its class",
+			src:  `try { want_int("text"); } catch (TypeError $e) { echo "caught"; }`,
+			want: "caught",
+		},
+		{
+			name:    "a type error is not an Exception",
+			src:     `try { want_int("text"); } catch (Exception $e) { echo "wrong"; }`,
+			wantErr: true,
+		},
+		{
+			name: "an argument count error names its class",
+			src:  `try { want_one(1, 2); } catch (ArgumentCountError $e) { echo "caught"; }`,
+			want: "caught",
+		},
 	} {
-		for _, declared := range []string{"Exception", "Error", "Throwable", "RuntimeException", "TypeError"} {
-			if !matchCatchType(declared, err) {
-				t.Errorf("catch (%s) of %v: got false, want true", declared, err)
+		t.Run(tc.name, func(t *testing.T) {
+			out, err := runGlobalsWith(t, nil, setup, `<?php `+tc.src)
+			if tc.wantErr {
+				if err == nil {
+					t.Fatalf("the throw did not propagate: %q", out)
+				}
+				return
 			}
-		}
+			if err != nil {
+				t.Fatalf("run: %v", err)
+			}
+			if out != tc.want {
+				t.Errorf("output = %q, want %q", out, tc.want)
+			}
+		})
 	}
 }
 
-// TestMatchCatchGoRuntime covers the go runtime's one catch type.
-func TestMatchCatchGoRuntime(t *testing.T) {
+// TestCatchGoRuntime covers the go runtime's one catch type: error, in any
+// case. A clause naming a PHP class does not take it.
+func TestCatchGoRuntime(t *testing.T) {
 	t.Parallel()
-	goRT := mustNew(t, nil, Options{Runtime: RuntimeGo})
-	phpRT := mustNew(t, nil, Options{})
-	for _, declared := range []string{"", "error", "\\error", "Error"} {
-		for _, err := range []error{errors.New("plain"), &TypeError{Name: "strlen"}, NewRuntimeException("oom", 0)} {
-			if !goRT.matchCatch(declared, err) {
-				t.Errorf("go catch (%s) of %T: got false, want true", declared, err)
-			}
-		}
+
+	var out strings.Builder
+	r := mustNew(t, &out, rt.Options{Runtime: rt.RuntimeGo})
+	r.RegisterFunc("boom", func() error { return errors.New("plain") })
+	program, err := r.Load(`<?php try { boom(); } catch (error $e) { echo "caught"; }`)
+	if err != nil {
+		t.Fatalf("load: %v", err)
 	}
-	for _, declared := range []string{"Exception", "TypeError", "Throwable"} {
-		if goRT.matchCatch(declared, errors.New("plain")) {
-			t.Errorf("go catch (%s): got true, want false", declared)
-		}
+	if err := r.Run(program); err != nil {
+		t.Fatalf("run: %v", err)
 	}
-	if !phpRT.matchCatch("Exception", errors.New("plain")) {
-		t.Error("the php runtime stopped taking a non-throwable under any clause")
-	}
-	if phpRT.matchCatch("Exception", &TypeError{Name: "strlen"}) {
-		t.Error("the php runtime took a TypeError under catch (Exception)")
+	if got := out.String(); got != "caught" {
+		t.Errorf("output = %q, want %q", got, "caught")
 	}
 }
 
-// TestThrowValue covers the value each runtime accepts in a throw.
+// TestThrowValue covers the value each runtime accepts in a throw. A go throw
+// takes an error and refuses everything else; the php runtime renders a string
+// and wraps a declared instance.
 func TestThrowValue(t *testing.T) {
 	t.Parallel()
-	boom := errors.New("boom")
-	goRT := mustNew(t, nil, Options{Runtime: RuntimeGo})
-	if got := goRT.throwValue(boom); got != boom {
-		t.Errorf("go throw of an error answered %v, want the error itself", got)
+
+	_, err := runGlobals(t, nil, `<?php throw "text";`)
+	if err == nil || err.Error() != "uncaught exception: text" {
+		t.Errorf("php throw of a string answered %v", err)
 	}
-	err := goRT.throwValue("text")
-	var typeErr *TypeError
+
+	var out strings.Builder
+	r := mustNew(t, &out, rt.Options{Runtime: rt.RuntimeGo})
+	program, err := r.Load(`<?php throw "text";`)
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	err = r.Run(program)
+	var typeErr *rt.TypeError
 	if !errors.As(err, &typeErr) {
 		t.Fatalf("go throw of a string answered %T, want *TypeError", err)
 	}
@@ -127,47 +159,13 @@ func TestThrowValue(t *testing.T) {
 		t.Errorf("message: got %q, want %q", got, want)
 	}
 
-	phpRT := mustNew(t, nil, Options{})
-	if got := phpRT.throwValue("text"); got == nil || got.Error() != "uncaught exception: text" {
-		t.Errorf("php throw of a string answered %v", got)
+	r.RegisterFunc("boom", func() error { return errors.New("exploded") })
+	program, err = r.Load(`<?php throw boom();`)
+	if err != nil {
+		t.Fatalf("load: %v", err)
 	}
-	obj := model.NewObject(&model.Class{Name: "Boom"})
-	if _, ok := phpRT.throwValue(obj).(*objectError); !ok {
-		t.Errorf("php throw of an object did not answer *objectError")
-	}
-	if _, ok := goRT.throwValue(obj).(*TypeError); !ok {
-		t.Errorf("go throw of an object did not answer *TypeError")
-	}
-}
-
-// TestRunnerThrowablesNameTheirClass covers the throwables the runner raises
-// itself. Each names a PHP class, which keeps an engine error out of
-// the clauses PHP would not route it to.
-func TestRunnerThrowablesNameTheirClass(t *testing.T) {
-	t.Parallel()
-	tests := []struct {
-		err      error
-		declared string
-		want     bool
-	}{
-		{NewRuntimeException("out of memory", 0), "RuntimeException", true},
-		{NewRuntimeException("out of memory", 0), "Exception", true},
-		{NewRuntimeException("out of memory", 0), "Error", false},
-		{&ArithmeticError{Message: "negative shift"}, "ArithmeticError", true},
-		{&ArithmeticError{Message: "negative shift"}, "Error", true},
-		{&ArithmeticError{Message: "negative shift"}, "Exception", false},
-		{&TypeError{Name: "explode"}, "TypeError", true},
-		{&TypeError{Name: "explode"}, "Error", true},
-		{&TypeError{Name: "explode"}, "Exception", false},
-		{&ArgumentCountError{Name: "strlen"}, "ArgumentCountError", true},
-		{&ArgumentCountError{Name: "strlen"}, "Error", true},
-		{&ArgumentCountError{Name: "strlen"}, "Exception", false},
-	}
-
-	for _, tt := range tests {
-		if got := matchCatchType(tt.declared, tt.err); got != tt.want {
-			t.Errorf("catch (%s) of %T: got %v, want %v", tt.declared, tt.err, got, tt.want)
-		}
+	if err := r.Run(program); err == nil || err.Error() != "exploded" {
+		t.Errorf("go throw of an error answered %v, want the error itself", err)
 	}
 }
 
@@ -188,19 +186,26 @@ func TestNoInheritanceAtRuntime(t *testing.T) {
 
 	// A class declaring `extends RuntimeException` counts as that class alone,
 	// to a catch clause and to instanceof alike.
-	thrown := newObjectError(model.NewObject(&model.Class{Name: "NotFound"}))
-	if matchCatchType("RuntimeException", thrown) {
-		t.Error("catch (RuntimeException) took a NotFound: `extends` must confer nothing")
+	out, err := runGlobals(t, nil, `<?php
+class NotFound extends RuntimeException {}
+try { throw new NotFound; } catch (RuntimeException $e) { echo "wrong"; } catch (NotFound $e) { echo "caught"; }
+`)
+	if err != nil {
+		t.Fatalf("run: %v", err)
 	}
-	if !matchCatchType("NotFound", thrown) {
-		t.Error("catch (NotFound) did not take a NotFound")
+	if got, want := out, "caught"; got != want {
+		t.Errorf("catch output = %q, want %q", got, want)
 	}
 
-	obj := model.NewObject(&model.Class{Name: "NotFound"})
-	if phpInstanceOf(obj, "RuntimeException") {
-		t.Error("instanceof RuntimeException was true for a NotFound: `extends` must confer nothing")
+	out, err = runGlobals(t, nil, `<?php
+class NotFound extends RuntimeException {}
+echo new NotFound instanceof RuntimeException ? "wrong" : "";
+echo new NotFound instanceof notfound ? "caught" : "";
+`)
+	if err != nil {
+		t.Fatalf("run: %v", err)
 	}
-	if !phpInstanceOf(obj, "notfound") {
-		t.Error("instanceof is class-name equality and is case-insensitive")
+	if got, want := out, "caught"; got != want {
+		t.Errorf("instanceof output = %q, want %q", got, want)
 	}
 }

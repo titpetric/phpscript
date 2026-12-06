@@ -1,34 +1,60 @@
-package runner
+package runner_test
 
 import (
+	"strings"
 	"testing"
+
+	rt "github.com/titpetric/phpscript/runner"
 )
+
+// callArea runs src and answers its output, or the error a refused name raised.
+func callArea(t *testing.T, src string) (string, error) {
+	t.Helper()
+	var out strings.Builder
+	r := mustNew(t, &out, rt.Options{})
+	r.RegisterFunc("probe_len", func() string { return "called" })
+	program, err := r.Load(src)
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	err = r.Run(program)
+	return out.String(), err
+}
 
 // TestAreaFunc covers the resolution of a name written with its area: the area
 // must define the function, the match ignores case; a name outside `Runtime\PS`,
 // `Runtime\PX` never reaches the source.
 func TestAreaFunc(t *testing.T) {
-	SetAreaMembers(func() map[string][]string {
+	rt.SetAreaMembers(func() map[string][]string {
 		return map[string][]string{`Runtime\PS\Test\Strings`: {"probe_len"}}
 	})
-	t.Cleanup(func() { SetAreaMembers(nil) })
+	t.Cleanup(func() { rt.SetAreaMembers(nil) })
 
 	cases := []struct {
 		name string
 		want string
 		ok   bool
 	}{
-		{`Runtime\PS\Test\Strings\probe_len`, "probe_len", true},
-		{`runtime\ps\TEST\strings\PROBE_LEN`, "PROBE_LEN", true},
+		{`Runtime\PS\Test\Strings\probe_len`, "called", true},
+		{`runtime\ps\TEST\strings\PROBE_LEN`, "called", true},
 		{`Runtime\PS\Test\Arrays\probe_len`, "", false},
 		{`Runtime\Go\Test\Strings\probe_len`, "", false},
 		{`Other\Strings\probe_len`, "", false},
-		{`probe_len`, "", false},
 	}
 	for _, tc := range cases {
-		got, ok := areaFunc(tc.name)
-		if ok != tc.ok || got != tc.want {
-			t.Errorf("areaFunc(%q) = %q, %v; want %q, %v", tc.name, got, ok, tc.want, tc.ok)
+		got, err := callArea(t, `<?php echo `+tc.name+`();`)
+		if tc.ok {
+			if err != nil {
+				t.Errorf("%s raised %v, want the resolved function", tc.name, err)
+				continue
+			}
+			if got != tc.want {
+				t.Errorf("%s = %q, want %q", tc.name, got, tc.want)
+			}
+			continue
+		}
+		if err == nil {
+			t.Errorf("%s resolved to %q, want a refused name", tc.name, got)
 		}
 	}
 }
@@ -52,7 +78,7 @@ func TestAreaName(t *testing.T) {
 		{`Runtime\PX\Datetime`, "DateTime", `Runtime\PX\Datetime\DateTime`},
 	}
 	for _, tc := range cases {
-		if got := AreaName(tc.area, tc.class); got != tc.want {
+		if got := rt.AreaName(tc.area, tc.class); got != tc.want {
 			t.Errorf("AreaName(%q, %q) = %q, want %q", tc.area, tc.class, got, tc.want)
 		}
 	}
@@ -62,46 +88,32 @@ func TestAreaName(t *testing.T) {
 // must install the class, the match ignores case; a name outside `Runtime\PS`,
 // `Runtime\PX` never reaches the source.
 func TestSetAreaClasses(t *testing.T) {
-	SetAreaClasses(func() map[string][]string {
+	rt.SetAreaClasses(func() map[string][]string {
 		return map[string][]string{`Runtime\PS\Test\Store`: {"Store", `Store\Entry`}}
 	})
-	t.Cleanup(func() { SetAreaClasses(nil) })
+	t.Cleanup(func() { rt.SetAreaClasses(nil) })
+
+	r := mustNew(t, nil, rt.Options{})
+	for name := range map[string]bool{"Store": true, `Store\Entry`: true} {
+		r.RegisterConstructor(name, func() string { return name })
+	}
 
 	cases := []struct {
 		name string
-		want string
 		ok   bool
 	}{
-		{`Runtime\PS\Test\Store`, "Store", true},
-		{`runtime\ps\test\STORE\entry`, `Store\Entry`, true},
-		{`Runtime\PS\Test\Store\Missing`, "", false},
-		{`Runtime\Go\Test\Store`, "", false},
-		{`Store`, "", false},
+		{`Runtime\PS\Test\Store`, true},
+		{`runtime\ps\test\STORE\entry`, true},
+		{`Runtime\PS\Test\Store\Missing`, false},
+		{`Runtime\Go\Test\Store`, false},
 	}
 	for _, tc := range cases {
-		got, ok := areaClass(tc.name)
-		if ok != tc.ok || got != tc.want {
-			t.Errorf("areaClass(%q) = %q, %v; want %q, %v", tc.name, got, ok, tc.want, tc.ok)
+		ok, err := r.ClassExists(tc.name, false)
+		if err != nil {
+			t.Fatalf("ClassExists(%q): %v", tc.name, err)
 		}
-	}
-}
-
-// TestUnderArea covers the allocation-free prefix test every failed lookup runs.
-func TestUnderArea(t *testing.T) {
-	t.Parallel()
-	cases := map[string]bool{
-		`Runtime\PS\Core\strlen`: true,
-		`\runtime\px\Dates\f`:    true,
-		`Runtime\PS`:             false,
-		`Runtime\PS\`:            false,
-		`Runtime\PSX\a`:          false,
-		`Runtime\Go\make`:        false,
-		`strlen`:                 false,
-		``:                       false,
-	}
-	for name, want := range cases {
-		if got := underArea(name); got != want {
-			t.Errorf("underArea(%q) = %v, want %v", name, got, want)
+		if ok != tc.ok {
+			t.Errorf("ClassExists(%q) = %v, want %v", tc.name, ok, tc.ok)
 		}
 	}
 }

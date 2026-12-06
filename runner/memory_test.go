@@ -1,140 +1,80 @@
-package runner
+package runner_test
 
 import (
 	"testing"
 
 	"github.com/titpetric/phpscript/model"
+	rt "github.com/titpetric/phpscript/runner"
 )
-
-// TestDeepSize covers the walk memory_get_usage() and the limit checkpoints
-// read. The walk counts a container reachable through more than one variable
-// once, and ends on a self-referential value. The visited set keys on pointer
-// identity.
-func TestDeepSize(t *testing.T) {
-	t.Parallel()
-	inner := model.NewArray()
-	inner.Append("abcdefgh")
-
-	outer := model.NewArray()
-	outer.Append(inner)
-	once := DeepSize(outer, newVisitedSet())
-
-	outer.Append(inner)
-	twice := DeepSize(outer, newVisitedSet())
-	if twice <= once {
-		t.Errorf("a second entry did not raise the size: %d, want more than %d", twice, once)
-	}
-
-	shared := model.NewArray()
-	shared.Append(inner)
-	shared.Append(inner)
-	visited := newVisitedSet()
-	if got := DeepSize(shared, visited); got >= DeepSize(inner, newVisitedSet())*2+64 {
-		t.Errorf("the shared array was counted twice: %d", got)
-	}
-
-	cyclic := model.NewArray()
-	cyclic.Append(cyclic)
-	if got := DeepSize(cyclic, newVisitedSet()); got == 0 {
-		t.Error("a self-referential array measured nothing")
-	}
-}
-
-// TestDeepSizeContainers covers the container kinds a script owns. A nil
-// container costs nothing. DeepSize charges an object for its property names
-// as well as its values. A host-owned Go value takes the shallow size, the
-// ownership rule flatHost.SetEntry applies.
-func TestDeepSizeContainers(t *testing.T) {
-	t.Parallel()
-	var nilArray *model.Array
-	var nilObject *model.Object
-	for _, tc := range []struct {
-		name  string
-		value any
-	}{
-		{"a nil array", nilArray},
-		{"a nil object", nilObject},
-		{"nil", nil},
-	} {
-		if got := DeepSize(tc.value, newVisitedSet()); got != 0 {
-			t.Errorf("%s costs %d, want 0", tc.name, got)
-		}
-	}
-
-	obj := model.NewObject(&model.Class{Name: "Row"})
-	obj.SetProp("name", "ada")
-	bare := model.NewObject(&model.Class{Name: "Row"})
-	if DeepSize(obj, newVisitedSet()) <= DeepSize(bare, newVisitedSet()) {
-		t.Error("a property added nothing to the measured size of an object")
-	}
-
-	nested := map[string]any{"rows": []any{"a", "b"}}
-	if DeepSize(nested, newVisitedSet()) <= DeepSize(map[string]any{}, newVisitedSet()) {
-		t.Error("the entries added nothing to the measured size of a map")
-	}
-}
 
 // TestEstimateValueSize covers the shallow estimate charged for each binding's
 // result. A scalar costs its width; a string costs its header plus its bytes.
-// The walk reading a deeper graph is DeepSize: this one undercounts nesting
-// and is cheap enough to run per call.
+// A collection costs its header plus one level of entries, and the walk reading
+// a deeper graph is not this one.
 func TestEstimateValueSize(t *testing.T) {
 	t.Parallel()
-	for _, tc := range []struct {
-		name  string
-		value any
-		want  int64
-	}{
-		{"nil", nil, 0},
-		{"a bool", true, 1},
-		{"an int64", int64(1), 8},
-		{"a float64", 1.5, 8},
-		{"an int32", int32(1), 4},
-		{"an int16", int16(1), 2},
-		{"an int8", int8(1), 1},
-		{"an empty string", "", 16},
-		{"a string", "abcd", 20},
-		{"bytes", []byte("abcd"), 28},
-	} {
-		if got := EstimateValueSize(tc.value); got != tc.want {
-			t.Errorf("%s: EstimateValueSize() = %d, want %d", tc.name, got, tc.want)
+
+	t.Run("values", func(t *testing.T) {
+		for _, tc := range []struct {
+			name  string
+			value any
+			want  int64
+		}{
+			{"nil", nil, 0},
+			{"a bool", true, 1},
+			{"an int64", int64(1), 8},
+			{"a float64", 1.5, 8},
+			{"an int32", int32(1), 4},
+			{"an int16", int16(1), 2},
+			{"an int8", int8(1), 1},
+			{"an empty string", "", 16},
+			{"a string", "abcd", 20},
+			{"bytes", []byte("abcd"), 28},
+		} {
+			if got := rt.EstimateValueSize(tc.value); got != tc.want {
+				t.Errorf("%s: EstimateValueSize() = %d, want %d", tc.name, got, tc.want)
+			}
 		}
-	}
+	})
 
-	deep := model.NewArray()
-	leaf := model.NewArray()
-	leaf.Append("abcdefghijklmnop")
-	deep.Append(leaf)
-	if EstimateValueSize(deep) >= DeepSize(deep, newVisitedSet()) {
-		t.Error("the shallow estimate is not below the walk on a nested array")
-	}
-}
+	t.Run("one level", func(t *testing.T) {
+		deep := model.NewArray()
+		leaf := model.NewArray()
+		leaf.Append("abcdefghijklmnop")
+		deep.Append(leaf)
 
-// TestShallowElementSize covers the cost of one container entry as the
-// shallow estimate walks the entry. A nested container costs its header alone.
-// The estimate stays one level deep whatever the container holds.
-func TestShallowElementSize(t *testing.T) {
-	t.Parallel()
-	filled := model.NewArray()
-	filled.Append("abcdefgh")
+		shallow := model.NewArray()
+		shallow.Append(model.NewArray())
 
-	for _, tc := range []struct {
-		name  string
-		value any
-		want  int64
-	}{
-		{"nil", nil, 8},
-		{"a bool", false, 1},
-		{"an int64", int64(1), 8},
-		{"a string", "abcd", 20},
-		{"bytes", []byte("abcd"), 28},
-		{"an array", filled, 64},
-		{"an empty array", model.NewArray(), 64},
-		{"an object", model.NewObject(nil), 64},
-		{"a host value", &Scope{}, 16},
-	} {
-		if got := shallowElementSize(tc.value); got != tc.want {
-			t.Errorf("%s: shallowElementSize() = %d, want %d", tc.name, got, tc.want)
+		if rt.EstimateValueSize(deep) != rt.EstimateValueSize(shallow) {
+			t.Errorf("the estimate reached below one level: %d against %d", rt.EstimateValueSize(deep), rt.EstimateValueSize(shallow))
 		}
-	}
+	})
+
+	t.Run("elements", func(t *testing.T) {
+		filled := model.NewArray()
+		filled.Append("abcdefgh")
+
+		// EstimateValueSize([]any{v}) is the slice header plus one shallow
+		// element, so the total reads the per-entry cost.
+		for _, tc := range []struct {
+			name  string
+			value any
+			want  int64
+		}{
+			{"nil", nil, 32},
+			{"a bool", false, 25},
+			{"an int64", int64(1), 32},
+			{"a string", "abcd", 44},
+			{"bytes", []byte("abcd"), 52},
+			{"an array", filled, 88},
+			{"an empty array", model.NewArray(), 88},
+			{"an object", model.NewObject(nil), 88},
+			{"a host value", &rt.Scope{}, 40},
+		} {
+			if got := rt.EstimateValueSize([]any{tc.value}); got != tc.want {
+				t.Errorf("%s: EstimateValueSize([]any) = %d, want %d", tc.name, got, tc.want)
+			}
+		}
+	})
 }

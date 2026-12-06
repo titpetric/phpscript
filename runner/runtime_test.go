@@ -1,4 +1,4 @@
-package runner
+package runner_test
 
 import (
 	"io"
@@ -9,6 +9,7 @@ import (
 
 	"github.com/titpetric/phpscript/model"
 	"github.com/titpetric/phpscript/parser"
+	rt "github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/runner/coverage"
 )
 
@@ -44,11 +45,11 @@ echo $total;
 	}
 
 	var out strings.Builder
-	rt := mustNew(t, &out, Options{})
-	rt.UpdateFilename("main.php")
+	r := mustNew(t, &out, rt.Options{})
+	r.UpdateFilename("main.php")
 	cov := coverage.New()
-	rt.SetCoverage(cov)
-	if err := rt.Run(prog); err != nil {
+	r.SetCoverage(cov)
+	if err := r.Run(prog); err != nil {
 		t.Fatal(err)
 	}
 	if out.String() != "3" {
@@ -97,11 +98,11 @@ echo used();
 	}
 
 	var out strings.Builder
-	rt := mustNew(t, &out, Options{RootFS: root})
-	rt.UpdateFilename("main.php")
+	r := mustNew(t, &out, rt.Options{RootFS: root})
+	r.UpdateFilename("main.php")
 	cov := coverage.New()
-	rt.SetCoverage(cov)
-	if err := rt.Run(prog); err != nil {
+	r.SetCoverage(cov)
+	if err := r.Run(prog); err != nil {
 		t.Fatal(err)
 	}
 	if out.String() != "used" {
@@ -124,7 +125,7 @@ echo used();
 
 // TestCoverageForcesInterpreter holds the flatstack boundary: a runtime created
 // with NewFlatStack executes interpreted while it holds a collector and the
-// counts exist and the bytecode backend needs no coverage support.
+// counts exist and the bytecode backend needs no coverage suppor.
 func TestCoverageForcesInterpreter(t *testing.T) {
 	t.Parallel()
 	prog, err := parser.Parse(`<?php
@@ -135,11 +136,11 @@ echo "covered";
 	}
 
 	var out strings.Builder
-	rt := mustFlatNew(t, &out, Options{})
-	rt.UpdateFilename("main.php")
+	r := mustFlatNew(t, &out, rt.Options{})
+	r.UpdateFilename("main.php")
 	cov := coverage.New()
-	rt.SetCoverage(cov)
-	if err := rt.Run(prog); err != nil {
+	r.SetCoverage(cov)
+	if err := r.Run(prog); err != nil {
 		t.Fatal(err)
 	}
 	if out.String() != "covered" {
@@ -165,7 +166,7 @@ type stubMail struct{ model.MailProvider }
 // provider's fallback.
 func TestRuntimeAnswersForItsOptions(t *testing.T) {
 	t.Parallel()
-	bare := mustNew(t, io.Discard, Options{})
+	bare := mustNew(t, io.Discard, rt.Options{})
 	if got := bare.SAPI(); got != "" {
 		t.Errorf("SAPI() = %q on a runtime that named none, want empty", got)
 	}
@@ -191,7 +192,7 @@ func TestRuntimeAnswersForItsOptions(t *testing.T) {
 	root := fstest.MapFS{"app/index.php": &fstest.MapFile{Data: []byte(`<?php`)}}
 	stdin := strings.NewReader("piped")
 	database, mail := &stubDatabase{}, &stubMail{}
-	rt := mustNew(t, io.Discard, Options{
+	r := mustNew(t, io.Discard, rt.Options{
 		SAPI:          "cgi-phpscript",
 		RootFS:        root,
 		Stdin:         stdin,
@@ -203,45 +204,45 @@ func TestRuntimeAnswersForItsOptions(t *testing.T) {
 		WritablePaths: []string{"var", "tmp"},
 	})
 
-	if got := rt.SAPI(); got != "cgi-phpscript" {
+	if got := r.SAPI(); got != "cgi-phpscript" {
 		t.Errorf("SAPI() = %q, want the configured one", got)
 	}
-	if got := rt.FS(); got == nil {
+	if got := r.FS(); got == nil {
 		t.Error("FS() = nil with a source root configured")
 	}
-	if got := rt.Stdin(); got != stdin {
+	if got := r.Stdin(); got != stdin {
 		t.Errorf("Stdin() = %v, want the configured reader", got)
 	}
-	if got := rt.Database(); got != model.DatabaseProvider(database) {
+	if got := r.Database(); got != model.DatabaseProvider(database) {
 		t.Errorf("Database() = %v, want the configured provider", got)
 	}
-	if got := rt.Mail(); got != model.MailProvider(mail) {
+	if got := r.Mail(); got != model.MailProvider(mail) {
 		t.Errorf("Mail() = %v, want the configured provider", got)
 	}
-	if got := rt.MemoryLimit().Bytes(); got != 8<<20 {
+	if got := r.MemoryLimit().Bytes(); got != 8<<20 {
 		t.Errorf("MemoryLimit() = %d, want %d", got, 8<<20)
 	}
-	if !rt.Precompiled() {
+	if !r.Precompiled() {
 		t.Error("Precompiled() is false on a runtime configured to precompile")
 	}
 
 	// The working directory has two spellings: the fs.FS path a binding
 	// resolves against, plus the path a script reads out of getcwd().
-	if got := rt.WorkDir(); got != "app" {
+	if got := r.WorkDir(); got != "app" {
 		t.Errorf("WorkDir() = %q, want the fs path", got)
 	}
-	if got := rt.WorkDirPath(); got != "/app" {
+	if got := r.WorkDirPath(); got != "/app" {
 		t.Errorf("WorkDirPath() = %q, want the path a script reads", got)
 	}
 
 	// WritablePaths answers a copy. A binding that sorts or filters the
 	// result does not edit the host's configuration.
-	paths := rt.WritablePaths()
+	paths := r.WritablePaths()
 	if len(paths) != 2 {
 		t.Fatalf("WritablePaths() = %v, want both", paths)
 	}
 	paths[0] = "edited"
-	if again := rt.WritablePaths(); again[0] != "var" {
+	if again := r.WritablePaths(); again[0] != "var" {
 		t.Errorf("WritablePaths() = %v after the caller edited its copy, want the configured list", again)
 	}
 }
@@ -253,46 +254,46 @@ func TestRuntimeAnswersForItsOptions(t *testing.T) {
 // php documents.
 func TestRuntime_SetWorkDir(t *testing.T) {
 	t.Parallel()
-	rt := mustNew(t, io.Discard, Options{RootFS: fstest.MapFS{
+	r := mustNew(t, io.Discard, rt.Options{RootFS: fstest.MapFS{
 		"app/lib/helper.php": &fstest.MapFile{Data: []byte(`<?php`)},
 		"app/index.php":      &fstest.MapFile{Data: []byte(`<?php`)},
 	}})
 
-	if !rt.SetWorkDir("app") {
+	if !r.SetWorkDir("app") {
 		t.Fatal("SetWorkDir(app) refused a directory the root holds")
 	}
-	if got := rt.WorkDir(); got != "app" {
+	if got := r.WorkDir(); got != "app" {
 		t.Errorf("WorkDir() = %q, want app", got)
 	}
 	// A relative path resolves through the current directory. A script's
 	// include and file_get_contents name the same file.
-	if got := rt.ResolvePath("index.php"); got != "app/index.php" {
+	if got := r.ResolvePath("index.php"); got != "app/index.php" {
 		t.Errorf("ResolvePath(index.php) = %q, want app/index.php", got)
 	}
 
-	if !rt.SetWorkDir("lib") {
+	if !r.SetWorkDir("lib") {
 		t.Fatal("SetWorkDir(lib) refused a directory below the current one")
 	}
-	if got := rt.ResolvePath("helper.php"); got != "app/lib/helper.php" {
+	if got := r.ResolvePath("helper.php"); got != "app/lib/helper.php" {
 		t.Errorf("ResolvePath(helper.php) = %q, want app/lib/helper.php", got)
 	}
 
 	// SetWorkDir reads an absolute path from the source root. A host path
 	// never enters.
-	if !rt.SetWorkDir("/app") {
+	if !r.SetWorkDir("/app") {
 		t.Fatal("SetWorkDir(/app) refused the root-relative spelling")
 	}
-	if got := rt.WorkDirPath(); got != "/app" {
+	if got := r.WorkDirPath(); got != "/app" {
 		t.Errorf("WorkDirPath() = %q, want /app", got)
 	}
 
 	// SetWorkDir refuses a path naming no directory and leaves the current one
 	// alone, which is the false php documents.
 	for _, dir := range []string{"nope", "index.php", "app/index.php"} {
-		if rt.SetWorkDir(dir) {
+		if r.SetWorkDir(dir) {
 			t.Errorf("SetWorkDir(%q) was accepted", dir)
 		}
-		if got := rt.WorkDir(); got != "app" {
+		if got := r.WorkDir(); got != "app" {
 			t.Fatalf("SetWorkDir(%q) moved the directory to %q", dir, got)
 		}
 	}
@@ -300,13 +301,13 @@ func TestRuntime_SetWorkDir(t *testing.T) {
 	// SetWorkDir clamps a climb and refuses none. Its path resolves to the
 	// source root. A script that walked up as far as it liked reaches the top
 	// of the tree the host gave it, never above.
-	if !rt.SetWorkDir("../../..") {
+	if !r.SetWorkDir("../../..") {
 		t.Fatal("SetWorkDir refused to climb to the root")
 	}
-	if got := rt.WorkDir(); got != "." {
+	if got := r.WorkDir(); got != "." {
 		t.Errorf("WorkDir() = %q after climbing, want the source root", got)
 	}
-	if got := rt.ResolvePath("app/index.php"); got != "app/index.php" {
+	if got := r.ResolvePath("app/index.php"); got != "app/index.php" {
 		t.Errorf("ResolvePath = %q from the root, want app/index.php", got)
 	}
 }
@@ -319,46 +320,46 @@ func TestRuntime_SetWorkDir(t *testing.T) {
 func TestRuntime_IncludeFile(t *testing.T) {
 	t.Parallel()
 	recorder := newTelemetryRecorder(t)
-	rt := mustNew(t, io.Discard, Options{RootFS: fstest.MapFS{
+	r := mustNew(t, io.Discard, rt.Options{RootFS: fstest.MapFS{
 		"lib/site.php": &fstest.MapFile{Data: []byte(`<?php class Site {} return "loaded";`)},
 	}})
 
-	rt.Observe(recorder)
+	r.Observe(recorder)
 
-	value, err := rt.IncludeFile("lib/site.php")
+	value, err := r.IncludeFile("lib/site.php")
 	if err != nil {
 		t.Fatalf("IncludeFile: %v", err)
 	}
 	if value != "loaded" {
 		t.Errorf("IncludeFile answered %v, want the file's return value", value)
 	}
-	if declared, err := rt.ClassExists("Site", false); err != nil || !declared {
+	if declared, err := r.ClassExists("Site", false); err != nil || !declared {
 		t.Error("the class the included file declares is not defined")
 	}
 
 	// The runtime writes the record from the source filesystem's root, the
 	// spelling every path a script reads uses.
-	included := rt.IncludedFiles()
+	included := r.IncludedFiles()
 	if !slices.Contains(included, "/lib/site.php") {
 		t.Errorf("IncludedFiles = %v, want the file among them", included)
 	}
 	// The snapshot is a copy; a caller walking it cannot edit the record.
 	included[0] = "edited"
-	if again := rt.IncludedFiles(); slices.Contains(again, "edited") {
+	if again := r.IncludedFiles(); slices.Contains(again, "edited") {
 		t.Errorf("IncludedFiles = %v after the caller edited its copy", again)
 	}
 
 	// UpdateIncludedFiles publishes the count to an observer; a host calls it
 	// for the files it included outside the interpreter.
-	rt.UpdateIncludedFiles(len(rt.IncludedFiles()))
+	r.UpdateIncludedFiles(len(r.IncludedFiles()))
 	if len(recorder.included) == 0 {
 		t.Fatal("no included-file count reached the observer")
 	}
-	if got := recorder.included[len(recorder.included)-1]; got != len(rt.IncludedFiles()) {
-		t.Errorf("the observer was told %d files, want %d", got, len(rt.IncludedFiles()))
+	if got := recorder.included[len(recorder.included)-1]; got != len(r.IncludedFiles()) {
+		t.Errorf("the observer was told %d files, want %d", got, len(r.IncludedFiles()))
 	}
 
-	if _, err := rt.IncludeFile("lib/absent.php"); err == nil {
+	if _, err := r.IncludeFile("lib/absent.php"); err == nil {
 		t.Error("IncludeFile of a file the root does not hold reported no error")
 	}
 }
@@ -370,7 +371,7 @@ func TestRuntime_IncludeFile(t *testing.T) {
 func TestRuntime_Reset(t *testing.T) {
 	t.Parallel()
 	var first strings.Builder
-	rt := mustNew(t, &first, Options{
+	r := mustNew(t, &first, rt.Options{
 		Precompile: true,
 		RootFS: fstest.MapFS{
 			"lib.php": &fstest.MapFile{Data: []byte(`<?php class Site {}`)},
@@ -380,44 +381,44 @@ func TestRuntime_Reset(t *testing.T) {
 	// A reset returns to the constants a host froze. The bindings stay
 	// defined, and the program's additions do not. No define() is available
 	// here: the bindings that register one import this package.
-	rt.SetConst("STDLIB_CONST", int64(1))
-	rt.FreezeStdlib()
-	rt.SetConst("LOADED", int64(2))
+	r.SetConst("STDLIB_CONST", int64(1))
+	r.FreezeStdlib()
+	r.SetConst("LOADED", int64(2))
 
-	program, err := rt.LoadFile("lib.php")
+	program, err := r.LoadFile("lib.php")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := rt.Run(program); err != nil {
+	if err := r.Run(program); err != nil {
 		t.Fatal(err)
 	}
-	if programs, _, _ := rt.CompiledTree(); programs == 0 {
+	if programs, _, _ := r.CompiledTree(); programs == 0 {
 		t.Fatal("nothing was cached, so the clear below proves nothing")
 	}
 
 	var second strings.Builder
-	rt.Reset(&second, nil)
+	r.Reset(&second, nil)
 
-	if programs, expressions, _ := rt.CompiledTree(); programs != 0 || expressions != 0 {
+	if programs, expressions, _ := r.CompiledTree(); programs != 0 || expressions != 0 {
 		t.Errorf("CompiledTree = %d programs, %d expressions after Reset, want both cleared", programs, expressions)
 	}
-	if declared, err := rt.ClassExists("Site", false); err != nil || declared {
+	if declared, err := r.ClassExists("Site", false); err != nil || declared {
 		t.Error("a class the previous program declared survived Reset")
 	}
-	if _, defined := rt.Const("LOADED"); defined {
+	if _, defined := r.Const("LOADED"); defined {
 		t.Error("a constant added past the freeze survived Reset")
 	}
-	if _, defined := rt.Const("STDLIB_CONST"); !defined {
+	if _, defined := r.Const("STDLIB_CONST"); !defined {
 		t.Error("a frozen constant was cleared by Reset, so the bindings would be undefined")
 	}
 
 	// Output goes to the writer Reset holds and the next program's text
 	// does not join the previous one's.
-	echo, err := rt.Load(`<?php echo "second";`)
+	echo, err := r.Load(`<?php echo "second";`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := rt.Run(echo); err != nil {
+	if err := r.Run(echo); err != nil {
 		t.Fatal(err)
 	}
 	if got := second.String(); got != "second" {
@@ -433,15 +434,15 @@ func TestRuntime_Reset(t *testing.T) {
 // A host reads that ending through IsExit without naming the type.
 func TestRuntime_Exit(t *testing.T) {
 	t.Parallel()
-	rt := mustNew(t, io.Discard, Options{})
+	r := mustNew(t, io.Discard, rt.Options{})
 
-	err := rt.Exit(3)
+	err := r.Exit(3)
 	if err == nil {
 		t.Fatal("Exit answered no error, so nothing would unwind")
 	}
-	exit, ok := IsExit(err)
+	exit, ok := rt.IsExit(err)
 	if !ok {
-		t.Fatalf("IsExit(%v) = false, want the exit recognised", err)
+		t.Fatalf("rt.IsExit(%v) = false, want the exit recognised", err)
 	}
 	if exit.Code != 3 {
 		t.Errorf("exit code = %d, want 3", exit.Code)
@@ -451,8 +452,8 @@ func TestRuntime_Exit(t *testing.T) {
 	}
 
 	// A zero is the ordinary ending and still an ExitError. A host reading
-	// the status does not have to tell the two apart.
-	if exit, ok := IsExit(rt.Exit(0)); !ok || exit.Code != 0 {
+	// the status does not have to tell the two apar.
+	if exit, ok := rt.IsExit(r.Exit(0)); !ok || exit.Code != 0 {
 		t.Error("exit(0) is not recognised as an exit")
 	}
 }

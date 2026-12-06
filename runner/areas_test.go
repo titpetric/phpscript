@@ -1,134 +1,123 @@
-package runner
+package runner_test
 
 import (
 	"slices"
 	"strings"
 	"testing"
+
+	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestRegisterArea covers the area registry: a named area reaches the mask it
-// registered with, a nil installer never lands, and an empty name files under
-// the unnamed area.
-func TestRegisterArea(t *testing.T) {
-	const area Profile = 1 << 61
-	RegisterProfileArea(`Runtime\PS\Test\Named`, area, func(*Runtime) {})
-	RegisterProfileArea("", area, func(*Runtime) {})
-	RegisterProfileArea(`Runtime\PS\Test\Dropped`, area, nil)
+// TestAreas covers the area registry and the selection a runtime makes: the
+// profile mask an area registers under, the install order, the namespace
+// prefix test, Runtime\None, and the validation a host runs before it mounts.
+func TestAreas(t *testing.T) {
+	t.Run("register area", func(t *testing.T) {
+		const area rt.Profile = 1 << 61
+		rt.RegisterProfileArea(`Runtime\PS\Test\Named`, area, func(*rt.Runtime) {})
+		rt.RegisterProfileArea("", area, func(*rt.Runtime) {})
+		rt.RegisterProfileArea(`Runtime\PS\Test\Dropped`, area, nil)
 
-	var names []string
-	for _, a := range AreasFor(area) {
-		names = append(names, a.Name)
-	}
-	if want := []string{`Runtime\PS\Test\Named`, NamespaceUnnamed}; !slices.Equal(names, want) {
-		t.Fatalf("got %v, want %v", names, want)
-	}
-	if got := AreasFor(ProfileSecure &^ area); slices.ContainsFunc(got, func(a Area) bool { return a.Profile == area }) {
-		t.Error("the test area reached the secure profile")
-	}
-}
-
-// TestAreasInstallOverlayLast covers the order: Runtime\PX installs after later Runtime\PS areas.
-func TestAreasInstallOverlayLast(t *testing.T) {
-	const area Profile = 1 << 60
-	RegisterProfileArea(`Runtime\PX\Test\Over`, area, func(*Runtime) {})
-	RegisterProfileArea(`Runtime\PS\Test\Under`, area, func(*Runtime) {})
-
-	got := AreasFor(area)
-	if len(got) != 2 || got[0].Name != `Runtime\PS\Test\Under` || got[1].Name != `Runtime\PX\Test\Over` {
-		t.Fatalf("overlay not last: %v", got)
-	}
-}
-
-// TestInNamespace covers the prefix test every selection runs: a name is in its
-// own namespace and in the namespaces above it. The match ignores case and
-// leading separators; a longer first segment is outside.
-func TestInNamespace(t *testing.T) {
-	t.Parallel()
-	cases := []struct {
-		name      string
-		namespace string
-		want      bool
-	}{
-		{`Runtime\PS\Core\Strings`, `Runtime\PS`, true},
-		{`Runtime\PS`, `Runtime\PS`, true},
-		{`runtime\ps\core`, `\Runtime\PS`, true},
-		{`Runtime\PSX\Other`, `Runtime\PS`, false},
-		{`Runtime\PS`, `Runtime\PS\Core`, false},
-		{`Runtime\PX\Dates`, `Runtime\PS`, false},
-	}
-	for _, tc := range cases {
-		if got := InNamespace(tc.name, tc.namespace); got != tc.want {
-			t.Errorf("InNamespace(%q, %q) = %v, want %v", tc.name, tc.namespace, got, tc.want)
+		var names []string
+		for _, a := range rt.AreasFor(area) {
+			names = append(names, a.Name)
 		}
-	}
-}
-
-// TestSelectAreas covers the default runtime's selection: a namespace keeps the
-// areas beneath it. An empty list keeps all. The match ignores case and leading
-// separators.
-func TestSelectAreas(t *testing.T) {
-	t.Parallel()
-	all := []Area{{Name: `Runtime\PS\Core\Strings`}, {Name: `Runtime\PS\Http`}, {Name: `Runtime\PX\Dates`}, {Name: `Runtime\PSX\Other`}}
-	cases := []struct {
-		namespaces []string
-		want       int
-	}{
-		{nil, 4},
-		{[]string{`Runtime\PS`}, 2},
-		{[]string{`\runtime\px`}, 1},
-		{[]string{`Runtime\PS\Core`, `Runtime\PX`}, 2},
-		{[]string{`Runtime\Go`}, 0},
-	}
-	for _, tc := range cases {
-		if got := len(SelectAreas(all, tc.namespaces)); got != tc.want {
-			t.Errorf("%v kept %d areas, want %d", tc.namespaces, got, tc.want)
+		if want := []string{`Runtime\PS\Test\Named`, rt.NamespaceUnnamed}; !slices.Equal(names, want) {
+			t.Fatalf("got %v, want %v", names, want)
 		}
-	}
-}
-
-// TestRuntime_Areas covers the accessor: a runtime reports the namespaces its options named.
-func TestRuntime_Areas(t *testing.T) {
-	t.Parallel()
-	if got := mustNew(t, nil, Options{Areas: []string{`Runtime\PS`}}).Areas(); len(got) != 1 || got[0] != `Runtime\PS` {
-		t.Errorf("got %v", got)
-	}
-	if got := mustNew(t, nil, Options{}).Areas(); len(got) != 0 {
-		t.Errorf("a default runtime names areas: %v", got)
-	}
-}
-
-// TestCheckAreas covers the validation: a name matching an area, or prefixing
-// one, passes. A misspelling fails with the name in the message.
-func TestCheckAreas(t *testing.T) {
-	RegisterArea(`Runtime\PS\Test\Checked`, func(*Runtime) {})
-	if err := CheckAreas([]string{`Runtime\PS`, `runtime\ps\test\checked`}); err != nil {
-		t.Errorf("valid names refused: %v", err)
-	}
-	err := CheckAreas([]string{`Runtime\PS\Test\Chekced`})
-	if err == nil || !strings.Contains(err.Error(), "Chekced") {
-		t.Errorf("a misspelling was accepted: %v", err)
-	}
-	if err := CheckAreas([]string{NamespacePS, NamespacePX, NamespaceGo}); err != nil {
-		t.Errorf("a root was refused: %v", err)
-	}
-	if CheckAreas(nil) != nil {
-		t.Error("an empty selection was refused")
-	}
-}
-
-// TestSelectNone covers Runtime\None. It selects no area, whatever else the
-// list names, and CheckAreas accepts it as a root.
-func TestSelectNone(t *testing.T) {
-	areas := []Area{{Name: `Runtime\PS\Core\Strings`}, {Name: `Runtime\PS\Files`}}
-	for _, list := range [][]string{{NamespaceNone}, {NamespacePS, `runtime\none`}} {
-		if got := SelectAreas(areas, list); len(got) != 0 {
-			t.Errorf("%v selected %d areas, want none", list, len(got))
+		if got := rt.AreasFor(rt.ProfileSecure &^ area); slices.ContainsFunc(got, func(a rt.Area) bool { return a.Profile == area }) {
+			t.Error("the test area reached the secure profile")
 		}
-	}
-	if got := SelectAreas(areas, nil); len(got) != 2 {
-		t.Errorf("an empty list selected %d areas, want all", len(got))
-	}
-	if err := CheckAreas([]string{NamespaceNone}); err != nil {
-		t.Errorf("Runtime\\None was refused: %v", err)
-	}
+	})
+
+	t.Run("overlay installs last", func(t *testing.T) {
+		const area rt.Profile = 1 << 60
+		rt.RegisterProfileArea(`Runtime\PX\Test\Over`, area, func(*rt.Runtime) {})
+		rt.RegisterProfileArea(`Runtime\PS\Test\Under`, area, func(*rt.Runtime) {})
+
+		got := rt.AreasFor(area)
+		if len(got) != 2 || got[0].Name != `Runtime\PS\Test\Under` || got[1].Name != `Runtime\PX\Test\Over` {
+			t.Fatalf("overlay not last: %v", got)
+		}
+	})
+
+	t.Run("in namespace", func(t *testing.T) {
+		cases := []struct {
+			name      string
+			namespace string
+			want      bool
+		}{
+			{`Runtime\PS\Core\Strings`, `Runtime\PS`, true},
+			{`Runtime\PS`, `Runtime\PS`, true},
+			{`runtime\ps\core`, `\Runtime\PS`, true},
+			{`Runtime\PSX\Other`, `Runtime\PS`, false},
+			{`Runtime\PS`, `Runtime\PS\Core`, false},
+			{`Runtime\PX\Dates`, `Runtime\PS`, false},
+		}
+		for _, tc := range cases {
+			if got := rt.InNamespace(tc.name, tc.namespace); got != tc.want {
+				t.Errorf("InNamespace(%q, %q) = %v, want %v", tc.name, tc.namespace, got, tc.want)
+			}
+		}
+	})
+
+	t.Run("select areas", func(t *testing.T) {
+		all := []rt.Area{{Name: `Runtime\PS\Core\Strings`}, {Name: `Runtime\PS\Http`}, {Name: `Runtime\PX\Dates`}, {Name: `Runtime\PSX\Other`}}
+		cases := []struct {
+			namespaces []string
+			want       int
+		}{
+			{nil, 4},
+			{[]string{`Runtime\PS`}, 2},
+			{[]string{`\runtime\px`}, 1},
+			{[]string{`Runtime\PS\Core`, `Runtime\PX`}, 2},
+			{[]string{`Runtime\Go`}, 0},
+		}
+		for _, tc := range cases {
+			if got := len(rt.SelectAreas(all, tc.namespaces)); got != tc.want {
+				t.Errorf("%v kept %d areas, want %d", tc.namespaces, got, tc.want)
+			}
+		}
+	})
+
+	t.Run("runtime areas", func(t *testing.T) {
+		if got := mustNew(t, nil, rt.Options{Areas: []string{`Runtime\PS`}}).Areas(); len(got) != 1 || got[0] != `Runtime\PS` {
+			t.Errorf("got %v", got)
+		}
+		if got := mustNew(t, nil, rt.Options{}).Areas(); len(got) != 0 {
+			t.Errorf("a default runtime names areas: %v", got)
+		}
+	})
+
+	t.Run("check areas", func(t *testing.T) {
+		rt.RegisterArea(`Runtime\PS\Test\Checked`, func(*rt.Runtime) {})
+		if err := rt.CheckAreas([]string{`Runtime\PS`, `runtime\ps\test\checked`}); err != nil {
+			t.Errorf("valid names refused: %v", err)
+		}
+		err := rt.CheckAreas([]string{`Runtime\PS\Test\Chekced`})
+		if err == nil || !strings.Contains(err.Error(), "Chekced") {
+			t.Errorf("a misspelling was accepted: %v", err)
+		}
+		if err := rt.CheckAreas([]string{rt.NamespacePS, rt.NamespacePX, rt.NamespaceGo}); err != nil {
+			t.Errorf("a root was refused: %v", err)
+		}
+		if rt.CheckAreas(nil) != nil {
+			t.Error("an empty selection was refused")
+		}
+	})
+
+	t.Run("select none", func(t *testing.T) {
+		areas := []rt.Area{{Name: `Runtime\PS\Core\Strings`}, {Name: `Runtime\PS\Files`}}
+		for _, list := range [][]string{{rt.NamespaceNone}, {rt.NamespacePS, `runtime\none`}} {
+			if got := rt.SelectAreas(areas, list); len(got) != 0 {
+				t.Errorf("%v selected %d areas, want none", list, len(got))
+			}
+		}
+		if got := rt.SelectAreas(areas, nil); len(got) != 2 {
+			t.Errorf("an empty list selected %d areas, want all", len(got))
+		}
+		if err := rt.CheckAreas([]string{rt.NamespaceNone}); err != nil {
+			t.Errorf("Runtime\\None was refused: %v", err)
+		}
+	})
 }

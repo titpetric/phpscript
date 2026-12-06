@@ -1,11 +1,12 @@
-package runner
+package runner_test
 
 import (
 	"errors"
-	"io"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	rt "github.com/titpetric/phpscript/runner"
 )
 
 // directTestWriter answers Write and WriteString, a test double for the typed bridge.
@@ -19,56 +20,79 @@ func (w *directTestWriter) WriteString(s string) (int, error) {
 	return w.Builder.WriteString(s)
 }
 
-// TestDirectGoMethodMatchesTheReflectPath holds the typed bridge to the one
-// rule it has: it answers exactly as the planned reflect call answers, for
-// the value, the arity error and the fall-through alike.
-func TestDirectGoMethodMatchesTheReflectPath(t *testing.T) {
+// TestDirectGoMethod covers the typed bridge: it answers exactly as the
+// planned reflect call answers, for the value, the arity error and the
+// fall-through alike.
+func TestDirectGoMethod(t *testing.T) {
 	t.Parallel()
-	rt := mustNew(t, io.Discard, Options{})
-	scope := func() *Scope { return NewScope() }
 
-	request := httptest.NewRequest("GET", "/users/42?name=tit", nil)
-	request.SetPathValue("id", "42")
+	t.Run("path value", func(t *testing.T) {
+		request := httptest.NewRequest("GET", "/users/42?name=tit", nil)
+		request.SetPathValue("id", "42")
 
-	got, err := rt.callGoMethod(request, "path_value", []any{"id"}, scope)
-	if err != nil || got != "42" {
-		t.Errorf("path_value = %v, %v, want the path segment", got, err)
-	}
-	got, err = rt.callGoMethod(request.URL.Query(), "get", []any{"name"}, scope)
-	if err != nil || got != "tit" {
-		t.Errorf("query get = %v, %v, want the parameter", got, err)
-	}
-	// A missing argument pads to the zero value, as the reflect path pads.
-	got, err = rt.callGoMethod(request, "path_value", nil, scope)
-	if err != nil || got != "" {
-		t.Errorf("path_value() = %v, %v, want the empty string", got, err)
-	}
-	// One argument too many is the same ArgumentCountError, named.
-	if _, err = rt.callGoMethod(request, "path_value", []any{"id", "extra"}, scope); err == nil {
-		t.Error("an extra argument raised nothing")
-	} else {
-		var count *ArgumentCountError
+		out, err := runGlobals(t, map[string]any{"request": request}, `<?php echo $request->path_value("id");`)
+		if err != nil {
+			t.Fatalf("path_value: %v", err)
+		}
+		if out != "42" {
+			t.Errorf("path_value = %q, want the path segment", out)
+		}
+
+		// A missing argument pads to the zero value, as the reflect path pads.
+		out, err = runGlobals(t, map[string]any{"request": request}, `<?php echo $request->path_value();`)
+		if err != nil {
+			t.Fatalf("path_value(): %v", err)
+		}
+		if out != "" {
+			t.Errorf("path_value() = %q, want the empty string", out)
+		}
+
+		// One argument too many is the same ArgumentCountError, named.
+		_, err = runGlobals(t, map[string]any{"request": request}, `<?php $request->path_value("id", "extra");`)
+		if err == nil {
+			t.Fatal("an extra argument raised nothing")
+		}
+		var count *rt.ArgumentCountError
 		if !errors.As(err, &count) || count.Name != "path_value" {
 			t.Errorf("extra argument raised %v, want a named ArgumentCountError", err)
 		}
-	}
+	})
 
-	writer := &directTestWriter{}
-	got, err = rt.callGoMethod(writer, "write", []any{"hello"}, scope)
-	if err != nil || got != 5 {
-		t.Errorf("write = %v (%T), %v, want the count the writer reported", got, got, err)
-	}
-	if writer.stringWrites != 1 {
-		t.Errorf("stringWrites = %d, want the write through io.StringWriter", writer.stringWrites)
-	}
-	// An argument the bridge does not cover takes the reflect path: an int64
-	// converts to no []byte. The TypeError is that path's own.
-	if _, err = rt.callGoMethod(writer, "write", []any{int64(7)}, scope); err == nil {
-		t.Error("write(7) raised nothing")
-	} else {
-		var mismatch *TypeError
+	t.Run("query get", func(t *testing.T) {
+		request := httptest.NewRequest("GET", "/users/42?name=tit", nil)
+		query := request.URL.Query()
+
+		out, err := runGlobals(t, map[string]any{"query": query}, `<?php echo $query->get("name");`)
+		if err != nil {
+			t.Fatalf("query get: %v", err)
+		}
+		if out != "tit" {
+			t.Errorf("query get = %q, want the parameter", out)
+		}
+	})
+
+	t.Run("typed writer", func(t *testing.T) {
+		writer := &directTestWriter{}
+		out, err := runGlobals(t, map[string]any{"writer": writer}, `<?php echo $writer->write("hello");`)
+		if err != nil {
+			t.Fatalf("write: %v", err)
+		}
+		if out != "5" {
+			t.Errorf("write = %q, want the count the writer reported", out)
+		}
+		if writer.stringWrites != 1 {
+			t.Errorf("stringWrites = %d, want the write through io.StringWriter", writer.stringWrites)
+		}
+
+		// An argument the bridge does not cover takes the reflect path: an
+		// int64 converts to no []byte. The TypeError is that path's own.
+		_, err = runGlobals(t, map[string]any{"writer": writer}, `<?php $writer->write(7);`)
+		if err == nil {
+			t.Fatal("write(7) raised nothing")
+		}
+		var mismatch *rt.TypeError
 		if !errors.As(err, &mismatch) {
 			t.Errorf("write(7) raised %v, want the reflect path's TypeError", err)
 		}
-	}
+	})
 }

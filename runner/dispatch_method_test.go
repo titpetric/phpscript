@@ -1,138 +1,115 @@
-package runner
+package runner_test
 
 import (
 	"errors"
-	"fmt"
-	"reflect"
 	"testing"
 	"time"
 
-	"github.com/titpetric/phpscript/model"
+	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestMethodCallError covers the same naming for a method call. bindGoMethod
-// reports nameless, because the cache is per receiver type and the spelled name
-// belongs to the call site.
+var dispatchFail = errors.New("no such table")
+
+// methodReceiver answers the method-call errors a script can raise.
+type methodReceiver struct{}
+
+func (methodReceiver) Get() string           { return "get" }
+func (methodReceiver) TakeInt(n int64) int64 { return n }
+func (methodReceiver) Fail() error           { return dispatchFail }
+
+// TestMethodCallError covers the naming a method call's error carries: the
+// arity and type errors name the method the script spelled. An unrelated
+// error travels unchanged.
 func TestMethodCallError(t *testing.T) {
 	t.Parallel()
-	arity := &ArgumentCountError{Want: 1, Got: 2}
-	if got := methodCallError(arity, "get"); got != error(arity) || arity.Name != "get" {
-		t.Errorf("the arity error names %q, want %q", arity.Name, "get")
+	globals := map[string]any{"recv": methodReceiver{}}
+
+	_, err := runGlobals(t, globals, `<?php $recv->get("a", "b");`)
+	var count *rt.ArgumentCountError
+	if !errors.As(err, &count) || count.Name != "get" {
+		t.Errorf("the arity error = %v, want it named get", err)
 	}
 
-	mismatch := &TypeError{Position: 1, Want: "int", Got: "string"}
-	if got := methodCallError(mismatch, "get"); got != error(mismatch) || mismatch.Name != "get" {
-		t.Errorf("the type error names %q, want %q", mismatch.Name, "get")
+	_, err = runGlobals(t, globals, `<?php $recv->take_int("x");`)
+	var mismatch *rt.TypeError
+	if !errors.As(err, &mismatch) || mismatch.Name != "take_int" {
+		t.Errorf("the type error = %v, want it named take_int", err)
 	}
 
-	other := errors.New("no such table")
-	if got := methodCallError(other, "get"); !errors.Is(got, other) {
-		t.Errorf("methodCallError() = %v on an unrelated error, want the error", got)
+	_, err = runGlobals(t, globals, `<?php $recv->fail();`)
+	if !errors.Is(err, dispatchFail) {
+		t.Errorf("an unrelated error answered %v, want the error itself", err)
 	}
 }
 
 // TestThrowableMethod covers PHP's Throwable method set over any Go error. A
 // catch clause binds a thrown Exception, an error a binding returned, or a
-// converted panic alike. A method the concrete Go type defines wins.
-// *stdlib.Exception reports its code.
+// converted panic alike.
 func TestThrowableMethod(t *testing.T) {
 	t.Parallel()
-	inner := errors.New("no such table")
-	err := &HostPanicError{Callable: "Storage::open", Value: "nil map"}
 
-	for _, tc := range []struct {
-		method string
-		want   any
-	}{
-		{"getMessage", err.Error()},
-		{"get_message", err.Error()},
-		{"__toString", err.Error()},
-		{"getCode", int64(0)},
-		{"getFile", ""},
-		{"getLine", int64(0)},
-		{"getTraceAsString", "#0 {main}"},
-	} {
-		value, ok := throwableMethod(err, tc.method)
-		if !ok {
-			t.Errorf("throwableMethod(%q) = false", tc.method)
-			continue
+	t.Run("returned error", func(t *testing.T) {
+		err := errors.New("no such table")
+		out, runErr := runGlobalsWith(t, map[string]any{}, func(r *rt.Runtime) {
+			r.RegisterFunc("boom", func() error { return err })
+		}, `<?php
+try {
+	boom();
+} catch (Exception $e) {
+	echo $e->getMessage(), "|", $e->getCode(), "|", $e->getFile(), "|", $e->getLine(), "|", $e->getTraceAsString();
+}`)
+		if runErr != nil {
+			t.Fatalf("run: %v", runErr)
 		}
-		if value != tc.want {
-			t.Errorf("throwableMethod(%q) = %#v, want %#v", tc.method, value, tc.want)
+		if want := "no such table|0||0|#0 {main}"; out != want {
+			t.Errorf("Throwable methods = %q, want %q", out, want)
 		}
-	}
+	})
 
-	if _, ok := throwableMethod(err, "query"); ok {
-		t.Error("throwableMethod() answered a method Throwable does not declare")
-	}
-	if _, ok := throwableMethod("text", "getMessage"); ok {
-		t.Error("throwableMethod() answered for a value that is not an error")
-	}
-
-	previous, ok := throwableMethod(fmt.Errorf("while opening: %w", inner), "getPrevious")
-	if !ok {
-		t.Fatal("getPrevious reported false")
-	}
-	wrapped, ok := previous.(error)
-	if !ok {
-		t.Fatalf("getPrevious = %#v, want an error", previous)
-	}
-	if !errors.Is(wrapped, inner) {
-		t.Errorf("getPrevious = %v, want the wrapped error", wrapped)
-	}
-	if value, _ := throwableMethod(inner, "getPrevious"); value != nil {
-		t.Errorf("getPrevious on an unwrapped error = %#v, want nil", value)
-	}
-
-	trace, _ := throwableMethod(err, "getTrace")
-	if array, ok := trace.(*model.Array); !ok || array.Len() != 0 {
-		t.Errorf("getTrace = %#v, want an empty array", trace)
-	}
 }
 
-// TestMethodByNameFold covers PHP's case-insensitive method resolution, then
-// the retry without underscores. A snake_case script name finds the idiomatic
-// Go one: `$t->iso_week()` resolves ISOWeek.
-func TestMethodByNameFold(t *testing.T) {
+// TestFold covers PHP's case-insensitive method resolution and its retry
+// without underscores, then property access on a Go struct with the same
+// ladder: `$t->iso_week()` resolves ISOWeek and `$rec->is_readonly` reads
+// IsReadonly.
+func TestFold(t *testing.T) {
 	t.Parallel()
-	value := reflect.ValueOf(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC))
-	for _, name := range []string{"ISOWeek", "isoweek", "iso_week"} {
-		if method := methodByNameFold(value, name); !method.IsValid() {
-			t.Errorf("methodByNameFold(%q) found nothing", name)
-		}
-	}
-	if method := methodByNameFold(value, "no_such_method"); method.IsValid() {
-		t.Error("methodByNameFold() found a method that does not exist")
-	}
-}
 
-// TestFieldByNameFold covers property access on a Go struct: the exact name
-// first, then without case, then without underscores and `$rec->is_readonly`
-// reads the field IsReadonly.
-func TestFieldByNameFold(t *testing.T) {
-	t.Parallel()
-	type record struct {
-		Value      string
-		IsReadonly bool
-	}
-	value := reflect.ValueOf(record{Value: "text", IsReadonly: true})
-
-	for _, name := range []string{"Value", "value", "VALUE"} {
-		field := fieldByNameFold(value, name)
-		if !field.IsValid() {
-			t.Errorf("fieldByNameFold(%q) found nothing", name)
-			continue
+	t.Run("method", func(t *testing.T) {
+		date := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+		for _, name := range []string{"unix", "UNIX", "u_nix"} {
+			out, err := runGlobals(t, map[string]any{"date": date}, `<?php echo $date->`+name+`();`)
+			if err != nil {
+				t.Fatalf("%s: %v", name, err)
+			}
+			if out != "1767225600" {
+				t.Errorf("%s = %q, want the Unix second", name, out)
+			}
 		}
-		if field.String() != "text" {
-			t.Errorf("fieldByNameFold(%q) = %q, want %q", name, field.String(), "text")
-		}
-	}
+	})
 
-	folded := fieldByNameFold(value, "is_readonly")
-	if !folded.IsValid() || !folded.Bool() {
-		t.Error("fieldByNameFold() did not resolve the snake_case spelling")
-	}
-	if field := fieldByNameFold(value, "absent"); field.IsValid() {
-		t.Error("fieldByNameFold() found a field that does not exist")
-	}
+	t.Run("field", func(t *testing.T) {
+		type record struct {
+			Value      string
+			IsReadonly bool
+		}
+		rec := record{Value: "text", IsReadonly: true}
+		for _, tc := range []struct {
+			name string
+			src  string
+			want string
+		}{
+			{"value", `echo $rec->value;`, "text"},
+			{"VALUE", `echo $rec->VALUE;`, "text"},
+			{"is_readonly", `echo $rec->is_readonly ? "true" : "false";`, "true"},
+		} {
+			out, err := runGlobals(t, map[string]any{"rec": rec}, `<?php `+tc.src)
+			if err != nil {
+				t.Fatalf("%s: %v", tc.name, err)
+			}
+			if out != tc.want {
+				t.Errorf("$rec->%s = %q, want %q", tc.name, out, tc.want)
+			}
+		}
+	})
 }

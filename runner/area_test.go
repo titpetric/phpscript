@@ -1,8 +1,10 @@
-package runner
+package runner_test
 
 import (
 	"sync/atomic"
 	"testing"
+
+	rt "github.com/titpetric/phpscript/runner"
 )
 
 // installedFields records the installer of the area TestAreaFields registers.
@@ -15,10 +17,10 @@ var installedFields atomic.Bool
 
 // TestAreaFields covers a registration descriptor: name, profile and installer travel together.
 func TestAreaFields(t *testing.T) {
-	const profile Profile = 1 << 59
-	RegisterProfileArea(`Runtime\PS\Test\Fields`, profile, func(*Runtime) { installedFields.Store(true) })
+	const profile rt.Profile = 1 << 59
+	rt.RegisterProfileArea(`Runtime\PS\Test\Fields`, profile, func(*rt.Runtime) { installedFields.Store(true) })
 
-	areas := AreasFor(profile)
+	areas := rt.AreasFor(profile)
 	if len(areas) != 1 || areas[0].Name != `Runtime\PS\Test\Fields` || areas[0].Profile != profile {
 		t.Fatalf("got %+v", areas)
 	}

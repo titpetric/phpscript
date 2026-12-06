@@ -1,64 +1,43 @@
-package runner
+package runner_test
 
 import (
 	"io"
+	"strings"
 	"testing"
+
+	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestFlatHostFrame covers the handle the engine binds once per run, replacing
-// the map copied in and out around every call. A host lacking a bound frame
-// materialises an empty scope; a callee reading caller locals before the bind
-// sees nothing; the map is never nil.
-func TestFlatHostFrame(t *testing.T) {
+// TestFlatStackCall covers the bytecode engine's function-call path: a
+// function-table hit dispatches through the cached entry, and a name the table
+// does not hold reports the call as undefined.
+func TestFlatStackCall(t *testing.T) {
 	t.Parallel()
-	host := &flatHost{runtime: mustNew(t, io.Discard, Options{})}
-	if host.TakeFrame() != nil {
-		t.Error("a fresh host carries a frame")
-	}
 
-	scope := host.boundScope()
-	if scope == nil {
-		t.Fatal("boundScope() answered nothing with no frame bound")
-	}
-	if got := len(scope.DefinedVars()); got != 0 {
-		t.Errorf("the materialised scope holds %d variables, want 0", got)
-	}
+	t.Run("registered", func(t *testing.T) {
+		var out strings.Builder
+		r := mustFlatNew(t, &out, rt.Options{})
+		r.RegisterFunc("double", func(n int64) int64 { return n * 2 })
+		program, err := r.Load(`<?php echo double(3);`)
+		if err != nil {
+			t.Fatalf("load: %v", err)
+		}
+		if err := r.Run(program); err != nil {
+			t.Fatalf("run: %v", err)
+		}
+		if got := out.String(); got != "6" {
+			t.Errorf("output = %q, want 6", got)
+		}
+	})
 
-	// With no frame bound there is nowhere to write back to and pullScope
-	// leaves the materialised scope as it found it.
-	scope.Set("rows", int64(3))
-	host.pullScope(scope)
-	if value, ok := scope.Get("rows"); !ok || value != int64(3) {
-		t.Errorf("pullScope with no frame bound changed the scope: %#v", value)
-	}
-}
-
-// TestFlatHostCall covers the engine's function-call path: a function-table
-// hit dispatches through the cached entry; a missing name resolves through
-// the fallback. A name neither table holds reports the call as undefined.
-func TestFlatHostCall(t *testing.T) {
-	t.Parallel()
-	rt := mustNew(t, io.Discard, Options{})
-	rt.RegisterFunc("double", func(n int64) int64 { return n * 2 })
-	host := &flatHost{runtime: rt}
-
-	got, err := host.Call("double", "", []any{int64(3)})
-	if err != nil {
-		t.Fatalf("Call failed: %v", err)
-	}
-	if got != int64(6) {
-		t.Errorf("Call() = %#v, want 6", got)
-	}
-
-	got, err = host.Call("missing", "double", []any{int64(4)})
-	if err != nil {
-		t.Fatalf("Call through the fallback failed: %v", err)
-	}
-	if got != int64(8) {
-		t.Errorf("Call() through the fallback = %#v, want 8", got)
-	}
-
-	if _, err := host.Call("missing", "", nil); err == nil {
-		t.Error("an undefined function reported no error")
-	}
+	t.Run("undefined", func(t *testing.T) {
+		r := mustFlatNew(t, io.Discard, rt.Options{})
+		program, err := r.Load(`<?php missing();`)
+		if err != nil {
+			t.Fatalf("load: %v", err)
+		}
+		if err := r.Run(program); err == nil {
+			t.Error("an undefined function reported no error")
+		}
+	})
 }

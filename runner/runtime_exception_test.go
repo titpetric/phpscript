@@ -1,7 +1,9 @@
-package runner
+package runner_test
 
 import (
 	"testing"
+
+	rt "github.com/titpetric/phpscript/runner"
 )
 
 // TestRuntimeException covers the exception the runtime raises for a condition
@@ -11,7 +13,7 @@ import (
 // $e)`; `catch (Error $e)` does not take it.
 func TestRuntimeException(t *testing.T) {
 	t.Parallel()
-	err := NewRuntimeException("out of memory", 12)
+	err := rt.NewRuntimeException("out of memory", 12)
 
 	if got, want := err.Error(), "out of memory"; got != want {
 		t.Errorf("Error() = %q, want %q", got, want)
@@ -31,7 +33,7 @@ func TestRuntimeException(t *testing.T) {
 		t.Errorf("through the interface a catch clause reads, ThrowableClass() = %q, want %q", got, want)
 	}
 
-	zero := NewRuntimeException("", 0)
+	zero := rt.NewRuntimeException("", 0)
 	if zero.Error() != "" || zero.GetCode() != 0 {
 		t.Errorf("an empty exception answered %q and %d", zero.Error(), zero.GetCode())
 	}

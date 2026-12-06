@@ -1,10 +1,10 @@
-package runner
+package runner_test
 
 import (
 	"strings"
 	"testing"
 
-	"github.com/titpetric/phpscript/model"
+	rt "github.com/titpetric/phpscript/runner"
 )
 
 // TestRegisterNamespace covers the registry and the install. The registry is
@@ -15,26 +15,26 @@ import (
 // reach a runtime mid-install, after a program had resolved part of its calls
 // already.
 func TestRegisterNamespace(t *testing.T) {
-	RegisterNamespace("Test\\Area", func(rt *Runtime) {
-		rt.RegisterFunc("test_area_probe", func() string { return "installed" })
+	rt.RegisterNamespace("Test\\Area", func(r *rt.Runtime) {
+		r.RegisterFunc("test_area_probe", func() string { return "installed" })
 	})
-	if _, ok := NamespaceInstaller("Test\\Area"); !ok {
+	if _, ok := rt.NamespaceInstaller("Test\\Area"); !ok {
 		t.Fatal("the registered installer does not resolve")
 	}
 	// PHP resolves a name in any case. The import resolves it the same way.
-	if _, ok := NamespaceInstaller("\\test\\area"); !ok {
+	if _, ok := rt.NamespaceInstaller("\\test\\area"); !ok {
 		t.Error("the installer does not resolve case-insensitively, or through a leading separator")
 	}
-	if _, ok := NamespaceInstaller("Test\\Missing"); ok {
+	if _, ok := rt.NamespaceInstaller("Test\\Missing"); ok {
 		t.Error("an unregistered namespace resolves to an installer")
 	}
 
-	RegisterNamespace("Test\\Dropped", nil)
-	if _, ok := NamespaceInstaller("Test\\Dropped"); ok {
+	rt.RegisterNamespace("Test\\Dropped", nil)
+	if _, ok := rt.NamespaceInstaller("Test\\Dropped"); ok {
 		t.Error("a nil installer was registered")
 	}
-	RegisterNamespace("", func(*Runtime) {})
-	if _, ok := NamespaceInstaller(""); ok {
+	rt.RegisterNamespace("", func(*rt.Runtime) {})
+	if _, ok := rt.NamespaceInstaller(""); ok {
 		t.Error("an unnamed namespace was registered")
 	}
 }
@@ -46,25 +46,25 @@ func TestRegisterNamespace(t *testing.T) {
 // mechanism exists for.
 func TestUseNamespace(t *testing.T) {
 	installs := 0
-	RegisterNamespace("Test\\Counted", func(rt *Runtime) {
+	rt.RegisterNamespace("Test\\Counted", func(r *rt.Runtime) {
 		installs++
-		rt.RegisterFunc("test_counted_probe", func() string { return "installed" })
+		r.RegisterFunc("test_counted_probe", func() string { return "installed" })
 	})
 
-	rt := mustNew(t, &strings.Builder{}, Options{})
-	if rt.FunctionExists("test_counted_probe") {
+	r := mustNew(t, &strings.Builder{}, rt.Options{})
+	if r.FunctionExists("test_counted_probe") {
 		t.Fatal("a bare runtime answers for the binding before anything imported it")
 	}
-	if rt.UseNamespace("Test\\Nothing") {
+	if r.UseNamespace("Test\\Nothing") {
 		t.Error("an unregistered namespace reported an install")
 	}
-	if !rt.UseNamespace("Test\\Counted") {
+	if !r.UseNamespace("Test\\Counted") {
 		t.Fatal("the import reported no install")
 	}
-	if !rt.FunctionExists("test_counted_probe") {
+	if !r.FunctionExists("test_counted_probe") {
 		t.Error("the binding does not resolve after the import")
 	}
-	if rt.UseNamespace("test\\counted") {
+	if r.UseNamespace("test\\counted") {
 		t.Error("a second import of the same namespace reported an install")
 	}
 	if installs != 1 {
@@ -77,40 +77,46 @@ func TestUseNamespace(t *testing.T) {
 // no statement interpreter. The install happens before either engine starts.
 // The loop passes over any statement importing no namespace.
 func TestUseImports(t *testing.T) {
-	RegisterNamespace("Test\\Program", func(rt *Runtime) {
-		rt.RegisterFunc("test_program_probe", func() string { return "installed" })
+	rt.RegisterNamespace("Test\\Program", func(r *rt.Runtime) {
+		r.RegisterFunc("test_program_probe", func() string { return "installed" })
 	})
 
-	rt := mustNew(t, &strings.Builder{}, Options{})
-	rt.useImports([]model.Stmt{
-		&model.Echo{},
-		&model.Use{Imports: []model.UseImport{{Path: "Vendor\\Thing"}, {Path: "Test\\Program"}}},
-	})
-	if !rt.FunctionExists("test_program_probe") {
-		t.Error("the binding does not resolve after the program's imports ran")
+	out, err := runGlobals(t, nil, `<?php use Test\Program; echo test_program_probe();`)
+	if err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	if want := "installed"; out != want {
+		t.Errorf("the binding does not resolve after the program's imports ran: %q", out)
 	}
 }
 
 // TestUseImportPaths covers three ways a file can name a contributed namespace:
 // the namespace; a `use function` import of a symbol inside the namespace; a
-// `use const` import. Those name one segment more. A path below a contributed namespace
-// installs no deeper than one segment, whichever segment the install reads.
+// `use const` import. Those name one segment more. A path below a contributed
+// namespace installs no deeper than one segment, whichever segment the install
+// reads.
 func TestUseImportPaths(t *testing.T) {
-	RegisterNamespace("Test\\Symbol", func(rt *Runtime) {
-		rt.RegisterFunc("test_symbol_probe", func() string { return "installed" })
+	rt.RegisterNamespace("Test\\Symbol", func(r *rt.Runtime) {
+		r.RegisterFunc("test_symbol_probe", func() string { return "installed" })
 	})
 
-	for _, path := range []string{"Test\\Symbol", "Test\\Symbol\\thing", "\\Test\\Symbol"} {
-		rt := mustNew(t, &strings.Builder{}, Options{})
-		rt.useImport(path)
-		if !rt.FunctionExists("test_symbol_probe") {
-			t.Errorf("%s installed nothing", path)
+	for _, src := range []string{
+		`<?php use Test\Symbol; echo test_symbol_probe();`,
+		`<?php use function Test\Symbol\thing; echo test_symbol_probe();`,
+		`<?php use \Test\Symbol; echo test_symbol_probe();`,
+	} {
+		out, err := runGlobals(t, nil, src)
+		if err != nil {
+			t.Fatalf("run %q: %v", src, err)
+		}
+		if want := "installed"; out != want {
+			t.Errorf("%s installed nothing: %q", src, out)
 		}
 	}
-	rt := mustNew(t, &strings.Builder{}, Options{})
-	rt.useImport("Test\\Symbol\\thing\\deeper")
-	if rt.FunctionExists("test_symbol_probe") {
-		t.Error("an import two segments below the namespace installed it")
+
+	out, err := runGlobals(t, nil, `<?php use function Test\Symbol\thing\deeper; echo test_symbol_probe();`)
+	if err == nil {
+		t.Errorf("an import two segments below the namespace installed it: %q", out)
 	}
 }
 
@@ -120,21 +126,26 @@ func TestUseImportPaths(t *testing.T) {
 // not fall back to the namespace above. That parent would install too.
 func TestUseImportReadsAKnownNamespaceOnce(t *testing.T) {
 	parentInstalls := 0
-	RegisterNamespace("Test\\Twice", func(*Runtime) { parentInstalls++ })
-	RegisterNamespace("Test\\Twice\\Child", func(*Runtime) {})
+	rt.RegisterNamespace("Test\\Twice", func(*rt.Runtime) { parentInstalls++ })
+	rt.RegisterNamespace("Test\\Twice\\Child", func(*rt.Runtime) {})
 
-	rt := mustNew(t, nil, Options{})
-	rt.useImport("Test\\Twice\\Child")
-	rt.useImport("Test\\Twice\\Child")
+	if _, err := runGlobals(t, nil, `<?php use Test\Twice\Child; use Test\Twice\Child;`); err != nil {
+		t.Fatalf("run: %v", err)
+	}
 	if parentInstalls != 0 {
 		t.Fatalf("the parent installed %d times from an import of its child", parentInstalls)
 	}
 
-	rt.useImport("Test\\Twice\\Child\\fn")
+	if _, err := runGlobals(t, nil, `<?php use function Test\Twice\Child\fn;`); err != nil {
+		t.Fatalf("run: %v", err)
+	}
 	if parentInstalls != 0 {
 		t.Fatalf("a symbol of an installed namespace installed the parent")
 	}
-	rt.useImport("Test\\Twice\\unknown")
+
+	if _, err := runGlobals(t, nil, `<?php use function Test\Twice\unknown;`); err != nil {
+		t.Fatalf("run: %v", err)
+	}
 	if parentInstalls != 1 {
 		t.Fatalf("a symbol of a namespace falls back to it once: %d installs", parentInstalls)
 	}

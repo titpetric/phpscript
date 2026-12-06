@@ -1,8 +1,10 @@
-package runner
+package runner_test
 
 import (
 	"strings"
 	"testing"
+
+	rt "github.com/titpetric/phpscript/runner"
 )
 
 // TestContainerVivifiesEachLevelOnce covers the levels an index assignment
@@ -11,9 +13,9 @@ import (
 func TestContainerVivifiesEachLevelOnce(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := mustNew(t, &out, Options{})
+	r := mustNew(t, &out, rt.Options{})
 
-	program, err := rt.Load(`<?php
+	program, err := r.Load(`<?php
 class Calls { public static $n = 0; }
 function k($name) { Calls::$n += 1; return $name; }
 $tree = [];
@@ -29,7 +31,7 @@ echo $tree["l1"]["l2"], $tree["l1"]["l3"], "|", $bag->rows["k"], $bag->rows["j"]
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := rt.Run(program); err != nil {
+	if err := r.Run(program); err != nil {
 		t.Fatalf("run: %v", err)
 	}
 	// Six calls: two keys per $tree statement, one receiver per f() statement.

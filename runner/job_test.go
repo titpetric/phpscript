@@ -1,8 +1,10 @@
-package runner
+package runner_test
 
 import (
 	"io"
 	"testing"
+
+	rt "github.com/titpetric/phpscript/runner"
 )
 
 // TestJobFunc_Run covers the adapter: a function submitted through the adapter
@@ -11,13 +13,13 @@ import (
 // matter for the interface itself.
 func TestJobFunc_Run(t *testing.T) {
 	t.Parallel()
-	rt := mustNew(t, io.Discard, Options{})
+	r := mustNew(t, io.Discard, rt.Options{})
 
-	var got *Runtime
-	var job Job = JobFunc(func(r *Runtime) { got = r })
-	job.Run(rt)
+	var got *rt.Runtime
+	var job rt.Job = rt.JobFunc(func(r *rt.Runtime) { got = r })
+	job.Run(r)
 
-	if got != rt {
+	if got != r {
 		t.Errorf("the job ran on %p, want the runtime it is handed", got)
 	}
 }

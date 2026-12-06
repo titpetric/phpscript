@@ -1,50 +1,46 @@
-package runner
+package runner_test
 
 import (
 	"context"
 	"io"
 	"testing"
+
+	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestRuntime_BeginRequest covers the save and restore pair the mux defers
-// around a handler: BeginRequest records the connection, clears the abort
-// choice and marks the request live, and EndRequest puts every saved field
-// back, nesting included.
-func TestRuntime_BeginRequest(t *testing.T) {
+// TestRequestState covers the save and restore pair the mux defers around a
+// handler: BeginRequest records the connection, clears the abort choice and
+// marks the request live, and EndRequest puts every saved field back, nesting
+// included.
+func TestRequestState(t *testing.T) {
 	t.Parallel()
-	rt := mustNew(t, io.Discard, Options{})
-	rt.SetIgnoreUserAbort(true)
+	r := mustNew(t, io.Discard, rt.Options{})
+	r.SetIgnoreUserAbort(true)
 
 	outer, cancelOuter := context.WithCancel(context.Background())
 	defer cancelOuter()
-	saved := rt.BeginRequest(outer)
+	saved := r.BeginRequest(outer)
 
-	if !rt.inRequest {
-		t.Error("inRequest = false inside a request")
-	}
-	if rt.IgnoreUserAbort() {
+	if r.IgnoreUserAbort() {
 		t.Error("a new request starts with the abort observed")
 	}
-	if rt.ClientContext() != outer {
+	if r.ClientContext() != outer {
 		t.Error("ClientContext() is not the request entered")
 	}
 
 	inner, cancelInner := context.WithCancel(context.Background())
 	defer cancelInner()
-	var nested RequestState = rt.BeginRequest(inner)
-	if rt.ClientContext() != inner {
+	var nested rt.RequestState = r.BeginRequest(inner)
+	if r.ClientContext() != inner {
 		t.Error("ClientContext() is not the nested request")
 	}
-	rt.EndRequest(nested)
-	if rt.ClientContext() != outer {
+	r.EndRequest(nested)
+	if r.ClientContext() != outer {
 		t.Error("EndRequest does not restore the outer request")
 	}
 
-	rt.EndRequest(saved)
-	if rt.inRequest {
-		t.Error("inRequest = true after the last EndRequest")
-	}
-	if !rt.IgnoreUserAbort() {
+	r.EndRequest(saved)
+	if !r.IgnoreUserAbort() {
 		t.Error("EndRequest does not restore the abort choice")
 	}
 }

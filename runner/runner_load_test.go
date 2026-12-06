@@ -1,4 +1,4 @@
-package runner
+package runner_test
 
 import (
 	"errors"
@@ -8,38 +8,38 @@ import (
 	"testing/fstest"
 
 	"github.com/titpetric/phpscript/model"
+	rt "github.com/titpetric/phpscript/runner"
 )
 
 // TestIncludeFunc covers the resolver a host installs for include and require.
 // The resolver keeps the runner free of a file system: the hook answers with a
-// parsed program. A host serving scripts out of anything at all resolves the
-// path itself. An error it reports is the include failing. No fallback reads
+// parsed program. An error it reports is the include failing. No fallback reads
 // a file.
 func TestIncludeFunc(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := mustNew(t, &out, Options{})
+	r := mustNew(t, &out, rt.Options{})
 
-	included, err := rt.Load(`<?php echo "included";`)
+	included, err := r.Load(`<?php echo "included";`)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	var asked []string
-	resolver := IncludeFunc(func(path string) (*model.Program, error) {
+	resolver := rt.IncludeFunc(func(path string) (*model.Program, error) {
 		asked = append(asked, path)
 		if path == "missing.php" {
 			return nil, errors.New("the host has no such file")
 		}
 		return included, nil
 	})
-	rt.SetIncludeResolver(resolver)
+	r.SetIncludeResolver(resolver)
 
-	program, err := rt.Load(`<?php include "lib.php"; echo "after";`)
+	program, err := r.Load(`<?php include "lib.php"; echo "after";`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := rt.Run(program); err != nil {
+	if err := r.Run(program); err != nil {
 		t.Fatalf("run: %v", err)
 	}
 	if got := out.String(); got != "includedafter" {
@@ -50,11 +50,11 @@ func TestIncludeFunc(t *testing.T) {
 	}
 
 	out.Reset()
-	failing, err := rt.Load(`<?php require "missing.php"; echo "unreached";`)
+	failing, err := r.Load(`<?php require "missing.php"; echo "unreached";`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := rt.Run(failing); err == nil {
+	if err := r.Run(failing); err == nil {
 		t.Error("a require the resolver refused did not fail the program")
 	}
 	if got := out.String(); strings.Contains(got, "unreached") {
@@ -70,21 +70,21 @@ func TestIncludeFunc(t *testing.T) {
 func TestRuntime_RegisterInclude(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := mustNew(t, &out, Options{RootFS: fstest.MapFS{
+	r := mustNew(t, &out, rt.Options{RootFS: fstest.MapFS{
 		"vendor/autoload.php": &fstest.MapFile{Data: []byte(`<?php echo "the file ran";`)},
 	}})
 
 	calls := 0
-	rt.RegisterInclude("vendor/autoload.php", func() (any, error) {
+	r.RegisterInclude("vendor/autoload.php", func() (any, error) {
 		calls++
 		return nil, nil
 	})
 
-	program, err := rt.Load(`<?php require "vendor/autoload.php"; echo "after";`)
+	program, err := r.Load(`<?php require "vendor/autoload.php"; echo "after";`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := rt.Run(program); err != nil {
+	if err := r.Run(program); err != nil {
 		t.Fatalf("run: %v", err)
 	}
 	if calls != 1 {
@@ -97,11 +97,11 @@ func TestRuntime_RegisterInclude(t *testing.T) {
 	// RegisterInclude cleans the path at registration and the spellings a
 	// script may write for one file reach the same hook.
 	out.Reset()
-	same, err := rt.Load(`<?php require "./vendor/autoload.php";`)
+	same, err := r.Load(`<?php require "./vendor/autoload.php";`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := rt.Run(same); err != nil {
+	if err := r.Run(same); err != nil {
 		t.Fatalf("run: %v", err)
 	}
 	if calls != 2 {
@@ -110,14 +110,14 @@ func TestRuntime_RegisterInclude(t *testing.T) {
 
 	// An error the hook reports is the include failing, as the file being
 	// unreadable would be.
-	rt.RegisterInclude("broken.php", func() (any, error) {
+	r.RegisterInclude("broken.php", func() (any, error) {
 		return nil, errors.New("the host cannot build this one")
 	})
-	broken, err := rt.Load(`<?php require "broken.php"; echo "unreached";`)
+	broken, err := r.Load(`<?php require "broken.php"; echo "unreached";`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := rt.Run(broken); err == nil {
+	if err := r.Run(broken); err == nil {
 		t.Error("a hook reporting an error did not fail the program")
 	}
 }
@@ -131,23 +131,23 @@ func TestRuntime_RegisterInclude(t *testing.T) {
 // class reports it missing.
 func TestRuntime_SPLAutoload(t *testing.T) {
 	t.Parallel()
-	rt := mustNew(t, io.Discard, Options{RootFS: fstest.MapFS{
+	r := mustNew(t, io.Discard, rt.Options{RootFS: fstest.MapFS{
 		"lib/app/orders.php": &fstest.MapFile{Data: []byte(`<?php class Orders { public $name = "orders"; }`)},
 		"other/widget.php":   &fstest.MapFile{Data: []byte(`<?php class Widget {}`)},
 	}})
 
-	rt.SetIncludePath("lib" + string(':') + "other")
+	r.SetIncludePath("lib" + string(':') + "other")
 
 	declared := func(name string) bool {
 		t.Helper()
-		found, err := rt.ClassExists(name, false)
+		found, err := r.ClassExists(name, false)
 		if err != nil {
 			t.Fatalf("ClassExists(%s): %v", name, err)
 		}
 		return found
 	}
 
-	if err := rt.SPLAutoload(`\App\Orders`); err != nil {
+	if err := r.SPLAutoload(`\App\Orders`); err != nil {
 		t.Fatalf("SPLAutoload: %v", err)
 	}
 	if !declared("Orders") {
@@ -155,7 +155,7 @@ func TestRuntime_SPLAutoload(t *testing.T) {
 	}
 
 	// SPLAutoload also searches the second entry. The list is a list.
-	if err := rt.SPLAutoload("Widget"); err != nil {
+	if err := r.SPLAutoload("Widget"); err != nil {
 		t.Fatalf("SPLAutoload(Widget): %v", err)
 	}
 	if !declared("Widget") {
@@ -163,7 +163,7 @@ func TestRuntime_SPLAutoload(t *testing.T) {
 	}
 
 	// A class no entry holds is not an error, and defines nothing.
-	if err := rt.SPLAutoload("Absent"); err != nil {
+	if err := r.SPLAutoload("Absent"); err != nil {
 		t.Errorf("SPLAutoload of a class nothing declares = %v, want nil", err)
 	}
 	if declared("Absent") {
@@ -177,7 +177,7 @@ func TestRuntime_SPLAutoload(t *testing.T) {
 // array; comparing those would remove nothing.
 func TestRuntime_UnregisterAutoloader(t *testing.T) {
 	t.Parallel()
-	rt := mustNew(t, io.Discard, Options{})
+	r := mustNew(t, io.Discard, rt.Options{})
 
 	object := model.NewObject(&model.Class{Name: "Loader"})
 	method := func() *model.Array {
@@ -187,25 +187,25 @@ func TestRuntime_UnregisterAutoloader(t *testing.T) {
 		return pair
 	}
 
-	rt.RegisterAutoloader("spl_autoload", false)
-	rt.RegisterAutoloader(method(), false)
+	r.RegisterAutoloader("spl_autoload", false)
+	r.RegisterAutoloader(method(), false)
 
 	// A second array naming the same object and method is a different array
 	// and the same loader.
-	if !rt.UnregisterAutoloader(method()) {
+	if !r.UnregisterAutoloader(method()) {
 		t.Error("a method loader was not matched by the object and method it names")
 	}
-	if rt.UnregisterAutoloader(method()) {
+	if r.UnregisterAutoloader(method()) {
 		t.Error("the method loader was removed twice")
 	}
 
-	if !rt.UnregisterAutoloader("spl_autoload") {
+	if !r.UnregisterAutoloader("spl_autoload") {
 		t.Error("a named loader was not matched by its name")
 	}
-	if rt.UnregisterAutoloader("spl_autoload") {
+	if r.UnregisterAutoloader("spl_autoload") {
 		t.Error("the named loader was removed twice")
 	}
-	if rt.UnregisterAutoloader("never_registered") {
+	if r.UnregisterAutoloader("never_registered") {
 		t.Error("a loader nothing registered was reported removed")
 	}
 }

@@ -1,48 +1,49 @@
-package runner
+package runner_test
 
 import (
 	"io"
 	"testing"
+
+	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestProfile covers the bit layout behind every area name: one bit per area.
-// A mask naming two areas holds both bits, overlapping each alone. A second
-// area sharing a bit with the original would mount alongside it.
+// TestProfile covers the bit layout behind every area name: one bit per area,
+// and the mask a runtime records. A runtime nobody mounted answers every area;
+// a host that narrowed it answers the narrowed mask.
 func TestProfile(t *testing.T) {
 	t.Parallel()
-	if ProfileSecure == ProfileExec {
-		t.Fatalf("ProfileSecure and ProfileExec are the same bit, %b", ProfileSecure)
-	}
-	if ProfileSecure&ProfileExec != 0 {
-		t.Errorf("ProfileSecure&ProfileExec = %b, want 0", ProfileSecure&ProfileExec)
-	}
 
-	both := ProfileSecure | ProfileExec
-	for _, area := range []Profile{ProfileSecure, ProfileExec} {
-		if both&area == 0 {
-			t.Errorf("(ProfileSecure|ProfileExec)&%b = 0, want the area", area)
+	t.Run("bits", func(t *testing.T) {
+		if rt.ProfileSecure == rt.ProfileExec {
+			t.Fatalf("ProfileSecure and ProfileExec are the same bit, %b", rt.ProfileSecure)
 		}
-		if ^Profile(0)&area == 0 {
-			t.Errorf("every area &%b = 0, want the area", area)
+		if rt.ProfileSecure&rt.ProfileExec != 0 {
+			t.Errorf("ProfileSecure&ProfileExec = %b, want 0", rt.ProfileSecure&rt.ProfileExec)
 		}
-	}
-}
 
-// TestRuntime_SetProfile covers the mask the runtime records: a reroot of one
-// area, stdlib.RegisterFS over pexec, tests the runtime for the area before it
-// reroots anything. A runtime nobody mounted answers every area; a host that
-// called Register and not Mount is not read as a narrowed one.
-func TestRuntime_SetProfile(t *testing.T) {
-	rt := mustNew(t, io.Discard, Options{})
-	if rt.Profile()&ProfileExec == 0 {
-		t.Errorf("a fresh runtime answers %b for Exec, want the area", rt.Profile())
-	}
+		both := rt.ProfileSecure | rt.ProfileExec
+		for _, area := range []rt.Profile{rt.ProfileSecure, rt.ProfileExec} {
+			if both&area == 0 {
+				t.Errorf("(ProfileSecure|ProfileExec)&%b = 0, want the area", area)
+			}
+			if ^rt.Profile(0)&area == 0 {
+				t.Errorf("every area &%b = 0, want the area", area)
+			}
+		}
+	})
 
-	rt.SetProfile(ProfileSecure)
-	if got := rt.Profile(); got != ProfileSecure {
-		t.Errorf("Profile() = %b, want %b", got, ProfileSecure)
-	}
-	if rt.Profile()&ProfileExec != 0 {
-		t.Errorf("Profile()&ProfileExec = %b after narrowing to Secure, want 0", rt.Profile()&ProfileExec)
-	}
+	t.Run("runtime mask", func(t *testing.T) {
+		r := mustNew(t, io.Discard, rt.Options{})
+		if r.Profile()&rt.ProfileExec == 0 {
+			t.Errorf("a fresh runtime answers %b for Exec, want the area", r.Profile())
+		}
+
+		r.SetProfile(rt.ProfileSecure)
+		if got := r.Profile(); got != rt.ProfileSecure {
+			t.Errorf("Profile() = %b, want %b", got, rt.ProfileSecure)
+		}
+		if r.Profile()&rt.ProfileExec != 0 {
+			t.Errorf("Profile()&ProfileExec = %b after narrowing to Secure, want 0", r.Profile()&rt.ProfileExec)
+		}
+	})
 }

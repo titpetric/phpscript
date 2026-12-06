@@ -1,20 +1,23 @@
-package runner
+package runner_test
 
 import (
 	"strings"
 	"testing"
+
+	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestCoalesceAssignResolvesTheTargetOnce covers `??=` for targets whose base
-// or key runs script code: a call in the index, an increment, a property
-// receiver, a property name an expression spells. php runs each once, whether
-// the store happens.
-func TestCoalesceAssignResolvesTheTargetOnce(t *testing.T) {
+// TestCoalesce covers `??=` for targets whose base or key runs script code, and
+// the target php does not write: a byte the string already holds keeps its
+// value.
+func TestCoalesce(t *testing.T) {
 	t.Parallel()
-	var out strings.Builder
-	rt := mustNew(t, &out, Options{})
 
-	program, err := rt.Load(`<?php
+	t.Run("target once", func(t *testing.T) {
+		var out strings.Builder
+		r := mustNew(t, &out, rt.Options{})
+
+		program, err := r.Load(`<?php
 class Calls { public static $n = 0; }
 function key_once() { Calls::$n += 1; return "k"; }
 $held = ["k" => "held"];
@@ -33,28 +36,24 @@ $dyn = new Side;
 $dyn->$name ??= "dyn";
 echo $held["k"], "|", $fresh["k"], "|", $t[1], $t[2], "|", $i, "|", side()->p, "|", $dyn->p, "|", Calls::$n;
 `)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := rt.Run(program); err != nil {
-		t.Fatalf("run: %v", err)
-	}
-	// Three calls: one per key_once and one for the receiver that stores. The
-	// side() in the echo is the fourth.
-	if want := "held|stored|xsecond|3|filled|dyn|4"; out.String() != want {
-		t.Errorf("output = %q, want %q", out.String(), want)
-	}
-}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := r.Run(program); err != nil {
+			t.Fatalf("run: %v", err)
+		}
+		// Three calls: one per key_once and one for the receiver that stores. The
+		// side() in the echo is the fourth.
+		if want := "held|stored|xsecond|3|filled|dyn|4"; out.String() != want {
+			t.Errorf("output = %q, want %q", out.String(), want)
+		}
+	})
 
-// TestCoalesceAssignLeavesAStringOffsetAlone covers the target php does not
-// write: a byte the string already holds keeps its value. The read runs
-// through helperIndex, where an assignment runs the array path.
-func TestCoalesceAssignLeavesAStringOffsetAlone(t *testing.T) {
-	t.Parallel()
-	var out strings.Builder
-	rt := mustNew(t, &out, Options{})
+	t.Run("string offset", func(t *testing.T) {
+		var out strings.Builder
+		r := mustNew(t, &out, rt.Options{})
 
-	program, err := rt.Load(`<?php
+		program, err := r.Load(`<?php
 $s = "abc";
 $s[0] ??= "z";
 $o = new stdClass;
@@ -63,13 +62,14 @@ $o->set ??= "replaced";
 $o->fresh ??= "written";
 echo $s, "|", $o->set, "|", $o->fresh;
 `)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := rt.Run(program); err != nil {
-		t.Fatalf("run: %v", err)
-	}
-	if want := "abc|kept|written"; out.String() != want {
-		t.Errorf("output = %q, want %q", out.String(), want)
-	}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := r.Run(program); err != nil {
+			t.Fatalf("run: %v", err)
+		}
+		if want := "abc|kept|written"; out.String() != want {
+			t.Errorf("output = %q, want %q", out.String(), want)
+		}
+	})
 }

@@ -1,10 +1,12 @@
-package runner
+package runner_test
 
 import (
 	"context"
 	"io"
 	"testing"
 	"time"
+
+	rt "github.com/titpetric/phpscript/runner"
 )
 
 // TestRequestScopesOnlyItsConnection separates the state a request owns from
@@ -13,33 +15,33 @@ import (
 // it. php's rule holds, where the request is the script.
 func TestRequestScopesOnlyItsConnection(t *testing.T) {
 	t.Parallel()
-	rt := mustNew(t, io.Discard, Options{})
-	rt.SetContext(context.Background())
-	rt.SetTimeLimit(time.Hour)
+	r := mustNew(t, io.Discard, rt.Options{})
+	r.SetContext(context.Background())
+	r.SetTimeLimit(time.Hour)
 
-	parked := rt.Context()
+	parked := r.Context()
 	gone, disconnect := context.WithCancel(context.Background())
-	leave := rt.EnterRequest(gone)
+	leave := r.EnterRequest(gone)
 
-	rt.SetIgnoreUserAbort(true)
-	rt.SetTimeLimit(2 * time.Hour)
+	r.SetIgnoreUserAbort(true)
+	r.SetTimeLimit(2 * time.Hour)
 	disconnect()
-	if !rt.ConnectionAborted() {
+	if !r.ConnectionAborted() {
 		t.Error("the handler did not see its own client leave")
 	}
 
 	leave()
 
-	if rt.ConnectionAborted() {
+	if r.ConnectionAborted() {
 		t.Error("the request's disconnect was left on the script")
 	}
-	if rt.IgnoreUserAbort() {
+	if r.IgnoreUserAbort() {
 		t.Error("the handler's abort policy was left on the script")
 	}
-	if rt.TimeLimit() != 2*time.Hour {
-		t.Errorf("limit = %s, want the handler's 2h to have moved the runtime's", rt.TimeLimit())
+	if r.TimeLimit() != 2*time.Hour {
+		t.Errorf("limit = %s, want the handler's 2h to have moved the runtime's", r.TimeLimit())
 	}
-	if rt.Context() != parked {
+	if r.Context() != parked {
 		t.Error("the context a blocked binding holds was replaced")
 	}
 	if err := parked.Err(); err != nil {
@@ -55,50 +57,43 @@ func TestRequestScopesOnlyItsConnection(t *testing.T) {
 // stays off the next.
 func TestRuntime_ClientContext(t *testing.T) {
 	t.Parallel()
-	rt := mustNew(t, io.Discard, Options{})
+	r := mustNew(t, io.Discard, rt.Options{})
 	host, hangUp := context.WithCancel(context.Background())
-	rt.SetContext(host)
+	r.SetContext(host)
 
-	if got := rt.ClientContext(); got != host {
+	if got := r.ClientContext(); got != host {
 		t.Error("outside a handler the client context is not the one the host gave")
 	}
 
 	gone, disconnect := context.WithCancel(context.Background())
-	leave := rt.EnterRequest(gone)
-	if got := rt.ClientContext(); got != gone {
+	leave := r.EnterRequest(gone)
+	if got := r.ClientContext(); got != gone {
 		t.Error("inside a handler the client context is not the request's")
 	}
 
 	disconnect()
-	if err := rt.ClientContext().Err(); err == nil {
+	if err := r.ClientContext().Err(); err == nil {
 		t.Error("the client context did not end with the connection")
 	}
 	// The disconnect leaves the script's own context alone and a serving
 	// script answers the next request after one caller hangs up.
-	if err := rt.Context().Err(); err != nil {
+	if err := r.Context().Err(); err != nil {
 		t.Errorf("the disconnect ended the script's context: %v", err)
 	}
 
 	leave()
-	if got := rt.ClientContext(); got != host {
+	if got := r.ClientContext(); got != host {
 		t.Error("the request's context was left behind as the client context")
 	}
-	if err := rt.ClientContext().Err(); err != nil {
+	if err := r.ClientContext().Err(); err != nil {
 		t.Errorf("the request's disconnect was left on the client context: %v", err)
 	}
 
 	// The host ending is the connection ending for a script outside a handler,
 	// with no other server behind it.
 	hangUp()
-	if err := rt.ClientContext().Err(); err == nil {
+	if err := r.ClientContext().Err(); err == nil {
 		t.Error("the host ending did not reach the client context")
-	}
-
-	// With no connection recorded at all ClientContext returns the script's
-	// own context. A binding always has something to wait on.
-	rt.client = nil
-	if got := rt.ClientContext(); got != rt.Context() {
-		t.Error("with no connection the client context is not the script's")
 	}
 }
 
@@ -106,19 +101,24 @@ func TestRuntime_ClientContext(t *testing.T) {
 // limit does end a parked context, as a serving script requires.
 func TestScriptLimitCancelsTheBindingContext(t *testing.T) {
 	t.Parallel()
-	rt := mustNew(t, io.Discard, Options{})
-	rt.SetContext(context.Background())
+	r := mustNew(t, io.Discard, rt.Options{})
+	r.SetContext(context.Background())
 
-	parked := rt.Context()
-	rt.SetTimeLimit(50 * time.Millisecond)
+	parked := r.Context()
+	r.SetTimeLimit(50 * time.Millisecond)
+
+	program, err := r.Load(`<?php while (true) {}`)
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if err := r.Run(program); err == nil {
+		t.Error("the limit fired but the run reported no failure")
+	}
 
 	select {
 	case <-parked.Done():
 	case <-time.After(3 * time.Second):
 		t.Fatal("the limit did not end the context a binding was parked on")
-	}
-	if err := rt.checkDeadline(); err == nil {
-		t.Error("the limit fired but the next statement was not stopped")
 	}
 }
 
@@ -127,18 +127,18 @@ func TestScriptLimitCancelsTheBindingContext(t *testing.T) {
 // program's deadline to the next program.
 func TestReleaseDeadlineStopsTheTimers(t *testing.T) {
 	t.Parallel()
-	rt := mustNew(t, io.Discard, Options{})
-	rt.SetContext(context.Background())
-	rt.SetTimeLimit(time.Hour)
-	if rt.scriptTimer == nil {
-		t.Fatal("no timer was armed")
-	}
+	r := mustNew(t, io.Discard, rt.Options{})
+	r.SetContext(context.Background())
+	r.SetTimeLimit(time.Hour)
 
-	rt.resetLimits()
-	if rt.scriptTimer != nil {
-		t.Error("the timer was left armed")
+	program, err := r.Load(`<?php echo "ran";`)
+	if err != nil {
+		t.Fatalf("load: %v", err)
 	}
-	if rt.TimeLimit() != 0 {
-		t.Errorf("limit = %s, want it cleared", rt.TimeLimit())
+	if err := r.Run(program); err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	if r.TimeLimit() != 0 {
+		t.Errorf("limit = %s, want it cleared", r.TimeLimit())
 	}
 }

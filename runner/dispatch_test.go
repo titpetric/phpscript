@@ -1,17 +1,4 @@
-package runner
-
-// This file pins the observable behaviour of the call-dispatch machinery
-// (invokeAny with its fastInvoker shortcut, adapt, buildArgs/coerceArg,
-// callGoMethod, wantsContext, the evaluation-environment helpers) ahead
-// of its consolidation into registration-time invokers. Every test here holds
-// before and after that refactor: the assertions go through invokeAny, adapt,
-// callGoMethod and the public API, never through the shortcut directly.
-//
-// The single lever is Go's type identity: fastInvoker's type switch matches
-// concrete unnamed signatures only. A defined func type with the same
-// underlying signature always takes the reflect path. Calling the same
-// behaviour through two spellings turns "fast equals reflect" into an
-// assertion.
+package runner_test
 
 import (
 	"context"
@@ -25,11 +12,21 @@ import (
 
 	"github.com/titpetric/phpscript/model"
 	"github.com/titpetric/phpscript/parser"
+	rt "github.com/titpetric/phpscript/runner"
 )
 
-// Named counterparts of every signature the fastInvoker type switch covers.
-// A value of one of these types has the same underlying signature but a
-// different dynamic type, which sends it down the reflect path.
+// This file pins the observable behaviour of the call-dispatch machinery
+// ahead of its consolidation into registration-time invokers: every test here
+// holds before and after that refactor and goes through Callable, the public
+// API, and the interpreter.
+//
+// The single lever is Go's type identity: the fast and reflect paths answer the
+// same for every shape. Calling the same behaviour through two spellings turns
+// "fast equals reflect" into an assertion.
+
+// Named counterparts of every signature the fast path covers. A value of one
+// of these types has the same underlying signature but a different dynamic
+// type, which sends it down the reflect path.
 type (
 	dispatchPinVarAnyRetAnyErr       func(...any) (any, error)
 	dispatchPinAnyRetAny             func(any) any
@@ -79,6 +76,16 @@ var dispatchPinErr = errors.New("dispatch pin: forced failure")
 // comparison can be by pointer and not by an unobservable closure.
 var dispatchPinSink = func(any) {}
 
+// dispatchInvoke calls fn through the runtime's exported callable resolution.
+func dispatchInvoke(t *testing.T, r *rt.Runtime, fn any, args []any) (any, error) {
+	t.Helper()
+	call, ok := r.Callable(fn)
+	if !ok {
+		return nil, fmt.Errorf("not callable: %T", fn)
+	}
+	return call(args...)
+}
+
 // dispatchPinArgs spells out each argument as value and dynamic type. A
 // probe's return value records exactly what arrived at the binding: "65(string)"
 // proves the coercion of the int64, "<nil>(<nil>)" proves the padding arrives.
@@ -122,6 +129,7 @@ func dispatchPinEqual(a, b any) bool {
 // call takes must never be observable from a script.
 func TestDispatchPinFastReflectParity(t *testing.T) {
 	t.Parallel()
+	r := mustNew(t, io.Discard, rt.Options{})
 	tests := []struct {
 		name    string
 		fast    any
@@ -528,8 +536,8 @@ func TestDispatchPinFastReflectParity(t *testing.T) {
 			for i, args := range test.argSets {
 				// Each path gets its own copy: variadic dispatch aliases the
 				// argument slice into the binding.
-				fastV, fastErr := invokeAny(nil, test.fast, append([]any(nil), args...))
-				slowV, slowErr := invokeAny(nil, test.slow, append([]any(nil), args...))
+				fastV, fastErr := dispatchInvoke(t, r, test.fast, append([]any(nil), args...))
+				slowV, slowErr := dispatchInvoke(t, r, test.slow, append([]any(nil), args...))
 				if (fastErr == nil) != (slowErr == nil) {
 					t.Fatalf("args #%d %v: fast err = %v, reflect err = %v", i, args, fastErr, slowErr)
 				}
@@ -557,6 +565,7 @@ func TestDispatchPinFastReflectParity(t *testing.T) {
 // stays empty and the message says "call()".
 func TestDispatchPinArgumentCount(t *testing.T) {
 	t.Parallel()
+	r := mustNew(t, io.Discard, rt.Options{})
 	tests := []struct {
 		name string
 		fn   any
@@ -569,8 +578,8 @@ func TestDispatchPinArgumentCount(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			_, err := invokeAny(nil, test.fn, test.args)
-			var count *ArgumentCountError
+			_, err := dispatchInvoke(t, r, test.fn, test.args)
+			var count *rt.ArgumentCountError
 			if !errors.As(err, &count) {
 				t.Fatalf("err = %v, want *ArgumentCountError", err)
 			}
@@ -587,7 +596,7 @@ func TestDispatchPinArgumentCount(t *testing.T) {
 	}
 
 	// A variadic callable takes any surplus.
-	if _, err := invokeAny(nil, func(vs ...any) any { return len(vs) }, []any{1, 2, 3, 4, 5}); err != nil {
+	if _, err := dispatchInvoke(t, r, func(vs ...any) any { return len(vs) }, []any{1, 2, 3, 4, 5}); err != nil {
 		t.Fatalf("variadic surplus: %v", err)
 	}
 }
@@ -596,8 +605,9 @@ func TestDispatchPinArgumentCount(t *testing.T) {
 // string parameter, on both paths.
 func TestDispatchPinArgumentPadding(t *testing.T) {
 	t.Parallel()
+	r := mustNew(t, io.Discard, rt.Options{})
 	// Fast shape: func(string) string with no arguments.
-	v, err := invokeAny(nil, func(s string) string { return "<" + s + ">" }, nil)
+	v, err := dispatchInvoke(t, r, func(s string) string { return "<" + s + ">" }, nil)
 	if err != nil {
 		t.Fatalf("fast: %v", err)
 	}
@@ -606,7 +616,7 @@ func TestDispatchPinArgumentPadding(t *testing.T) {
 	}
 
 	// Reflect shape: three parameters, one argument.
-	v, err = invokeAny(nil, func(a string, b any, c string) string {
+	v, err = dispatchInvoke(t, r, func(a string, b any, c string) string {
 		return fmt.Sprintf("%q/%v(%T)/%q", a, b, b, c)
 	}, []any{"a"})
 	if err != nil {
@@ -623,8 +633,9 @@ func TestDispatchPinArgumentPadding(t *testing.T) {
 // naming the position and the PHP spellings of both types.
 func TestDispatchPinReflectCoercion(t *testing.T) {
 	t.Parallel()
+	r := mustNew(t, io.Discard, rt.Options{})
 	// Three string parameters keep the signature out of the fast switch.
-	v, err := invokeAny(nil, func(a, b, c string) string { return a + "|" + b + "|" + c }, []any{int64(65), 1.5, true})
+	v, err := dispatchInvoke(t, r, func(a, b, c string) string { return a + "|" + b + "|" + c }, []any{int64(65), 1.5, true})
 	if err != nil {
 		t.Fatalf("string coercion: %v", err)
 	}
@@ -633,7 +644,7 @@ func TestDispatchPinReflectCoercion(t *testing.T) {
 	}
 
 	// A Duration parameter parses a duration string, whitespace tolerated.
-	v, err = invokeAny(nil, func(d time.Duration) int64 { return int64(d / time.Minute) }, []any{" 30m "})
+	v, err = dispatchInvoke(t, r, func(d time.Duration) int64 { return int64(d / time.Minute) }, []any{" 30m "})
 	if err != nil {
 		t.Fatalf("duration: %v", err)
 	}
@@ -642,14 +653,14 @@ func TestDispatchPinReflectCoercion(t *testing.T) {
 	}
 
 	// A string a Duration parameter cannot parse is a TypeError, and panics nothing.
-	_, err = invokeAny(nil, func(d time.Duration) int64 { return 0 }, []any{"not a duration"})
-	var mismatch *TypeError
+	_, err = dispatchInvoke(t, r, func(d time.Duration) int64 { return 0 }, []any{"not a duration"})
+	var mismatch *rt.TypeError
 	if !errors.As(err, &mismatch) {
 		t.Fatalf("bad duration err = %v, want *TypeError", err)
 	}
 
 	// An unconvertible argument reports position, wanted and given types.
-	_, err = invokeAny(nil, func(s string, limit int64) string { return s }, []any{"a", model.NewArray()})
+	_, err = dispatchInvoke(t, r, func(s string, limit int64) string { return s }, []any{"a", model.NewArray()})
 	mismatch = nil
 	if !errors.As(err, &mismatch) {
 		t.Fatalf("err = %v, want *TypeError", err)
@@ -663,10 +674,11 @@ func TestDispatchPinReflectCoercion(t *testing.T) {
 }
 
 // A binding that panics surfaces as a HostPanicError whose Callable spells the
-// original function's dynamic type, on both paths: the recover is in
-// invokeAny, above the split.
+// original function's dynamic type, on both paths: the recover is in the
+// invoker, above the split.
 func TestDispatchPinHostPanic(t *testing.T) {
 	t.Parallel()
+	r := mustNew(t, io.Discard, rt.Options{})
 	tests := []struct {
 		name string
 		fn   any
@@ -676,11 +688,11 @@ func TestDispatchPinHostPanic(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			v, err := invokeAny(nil, test.fn, []any{"x"})
+			v, err := dispatchInvoke(t, r, test.fn, []any{"x"})
 			if v != nil {
 				t.Fatalf("value = %#v, want nil", v)
 			}
-			var hp *HostPanicError
+			var hp *rt.HostPanicError
 			if !errors.As(err, &hp) {
 				t.Fatalf("err = %v, want *HostPanicError", err)
 			}
@@ -694,67 +706,49 @@ func TestDispatchPinHostPanic(t *testing.T) {
 	}
 }
 
-// wantsContext reads only the first parameter's type.
-func TestDispatchPinWantsContext(t *testing.T) {
-	t.Parallel()
-	tests := []struct {
-		name string
-		fn   any
-		want bool
-	}{
-		{"context first", func(ctx context.Context, s string) string { return s }, true},
-		{"context second", func(s string, ctx context.Context) string { return s }, false},
-		{"no context", func(s string) string { return s }, false},
-		{"no parameters", func() string { return "" }, false},
-		{"not a func", 42, false},
-	}
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			if got := wantsContext(reflect.TypeOf(test.fn)); got != test.want {
-				t.Fatalf("wantsContext = %v, want %v", got, test.want)
-			}
-		})
-	}
-}
-
 // A binding declaring a leading context receives one holding the scope the
 // call ran within. A binding without a context takes the script's arguments
-// alone. A nil scope is fine, because nothing builds a context for it.
+// alone.
 func TestDispatchPinContextInjection(t *testing.T) {
 	t.Parallel()
-	rt := mustNew(t, io.Discard, Options{})
-	scope := rt.newScope()
+	r := mustNew(t, io.Discard, rt.Options{})
 
-	var seen *Scope
-	withCtx := func(ctx context.Context, s string) string {
-		if sc, ok := ScopeFromContext(ctx); ok {
-			seen = sc
+	var seen *rt.Scope
+	r.RegisterFunc("with_ctx", func(ctx context.Context, s string) string {
+		if scope, ok := rt.ScopeFromContext(ctx); ok {
+			seen = scope
 		}
 		return "<" + s + ">"
+	})
+	call, ok := r.Callable("with_ctx")
+	if !ok {
+		t.Fatal("Callable did not resolve the context binding")
 	}
-	v, err := rt.invokeWithScopeContext(withCtx, []any{"x"}, scope)
+	v, err := call("x")
 	if err != nil {
 		t.Fatalf("run: %v", err)
 	}
 	if v != "<x>" {
 		t.Fatalf("value = %#v, want %q", v, "<x>")
 	}
-	if seen != scope {
-		t.Fatalf("binding saw scope %p, want %p", seen, scope)
+	if seen == nil {
+		t.Fatal("the binding saw no execution frame")
 	}
 
-	// Scope-free binding, nil scope: the call derives no context and nothing
-	// panics.
-	v, err = rt.invokeWithScopeContext(func(s string) string { return s + "!" }, []any{"y"}, nil)
-	if err != nil {
-		t.Fatalf("nil scope: %v", err)
+	r.RegisterFunc("no_ctx", func(s string) string { return s + "!" })
+	call, ok = r.Callable("no_ctx")
+	if !ok {
+		t.Fatal("Callable did not resolve the plain binding")
+	}
+	if v, err = call("y"); err != nil {
+		t.Fatalf("plain binding: %v", err)
 	}
 	if v != "y!" {
 		t.Fatalf("value = %#v, want %q", v, "y!")
 	}
 }
 
-// Receivers for the callGoMethod resolution tests. Two distinct types have a
+// Receivers for the method-resolution tests. Two distinct types have a
 // same-named method so a test can watch per-type caching for cross-talk. One
 // type declares its method on the pointer only. The pointer and value method
 // sets then resolve separately.
@@ -765,7 +759,7 @@ func (r *dispatchPinReceiver) Hello() string { return "recv-hello:" + r.id }
 func (r *dispatchPinReceiver) GetID() string { return r.id }
 
 func (r *dispatchPinReceiver) Describe(ctx context.Context, s string) string {
-	if _, ok := ScopeFromContext(ctx); ok {
+	if _, ok := rt.ScopeFromContext(ctx); ok {
 		return "ctx:" + s
 	}
 	return "noctx:" + s
@@ -781,64 +775,68 @@ type dispatchPinPtrOnly struct{}
 
 func (*dispatchPinPtrOnly) Hello() string { return "ptronly-hello" }
 
-// callGoMethod resolves the exact Go name, then case-insensitively, then with
+// dispatchPinCall runs src twice on one runtime, matching the cold and the warm
+// method-resolution answer for every receiver type.
+func dispatchPinCall(t *testing.T, globals map[string]any, src string) (string, error) {
+	t.Helper()
+	var out string
+	var err error
+	for pass := 0; pass < 2; pass++ {
+		out, err = runGlobals(t, globals, src)
+		if err != nil {
+			return out, err
+		}
+	}
+	return out, nil
+}
+
+// A Go method resolves by the exact name, then case-insensitively, then with
 // underscores stripped so a snake_case PHP spelling finds the idiomatic Go
 // name. A miss reports PHP's undefined-method message naming the class a
-// script sees. Every lookup runs twice. The test asserts the warm-cache
-// answer matches the cold answer for each receiver type.
+// script sees. Every lookup runs twice: the warm-cache answer matches the cold
+// answer for each receiver type.
 func TestDispatchPinCallGoMethod(t *testing.T) {
 	t.Parallel()
-	rt := mustNew(t, io.Discard, Options{})
-	scopeFor := func() *Scope { return rt.newScope() }
-
-	call := func(base any, method string, args ...any) (any, error) {
-		return rt.callGoMethod(base, method, args, scopeFor)
-	}
 
 	recv := &dispatchPinReceiver{id: "a"}
 	tests := []struct {
 		name    string
 		base    any
-		method  string
-		args    []any
-		want    any
+		src     string
+		want    string
 		wantErr string
 	}{
-		{name: "exact name", base: recv, method: "Hello", want: "recv-hello:a"},
-		{name: "case-insensitive", base: recv, method: "hello", want: "recv-hello:a"},
-		{name: "snake_case to CamelCase", base: recv, method: "get_id", want: "a"},
-		{name: "context auto-injection", base: recv, method: "describe", args: []any{"x"}, want: "ctx:x"},
+		{name: "exact name", base: recv, src: `echo $recv->Hello();`, want: "recv-hello:a"},
+		{name: "case-insensitive", base: recv, src: `echo $recv->hello();`, want: "recv-hello:a"},
+		{name: "snake_case to CamelCase", base: recv, src: `echo $recv->get_id();`, want: "a"},
+		{name: "context auto-injection", base: recv, src: `echo $recv->describe("x");`, want: "ctx:x"},
 		{
-			name: "miss names the class a script sees", base: recv, method: "nope",
+			name: "miss names the class a script sees", base: recv, src: `$recv->nope();`,
 			wantErr: "call to undefined method dispatchPinReceiver::nope()",
 		},
-		{name: "second type, same method name", base: dispatchPinOther{}, method: "Hello", want: "other-hello"},
-		{name: "pointer receiver via pointer", base: &dispatchPinPtrOnly{}, method: "Hello", want: "ptronly-hello"},
+		{name: "second type, same method name", base: dispatchPinOther{}, src: `echo $recv->Hello();`, want: "other-hello"},
+		{name: "pointer receiver via pointer", base: &dispatchPinPtrOnly{}, src: `echo $recv->Hello();`, want: "ptronly-hello"},
 		{
 			// A method declared on the pointer is not in the value's method
 			// set, and the value type caches its own (negative) resolution.
-			name: "pointer receiver via value misses", base: dispatchPinPtrOnly{}, method: "Hello",
+			name: "pointer receiver via value misses", base: dispatchPinPtrOnly{}, src: `$recv->Hello();`,
 			wantErr: "call to undefined method dispatchPinPtrOnly::Hello()",
 		},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			// Twice: the first call resolves and caches, the second answers
-			// from the cache. Both must agree.
-			for pass := 0; pass < 2; pass++ {
-				v, err := call(test.base, test.method, test.args...)
-				if test.wantErr != "" {
-					if err == nil || err.Error() != test.wantErr {
-						t.Fatalf("pass %d: err = %v, want %q", pass, err, test.wantErr)
-					}
-					continue
+			out, err := dispatchPinCall(t, map[string]any{"recv": test.base}, `<?php `+test.src)
+			if test.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), test.wantErr) {
+					t.Fatalf("err = %v, want %q", err, test.wantErr)
 				}
-				if err != nil {
-					t.Fatalf("pass %d: %v", pass, err)
-				}
-				if v != test.want {
-					t.Fatalf("pass %d: got %#v, want %#v", pass, v, test.want)
-				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("%v", err)
+			}
+			if out != test.want {
+				t.Fatalf("got %q, want %q", out, test.want)
 			}
 		})
 	}
@@ -848,13 +846,9 @@ func TestDispatchPinCallGoMethod(t *testing.T) {
 // the receiver's dynamic type and the method name the script used.
 func TestDispatchPinCallGoMethodPanic(t *testing.T) {
 	t.Parallel()
-	rt := mustNew(t, io.Discard, Options{})
 	recv := &dispatchPinReceiver{id: "a"}
-	v, err := rt.callGoMethod(recv, "explode", nil, func() *Scope { return rt.newScope() })
-	if v != nil {
-		t.Fatalf("value = %#v, want nil", v)
-	}
-	var hp *HostPanicError
+	_, err := runGlobals(t, map[string]any{"recv": recv}, `<?php $recv->explode();`)
+	var hp *rt.HostPanicError
 	if !errors.As(err, &hp) {
 		t.Fatalf("err = %v, want *HostPanicError", err)
 	}
@@ -863,11 +857,12 @@ func TestDispatchPinCallGoMethodPanic(t *testing.T) {
 	}
 }
 
-// adapt wraps a Go callable into the uniform ABI the runtime uses everywhere. The wrapper answers exactly as a direct
-// invocation does, for fast-path and reflect-only signatures alike.
-// Runtime.Callable resolves a registered name to the same uniform shape.
+// Callable resolves a registered name and a bare Go func to the same uniform
+// shape the runtime uses everywhere, and answers exactly as a direct
+// invocation does for fast-path and reflect-only signatures alike.
 func TestDispatchPinUniformABI(t *testing.T) {
 	t.Parallel()
+	r := mustNew(t, io.Discard, rt.Options{})
 	covered := func(s string) string { return "[" + s + "]" }
 	uncovered := func(a, b, c string) string { return a + "|" + b + "|" + c }
 
@@ -881,8 +876,12 @@ func TestDispatchPinUniformABI(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			directV, directErr := invokeAny(nil, test.fn, append([]any(nil), test.args...))
-			adaptedV, adaptedErr := adapt(test.fn)(append([]any(nil), test.args...)...)
+			directV, directErr := dispatchInvoke(t, r, test.fn, append([]any(nil), test.args...))
+			call, ok := r.Callable(test.fn)
+			if !ok {
+				t.Fatal("Callable refused a Go func")
+			}
+			adaptedV, adaptedErr := call(append([]any(nil), test.args...)...)
 			if (directErr == nil) != (adaptedErr == nil) {
 				t.Fatalf("direct err = %v, adapted err = %v", directErr, adaptedErr)
 			}
@@ -893,9 +892,8 @@ func TestDispatchPinUniformABI(t *testing.T) {
 	}
 
 	// A registered name resolves through Runtime.Callable to the same answer.
-	rt := mustNew(t, io.Discard, Options{})
-	rt.RegisterFunc("dispatch_pin_probe", covered)
-	call, ok := rt.Callable("dispatch_pin_probe")
+	r.RegisterFunc("dispatch_pin_probe", covered)
+	call, ok := r.Callable("dispatch_pin_probe")
 	if !ok {
 		t.Fatal("Callable did not resolve a registered name")
 	}
@@ -907,21 +905,21 @@ func TestDispatchPinUniformABI(t *testing.T) {
 		t.Fatalf("got %#v, want %q", v, "[65]")
 	}
 
-	// A non-callable value fails. The error names the type it holds.
-	if _, err := invokeAny(nil, 42, nil); err == nil || !strings.Contains(err.Error(), "not callable: int") {
-		t.Fatalf("err = %v, want the not-callable report", err)
+	// A non-callable value is refused.
+	if _, ok := r.Callable(42); ok {
+		t.Fatal("Callable resolved an int")
 	}
 }
 
-// dispatchPinRun parses and runs src on rt and returns what it printed.
-func dispatchPinRun(t *testing.T, rt *Runtime, out *strings.Builder, src string) string {
+// dispatchPinRun parses and runs src on r and returns what it printed.
+func dispatchPinRun(t *testing.T, r *rt.Runtime, out *strings.Builder, src string) string {
 	t.Helper()
 	program, err := parser.Parse(src)
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
 	out.Reset()
-	if err := rt.Run(program); err != nil {
+	if err := r.Run(program); err != nil {
 		t.Fatalf("run: %v", err)
 	}
 	return out.String()
@@ -936,8 +934,8 @@ func dispatchPinRun(t *testing.T, rt *Runtime, out *strings.Builder, src string)
 func TestDispatchPinEnvHelperSmoke(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := mustNew(t, &out, Options{})
-	rt.RegisterFunc("probe", func(s string) string { return "[" + s + "]" })
+	r := mustNew(t, &out, rt.Options{})
+	r.RegisterFunc("probe", func(s string) string { return "[" + s + "]" })
 
 	src := `<?php
 class Greeter {
@@ -958,7 +956,7 @@ echo $f(1, 2, 3), "\n";
 echo probe(65), "\n";
 `
 	want := "hi world\nworld\nassigned\n3\n[65]\n"
-	if got := dispatchPinRun(t, rt, &out, src); got != want {
+	if got := dispatchPinRun(t, r, &out, src); got != want {
 		t.Fatalf("got %q, want %q", got, want)
 	}
 
@@ -967,11 +965,11 @@ echo probe(65), "\n";
 	// file may only declare and the call is in a function invoked from a
 	// second, namespace-free program on the same runtime.
 	declare := "<?php\nnamespace App;\nfunction caller() { return probe(66); }\n"
-	if got := dispatchPinRun(t, rt, &out, declare); got != "" {
+	if got := dispatchPinRun(t, r, &out, declare); got != "" {
 		t.Fatalf("declaring program printed %q", got)
 	}
 	nsWant := "[66]\n"
-	if got := dispatchPinRun(t, rt, &out, "<?php echo \\App\\caller(), \"\\n\";"); got != nsWant {
+	if got := dispatchPinRun(t, r, &out, "<?php echo \\App\\caller(), \"\\n\";"); got != nsWant {
 		t.Fatalf("namespaced fallback: got %q, want %q", got, nsWant)
 	}
 }

@@ -1,10 +1,12 @@
-package runner
+package runner_test
 
 import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	rt "github.com/titpetric/phpscript/runner"
 )
 
 // exception is a test double for stdlib.Exception, which runner cannot
@@ -48,7 +50,7 @@ func TestAcceptsHTML(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			if got := AcceptsHTML(test.accept); got != test.want {
+			if got := rt.AcceptsHTML(test.accept); got != test.want {
 				t.Fatalf("AcceptsHTML(%q) = %v, want %v", test.accept, got, test.want)
 			}
 		})
@@ -91,7 +93,7 @@ func TestWantsErrorPage(t *testing.T) {
 			if test.dest != "" {
 				r.Header.Set("Sec-Fetch-Dest", test.dest)
 			}
-			if got := WantsErrorPage(r); got != test.want {
+			if got := rt.WantsErrorPage(r); got != test.want {
 				t.Fatalf("WantsErrorPage() = %v, want %v", got, test.want)
 			}
 		})
@@ -111,8 +113,8 @@ func TestStatusFor(t *testing.T) {
 	}{
 		{name: "nothing chosen", want: 0},
 		{name: "staged", staged: 201, want: 201},
-		{name: "exit keeps the staged status", staged: 404, err: &ExitError{}, want: 404},
-		{name: "exit with a code is not a failure", err: &ExitError{Code: 1}, want: 0},
+		{name: "exit keeps the staged status", staged: 404, err: &rt.ExitError{}, want: 404},
+		{name: "exit with a code is not a failure", err: &rt.ExitError{Code: 1}, want: 0},
 
 		{name: "http code", err: &exception{"gone", 503}, want: 503},
 		{name: "http code at the edges", err: &exception{"bad request", 400}, want: 400},
@@ -129,9 +131,9 @@ func TestStatusFor(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			c := NewContext()
+			c := rt.NewContext()
 			if test.staged != 0 {
-				*c.status = test.staged
+				c.HTTPResponseCode("cli", test.staged)
 			}
 			if got := c.StatusFor(test.err); got != test.want {
 				t.Fatalf("StatusFor() = %d, want %d", got, test.want)
@@ -145,7 +147,7 @@ func TestStatusFor(t *testing.T) {
 // in the URL space does not change that.
 func TestAnswered(t *testing.T) {
 	t.Parallel()
-	c := NewContext()
+	c := rt.NewContext()
 	if c.Answered(nil) {
 		t.Fatal("a script that said nothing has not answered")
 	}
@@ -153,7 +155,7 @@ func TestAnswered(t *testing.T) {
 		t.Fatal("a payload is an answer")
 	}
 
-	c = NewContext()
+	c = rt.NewContext()
 	c.Header("Content-Type: application/json")
 	if !c.Answered(nil) {
 		t.Fatal("a declared content type is an answer")
@@ -162,60 +164,60 @@ func TestAnswered(t *testing.T) {
 
 // TestWriteResponse pins that WriteResponse flushes a response in one place:
 // the headers the script staged, then the status, then the body. A status of
-// zero writes nothing and leaves net/http its 200.
+// zero writes nothing and leaves net/http its 200. A status it cannot send is
+// treated as no status at all, so a script cannot bring the handler down by
+// naming a number.
 func TestWriteResponse(t *testing.T) {
 	t.Parallel()
-	c := NewContext()
-	c.Header("X-Powered-By: phpscript")
 
-	rr := httptest.NewRecorder()
-	c.WriteResponse(rr, http.StatusTeapot, []byte("short and stout"))
+	t.Run("flush", func(t *testing.T) {
+		c := rt.NewContext()
+		c.Header("X-Powered-By: phpscript")
 
-	if rr.Code != http.StatusTeapot {
-		t.Fatalf("status = %d", rr.Code)
-	}
-	if rr.Header().Get("X-Powered-By") != "phpscript" {
-		t.Fatalf("headers = %v", rr.Header())
-	}
-	if rr.Body.String() != "short and stout" {
-		t.Fatalf("body = %q", rr.Body.String())
-	}
-
-	rr = httptest.NewRecorder()
-	NewContext().WriteResponse(rr, 0, []byte("ok"))
-	if rr.Code != http.StatusOK {
-		t.Fatalf("status = %d, want the default", rr.Code)
-	}
-}
-
-// TestWriteResponseRefusesAStatusThatCannotBeSent pins that a script cannot
-// bring the handler down by naming a number. http_response_code() takes any
-// integer and net/http panics on one outside 100 to 999 and WriteResponse
-// treats a status it cannot send as no status at all.
-func TestWriteResponseRefusesAStatusThatCannotBeSent(t *testing.T) {
-	t.Parallel()
-	for _, status := range []int{-1, 1, 99, 1000, 1 << 20} {
 		rr := httptest.NewRecorder()
-		NewContext().WriteResponse(rr, status, []byte("ok"))
+		c.WriteResponse(rr, http.StatusTeapot, []byte("short and stout"))
+
+		if rr.Code != http.StatusTeapot {
+			t.Fatalf("status = %d", rr.Code)
+		}
+		if rr.Header().Get("X-Powered-By") != "phpscript" {
+			t.Fatalf("headers = %v", rr.Header())
+		}
+		if rr.Body.String() != "short and stout" {
+			t.Fatalf("body = %q", rr.Body.String())
+		}
+
+		rr = httptest.NewRecorder()
+		rt.NewContext().WriteResponse(rr, 0, []byte("ok"))
 		if rr.Code != http.StatusOK {
-			t.Fatalf("WriteResponse(%d) wrote status %d, want the default", status, rr.Code)
+			t.Fatalf("status = %d, want the default", rr.Code)
 		}
-		if rr.Body.String() != "ok" {
-			t.Fatalf("WriteResponse(%d) body = %q", status, rr.Body.String())
+	})
+
+	t.Run("refuses a status that cannot be sent", func(t *testing.T) {
+		for _, status := range []int{-1, 1, 99, 1000, 1 << 20} {
+			rr := httptest.NewRecorder()
+			rt.NewContext().WriteResponse(rr, status, []byte("ok"))
+			if rr.Code != http.StatusOK {
+				t.Fatalf("WriteResponse(%d) wrote status %d, want the default", status, rr.Code)
+			}
+			if rr.Body.String() != "ok" {
+				t.Fatalf("WriteResponse(%d) body = %q", status, rr.Body.String())
+			}
 		}
-	}
+	})
 }
 
 // TestSetDefaultHeader pins that a default never overrides the script's value.
 func TestSetDefaultHeader(t *testing.T) {
 	t.Parallel()
-	c := NewContext()
+	c := rt.NewContext()
 	c.SetDefaultHeader("Content-Type", "text/html; charset=utf-8")
 	if got := c.ResponseHeaders().Get("Content-Type"); got != "text/html; charset=utf-8" {
 		t.Fatalf("Content-Type = %q", got)
 	}
 
-	c = NewContext()
+	c = rt.NewContext()
 	c.Header("Content-Type: application/json")
 	c.SetDefaultHeader("Content-Type", "text/html; charset=utf-8")
 	if got := c.ResponseHeaders().Get("Content-Type"); got != "application/json" {

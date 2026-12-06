@@ -1,282 +1,265 @@
-package runner
+package runner_test
 
 import (
 	"math"
 	"testing"
 
 	"github.com/titpetric/phpscript/model"
+	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestPHPString covers three renderings kept inline for concatenation and
-// echo: a string is itself, an int64 has a single spelling, a caught exception
-// prints its error text. Everything that has ever disagreed about a rendering
-// goes to phpval. echo, implode and var_dump cannot differ about a float's
-// precision.
-func TestPHPString(t *testing.T) {
+// keyed is a model.Keyed holding named entries, for the index reads that go
+// through the keyed branch.
+type keyed struct{ vals map[string]any }
+
+func (k keyed) Len() int                         { return len(k.vals) }
+func (k keyed) Range(fn func(key, val any) bool) { fn(k.vals, nil) }
+func (k keyed) Read(name string) any             { return k.vals[name] }
+func (k keyed) Has(name string) bool             { _, ok := k.vals[name]; return ok }
+func (k keyed) Write(name string, val any)       { k.vals[name] = val }
+func (k keyed) Delete(name string)               { delete(k.vals, name) }
+
+// TestConvert covers the PHP coercions one expression at a time: string
+// rendering, truthiness, numeric parsing, casts, object conversion, and the
+// key normalisation an index read applies.
+func TestConvert(t *testing.T) {
 	t.Parallel()
-	for _, tc := range []struct {
-		name  string
-		value any
-		want  string
-	}{
-		{"a string", "text", "text"},
-		{"an int64", int64(-42), "-42"},
-		{"an error", &TypeError{Name: "f", Position: 1, Want: "int", Got: "string"}, "f(): Argument #1 must be of type int, string given"},
-		{"true", true, "1"},
-		{"false", false, ""},
-		{"null", nil, ""},
-	} {
-		if got := phpString(tc.value); got != tc.want {
-			t.Errorf("%s: phpString() = %q, want %q", tc.name, got, tc.want)
+	r := mustNew(t, nil, rt.Options{})
+	scope := rt.NewScope()
+
+	eval := func(t *testing.T, e model.Expr) any {
+		t.Helper()
+		got, err := r.Eval(e, scope)
+		if err != nil {
+			t.Fatalf("Eval: %v", err)
 		}
+		return got
 	}
-}
 
-// TestPHPTruthy covers the values if/while/ternary read. "0" is falsey where
-// any other non-empty string is true. An empty array is falsey. An empty Go
-// collection is falsey whatever its type. A binding returning a []string
-// behaves in `if ($rows)` the way one returning an array does.
-func TestPHPTruthy(t *testing.T) {
-	t.Parallel()
-	filled := model.NewArray()
-	filled.Append(int64(1))
-
-	for _, tc := range []struct {
-		name  string
-		value any
-		want  bool
-	}{
-		{"null", nil, false},
-		{"false", false, false},
-		{"true", true, true},
-		{"an empty string", "", false},
-		{"the string zero", "0", false},
-		{"the string zero point zero", "0.0", true},
-		{"a non-empty string", "no", true},
-		{"zero", int64(0), false},
-		{"a non-zero int", int64(-1), true},
-		{"zero as a float", 0.0, false},
-		{"an empty array", model.NewArray(), false},
-		{"a filled array", filled, true},
-		{"empty bytes", []byte(""), false},
-		{"the bytes zero", []byte("0"), false},
-		{"an empty slice", []string{}, false},
-		{"a filled slice", []string{"a"}, true},
-	} {
-		if got := phpTruthy(tc.value); got != tc.want {
-			t.Errorf("%s: phpTruthy() = %v, want %v", tc.name, got, tc.want)
+	t.Run("string", func(t *testing.T) {
+		for _, tc := range []struct {
+			name  string
+			value any
+			want  string
+		}{
+			{"a string", "text", "text"},
+			{"an int64", int64(-42), "-42"},
+			{"an error", &rt.TypeError{Name: "f", Position: 1, Want: "int", Got: "string"}, "f(): Argument #1 must be of type int, string given"},
+			{"true", true, "1"},
+			{"false", false, ""},
+			{"null", nil, ""},
+		} {
+			expr := &model.Binary{Op: ".", Left: lit(tc.value), Right: lit("")}
+			if got := eval(t, expr); got != tc.want {
+				t.Errorf("%s: string form = %q, want %q", tc.name, got, tc.want)
+			}
 		}
-	}
-}
+	})
 
-// TestNumericPrefix covers PHP's string-to-number coercion, which takes the
-// longest leading substring reading as a number and drops the rest: (int)"12abc"
-// is 12 and (float)"2.5kg" is 2.5. The float flag separates "5.5" + 1, a float,
-// from "5" + 1, an int.
-func TestNumericPrefix(t *testing.T) {
-	t.Parallel()
-	for _, tc := range []struct {
-		in      string
-		prefix  string
-		isFloat bool
-	}{
-		{"12abc", "12", false},
-		{"2.5kg", "2.5", true},
-		{"  -7.9z", "-7.9", true},
-		{"+3", "+3", false},
-		{"1e2", "1e2", true},
-		{"1e", "1", false},
-		{".5", ".5", true},
-		{"abc", "", false},
-		{"", "", false},
-	} {
-		prefix, isFloat := numericPrefix(tc.in)
-		if prefix != tc.prefix || isFloat != tc.isFloat {
-			t.Errorf("numericPrefix(%q) = (%q, %v), want (%q, %v)", tc.in, prefix, isFloat, tc.prefix, tc.isFloat)
+	t.Run("truthy", func(t *testing.T) {
+		filled := model.NewArray()
+		filled.Append(int64(1))
+
+		for _, tc := range []struct {
+			name  string
+			value any
+			want  bool
+		}{
+			{"null", nil, false},
+			{"false", false, false},
+			{"true", true, true},
+			{"an empty string", "", false},
+			{"the string zero", "0", false},
+			{"the string zero point zero", "0.0", true},
+			{"a non-empty string", "no", true},
+			{"zero", int64(0), false},
+			{"a non-zero int", int64(-1), true},
+			{"zero as a float", 0.0, false},
+			{"an empty array", model.NewArray(), false},
+			{"a filled array", filled, true},
+			{"empty bytes", []byte(""), false},
+			{"the bytes zero", []byte("0"), false},
+			{"an empty slice", []string{}, false},
+			{"a filled slice", []string{"a"}, true},
+		} {
+			expr := &model.Ternary{Cond: lit(tc.value), Then: lit(int64(1)), Else: lit(int64(0))}
+			got, err := r.Eval(expr, scope)
+			if err != nil {
+				t.Errorf("%s: Eval: %v", tc.name, err)
+				continue
+			}
+			if got != int64(1) && got != int64(0) {
+				t.Errorf("%s: ternary = %#v, want 0 or 1", tc.name, got)
+				continue
+			}
+			if (got == int64(1)) != tc.want {
+				t.Errorf("%s: truthiness = %v, want %v", tc.name, got == int64(1), tc.want)
+			}
 		}
-	}
-}
+	})
 
-// TestToInt covers the coercion an array index and `%` use. A float truncates
-// toward zero; float syntax in a string truncates the same way. An out-of-range
-// integer saturates as C's strtol saturates. A named Go scalar reads as the
-// integer it holds. `$t->month() + 1` counts months.
-func TestToInt(t *testing.T) {
-	t.Parallel()
-	for _, tc := range []struct {
-		name  string
-		value any
-		want  int64
-	}{
-		{"an int", 7, 7},
-		{"an int64", int64(-7), -7},
-		{"a float", -7.9, -7},
-		{"true", true, 1},
-		{"false", false, 0},
-		{"a numeric string", "12abc", 12},
-		{"a float string", "  -7.9z", -7},
-		{"a non-numeric string", "abc", 0},
-		{"over int64", "99999999999999999999", math.MaxInt64},
-		{"under int64", "-99999999999999999999", math.MinInt64},
-		{"a named Go scalar", Size(4096), 4096},
-		{"null", nil, 0},
-	} {
-		if got := toInt(tc.value); got != tc.want {
-			t.Errorf("%s: toInt() = %d, want %d", tc.name, got, tc.want)
+	t.Run("toInt", func(t *testing.T) {
+		for _, tc := range []struct {
+			name  string
+			value any
+			want  int64
+		}{
+			{"an int", 7, 7},
+			{"an int64", int64(-7), -7},
+			{"a float", -7.9, -7},
+			{"true", true, 1},
+			{"false", false, 0},
+			{"a numeric string", "12abc", 12},
+			{"a float string", "  -7.9z", -7},
+			{"a non-numeric string", "abc", 0},
+			{"over int64", "99999999999999999999", math.MaxInt64},
+			{"under int64", "-99999999999999999999", math.MinInt64},
+			{"a named Go scalar", rt.Size(4096), 4096},
+			{"null", nil, 0},
+		} {
+			expr := &model.Cast{Type: "int", X: lit(tc.value)}
+			if got := eval(t, expr); got != tc.want {
+				t.Errorf("%s: (int) = %#v, want %d", tc.name, got, tc.want)
+			}
 		}
-	}
-}
+	})
 
-// TestToFloat covers the `(float)` coercion in both spellings: explicit, and
-// as a float operand. A string reads its numeric prefix; (float)"2.5kg" is
-// 2.5. A string without a leading number is zero.
-func TestToFloat(t *testing.T) {
-	t.Parallel()
-	for _, tc := range []struct {
-		name  string
-		value any
-		want  float64
-	}{
-		{"an int", 3, 3},
-		{"an int64", int64(3), 3},
-		{"a float", 2.5, 2.5},
-		{"true", true, 1},
-		{"a numeric string", "2.5kg", 2.5},
-		{"a non-numeric string", "kg", 0},
-		{"null", nil, 0},
-	} {
-		if got := toFloat(tc.value); got != tc.want {
-			t.Errorf("%s: toFloat() = %v, want %v", tc.name, got, tc.want)
+	t.Run("toFloat", func(t *testing.T) {
+		for _, tc := range []struct {
+			name  string
+			value any
+			want  float64
+		}{
+			{"an int", 3, 3},
+			{"an int64", int64(3), 3},
+			{"a float", 2.5, 2.5},
+			{"true", true, 1},
+			{"a numeric string", "2.5kg", 2.5},
+			{"a non-numeric string", "kg", 0},
+			{"null", nil, 0},
+		} {
+			expr := &model.Cast{Type: "float", X: lit(tc.value)}
+			if got := eval(t, expr); got != tc.want {
+				t.Errorf("%s: (float) = %#v, want %v", tc.name, got, tc.want)
+			}
 		}
-	}
-}
+	})
 
-// TestHelperCast covers `(bool)`, `(int)`, `(float)`, `(string)` and `(array)`.
-// An array casts to int 1 when it holds anything and 0 when it does not, which
-// is the only context converting one: php refuses arithmetic on an array with a
-// TypeError and the cast holds the rule.
-func TestHelperCast(t *testing.T) {
-	t.Parallel()
-	filled := model.NewArray()
-	filled.Append(int64(9))
+	t.Run("cast", func(t *testing.T) {
+		filled := model.NewArray()
+		filled.Append(int64(9))
 
-	for _, tc := range []struct {
-		typ   string
-		value any
-		want  any
-	}{
-		{"bool", "0", false},
-		{"boolean", "1", true},
-		{"int", "12abc", int64(12)},
-		{"integer", filled, int64(1)},
-		{"int", model.NewArray(), int64(0)},
-		{"float", "2.5kg", 2.5},
-		{"double", int64(3), 3.0},
-		{"string", int64(42), "42"},
-		{"string", true, "1"},
-		{"unknown", "as is", "as is"},
-	} {
-		if got := helperCast(tc.typ, tc.value); got != tc.want {
-			t.Errorf("helperCast(%q, %#v) = %#v, want %#v", tc.typ, tc.value, got, tc.want)
+		for _, tc := range []struct {
+			typ   string
+			value any
+			want  any
+		}{
+			{"bool", "0", false},
+			{"boolean", "1", true},
+			{"int", "12abc", int64(12)},
+			{"integer", filled, int64(1)},
+			{"int", model.NewArray(), int64(0)},
+			{"float", "2.5kg", 2.5},
+			{"double", int64(3), 3.0},
+			{"string", int64(42), "42"},
+			{"string", true, "1"},
+			{"unknown", "as is", "as is"},
+		} {
+			expr := &model.Cast{Type: tc.typ, X: lit(tc.value)}
+			if got := eval(t, expr); got != tc.want {
+				t.Errorf("(%s)%#v = %#v, want %#v", tc.typ, tc.value, got, tc.want)
+			}
 		}
-	}
-}
+	})
 
-// TestHelperCastArray covers `(array)`. Null produces an empty array, a scalar
-// becomes a one-entry array, an object reads its properties out in the order
-// the object reads them back. A Go collection converts with its keys kept.
-func TestHelperCastArray(t *testing.T) {
-	t.Parallel()
-	if got := helperCast("array", nil).(*model.Array); got.Len() != 0 {
-		t.Errorf("(array) null has %d entries, want 0", got.Len())
-	}
-
-	wrapped := helperCast("array", "text").(*model.Array)
-	if value, _ := wrapped.Get(int64(0)); value != "text" {
-		t.Errorf("(array) on a scalar holds %#v at key 0, want the scalar", value)
-	}
-
-	obj := model.NewObject(&model.Class{Name: "Row", Fields: []model.Field{{Name: "id"}, {Name: "name"}}})
-	obj.SetProp("name", "ada")
-	obj.SetProp("id", int64(7))
-	out := helperCast("array", obj).(*model.Array)
-	if got, want := out.Keys(), []any{"id", "name"}; len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
-		t.Errorf("(array) on an object reads keys %v, want %v", got, want)
-	}
-
-	converted := helperCast("array", []string{"a", "b"}).(*model.Array)
-	if converted.Len() != 2 {
-		t.Errorf("(array) on a slice has %d entries, want 2", converted.Len())
-	}
-}
-
-// TestHelperToObject covers `(object)`. An array becomes a stdClass with its
-// entries as properties. A scalar lands under `scalar`; null produces an object
-// with nothing inside. An object passes through untouched: `(object) $o === $o`.
-func TestHelperToObject(t *testing.T) {
-	t.Parallel()
-	empty := helperToObject(nil).(*model.Object)
-	if empty.Len() != 0 {
-		t.Errorf("(object) null has %d properties, want 0", empty.Len())
-	}
-
-	arr := model.NewArray()
-	arr.Set("name", "ada")
-	converted := helperToObject(arr).(*model.Object)
-	if value, ok := converted.Prop("name"); !ok || value != "ada" {
-		t.Errorf("(object) on an array holds %#v under name", value)
-	}
-
-	scalar := helperToObject(int64(5)).(*model.Object)
-	if value, ok := scalar.Prop("scalar"); !ok || value != int64(5) {
-		t.Errorf("(object) on a scalar holds %#v under scalar", value)
-	}
-
-	obj := model.NewObject(&model.Class{Name: "Store"})
-	if helperToObject(obj) != any(obj) {
-		t.Error("(object) on an object did not answer the same instance")
-	}
-}
-
-// TestKeyString covers the name keyString reads from a model.Keyed. PHP
-// normalises an index to an int or a string; a Keyed holds a string name. An
-// int index reads as its decimal spelling.
-func TestKeyString(t *testing.T) {
-	t.Parallel()
-	for _, tc := range []struct {
-		key  any
-		want string
-	}{
-		{int64(3), "3"},
-		{"name", "name"},
-		{"3", "3"},
-		{true, "1"},
-	} {
-		if got := keyString(tc.key); got != tc.want {
-			t.Errorf("keyString(%#v) = %q, want %q", tc.key, got, tc.want)
+	t.Run("cast array", func(t *testing.T) {
+		if got := eval(t, &model.Cast{Type: "array", X: lit(nil)}).(*model.Array); got.Len() != 0 {
+			t.Errorf("(array) null has %d entries, want 0", got.Len())
 		}
-	}
-}
 
-// TestNormalizeKey covers array key canonicalisation. PHP has int keys and
-// string keys alone. A numeric string becomes the int it spells; a bool
-// becomes 0 or 1. One definition of the rule serves array_key_exists() and
-// array_flip().
-func TestNormalizeKey(t *testing.T) {
-	t.Parallel()
-	for _, tc := range []struct {
-		key  any
-		want any
-	}{
-		{"3", int64(3)},
-		{int64(3), int64(3)},
-		{3, int64(3)},
-		{"name", "name"},
-		{true, int64(1)},
-		{nil, ""},
-	} {
-		if got := normalizeKey(tc.key); got != tc.want {
-			t.Errorf("normalizeKey(%#v) = %#v, want %#v", tc.key, got, tc.want)
+		wrapped := eval(t, &model.Cast{Type: "array", X: lit("text")}).(*model.Array)
+		if value, _ := wrapped.Get(int64(0)); value != "text" {
+			t.Errorf("(array) on a scalar holds %#v at key 0, want the scalar", value)
 		}
-	}
+
+		obj := model.NewObject(&model.Class{Name: "Row", Fields: []model.Field{{Name: "id"}, {Name: "name"}}})
+		obj.SetProp("name", "ada")
+		obj.SetProp("id", int64(7))
+		out := eval(t, &model.Cast{Type: "array", X: lit(obj)}).(*model.Array)
+		if got, want := out.Keys(), []any{"id", "name"}; len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
+			t.Errorf("(array) on an object reads keys %v, want %v", got, want)
+		}
+
+		converted := eval(t, &model.Cast{Type: "array", X: lit([]string{"a", "b"})}).(*model.Array)
+		if converted.Len() != 2 {
+			t.Errorf("(array) on a slice has %d entries, want 2", converted.Len())
+		}
+	})
+
+	t.Run("to object", func(t *testing.T) {
+		empty := eval(t, &model.Cast{Type: "object", X: lit(nil)}).(*model.Object)
+		if empty.Len() != 0 {
+			t.Errorf("(object) null has %d properties, want 0", empty.Len())
+		}
+
+		arr := model.NewArray()
+		arr.Set("name", "ada")
+		converted := eval(t, &model.Cast{Type: "object", X: lit(arr)}).(*model.Object)
+		if value, ok := converted.Prop("name"); !ok || value != "ada" {
+			t.Errorf("(object) on an array holds %#v under name", value)
+		}
+
+		scalar := eval(t, &model.Cast{Type: "object", X: lit(int64(5))}).(*model.Object)
+		if value, ok := scalar.Prop("scalar"); !ok || value != int64(5) {
+			t.Errorf("(object) on a scalar holds %#v under scalar", value)
+		}
+
+		obj := model.NewObject(&model.Class{Name: "Store"})
+		if got := eval(t, &model.Cast{Type: "object", X: lit(obj)}); got != any(obj) {
+			t.Error("(object) on an object did not answer the same instance")
+		}
+	})
+
+	t.Run("key string", func(t *testing.T) {
+		subject := keyed{vals: map[string]any{"3": "three", "1": "one", "name": "named"}}
+		for _, tc := range []struct {
+			key  any
+			want any
+		}{
+			{int64(3), "three"},
+			{"name", "named"},
+			{"3", "three"},
+			{true, "one"},
+		} {
+			expr := &model.Index{Base: lit(subject), Index: lit(tc.key)}
+			if got := eval(t, expr); got != tc.want {
+				t.Errorf("keyed index %#v = %q, want %q", tc.key, got, tc.want)
+			}
+		}
+	})
+
+	t.Run("normalize key", func(t *testing.T) {
+		arr := model.NewArray()
+		arr.Set(int64(3), "three")
+		arr.Set(int64(1), "one")
+		arr.Set("name", "named")
+		arr.Set("", "empty")
+
+		for _, tc := range []struct {
+			key  any
+			want any
+		}{
+			{"3", "three"},
+			{int64(3), "three"},
+			{3, "three"},
+			{"name", "named"},
+			{true, "one"},
+			{nil, "empty"},
+		} {
+			expr := &model.Index{Base: lit(arr), Index: lit(tc.key)}
+			if got := eval(t, expr); got != tc.want {
+				t.Errorf("array index %#v = %q, want %q", tc.key, got, tc.want)
+			}
+		}
+	})
 }
