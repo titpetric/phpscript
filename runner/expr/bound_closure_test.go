@@ -1,9 +1,10 @@
-package expr
+package expr_test
 
 import (
 	"testing"
 
 	"github.com/titpetric/phpscript/model"
+	"github.com/titpetric/phpscript/runner/expr"
 )
 
 // TestBoundClosure covers what Eval binds a callable from. The declaration is
@@ -12,7 +13,7 @@ import (
 func TestBoundClosure(t *testing.T) {
 	t.Parallel()
 	decl := &model.Closure{Params: []model.Param{{Name: "n"}}}
-	bound := BoundClosure{ID: "__closure_0", Slot: 1, Decl: decl}
+	bound := expr.BoundClosure{ID: "__closure_0", Slot: 1, Decl: decl}
 
 	if bound.Decl != decl {
 		t.Error("BoundClosure lost the declaration it was given")
@@ -24,7 +25,7 @@ func TestBoundClosure(t *testing.T) {
 		t.Errorf("the declaration declares %d parameters, want 1", len(bound.Decl.Params))
 	}
 
-	if zero := (BoundClosure{}); zero.Decl != nil || zero.ID != "" {
+	if zero := (expr.BoundClosure{}); zero.Decl != nil || zero.ID != "" {
 		t.Errorf("the zero BoundClosure is not empty: %+v", zero)
 	}
 }

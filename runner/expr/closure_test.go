@@ -1,4 +1,4 @@
-package expr
+package expr_test
 
 import (
 	"fmt"
@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/titpetric/phpscript/model"
+	"github.com/titpetric/phpscript/runner/expr"
 )
 
 // TestEnv covers the split the evaluation environment keeps. A per-expression
@@ -20,7 +21,7 @@ func TestEnv(t *testing.T) {
 		Args: []model.Expr{&model.Var{Name: "word"}},
 	}
 
-	compiled, err := CompileExpr(expression, &Helpers{})
+	compiled, err := expr.CompileExpr(expression, &expr.Helpers{})
 	if err != nil {
 		t.Fatalf("CompileExpr: %v", err)
 	}
@@ -31,7 +32,7 @@ func TestEnv(t *testing.T) {
 		t.Fatalf("Vars = %+v, want the one variable the argument reads", compiled.Vars)
 	}
 
-	env := &Env{
+	env := &expr.Env{
 		Vars: make([]any, compiled.Program.NumSlots()),
 		Base: map[string]any{
 			"upper": func(args ...any) (any, error) {
@@ -41,7 +42,7 @@ func TestEnv(t *testing.T) {
 	}
 	env.Vars[compiled.Vars[0].Slot] = "ada"
 
-	value, err := Run(compiled.Program, env)
+	value, err := expr.Run(compiled.Program, env)
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
@@ -52,7 +53,7 @@ func TestEnv(t *testing.T) {
 	// A name with no Base entry is an error and never a nil call: the chain
 	// reads the entry as func(...any) (any, error) and reports the name when
 	// the type assertion misses.
-	_, err = Run(compiled.Program, &Env{Vars: make([]any, compiled.Program.NumSlots())})
+	_, err = expr.Run(compiled.Program, &expr.Env{Vars: make([]any, compiled.Program.NumSlots())})
 	if err == nil || !strings.Contains(err.Error(), "cannot call upper") {
 		t.Errorf("Run() error = %v, want the missing Base entry named", err)
 	}
@@ -76,7 +77,7 @@ func TestHelpers(t *testing.T) {
 	} {
 		t.Run(test.op, func(t *testing.T) {
 			var called string
-			helpers := &Helpers{
+			helpers := &expr.Helpers{
 				Concat: func(a, b any) string {
 					called = "Concat"
 					return fmt.Sprint(a) + fmt.Sprint(b)
@@ -91,7 +92,7 @@ func TestHelpers(t *testing.T) {
 				},
 			}
 
-			compiled, err := CompileExpr(&model.Binary{
+			compiled, err := expr.CompileExpr(&model.Binary{
 				Op:    test.op,
 				Left:  &model.Lit{Value: int64(1)},
 				Right: &model.Lit{Value: int64(2)},
@@ -100,7 +101,7 @@ func TestHelpers(t *testing.T) {
 				t.Fatalf("CompileExpr: %v", err)
 			}
 
-			value, err := Run(compiled.Program, &Env{})
+			value, err := expr.Run(compiled.Program, &expr.Env{})
 			if err != nil {
 				t.Fatalf("Run: %v", err)
 			}

@@ -1,7 +1,9 @@
-package expr
+package expr_test
 
 import (
 	"testing"
+
+	"github.com/titpetric/phpscript/runner/expr"
 )
 
 // TestBoundVar covers the data Eval needs per variable a compiled expression
@@ -13,7 +15,7 @@ import (
 // meant without recording it.
 func TestBoundVar(t *testing.T) {
 	t.Parallel()
-	variable := BoundVar{Name: "total", Slot: 2}
+	variable := expr.BoundVar{Name: "total", Slot: 2}
 	if variable.Const {
 		t.Error("a $name was recorded as a bare name")
 	}
@@ -21,14 +23,14 @@ func TestBoundVar(t *testing.T) {
 		t.Errorf("Slot = %d, want 2", variable.Slot)
 	}
 
-	constant := BoundVar{Name: "PHP_EOL", Const: true, Slot: 0}
+	constant := expr.BoundVar{Name: "PHP_EOL", Const: true, Slot: 0}
 	if !constant.Const {
 		t.Error("a bare name was recorded as a variable")
 	}
 
 	// Slot zero is a slot: the zero value and an unfilled binding read the
 	// same and the compiler fills every BoundVar it emits.
-	if zero := (BoundVar{}); zero.Name != "" || zero.Slot != 0 {
+	if zero := (expr.BoundVar{}); zero.Name != "" || zero.Slot != 0 {
 		t.Errorf("the zero BoundVar is not empty: %+v", zero)
 	}
 }
