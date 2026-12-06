@@ -24,7 +24,9 @@ phpscript test --matrix tests/fixtures/stdlib/go/...
 
 ## Runtime servers
 
-The go runtime binds `net/http` as it is: `http.NewServeMux`, `$mux->handle($pattern, $callable)`, `http.ListenAndServe($addr, $mux)`. A PHP closure passed where Go requires an `http.Handler` becomes an `http.HandlerFunc` that runs on a worker fork. `new http.ServeMux` and `new http.Server` remain the struct constructors the package declares.
+The go runtime binds `net/http` as the package declares: `http.NewServeMux`, `$mux->handle($pattern, $callable)`, `http.ListenAndServe($addr, $mux)`. A PHP closure passed where Go requires an `http.Handler` becomes an `http.HandlerFunc` that runs on a worker fork. `new http.ServeMux` and `new http.Server` remain the struct constructors the package declares.
+
+The flat bytecode compiler refuses a program that imports `net/http` and registers a handler. `flatstack.Supports` answers false, and embedding runs the whole program on the runner VM, which owns the callable-to-handler conversion; the bytecode closure is a Go function value a worker fork cannot run.
 
 The handler pool is one per runtime, half the logical CPU count and never below 2. `net/http` starts a goroutine per request. The pool is the boundary where those goroutines enter PHP. A request finding every worker busy waits in the queue.
 
@@ -33,7 +35,7 @@ A Go host binds a PHP function to its own router with the `phpscript` package:
 ```go
 mux := http.NewServeMux()
 if err := phpscript.Bind(mux, rt, "GET /greet", "App\\index"); err != nil {
-    log.Fatal(err)
+	log.Fatal(err)
 }
 ```
 
@@ -54,7 +56,7 @@ Check every route with `curl`, then check that Ctrl-C and SIGTERM end the proces
 BENCH_TARGETS="goserver bridge goruntime" scripts/bench-http.sh after
 ```
 
-A concurrency crash is a shared-runtime fault, not a queue-depth fault. Each handler runs on a fork. Two requests never share frames, output, statics or request state.
+A concurrency crash names a shared-runtime fault. Queue depth cannot cause one. Each handler runs on a fork. Two requests never share frames, output, statics or request state.
 
 ## Gates
 

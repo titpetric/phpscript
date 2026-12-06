@@ -40,10 +40,12 @@ type compiler struct {
 	// closure reports that the compiler walks a closure body, where `static
 	// $x` counts per closure value and stays with the interpreter.
 	inClosure bool
+	// netHTTP reports that the program imports net/http, where a handler
+	// registration takes a PHP callable the bytecode engine cannot fill.
+	netHTTP bool
 }
 
-// Compile validates and lowers the entire AST before execution can cause side
-// effects. Any unsupported nested node rejects the whole program.
+// Compile validates and lowers the entire AST, refusing any node it cannot execute.
 func Compile(ast *model.Program) (program *Program, err error) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
@@ -51,7 +53,7 @@ func Compile(ast *model.Program) (program *Program, err error) {
 			err = fmt.Errorf("flatstack: compiler panic: %v", recovered)
 		}
 	}()
-	c := &compiler{locals: make(map[string]int)}
+	c := &compiler{locals: make(map[string]int), netHTTP: importsNetHTTP(ast)}
 	if ast != nil {
 		if err := c.collectClasses(ast); err != nil {
 			return nil, err
@@ -865,6 +867,9 @@ func (c *compiler) expr(expr model.Expr, path string) error {
 			c.emit(instruction{op: opCallable, name: node.Fallback})
 			return nil
 		}
+		if c.netHTTP && httpHandlerCall(node.Name) {
+			return unsupported(path, "a net/http handler")
+		}
 		// func_get_args() reads the arguments of the call in flight. A compiled
 		// frame seeds its declared parameters into slots and keeps no argument
 		// list and an argument past the last parameter is not in the frame at
@@ -940,6 +945,9 @@ func (c *compiler) expr(expr model.Expr, path string) error {
 			}
 			c.emit(instruction{op: opCallable, b: 1})
 			return nil
+		}
+		if c.netHTTP && httpHandlerMethod(node.Method) {
+			return unsupported(path, "a net/http handler")
 		}
 		dynamic := 0
 		if node.MethodExpr != nil {
@@ -1256,6 +1264,43 @@ func (c *compiler) resolveClass(name string) (string, error) {
 
 func unsupported(path, format string, args ...any) error {
 	return fmt.Errorf("flatstack: %s: unsupported %s", path, fmt.Sprintf(format, args...))
+}
+
+// importsNetHTTP reports whether the program imports net/http.
+func importsNetHTTP(ast *model.Program) bool {
+	if ast == nil {
+		return false
+	}
+	for _, stmt := range ast.Stmts {
+		use, ok := stmt.(*model.Use)
+		if !ok {
+			continue
+		}
+		for _, imported := range use.Imports {
+			if imported.Package == "net/http" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// httpHandlerCall reports whether a free call names a net/http call that takes a handler.
+func httpHandlerCall(name string) bool {
+	const area = `Runtime\Go\Net\HTTP\`
+	if !strings.HasPrefix(name, area) {
+		return false
+	}
+	return httpHandlerMethod(strings.TrimPrefix(name, area))
+}
+
+// httpHandlerMethod reports whether name is a net/http spelling that takes a handler.
+func httpHandlerMethod(name string) bool {
+	switch strings.ToLower(name) {
+	case "handle", "handlefunc", "serve", "servetls", "listenandserve":
+		return true
+	}
+	return false
 }
 
 // callNames reports whether the call names fn, case-insensitively, including its fallback.

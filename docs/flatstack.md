@@ -151,7 +151,7 @@ It supports these expressions:
 
 The flat VM and its small PHP-semantics host boundary run arithmetic, coercion, comparison, array access and truthiness. The bridge uses runner's existing reflection path for registered Go constructors, functions and methods. The compatibility interpreter evaluates expressions on runner/expr, its closure-chain engine, for unsupported programs.
 
-The current end-to-end corpus result is **262 of the 264 `.phpt` fixtures compiling native**, with `tests/fixtures/functions/static_var_closure.phpt` and `tests/fixtures/functions/func_get_args.phpt` remaining with the interpreter. `Supports` is the authoritative per-program answer. A fixture count is useful progress evidence, not a claim that phpscript implements the whole PHP language.
+The current end-to-end corpus result is **325 of the 337 `.phpt` fixtures compiling native**. `Supports` is the authoritative per-program answer. A fixture count is useful progress evidence, not a claim that phpscript implements the whole PHP language.
 
 ### Current native barriers
 
@@ -167,6 +167,7 @@ The complete program atomically selects fallback when it contains any unsupporte
 - PHP constructors (`__construct`) still run in the interpreter
 - Nested `class` declarations (no-op, same as the interpreter hoist, but PHP registers them at runtime)
 - Included files still execute through the interpreter
+- A `net/http` handler registration: `$mux->handle(...)`, `$mux->handleFunc(...)`, `http.Serve` and `http.ListenAndServe`. The handler crosses to a worker fork as a `*runner.Callable`; a bytecode closure is a Go function value and holds no declaration the fork can run. The compiler refuses the call by name whenever the file imports net/http, since it cannot tell a PHP callable from a Go handler. The program runs on the interpreter
 - `include` and `require` fail the request on a missing file (PHP `include` is a warning)
 - A host without Include fails at `opInclude`, after earlier opcodes have run
 

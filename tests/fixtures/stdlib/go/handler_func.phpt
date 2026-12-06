@@ -4,13 +4,11 @@ description: >
   name. The runtime converts the callable to an http.HandlerFunc and answers
   each request on a worker fork. php has no net/http, so only phpscript defines
   this output.
+runtime: go
 runner:
-  flatstack: false
   php: false
 ---
 <?php
-
-use Runtime\Go;
 
 import "net/http";
 

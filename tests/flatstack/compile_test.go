@@ -209,6 +209,38 @@ func TestFlatstackDestructuringTargetKind(t *testing.T) {
 	}
 }
 
+// TestFlatstackRejectsNetHTTPHandler pins the net/http calls the compiler
+// refuses: a handler crosses to a worker fork as a Callable, and the bytecode
+// closure is a Go function value the bridge cannot run there.
+func TestFlatstackRejectsNetHTTPHandler(t *testing.T) {
+	t.Parallel()
+	const header = "<?php\nuse Runtime\\Go;\nimport \"net/http\";\n"
+	sources := map[string]string{
+		"mux registration": header + `$mux = http.NewServeMux(); $mux->handle("GET /", function ($w, $r) {});`,
+		"free serve":       header + `http.Serve(null, null);`,
+	}
+	for name, source := range sources {
+		t.Run(name, func(t *testing.T) {
+			program, err := parser.Parse(source)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := flatstack.Supports(program); err == nil {
+				t.Fatal("expected the net/http handler to be rejected")
+			}
+		})
+	}
+	t.Run("a method without the import", func(t *testing.T) {
+		program, err := parser.Parse(`<?php class K { function handle($f) {} } $k = new K; $k->handle(function () {});`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := flatstack.Supports(program); err != nil {
+			t.Fatalf("handle() should compile without net/http: %v", err)
+		}
+	})
+}
+
 // TestFlatstackRejectsFuncGetArgs pins the single function call the compiler
 // refuses by name. A compiled frame seeds its declared parameters into slots and
 // keeps no argument list, and the call used to answer an empty one wherever it
