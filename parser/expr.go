@@ -498,6 +498,9 @@ func (p *parser) parsePrimary() (model.Expr, error) {
 			if p.goRuntime {
 				return p.parseGoListLiteral()
 			}
+			if p.goSliceLitAhead() {
+				return nil, fmt.Errorf("line %d: a go slice type needs an import statement", t.line)
+			}
 			return p.parseArrayLiteral("[", "]")
 		case "{":
 			if p.goRuntime {
@@ -555,6 +558,9 @@ func (p *parser) parseIdentExpr() (model.Expr, error) {
 	case "map":
 		if p.goRuntime && p.isOp("[") {
 			return p.parseGoMapTyped()
+		}
+		if p.goMapLitAhead() {
+			return nil, fmt.Errorf("line %d: a go map type needs an import statement", t.line)
 		}
 	}
 	name := t.val

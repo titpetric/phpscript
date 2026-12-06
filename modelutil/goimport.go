@@ -5,11 +5,11 @@ import (
 )
 
 // This file maps a go import path onto the area that binds it. `import
-// "net/http"` is the go spelling of `use Runtime\Go\Net\HTTP`. The mapping is
-// mechanical: one path segment per area segment, where the name a script
-// addresses the package by is the path's last segment. The parser reads it to
-// resolve `http.NewRequest` while it parses. A binding package reads it to
-// register under the name the import resolves to.
+// "net/http"` names the area `Runtime\Go\Net\HTTP`. The mapping is mechanical:
+// one path segment per area segment, where the name a script addresses the
+// package by is the path's last segment. The parser reads it to resolve
+// `http.NewRequest` while it parses. A binding package reads it to register
+// under the name the import resolves to.
 
 // goAreaWords spells the path segments an area keeps in go's own acronym casing.
 var goAreaWords = map[string]string{
@@ -23,10 +23,7 @@ var goAreaWords = map[string]string{
 	"xml":  "XML",
 }
 
-// GoImportArea maps a go import path onto the binding area and the name a
-// script uses for that area. It refuses a path that is no chain of go
-// package names, a module path of a repository included: the import reaches
-// the standard library alone.
+// GoImportArea resolves a go package path to its area and alias, refusing a module path.
 func GoImportArea(path string) (area, alias string, ok bool) {
 	segments := strings.Split(path, "/")
 	parts := make([]string, 0, len(segments)+1)

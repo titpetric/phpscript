@@ -214,7 +214,7 @@ func TestFlatstackDestructuringTargetKind(t *testing.T) {
 // closure is a Go function value the bridge cannot run there.
 func TestFlatstackRejectsNetHTTPHandler(t *testing.T) {
 	t.Parallel()
-	const header = "<?php\nuse Runtime\\Go;\nimport \"net/http\";\n"
+	const header = "<?php\nimport \"net/http\";\n"
 	sources := map[string]string{
 		"mux registration": header + `$mux = http.NewServeMux(); $mux->handle("GET /", function ($w, $r) {});`,
 		"free serve":       header + `http.Serve(null, null);`,

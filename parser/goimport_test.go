@@ -48,6 +48,32 @@ func TestGoImportStatement(t *testing.T) {
 	}
 }
 
+// TestGoTypeNeedsImport covers the syntax only the go runtime parses. The
+// statement selects it, and a file without one fails the parse.
+func TestGoTypeNeedsImport(t *testing.T) {
+	t.Parallel()
+	for _, src := range []string{
+		`<?php $s = []string{"a"};`,
+		`<?php $s = [][]int{{1}};`,
+		`<?php $m = map[string]int{"a": 1};`,
+		`<?php $m = map[string]map[string]int{"a": {}};`,
+	} {
+		_, err := Parse(src)
+		if err == nil || !strings.Contains(err.Error(), "needs an import statement") {
+			t.Errorf("%q parsed without an import: %v", src, err)
+		}
+	}
+	for _, src := range []string{
+		`<?php $s = [];`,
+		`<?php $m = map[0];`,
+		goImportHeader + `import "fmt"; $s = []string{"a"};`,
+	} {
+		if _, err := Parse(src); err != nil {
+			t.Errorf("%q refused: %v", src, err)
+		}
+	}
+}
+
 // TestGoImportMember covers where a dot is a name: a member of a
 // package the file imported, in each position a name takes.
 func TestGoImportMember(t *testing.T) {

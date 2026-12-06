@@ -82,25 +82,25 @@ func TestRegisterGo(t *testing.T) {
 // getenv answers null for an unset name and numcpu answers runtime.NumCPU.
 func TestGoBuiltinEnvironment(t *testing.T) {
 	t.Parallel()
-	goOutput(t, "<?php\nuse Runtime\\Go;\necho getenv(\"PHPS_GO_RUNTIME_TEST_UNSET_9C1\") ?? \"empty\";\n", "empty")
-	goOutput(t, "<?php\nuse Runtime\\Go;\necho numcpu() >= 1 ? \"cpus\" : \"none\";\n", "cpus")
+	goOutput(t, "<?php\nimport \"fmt\";\necho getenv(\"PHPS_GO_RUNTIME_TEST_UNSET_9C1\") ?? \"empty\";\n", "empty")
+	goOutput(t, "<?php\nimport \"fmt\";\necho numcpu() >= 1 ? \"cpus\" : \"none\";\n", "cpus")
 }
 
 // TestGoBareNames covers the import's purpose: the builtins read as go writes
-// them, without a namespace in the source. A leading separator and the case of
-// the namespace are php's to ignore; php's own name wins where php defines one.
+// them, without a namespace in the source. php's own name wins where php
+// defines one.
 func TestGoBareNames(t *testing.T) {
 	t.Parallel()
-	for _, use := range []string{"use Runtime\\Go;", "use \\runtime\\go;"} {
-		goOutput(t, "<?php\n"+use+`
+	goOutput(t, `<?php
+import "fmt";
+
 $s = append(make([]string, 0, 2), "a");
 echo len($s), cap($s), $s[0], int8(300), "\n";
 `, "12a44\n")
-	}
 	// A class is an element type too. php holds an object in a value of any
 	// type, the element the slice holds and the one make zeroes it with.
 	goOutput(t, `<?php
-use Runtime\Go;
+import "fmt";
 
 class User
 {
@@ -110,18 +110,16 @@ class User
 $users = append(make([]User, 1), new User());
 echo len($users), $users[1]->name, "\n";
 `, "2ada\n")
-	// `use function Ns\f;` imports the one name php says it does. The install
-	// reads the namespace of the symbol and the binding resolves; the
-	// rest of go's builtins stay unbound and a qualified call reaches them.
+	// A qualified call reaches the same binding the import installed.
 	goOutput(t, `<?php
-use function Runtime\Go\make;
+import "fmt";
 
 echo Runtime\Go\len(make("[]int", 2)), "\n";
 `, "2\n")
 	// The parser folds a conversion of a literal and the binding converts the
 	// same value at run time. Both read one table and both answer the same.
 	goOutput(t, `<?php
-use Runtime\Go;
+import "fmt";
 
 $n = 300;
 echo int8(300) == int8($n) ? "agree" : "differ", "\n";
@@ -130,7 +128,7 @@ echo int8(300) == int8($n) ? "agree" : "differ", "\n";
 	// reads an array, and `\min` is php's. Both spellings answer in one file:
 	// the import binds the name and the leading separator escapes it.
 	goOutput(t, `<?php
-use Runtime\Go;
+import "fmt";
 
 echo min(3, 1, 2), Runtime\Go\min(3, 1, 2), \min([3, 1, 2]), "\n";
 `, "111\n")
@@ -143,19 +141,19 @@ echo min(3, 1, 2), Runtime\Go\min(3, 1, 2), \min([3, 1, 2]), "\n";
 func TestGoSlices(t *testing.T) {
 	t.Parallel()
 	goOutput(t, `<?php
-use Runtime\Go;
+import "fmt";
 
-$s = Go\make("[]string", 0, 3);
-echo Go\len($s), ",", Go\cap($s), "\n";
-$s = Go\append($s, "a", "b");
-echo Go\len($s), ",", Go\cap($s), "\n";
+$s = make("[]string", 0, 3);
+echo len($s), ",", cap($s), "\n";
+$s = append($s, "a", "b");
+echo len($s), ",", cap($s), "\n";
 foreach ($s as $i => $v) { echo $i, "=", $v, " "; }
 echo "\n";
-foreach (Go\make("[]int64", 2) as $v) { echo $v, ";"; }
+foreach (make("[]int64", 2) as $v) { echo $v, ";"; }
 echo "\n";
-foreach (Go\make("[][]int", 1) as $v) { echo Go\len($v), ";"; }
+foreach (make("[][]int", 1) as $v) { echo len($v), ";"; }
 echo "\n";
-$w = Go\make("[]int8", 1);
+$w = make("[]int8", 1);
 $w[0] = 300;
 var_dump($w[0]);
 `, "0,3\n2,3\n0=a 1=b \n0;0;\n0;\nint8(44)\n")
@@ -167,14 +165,14 @@ var_dump($w[0]);
 func TestGoArrays(t *testing.T) {
 	t.Parallel()
 	goOutput(t, `<?php
-use Runtime\Go;
+import "fmt";
 
 $a = [1, 2];
-$b = Go\append($a, 3);
+$b = append($a, 3);
 echo count($a), ":", count($b), ":", implode(",", $b), "\n";
-$c = Go\append(null, "x");
+$c = append(null, "x");
 echo count($c), ":", implode(",", $c), "\n";
-echo Go\len("héllo"), ",", Go\len([1, 2, 3]), ",", Go\len(null), "\n";
+echo len("héllo"), ",", len([1, 2, 3]), ",", len(null), "\n";
 `, "2:3:1,2,3\n1:x\n6,3,0\n")
 }
 
@@ -185,11 +183,11 @@ echo Go\len("héllo"), ",", Go\len([1, 2, 3]), ",", Go\len(null), "\n";
 func TestGoConversions(t *testing.T) {
 	t.Parallel()
 	goOutput(t, `<?php
-use Runtime\Go;
+import "fmt";
 
-echo Go\int8(300), " ", Go\uint8(-1), " ", Go\int64("12"), " ", Go\string(5), " ", Go\int32(2147483648), "\n";
-echo Go\float32(0.1) == 0.1 ? "same" : "narrowed", "\n";
-echo Go\int64(), ",", (new Go\int64(5)) + 1, ",", Go\bool("0") ? "t" : "f", "\n";
+echo int8(300), " ", uint8(-1), " ", int64("12"), " ", string(5), " ", int32(2147483648), "\n";
+echo float32(0.1) == 0.1 ? "same" : "narrowed", "\n";
+echo int64(), ",", (new Runtime\Go\int64(5)) + 1, ",", bool("0") ? "t" : "f", "\n";
 var_dump(class_exists('Runtime\Go\int64'));
 `, "44 255 12 5 -2147483648\nnarrowed\n0,6,f\nbool(true)\n")
 }
@@ -200,18 +198,18 @@ var_dump(class_exists('Runtime\Go\int64'));
 func TestGoCollections(t *testing.T) {
 	t.Parallel()
 	goOutput(t, `<?php
-use Runtime\Go;
+import "fmt";
 
-$dst = Go\make("[]string", 2);
-echo Go\copy($dst, ["a", "b", "c"]), ":";
+$dst = make("[]string", 2);
+echo copy($dst, ["a", "b", "c"]), ":";
 foreach ($dst as $v) { echo $v; }
 echo "\n";
 $a = {"x": 1, "y": 2};
-Go\delete($a, "x");
+delete($a, "x");
 echo count($a), ":", $a["y"], "\n";
-Go\clear($a);
+clear($a);
 echo count($a), "\n";
-Go\clear($dst);
+clear($dst);
 foreach ($dst as $v) { echo "[", $v, "]"; }
 echo "\n";
 `, "2:ab\n1:2\n0\n[][]\n")
@@ -223,14 +221,14 @@ echo "\n";
 func TestGoPrinting(t *testing.T) {
 	t.Parallel()
 	goOutput(t, `<?php
-use Runtime\Go;
+import "fmt";
 
-echo Go\min(3, 1, 2), Go\max(3, 1, 2), "\n";
-Go\println("a", 1);
-Go\print("b", 2);
+echo min(3, 1, 2), max(3, 1, 2), "\n";
+println("a", 1);
+print("b", 2);
 echo "\n";
 try {
-	Go\panic("boom");
+	panic("boom");
 } catch (RuntimeException $e) {
 	echo "caught: ", $e->getMessage(), "\n";
 }
@@ -243,18 +241,18 @@ try {
 func TestGoRefusals(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct{ name, src, want string }{
-		{"make type", `$x = Go\make("int", 1);`, "make takes a slice type"},
-		{"make length", `$x = Go\make("[]int", 3, 1);`, "make no []int"},
-		{"append shape", `$x = Go\append("text", 1);`, "cannot append to a string"},
-		{"len shape", `$x = Go\len(new stdClass());`, "has no length"},
-		{"cap shape", `$x = Go\cap(1);`, "has no capacity"},
-		{"copy shape", `$x = Go\copy(1, [1]);`, "cannot copy into"},
-		{"delete shape", `Go\delete(1, "k");`, "cannot delete from"},
-		{"clear shape", `Go\clear("text");`, "cannot clear"},
-		{"min empty", `$x = Go\min();`, "at least one value"},
-		{"convert arity", `$x = Go\int64(1, 2);`, "one value and no more"},
+		{"make type", `$x = make("int", 1);`, "make takes a slice type"},
+		{"make length", `$x = make("[]int", 3, 1);`, "make no []int"},
+		{"append shape", `$x = append("text", 1);`, "cannot append to a string"},
+		{"len shape", `$x = len(new stdClass());`, "has no length"},
+		{"cap shape", `$x = cap(1);`, "has no capacity"},
+		{"copy shape", `$x = copy(1, [1]);`, "cannot copy into"},
+		{"delete shape", `delete(1, "k");`, "cannot delete from"},
+		{"clear shape", `clear("text");`, "cannot clear"},
+		{"min empty", `$x = min();`, "at least one value"},
+		{"convert arity", `$x = int64(1, 2);`, "one value and no more"},
 	} {
-		_, err := goRun(t, "<?php\nuse Runtime\\Go;\n"+test.src)
+		_, err := goRun(t, "<?php\nimport \"fmt\";\n"+test.src)
 		if err == nil || !strings.Contains(err.Error(), test.want) {
 			t.Errorf("%s = %v, want %s", test.name, err, test.want)
 		}

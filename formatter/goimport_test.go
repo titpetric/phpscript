@@ -12,8 +12,8 @@ import (
 // resolved both to the area that binds the package.
 func TestGoImportKeepsItsSpelling(t *testing.T) {
 	t.Parallel()
-	in := "<?php\n\nuse Runtime\\Go;\n\nimport \"net/http\";\nimport \"encoding/json\";\n\n$req = http.NewRequest(\"GET\", $url);\n$body = json.Marshal($req);\necho http.StatusOK;\n$rows = make([]http.Request, 2);\n$one = new http.Request;\n"
-	want := "<?php\n\nuse Runtime\\Go\n\nimport \"net/http\"\nimport \"encoding/json\"\n\n$req = http.NewRequest(\"GET\", $url)\n$body = json.Marshal($req)\necho http.StatusOK\n$rows = make([]http.Request, 2)\n$one = new http.Request\n"
+	in := "<?php\n\nimport \"net/http\";\nimport \"encoding/json\";\n\n$req = http.NewRequest(\"GET\", $url);\n$body = json.Marshal($req);\necho http.StatusOK;\n$rows = make([]http.Request, 2);\n$one = new http.Request;\n"
+	want := "<?php\n\nimport \"net/http\"\nimport \"encoding/json\"\n\n$req = http.NewRequest(\"GET\", $url)\n$body = json.Marshal($req)\necho http.StatusOK\n$rows = make([]http.Request, 2)\n$one = new http.Request\n"
 	out, err := formatter.Source(in)
 	if err != nil {
 		t.Fatal(err)
@@ -27,8 +27,8 @@ func TestGoImportKeepsItsSpelling(t *testing.T) {
 // slice, the braced map, plus the typed forms beside these.
 func TestGoCompositeLiteralsKeepTheirSpelling(t *testing.T) {
 	t.Parallel()
-	in := "<?php\n\nuse Runtime\\Go;\n\n$list = [1, 2, 3];\n$user = {\"name\": \"ada\"};\n$names = []string{\"ada\"};\n$ages = map[string]int{\"ada\": 36};\n$empty = [];\n$none = {};\n"
-	want := "<?php\n\nuse Runtime\\Go\n\n$list = [1, 2, 3]\n$user = {\"name\": \"ada\"}\n$names = []string{\"ada\"}\n$ages = map[string]int{\"ada\": 36}\n$empty = []\n$none = {}\n"
+	in := "<?php\n\nimport \"fmt\";\n\n$list = [1, 2, 3];\n$user = {\"name\": \"ada\"};\n$names = []string{\"ada\"};\n$ages = map[string]int{\"ada\": 36};\n$empty = [];\n$none = {};\n"
+	want := "<?php\n\nimport \"fmt\"\n\n$list = [1, 2, 3]\n$user = {\"name\": \"ada\"}\n$names = []string{\"ada\"}\n$ages = map[string]int{\"ada\": 36}\n$empty = []\n$none = {}\n"
 	out, err := formatter.Source(in)
 	if err != nil {
 		t.Fatal(err)
@@ -57,7 +57,7 @@ func TestGoRuntimeFileFormats(t *testing.T) {
 // formatter writes the elided element type back.
 func TestGoInferredLiteralPrintsItsInnerType(t *testing.T) {
 	t.Parallel()
-	in := "<?php\n\nuse Runtime\\Go;\n\n$grid = [][]{{\"a\"}};\n"
+	in := "<?php\n\nimport \"fmt\";\n\n$grid = [][]{{\"a\"}};\n"
 	out, err := formatter.Source(in)
 	if err != nil {
 		t.Fatal(err)
@@ -75,8 +75,8 @@ func TestGoInferredLiteralPrintsItsInnerType(t *testing.T) {
 // assignment through the pointer.
 func TestGoPointerOperatorsKeepTheirSpelling(t *testing.T) {
 	t.Parallel()
-	in := "<?php\n\nuse Runtime\\Go;\n\n$p = &$a;\n$v = *$p;\n*$p = 2;\n"
-	want := "<?php\n\nuse Runtime\\Go\n\n$p = &$a\n$v = *$p\n*$p = 2\n"
+	in := "<?php\n\nimport \"fmt\";\n\n$p = &$a;\n$v = *$p;\n*$p = 2;\n"
+	want := "<?php\n\nimport \"fmt\"\n\n$p = &$a\n$v = *$p\n*$p = 2\n"
 	out, err := formatter.Source(in)
 	if err != nil {
 		t.Fatal(err)
@@ -89,8 +89,8 @@ func TestGoPointerOperatorsKeepTheirSpelling(t *testing.T) {
 // A folded go conversion prints the call back: the value alone would read as php's width.
 func TestGoConversionPrintsItsType(t *testing.T) {
 	t.Parallel()
-	in := "<?php\n\nuse Runtime\\Go;\n\nvar_dump(-int8(-128));\nvar_dump(uint8(-1));\nvar_dump(float32(0.5));\n"
-	want := "<?php\n\nuse Runtime\\Go\n\nvar_dump(-int8(-128))\nvar_dump(uint8(255))\nvar_dump(float32(0.5))\n"
+	in := "<?php\n\nimport \"fmt\";\n\nvar_dump(-int8(-128));\nvar_dump(uint8(-1));\nvar_dump(float32(0.5));\n"
+	want := "<?php\n\nimport \"fmt\"\n\nvar_dump(-int8(-128))\nvar_dump(uint8(255))\nvar_dump(float32(0.5))\n"
 	out, err := formatter.Source(in)
 	if err != nil {
 		t.Fatal(err)
@@ -104,7 +104,7 @@ func TestGoConversionPrintsItsType(t *testing.T) {
 // way php's own `use` shortens a name the file imported.
 func TestGoImportShortensTheAreaName(t *testing.T) {
 	t.Parallel()
-	in := "<?php\n\nuse Runtime\\Go;\n\nimport \"strings\";\n\necho Runtime\\Go\\Strings\\ToUpper(\"a\");\n"
+	in := "<?php\n\nimport \"strings\";\n\necho Runtime\\Go\\Strings\\ToUpper(\"a\");\n"
 	out, err := formatter.Source(in)
 	if err != nil {
 		t.Fatal(err)

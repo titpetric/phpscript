@@ -33,7 +33,7 @@ func keepsSemicolon(line string) bool {
 func isGoRuntimeSource(src string) bool {
 	for _, line := range strings.Split(src, "\n") {
 		line = strings.TrimSpace(line)
-		if strings.HasPrefix(line, `import "`) || strings.HasPrefix(strings.ToLower(line), "use runtime\\go") {
+		if strings.HasPrefix(line, `import "`) {
 			return true
 		}
 	}

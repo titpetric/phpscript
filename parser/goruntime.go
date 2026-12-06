@@ -8,39 +8,35 @@ import (
 	"github.com/titpetric/phpscript/modelutil"
 )
 
-// The go runtime is the only binding area a file opts into. `use Runtime\Go`
-// binds go's builtin names for the rest of that file. A bare `make(...)` is the
-// binding, not a name php resolves, and the call prints as the source wrote it.
-// That keeps the formatter round-tripping.
+// The go runtime is the only binding area a file opts into. An `import "pkg"`
+// selects it and binds go's builtin names for the rest of that file. A bare
+// `make(...)` is the binding, not a name php resolves, and the call prints as
+// the source wrote it. That keeps the formatter round-tripping.
 //
-// The binding is per file, as each `use` is. It wins over the enclosing
+// The binding is per file, as each import is. It wins over the enclosing
 // namespace: a file that imported go's `make` meant go's. php resolves an
 // imported name first, before any other. It binds the exact spelling go uses.
 // The case folds php allows do not apply. A file that writes `Make()` reaches
 // php.
 //
+// A php `use` imports a namespace as it imports any name. It installs the area
+// at run time and selects no go syntax.
+//
 // A qualified call needs no import. It resolves in both the parser and the
 // runtime: `\strlen($s)` is php's whatever the file imported, and
 // `Runtime\Go\make(...)` is go's.
 
-// useGo records a `use Runtime\Go` import, ignoring a leading separator and case.
-func (p *parser) useGo(name string) {
-	if strings.EqualFold(strings.Trim(name, "\\"), modelutil.GoNamespace) {
-		p.goRuntime = true
-	}
-}
-
-// isGoErrorType reports whether a catch type names go's error.
+// isGoErrorType reports a catch type naming go's error.
 func isGoErrorType(name string) bool {
 	return strings.EqualFold(strings.TrimPrefix(strings.TrimSpace(name), "\\"), "error")
 }
 
-// goBound reports whether this file's imports bind a bare name.
+// goBound reports a bare name bound by this file's imports.
 func (p *parser) goBound(name string) bool {
 	return p.goRuntime && modelutil.GoBuiltin(name)
 }
 
-// atGoSlice reports whether a type position opens a `[]T` type.
+// atGoSlice reports a type position opening []T.
 func (p *parser) atGoSlice() bool {
 	if !p.goRuntime || !p.isOp("[") || !p.isOpAt(1, "]") {
 		return false
@@ -48,12 +44,12 @@ func (p *parser) atGoSlice() bool {
 	return p.peek(2).kind == tIdent || p.isOpAt(2, "[") || p.isOpAt(2, "\\") || p.isOpAt(2, "*")
 }
 
-// atGoPointer reports whether a type position opens go's `*T` pointer type.
+// atGoPointer reports a type position opening go's *T pointer.
 func (p *parser) atGoPointer() bool {
 	return p.goRuntime && p.isOp("*")
 }
 
-// atGoMake reports whether the call ahead reads `make([]` as a type expression.
+// atGoMake reports a make call written with a type argument.
 func (p *parser) atGoMake(name string) bool {
 	return name == "make" && p.isOpAt(1, "[") && p.isOpAt(2, "]")
 }
@@ -85,7 +81,7 @@ func (p *parser) parseGoMakeArgs() ([]model.Expr, error) {
 	return p.exprs.take(mark), p.eatOp(")")
 }
 
-// parseGoTypeArg reads a type spelling into its value and formatter source.
+// parseGoTypeArg reads a type spelling as a value and a formatter source.
 func (p *parser) parseGoTypeArg() (model.Expr, error) {
 	dims := ""
 	for p.isOp("[") && p.isOpAt(1, "]") {
@@ -157,9 +153,14 @@ func goLitValue(arg model.Expr) (any, bool) {
 	return nil, false
 }
 
-// atGoSliceLit reports whether the tokens ahead open a typed slice literal.
+// atGoSliceLit reports a typed slice literal in a go runtime file.
 func (p *parser) atGoSliceLit() bool {
-	if !p.goRuntime || !p.isOp("[") || !p.isOpAt(1, "]") {
+	return p.goRuntime && p.goSliceLitAhead()
+}
+
+// goSliceLitAhead reports a typed slice literal opening next.
+func (p *parser) goSliceLitAhead() bool {
+	if !p.isOp("[") || !p.isOpAt(1, "]") {
 		return false
 	}
 	i := 0
@@ -169,21 +170,71 @@ func (p *parser) atGoSliceLit() bool {
 	if p.isOpAt(i, "{") {
 		return true
 	}
-	if tok := p.peek(i); tok.kind == tIdent && tok.val == "map" && p.isOpAt(i+1, "[") {
-		return true
-	}
-	if p.peek(i).kind != tIdent {
+	end, ok := p.goTypeEnd(i)
+	return ok && p.isOpAt(end, "{")
+}
+
+// goMapLitAhead reports a typed map literal after its map name.
+func (p *parser) goMapLitAhead() bool {
+	if !p.isOp("[") {
 		return false
+	}
+	keyEnd, ok := p.bracketEnd(0)
+	if !ok {
+		return false
+	}
+	typeEnd, ok := p.goTypeEnd(keyEnd)
+	return ok && p.isOpAt(typeEnd, "{")
+}
+
+// goTypeEnd returns the index after one type spelling at i.
+func (p *parser) goTypeEnd(i int) (int, bool) {
+	for p.isOpAt(i, "[") && p.isOpAt(i+1, "]") {
+		i += 2
+	}
+	tok := p.peek(i)
+	if tok.kind != tIdent {
+		return i, false
+	}
+	if tok.val == "map" && p.isOpAt(i+1, "[") {
+		end, ok := p.bracketEnd(i + 1)
+		if !ok {
+			return i, false
+		}
+		return p.goTypeEnd(end)
 	}
 	i++
 	for p.isOpAt(i, ".") || p.isOpAt(i, "\\") {
 		i++
 		if p.peek(i).kind != tIdent {
-			return false
+			return i, false
 		}
 		i++
 	}
-	return p.isOpAt(i, "{")
+	return i, true
+}
+
+// bracketEnd reads the bracket at i and answers the index after it.
+func (p *parser) bracketEnd(i int) (int, bool) {
+	depth := 0
+	for ; ; i++ {
+		tok := p.peek(i)
+		if tok.kind == tEOF {
+			return i, false
+		}
+		if tok.kind != tOp {
+			continue
+		}
+		switch tok.val {
+		case "[":
+			depth++
+		case "]":
+			depth--
+			if depth == 0 {
+				return i + 1, true
+			}
+		}
+	}
 }
 
 // parseGoListLiteral reads `[a, b]` as a slice, or `[]T{...}` as a typed one.
@@ -411,7 +462,7 @@ func (p *parser) parseGoElided(elemType string) (model.Expr, error) {
 	return nil, fmt.Errorf("line %d: a braced entry needs a slice or map element type, and %s is neither", line, elemType)
 }
 
-// splitGoLitMap splits a map[K]V spelling into its key and value types.
+// splitGoLitMap answers a map[K]V spelling's key and value types.
 func splitGoLitMap(name string) (keyName, valName string, ok bool) {
 	rest, ok := strings.CutPrefix(name, "map[")
 	if !ok {

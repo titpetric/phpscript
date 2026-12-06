@@ -17,7 +17,7 @@ import (
 //
 // A namespace registers and resolves under a case-insensitive key, as every
 // other name PHP resolves does. The import drops a leading separator:
-// `use \Runtime\Go` and `use Runtime\Go` name the same namespace.
+// `use \Acme\Store` and `use Acme\Store` name the same namespace.
 //
 // The install outlives the program that imported it, and no call un-registers
 // a binding: a runtime serving a second program keeps what the first one
@@ -31,8 +31,7 @@ var namespaces struct {
 	names      map[string]string
 }
 
-// RegisterNamespace contributes the installer a `use name` import runs. It
-// drops a nil installer and an empty name.
+// RegisterNamespace contributes the installer an import of name runs, dropping a nil one.
 func RegisterNamespace(name string, installer func(*Runtime)) {
 	if name == "" || installer == nil {
 		return
@@ -47,8 +46,7 @@ func RegisterNamespace(name string, installer func(*Runtime)) {
 	namespaces.names[foldName(name)] = strings.Trim(name, "\\")
 }
 
-// Namespaces lists the opt-in namespaces by the spelling they registered under,
-// sorted: the areas a script imports and the default runtime leaves out.
+// Namespaces lists the registered namespaces by spelling, sorted.
 func Namespaces() []string {
 	namespaces.Lock()
 	defer namespaces.Unlock()
@@ -68,8 +66,7 @@ func NamespaceInstaller(name string) (func(*Runtime), bool) {
 	return installer, ok
 }
 
-// UseNamespace installs the bindings contributed for an imported namespace,
-// once per runtime, and reports whether it installed any.
+// UseNamespace installs a namespace's bindings once and reports whether any arrived.
 func (rt *Runtime) UseNamespace(name string) bool {
 	installer, ok := NamespaceInstaller(name)
 	if !ok {

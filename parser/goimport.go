@@ -8,9 +8,9 @@ import (
 )
 
 // `import "net/http"` is the go runtime's second import, an overlay the runtime
-// lays over this grammar. A file that opened with `use Runtime\Go;` may write
-// it; any other file reads `import` as an ordinary name, and the statement, the
-// dot, the packages stay out of php's grammar.
+// lays over this grammar. The statement selects the go runtime for the file; a
+// file that writes none reads `import` as an ordinary name, and the dot and the
+// packages stay out of php's grammar.
 //
 // The binding names an area: the path resolves through modelutil.GoImportArea,
 // the statement is the `use Runtime\Go\Net\HTTP` the runtime already installs,

@@ -45,14 +45,11 @@ func TestGoStyleKeepsBlockComment(t *testing.T) {
 	}
 }
 
-// TestIsGoRuntimeSource covers the two spellings a template file writes.
+// TestIsGoRuntimeSource covers the statement a go runtime file writes.
 func TestIsGoRuntimeSource(t *testing.T) {
 	t.Parallel()
 	if !isGoRuntimeSource("<?php\nimport \"net/http\";\n") {
 		t.Error("an import did not mark the file")
-	}
-	if !isGoRuntimeSource("<?php\nuse Runtime\\Go;\n") {
-		t.Error("a use did not mark the file")
 	}
 	if isGoRuntimeSource("<?php\necho \"hello\";\n") {
 		t.Error("a php file was marked")

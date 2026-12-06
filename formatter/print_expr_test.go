@@ -109,8 +109,8 @@ func TestFirstClassCallableIsNotACall(t *testing.T) {
 // the formatter.
 func TestGoBuiltinCallKeepsItsSpelling(t *testing.T) {
 	t.Parallel()
-	in := "<?php\n\nuse Runtime\\Go;\n\n$s = make([]int64, 0, 10);\n$s = append($s, int64($n));\necho len($s), cap($s);\n"
-	want := "<?php\n\nuse Runtime\\Go\n\n$s = make([]int64, 0, 10)\n$s = append($s, int64($n))\necho len($s), cap($s)\n"
+	in := "<?php\n\nimport \"fmt\";\n\n$s = make([]int64, 0, 10);\n$s = append($s, int64($n));\necho len($s), cap($s);\n"
+	want := "<?php\n\nimport \"fmt\"\n\n$s = make([]int64, 0, 10)\n$s = append($s, int64($n))\necho len($s), cap($s)\n"
 	out, err := formatter.Source(in)
 	if err != nil {
 		t.Fatal(err)

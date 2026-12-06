@@ -14,8 +14,8 @@ import (
 	"github.com/titpetric/phpscript/runner"
 )
 
-// The Runtime\Go bindings are go's builtins, reached with `use Runtime\Go`.
-// A script opts in by importing the namespace. They form a binding
+// The Runtime\Go bindings are go's builtins, reached through an import
+// statement. A script opts in by importing the namespace. They form a binding
 // area no runtime installs by default: `make` and `len` are not php's. A
 // program importing neither keeps the surface php defines. The import
 // installs them where stdlib.Mount would install an area every runtime holds.
