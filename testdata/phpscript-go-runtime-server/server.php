@@ -12,6 +12,7 @@
 // again. There is no time limit under this runtime: the process runs until it
 // is signalled.
 
+import "net"
 import "net/http"
 import "encoding/json"
 import "os"
@@ -19,33 +20,18 @@ import "time"
 import "fmt"
 
 class Server {
-	// An unset counter reads as int("")'s zero, and the check after it names the default.
 	function config(): array {
-		$addr = getenv("TESTSERVER_ADDR") ?? "127.0.0.1:8099"
-		$workers = int(getenv("TESTSERVER_WORKERS"))
-		if ($workers < 1) {
-			$workers = numcpu()
+		$addr = getenv("TESTSERVER_ADDR")
+		if ($addr == null) {
+			$addr = "127.0.0.1:8099"
 		}
-		if ($workers < 2) {
-			$workers = 2
-		}
-
-		$queue = int(getenv("TESTSERVER_QUEUE"))
-		if ($queue < 1) {
-			$queue = 64
-		}
-
-		return {
-			"addr": $addr,
-			"workers": $workers,
-			"queue": $queue,
-		}
+		return {"addr": $addr}
 	}
 
 	// $this->index is the method read without parentheses, a callable bound to
 	// this object, and handle() registers it.
 	function mount(): http.ServeMux {
-		$mux = new http.ServeMux
+		$mux = http.NewServeMux()
 
 		// '{$}' anchors the root; a bare 'GET /' is a ServeMux subtree.
 		$mux->handle('GET /{$}', $this->index)
@@ -59,8 +45,8 @@ class Server {
 
 	// The route table is one template call: ob_start() captures the echoed
 	// fragment and the page echoes what it returned.
-	function index(http.ResponseWriter $w, *http.Request $r): void {
-		header("Content-Type: text/html; charset=utf-8")
+	function index(http.ResponseWriter $w, *http.Request $r) {
+		$w->header()->set("Content-Type", "text/html; charset=utf-8")
 
 		$routes = [
 			{"path": "/", "what": "this page, the root anchor"},
@@ -96,8 +82,8 @@ class Server {
 		<?php
 	}
 
-	function hello(http.ResponseWriter $w, *http.Request $r): void {
-		header("Content-Type: text/plain; charset=utf-8")
+	function hello(http.ResponseWriter $w, *http.Request $r) {
+		$w->header()->set("Content-Type", "text/plain; charset=utf-8")
 		$name = $r->url->query()->get("name")
 		if ($name == "") {
 			$name = "world"
@@ -105,13 +91,13 @@ class Server {
 		echo "hello " . $name . "\n"
 	}
 
-	function showUser(http.ResponseWriter $w, *http.Request $r): void {
-		header("Content-Type: application/json")
+	function showUser(http.ResponseWriter $w, *http.Request $r) {
+		$w->header()->set("Content-Type", "application/json")
 		json.NewEncoder($w)->encode({"id": $r->pathValue("id"), "path": $r->url->path})
 	}
 
-	function echoRequest(http.ResponseWriter $w, *http.Request $r): void {
-		header("Content-Type: application/json")
+	function echoRequest(http.ResponseWriter $w, *http.Request $r) {
+		$w->header()->set("Content-Type", "application/json")
 		json.NewEncoder($w)->encode({
 			"method": $r->method,
 			"path": $r->url->path,
@@ -121,31 +107,27 @@ class Server {
 		})
 	}
 
-	// The ticks finish either way: the work is the transaction that already
-	// committed, and only the response nobody waits for is dropped.
-	function slow(http.ResponseWriter $w, *http.Request $r): void {
-		http.IgnoreUserAbort()
-
+	function slow(http.ResponseWriter $w, *http.Request $r) {
 		$ticks = 0
 		while ($ticks < 20) {
 			time.Sleep("100ms")
 			$ticks++
-			if (http.Aborted($r)) {
+			if ($r->context()->err() != null) {
 				break
 			}
 		}
 
-		if (http.Aborted($r)) {
+		if ($r->context()->err() != null) {
 			fmt.Fprintf(os.Stderr, "aborted after %d ticks, response skipped\n", $ticks)
 			return
 		}
 
-		header("Content-Type: text/plain; charset=utf-8")
+		$w->header()->set("Content-Type", "text/plain; charset=utf-8")
 		echo "waited " . $ticks . " ticks, still connected\n"
 	}
 
-	function info(http.ResponseWriter $w, *http.Request $r): void {
-		header("Content-Type: application/json")
+	function info(http.ResponseWriter $w, *http.Request $r) {
+		$w->header()->set("Content-Type", "application/json")
 		json.NewEncoder($w)->encode({
 			"sapi": "go",
 			"method": $r->method,
@@ -154,17 +136,13 @@ class Server {
 		})
 	}
 
-	function run(): void {
+	function run() {
 		$config = $this->config()
-		$http = new http.Server($config["addr"], $this->mount(), $config["workers"], $config["queue"])
-		$bound = $http->listen()
+		$listener = net.Listen("tcp", $config["addr"])
 
-		echo "serving on http://" . $bound . " until the process is signalled\n"
+		echo "serving on http://" . $listener->addr()->string() . " until the process is signalled\n"
 
-		// Returns when the host context ends, which is Ctrl-C, SIGTERM or a
-		// reload. The close after it lets the requests in flight finish.
-		$http->wait()
-		$http->close()
+		http.Serve($listener, $this->mount())
 	}
 }
 

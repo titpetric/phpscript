@@ -33,13 +33,7 @@ type Server struct {
 	stopped chan struct{}
 }
 
-// NewServer builds a server for $addr answering through $handler, an HTTP\Mux
-// or anything else that answers a request. Building one binds no address:
-// listen() binds the address.
-//
-// $workers is how many requests the server answers at once, the number of
-// cores when omitted; the next argument sets the queue depth, 1024 when
-// omitted. docs/use-cases/http-server.md states the sizing rules.
+// NewServer builds a server for $addr answering through $handler; listen() binds the address.
 func NewServer(rt *runner.Runtime, addr string, handler any, workers ...int64) (*Server, error) {
 	if addr == "" {
 		return nil, fmt.Errorf("HTTP\\Server: addr is required")
@@ -58,9 +52,7 @@ func NewServer(rt *runner.Runtime, addr string, handler any, workers ...int64) (
 	return &Server{rt: rt, addr: addr, handler: routed, workers: count, queue: depth}, nil
 }
 
-// listen binds the address, starts answering, and returns the address it
-// bound. It does not block: the script goes on. It calls wait() when its work
-// completes.
+// Listen binds the address, starts answering, and returns the address it bound.
 func (s *Server) Listen() (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -98,11 +90,7 @@ func (s *Server) Wait() {
 	<-s.rt.Context().Done()
 }
 
-// Shutdown is http.Server.Shutdown with a second of grace, then Close.
-//
-// It returns no value and throws no error: a register_shutdown_function
-// callback has nowhere to put one. Calling it twice, or without having
-// listened, is not an error either.
+// Shutdown stops the server with a second of grace, then Close, and returns no value.
 func (s *Server) Shutdown() {
 	server, stopped := s.take()
 	if server == nil {
@@ -122,9 +110,7 @@ func (s *Server) Shutdown() {
 	}
 }
 
-// close stops the server at once, dropping everything in flight, and returns
-// the error shutdown() swallows. To let a request in flight finish, a script
-// calls shutdown().
+// Close stops the server at once and returns the error shutdown() swallows.
 func (s *Server) Close() error {
 	server, stopped := s.take()
 	if server == nil {

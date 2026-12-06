@@ -223,6 +223,15 @@ func invokeAny(rt *Runtime, fn any, args []any) (result any, err error) {
 
 // coerceArgOn coerces v for a call on rt, binding a callable to rt.
 func coerceArgOn(rt *Runtime, v any, want reflect.Type) (reflect.Value, bool) {
+	// net/http calls a handler on its own goroutine, so the callable runs on a
+	// worker fork rather than the runtime that registered it.
+	if isHandlerType(want) {
+		if callable, err := rt.AsCallable(v); err == nil {
+			if rv := reflect.ValueOf(rt.HandlerFunc(callable)); rv.Type().AssignableTo(want) {
+				return rv, true
+			}
+		}
+	}
 	if want == nil || want.Kind() != reflect.Func {
 		return coerceArg(want, v)
 	}

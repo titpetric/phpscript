@@ -26,11 +26,7 @@ import (
 // no `global` statement (docs/design.md), and request state exists only when a
 // host seeds it. Two forks running the same declaration answer the same thing.
 
-// Fork returns a runtime that runs the same symbols as this one, writes to w
-// and shares its parse and bytecode caches. It holds no part of an execution
-// and runs safely on a separate goroutine. It installs the whole standard
-// library; a Pool forks per worker and not per request. The file comment above
-// is the arrangement.
+// Fork returns a runtime that runs the same symbols as this one and holds no execution state.
 func (rt *Runtime) Fork(w io.Writer) *Runtime {
 	child := newRuntime(w, rt.opts)
 	child.flat = rt.flat
@@ -124,8 +120,7 @@ func copyEntries(dst, src map[string]*funcEntry) {
 	}
 }
 
-// InvokeNamed runs the PHP function name with args, on a clean stack. A
-// closure is not callable this way: it holds its defining scope.
+// InvokeNamed runs the PHP function name with args on a clean stack.
 func (rt *Runtime) InvokeNamed(name string, args ...any) (any, error) {
 	if err := rt.runPrelude(); err != nil {
 		return nil, err
@@ -149,13 +144,7 @@ func (rt *Runtime) DeclaredPrograms() map[*model.Program]string {
 // SetPreparer records the host's binding installer, for Fork to replay.
 func (rt *Runtime) SetPreparer(prepare func(*Runtime)) { rt.prepare = prepare }
 
-// InvokeClosure runs a closure declaration on this runtime, in a scope holding
-// its arguments alone.
-//
-// It runs on the caller's runtime and does not get the closure's defining scope:
-// Captures must be false for the result to mean anything. A
-// fresh statics bag per call is the other half: two goroutines running the same
-// declaration accumulate into nothing shared.
+// InvokeClosure runs a closure declaration on this runtime, in a scope holding its arguments alone.
 func (rt *Runtime) InvokeClosure(decl *model.Closure, args ...any) (any, error) {
 	if decl == nil {
 		return nil, &LookupError{Symbol: "closure", Reason: "no declaration"}

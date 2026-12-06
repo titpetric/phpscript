@@ -5,7 +5,6 @@ import (
 
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib/go/gobind"
-	pshttp "github.com/titpetric/phpscript/stdlib/ps/http"
 )
 
 func init() {
@@ -23,6 +22,8 @@ func init() {
 			Bind("NewServeMux", http.NewServeMux).
 			// Runtime\Go\Net\HTTP\ListenAndServe listens on $addr with $handler.
 			Bind("ListenAndServe", http.ListenAndServe).
+			// Runtime\Go\Net\HTTP\Serve answers requests on $listener with $handler.
+			Bind("Serve", http.Serve).
 			// Runtime\Go\Net\HTTP\StatusText returns the text of status code $code, or the empty string.
 			Bind("StatusText", http.StatusText).
 			// Runtime\Go\Net\HTTP\Error answers $w with status $code, its text from $msg.
@@ -59,7 +60,5 @@ func init() {
 			Type(http.Client{}).
 			Type(http.Server{}).
 			Register(rt)
-		// The server host runs the script; Runtime\PS\HTTP owns the class.
-		pshttp.RegisterGoServer(rt)
 	})
 }

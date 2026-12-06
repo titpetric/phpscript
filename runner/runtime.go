@@ -233,6 +233,9 @@ type Runtime struct {
 	boxedStrings map[string]any
 	helpers      map[string]func(...any) (any, error)
 
+	// handlerPool holds the forks an http handler runs PHP on. See HandlerFunc.
+	handlerPool *Pool
+
 	// envMu guards envFree, the free list of reusable evaluation environments,
 	// and scopeFree, the free list of call scopes user-function invocations
 	// reuse; maxFreeEnvs bounds both.
@@ -334,8 +337,7 @@ func (rt *Runtime) Exit(code int) error {
 	return &ExitError{Code: code}
 }
 
-// Output returns the writer script output goes to. An active PushOutput makes
-// that writer the innermost; it passes nothing on.
+// Output returns the writer script output goes to.
 func (rt *Runtime) Output() io.Writer {
 	if n := len(rt.outStack); n > 0 {
 		return rt.outStack[n-1]
@@ -437,8 +439,7 @@ func (rt *Runtime) FreezeStdlib() {
 	rt.envShared = true
 }
 
-// ResetSession prepares the runtime for another program: new output and stdin,
-// empty globals and user declarations. Host functions and the caches stay.
+// ResetSession prepares the runtime for another program: new output and stdin, empty globals and declarations.
 func (rt *Runtime) ResetSession(out io.Writer, stdin io.Reader) {
 	rt.resetExecution(out, stdin)
 	// The closures a hoist installed have to come out of the function table
@@ -536,9 +537,7 @@ func (rt *Runtime) Reset(out io.Writer, stdin io.Reader) {
 	rt.classMap.reset()
 }
 
-// SetContext installs the lifecycle context auto-injected into registered Go
-// callables whose first parameter is a context.Context (constructors, methods,
-// functions). Defaults to context.Background().
+// SetContext installs the lifecycle context auto-injected into registered Go callables.
 func (rt *Runtime) SetContext(ctx context.Context) {
 	if ctx == nil {
 		ctx = context.Background()
@@ -627,10 +626,7 @@ func (rt *Runtime) WorkDirPath() string { return rootPath(rt.opts.WorkDir) }
 // ResolvePath maps a script's path onto the source filesystem.
 func (rt *Runtime) ResolvePath(p string) string { return rt.resolveFSPath(p) }
 
-// SetWorkDir moves the working directory and reports whether it could. A
-// relative path resolves against the current directory, an absolute path
-// against the source root. Neither climbs out. The directory is per-runtime
-// state and os.Chdir is never called; a path naming no directory returns false.
+// SetWorkDir moves the working directory and reports whether it could.
 func (rt *Runtime) SetWorkDir(dir string) bool {
 	target := rt.resolveFSPath(dir)
 	if target == "" {
@@ -655,8 +651,7 @@ func (rt *Runtime) Mail() model.MailProvider { return rt.opts.Mail }
 // WritablePaths returns the configured writable path whitelist.
 func (rt *Runtime) WritablePaths() []string { return append([]string(nil), rt.opts.WritablePaths...) }
 
-// UploadFileMode returns the mode move_uploaded_file() sets on a stored upload,
-// which is DefaultUploadFileMode unless the host configured one.
+// UploadFileMode returns the mode move_uploaded_file() sets on a stored upload.
 func (rt *Runtime) UploadFileMode() FileMode {
 	if rt.opts.UploadFileMode == 0 {
 		return DefaultUploadFileMode
