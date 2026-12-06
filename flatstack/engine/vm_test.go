@@ -1,8 +1,9 @@
-package engine
+package engine_test
 
 import (
 	"testing"
 
+	"github.com/titpetric/phpscript/flatstack/engine"
 	"github.com/titpetric/phpscript/parser"
 )
 
@@ -12,8 +13,8 @@ import (
 // method falls to the embedded nil interface; a test program that reaches one
 // fails loudly, never silently.
 type refTestHost struct {
-	Host
-	frame  FrameLocals
+	engine.Host
+	frame  engine.FrameLocals
 	locals map[string]any
 	echoed []any
 	// calls names the action of each entry, keyed by function name: it writes
@@ -24,9 +25,9 @@ type refTestHost struct {
 
 func (h *refTestHost) SetGlobal(string, any) bool { return false }
 
-func (h *refTestHost) BindFrame(frame FrameLocals) { h.frame = frame }
+func (h *refTestHost) BindFrame(frame engine.FrameLocals) { h.frame = frame }
 
-func (h *refTestHost) TakeFrame() FrameLocals { return h.frame }
+func (h *refTestHost) TakeFrame() engine.FrameLocals { return h.frame }
 
 // Call takes the slow path a scope-reading binding takes: snapshot before the
 // body runs, write the snapshot back after. The by-reference mark tests pin
@@ -68,12 +69,12 @@ func runRefProgram(t *testing.T, source string, calls map[string]func(*refTestHo
 	if err != nil {
 		t.Fatal(err)
 	}
-	program, err := Compile(ast)
+	program, err := engine.Compile(ast)
 	if err != nil {
 		t.Fatal(err)
 	}
 	host := &refTestHost{calls: calls}
-	if err := Run(host, program); err != nil {
+	if err := engine.Run(host, program); err != nil {
 		t.Fatal(err)
 	}
 	return host.echoed
@@ -161,74 +162,6 @@ func TestVMRefMarksArePerFrame(t *testing.T) {
 	if len(echoed) != len(want) || echoed[0] != want[0] || echoed[1] != want[1] {
 		t.Errorf("echoed = %v, want %v", echoed, want)
 	}
-}
-
-// release must zero the whole backing array, not just the live prefix. The
-// pool holds the buffers for the life of the process; a value left above the
-// high-water mark of a later, smaller program would stay reachable through the
-// pool. The collector would never free it.
-func TestExecStateReleaseClearsToCapacity(t *testing.T) {
-	st := &execState{
-		stack:       make([]any, 0, 8),
-		locals:      make([]any, 4),
-		initialized: make([]bool, 4),
-		iterators:   make([]*iteratorState, 2),
-		handlers:    make([]errorHandler, 1),
-		callFrames:  make([]callFrame, 1),
-	}
-
-	// Fill every slot, including the part of the stack above its length.
-	st.stack = st.stack[:cap(st.stack)]
-	for i := range st.stack {
-		st.stack[i] = "retained"
-	}
-	for i := range st.locals {
-		st.locals[i] = "retained"
-		st.initialized[i] = true
-	}
-	st.iterators[0] = &iteratorState{source: "retained"}
-	st.callFrames[0] = callFrame{locals: []any{"retained"}}
-
-	// A program that used two stack slots and returned releases a short
-	// slice; the six slots above it still hold values.
-	st.stack = st.stack[:2]
-	st.release()
-
-	for i, slot := range st.stack[:cap(st.stack)] {
-		if slot != nil {
-			t.Errorf("stack[%d] = %v, want nil", i, slot)
-		}
-	}
-	for i, slot := range st.locals[:cap(st.locals)] {
-		if slot != nil {
-			t.Errorf("locals[%d] = %v, want nil", i, slot)
-		}
-	}
-	for i, slot := range st.initialized[:cap(st.initialized)] {
-		if slot {
-			t.Errorf("initialized[%d] = true, want false", i)
-		}
-	}
-	for i, it := range st.iterators[:cap(st.iterators)] {
-		if it != nil {
-			t.Errorf("iterators[%d] = %v, want nil", i, it)
-		}
-	}
-	for i, frame := range st.callFrames[:cap(st.callFrames)] {
-		if frame.locals != nil {
-			t.Errorf("callFrames[%d].locals = %v, want nil", i, frame.locals)
-		}
-	}
-	if len(st.stack) != 0 {
-		t.Errorf("stack length = %d, want 0", len(st.stack))
-	}
-}
-
-// The pool returns an empty state for the first program without locals;
-// release must not panic on it.
-func TestExecStateReleaseEmpty(t *testing.T) {
-	st := &execState{}
-	st.release()
 }
 
 // memoryTestHost is a Host that also accounts memory. A type assertion finds

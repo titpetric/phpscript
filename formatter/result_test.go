@@ -1,8 +1,10 @@
-package formatter
+package formatter_test
 
 import (
 	"errors"
 	"testing"
+
+	"github.com/titpetric/phpscript/formatter"
 )
 
 // TestResult covers the two outcomes the formatter reports per file. Skipped
@@ -10,13 +12,13 @@ import (
 // to tell a rewrite from a refusal.
 func TestResult(t *testing.T) {
 	t.Parallel()
-	formatted := Result{Path: "a.php", Changed: true}
+	formatted := formatter.Result{Path: "a.php", Changed: true}
 	if formatted.Skipped != nil {
 		t.Errorf("a formatted file carries a skip reason: %v", formatted.Skipped)
 	}
 
 	reason := errors.New("parse error")
-	skipped := Result{Path: "b.php", Skipped: reason}
+	skipped := formatter.Result{Path: "b.php", Skipped: reason}
 	if skipped.Changed {
 		t.Error("a skipped file is reported as changed")
 	}
@@ -26,7 +28,7 @@ func TestResult(t *testing.T) {
 
 	// A file the formatter read and found nothing to change in is neither
 	// changed nor skipped.
-	unchanged := Result{Path: "c.php"}
+	unchanged := formatter.Result{Path: "c.php"}
 	if unchanged.Changed || unchanged.Skipped != nil {
 		t.Errorf("an unchanged file reports as %+v", unchanged)
 	}

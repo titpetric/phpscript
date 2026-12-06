@@ -1,7 +1,9 @@
-package formatter
+package formatter_test
 
 import (
 	"testing"
+
+	"github.com/titpetric/phpscript/formatter"
 )
 
 // TestComment covers the fields the printer places a comment by. The AST holds
@@ -9,7 +11,7 @@ import (
 // starts below its line; that makes Line the field everything depends on.
 func TestComment(t *testing.T) {
 	t.Parallel()
-	comments := CollectComments("<?php\n// first\n$a = 1;\n/* second */\n$b = 2;\n")
+	comments := formatter.CollectComments("<?php\n// first\n$a = 1;\n/* second */\n$b = 2;\n")
 	if len(comments) != 2 {
 		t.Fatalf("CollectComments found %d comments, want 2: %+v", len(comments), comments)
 	}
@@ -25,7 +27,7 @@ func TestComment(t *testing.T) {
 		}
 	}
 
-	if got := CollectComments("<?php $a = 1;"); len(got) != 0 {
+	if got := formatter.CollectComments("<?php $a = 1;"); len(got) != 0 {
 		t.Errorf("CollectComments found %d comments in source holding none", len(got))
 	}
 }

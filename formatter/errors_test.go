@@ -1,9 +1,11 @@
-package formatter
+package formatter_test
 
 import (
 	"errors"
 	"fmt"
 	"testing"
+
+	"github.com/titpetric/phpscript/formatter"
 )
 
 // TestSkipError covers the error the formatter reports for a refused file.
@@ -13,7 +15,7 @@ import (
 func TestSkipError(t *testing.T) {
 	t.Parallel()
 	reason := errors.New("unexpected token")
-	err := &SkipError{Path: "src/index.php", Reason: reason}
+	err := &formatter.SkipError{Path: "src/index.php", Reason: reason}
 
 	if got, want := err.Error(), "src/index.php: unexpected token"; got != want {
 		t.Errorf("Error() = %q, want %q", got, want)
@@ -27,7 +29,7 @@ func TestSkipError(t *testing.T) {
 
 	// Through a wrapper: a caller up the stack reads it this way.
 	wrapped := fmt.Errorf("formatting: %w", err)
-	var skip *SkipError
+	var skip *formatter.SkipError
 	if !errors.As(wrapped, &skip) {
 		t.Fatal("errors.As did not find the SkipError through a wrapper")
 	}

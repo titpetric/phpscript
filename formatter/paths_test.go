@@ -1,10 +1,12 @@
-package formatter
+package formatter_test
 
 import (
 	"errors"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/titpetric/phpscript/formatter"
 )
 
 // write puts src in a temporary directory and returns the path. Each case
@@ -18,92 +20,91 @@ func write(t *testing.T, name, src string) string {
 	return path
 }
 
-// TestFile covers the rewrite and its report: the formatter writes an
+// TestFile covers the rewrite and its report. The formatter writes an
 // unformatted file back and calls it changed. A formatted file stays untouched,
-// reported unchanged. A caller running this across a tree counts the
-// second result to decide whether anything moved.
+// reported unchanged. A caller running this across a tree counts the second
+// result to decide whether anything moved. A refused file stays byte for byte
+// unchanged and answers a *SkipError naming it, while a path that is not there
+// answers the read error unchanged.
 func TestFile(t *testing.T) {
 	t.Parallel()
-	path := write(t, "index.php", "<?php\nif($a){echo 1;}\n")
 
-	changed, err := File(path)
-	if err != nil {
-		t.Fatalf("File: %v", err)
-	}
-	if !changed {
-		t.Error("File reported no change for a file that was not formatted")
-	}
+	t.Run("rewrites an unformatted file", func(t *testing.T) {
+		t.Parallel()
+		path := write(t, "index.php", "<?php\nif($a){echo 1;}\n")
 
-	formatted, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want, err := Source("<?php\nif($a){echo 1;}\n")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(formatted) != want {
-		t.Errorf("the file holds %q, want %q", formatted, want)
-	}
+		changed, err := formatter.File(path)
+		if err != nil {
+			t.Fatalf("File: %v", err)
+		}
+		if !changed {
+			t.Error("File reported no change for a file that was not formatted")
+		}
 
-	// A second pass over the same file changes nothing and a formatter run in
-	// a pipeline reports a clean tree on the run after the one that fixed it.
-	changed, err = File(path)
-	if err != nil {
-		t.Fatalf("File: %v", err)
-	}
-	if changed {
-		t.Error("File reported a change on a file it had already formatted")
-	}
-}
+		formatted, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want, err := formatter.Source("<?php\nif($a){echo 1;}\n")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(formatted) != want {
+			t.Errorf("the file holds %q, want %q", formatted, want)
+		}
 
-// TestFileSkipsWhatItCannotParse covers the refusal: formatting rewrites a
-// file in place. A file the parser cannot read stays byte for byte unchanged
-// and the formatter answers a *SkipError naming the file. A directory of PHP holds
-// valid code this parser does not support; one such file does not stop the
-// rest.
-func TestFileSkipsWhatItCannotParse(t *testing.T) {
-	t.Parallel()
-	source := "<?php\nfunction broken( {\n"
-	path := write(t, "broken.php", source)
+		// A second pass over the same file changes nothing and a formatter run
+		// in a pipeline reports a clean tree on the run after the one that
+		// fixed it.
+		changed, err = formatter.File(path)
+		if err != nil {
+			t.Fatalf("File: %v", err)
+		}
+		if changed {
+			t.Error("File reported a change on a file it had already formatted")
+		}
+	})
 
-	changed, err := File(path)
-	if changed {
-		t.Error("File reported a change for a file it refused")
-	}
+	t.Run("skips a file it cannot parse", func(t *testing.T) {
+		t.Parallel()
+		source := "<?php\nfunction broken( {\n"
+		path := write(t, "broken.php", source)
 
-	var skip *SkipError
-	if !errors.As(err, &skip) {
-		t.Fatalf("File returned %v, want a *SkipError", err)
-	}
-	if skip.Path != path {
-		t.Errorf("the error names %q, want %q", skip.Path, path)
-	}
+		changed, err := formatter.File(path)
+		if changed {
+			t.Error("File reported a change for a file it refused")
+		}
 
-	after, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(after) != source {
-		t.Errorf("the refused file now holds %q, want the source untouched", after)
-	}
-}
+		var skip *formatter.SkipError
+		if !errors.As(err, &skip) {
+			t.Fatalf("File returned %v, want a *SkipError", err)
+		}
+		if skip.Path != path {
+			t.Errorf("the error names %q, want %q", skip.Path, path)
+		}
 
-// TestFileReportsAMissingPath covers a path that does not exist: the read error
-// comes back unchanged, without a *SkipError wrapper. A caller walking a tree
-// must stop on a read failure and continue past a refusal.
-func TestFileReportsAMissingPath(t *testing.T) {
-	t.Parallel()
-	changed, err := File(filepath.Join(t.TempDir(), "absent.php"))
-	if changed {
-		t.Error("File reported a change for a path that is not there")
-	}
-	if !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("File returned %v, want a missing file error", err)
-	}
+		after, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(after) != source {
+			t.Errorf("the refused file now holds %q, want the source untouched", after)
+		}
+	})
 
-	var skip *SkipError
-	if errors.As(err, &skip) {
-		t.Error("a read failure was reported as a skipped file")
-	}
+	t.Run("reports a missing path", func(t *testing.T) {
+		t.Parallel()
+		changed, err := formatter.File(filepath.Join(t.TempDir(), "absent.php"))
+		if changed {
+			t.Error("File reported a change for a path that is not there")
+		}
+		if !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("File returned %v, want a missing file error", err)
+		}
+
+		var skip *formatter.SkipError
+		if errors.As(err, &skip) {
+			t.Error("a read failure was reported as a skipped file")
+		}
+	})
 }

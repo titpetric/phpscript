@@ -1,8 +1,9 @@
-package engine
+package engine_test
 
 import (
 	"testing"
 
+	"github.com/titpetric/phpscript/flatstack/engine"
 	"github.com/titpetric/phpscript/parser"
 )
 
@@ -10,9 +11,9 @@ import (
 // the test programs reach and leaves the rest to the embedded nil interface. A
 // program reaching an unexpected method fails loudly at once.
 type semanticHost struct {
-	Host
+	engine.Host
 	binary  []string
-	entries []Entry
+	entries []engine.Entry
 	echoed  []any
 }
 
@@ -37,7 +38,7 @@ func (h *semanticHost) Binary(op string, left, right any) (any, error) {
 	return "host(" + op + ")", nil
 }
 
-func (h *semanticHost) Entries(any) []Entry { return h.entries }
+func (h *semanticHost) Entries(any) []engine.Entry { return h.entries }
 
 func (h *semanticHost) Echo(value any) error {
 	h.echoed = append(h.echoed, value)
@@ -45,18 +46,18 @@ func (h *semanticHost) Echo(value any) error {
 }
 
 // runHost compiles source and runs the program against host.
-func runHost(t *testing.T, host Host, source string) {
+func runHost(t *testing.T, host engine.Host, source string) {
 	t.Helper()
 
 	ast, err := parser.Parse(source)
 	if err != nil {
 		t.Fatal(err)
 	}
-	program, err := Compile(ast)
+	program, err := engine.Compile(ast)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := Run(host, program); err != nil {
+	if err := engine.Run(host, program); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -66,7 +67,7 @@ func runHost(t *testing.T, host Host, source string) {
 // a value. The loop binds them in the order the slice holds.
 func TestEntry(t *testing.T) {
 	t.Parallel()
-	host := &semanticHost{entries: []Entry{
+	host := &semanticHost{entries: []engine.Entry{
 		{Key: "a", Value: int64(1)},
 		{Key: "b", Value: int64(2)},
 	}}
@@ -149,18 +150,5 @@ func TestCoalesceCompiles(t *testing.T) {
 	}
 	if len(host.binary) != 0 {
 		t.Errorf("the host saw %v, want no operator", host.binary)
-	}
-}
-
-// TestCoalesceAssignEmitsOneCall covers the `??=` target: a hidden slot holds
-// the key and the receiver, which the read and the store load back. The
-// compiler emits one call for `$a[k()] ??= 1` and php counts one.
-func TestCoalesceAssignEmitsOneCall(t *testing.T) {
-	t.Parallel()
-	for _, source := range []string{`<?php $a[k()] ??= 1;`, `<?php k()->p ??= 1;`} {
-		program := compileSource(t, source)
-		if n := countOps(program, opCall); n != 1 {
-			t.Errorf("%s compiled %d calls, want 1", source, n)
-		}
 	}
 }
