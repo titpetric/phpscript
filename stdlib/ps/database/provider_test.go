@@ -1,4 +1,4 @@
-package database
+package database_test
 
 import (
 	"errors"
@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	_ "modernc.org/sqlite"
+
+	pkg "github.com/titpetric/phpscript/stdlib/ps/database"
 )
 
 // TestProvider covers the alias a host names in its runtime options. model
@@ -18,7 +20,7 @@ import (
 // CLI run. A connection resolves before a host has configured anything.
 func TestProvider(t *testing.T) {
 	t.Parallel()
-	var provider Provider = New([]string{"PLATFORM_DB_SHOP=sqlite://:memory:"})
+	var provider pkg.Provider = pkg.New([]string{"PLATFORM_DB_SHOP=sqlite://:memory:"})
 
 	db, err := provider.Open(t.Context(), "shop")
 	if err != nil {
@@ -28,17 +30,17 @@ func TestProvider(t *testing.T) {
 		t.Fatal("Open returned a nil pool")
 	}
 
-	if Default == nil {
+	if pkg.Default == nil {
 		t.Fatal("Default holds no provider, so a CLI run resolves nothing")
 	}
-	if _, err := Default.Open(t.Context()); err != nil {
+	if _, err := pkg.Default.Open(t.Context()); err != nil {
 		t.Errorf("Default.Open() = %v, want the built-in default connection", err)
 	}
 }
 
 func TestDatabaseProviderConnect(t *testing.T) {
 	t.Parallel()
-	provider := NewDatabaseProvider(Open)
+	provider := pkg.NewDatabaseProvider(pkg.Open)
 	provider.Register("test", "sqlite://:memory:")
 
 	db, err := provider.Connect(t.Context(), "test")
@@ -60,7 +62,7 @@ func TestDatabaseProviderConnect(t *testing.T) {
 
 func TestDatabaseProviderOpenError(t *testing.T) {
 	t.Parallel()
-	provider := NewDatabaseProvider(func(string, string) (*DB, error) {
+	provider := pkg.NewDatabaseProvider(func(string, string) (*pkg.DB, error) {
 		return nil, errors.New("test")
 	})
 	provider.Register("test", "sqlite://:memory:")
@@ -77,7 +79,7 @@ func TestDatabaseProviderOpenError(t *testing.T) {
 func TestDatabaseProviderNewAt(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
-	provider := NewAt(root, []string{"PLATFORM_DB_APP=sqlite://app.db"})
+	provider := pkg.NewAt(root, []string{"PLATFORM_DB_APP=sqlite://app.db"})
 
 	db, err := provider.Connect(t.Context(), "app")
 	if err != nil {
@@ -99,16 +101,35 @@ func TestDatabaseProviderNewAt(t *testing.T) {
 // is lowercased, and an entry overrides the environment form.
 func TestNewConnections(t *testing.T) {
 	t.Parallel()
-	provider := NewConnections(
-		[]string{"PLATFORM_DB_SHOP=sqlite://environment.db"},
-		map[string]string{"Shop": "sqlite://map.db", "reports": "sqlite://reports.db"},
+	root := t.TempDir()
+	environment := filepath.Join(root, "environment.db")
+	overriding := filepath.Join(root, "map.db")
+	provider := pkg.NewConnections(
+		[]string{"PLATFORM_DB_SHOP=sqlite://" + environment},
+		map[string]string{"Shop": "sqlite://" + overriding, "reports": "sqlite://" + filepath.Join(root, "reports.db")},
 	)
 
-	if got, ok := provider.credential("shop"); !ok || got != "sqlite://map.db" {
-		t.Errorf("credential(shop) = %q, %v, want the map entry", got, ok)
+	db, err := provider.Open(t.Context(), "shop")
+	if err != nil {
+		t.Fatalf("Open(shop): %v", err)
 	}
-	if _, ok := provider.credential("reports"); !ok {
-		t.Error("credential(reports) missing, want the map entry")
+	t.Cleanup(func() { _ = db.Close() })
+	if _, err := db.ExecContext(t.Context(), "CREATE TABLE t (id INTEGER)"); err != nil {
+		t.Fatalf("Exec: %v", err)
+	}
+
+	// The map entry answered, not the environment one.
+	if _, err := os.Stat(overriding); err != nil {
+		t.Errorf("Stat: %v, want the map entry's database", err)
+	}
+	if _, err := os.Stat(environment); err == nil {
+		t.Error("the environment entry opened, want the map entry to override it")
+	}
+
+	got := provider.List()
+	slices.Sort(got)
+	if !slices.Contains(got, "shop") || !slices.Contains(got, "reports") {
+		t.Errorf("List() = %v, want shop and reports", got)
 	}
 }
 
@@ -117,7 +138,7 @@ func TestNewConnections(t *testing.T) {
 func TestNewAtConnections(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
-	provider := NewAtConnections(root, nil, map[string]string{"app": "sqlite://app.db"})
+	provider := pkg.NewAtConnections(root, nil, map[string]string{"app": "sqlite://app.db"})
 
 	db, err := provider.Connect(t.Context(), "app")
 	if err != nil {
@@ -135,7 +156,7 @@ func TestNewAtConnections(t *testing.T) {
 
 func TestDatabaseProviderFileSQLiteDefaults(t *testing.T) {
 	t.Parallel()
-	provider := NewDatabaseProvider(Open)
+	provider := pkg.NewDatabaseProvider(pkg.Open)
 	provider.Register("test", "sqlite://"+filepath.Join(t.TempDir(), "test.db"))
 
 	db, err := provider.Connect(t.Context(), "test")
@@ -159,7 +180,7 @@ func TestDatabaseProviderFileSQLiteDefaults(t *testing.T) {
 	}
 	defer second.Close()
 
-	for _, connection := range []*Conn{first, second} {
+	for _, connection := range []*pkg.Conn{first, second} {
 		var journalMode string
 		if err := connection.QueryRowContext(t.Context(), "PRAGMA journal_mode").Scan(&journalMode); err != nil {
 			t.Fatalf("PRAGMA journal_mode: %v", err)
@@ -183,7 +204,7 @@ func TestDatabaseProviderFileSQLiteDefaults(t *testing.T) {
 // connection name, alongside the built-in default.
 func TestNewReadsPlatformDBEnvironment(t *testing.T) {
 	t.Parallel()
-	provider := New([]string{"PLATFORM_DB_SHOP=sqlite://:memory:"})
+	provider := pkg.New([]string{"PLATFORM_DB_SHOP=sqlite://:memory:"})
 
 	got := provider.List()
 	slices.Sort(got)
@@ -202,7 +223,7 @@ func TestNewReadsPlatformDBEnvironment(t *testing.T) {
 // would not be in the database the script queries.
 func TestDatabaseProviderCachesUnderResolvedName(t *testing.T) {
 	t.Parallel()
-	provider := NewDatabaseProvider(Open)
+	provider := pkg.NewDatabaseProvider(pkg.Open)
 	provider.Register("shop", "sqlite://:memory:")
 
 	migrations, err := provider.Open(t.Context(), "shop:migrate", "shop")
@@ -235,8 +256,8 @@ func TestDatabaseProviderCachesUnderResolvedName(t *testing.T) {
 // share the databases they open.
 func TestNewIsolatesProviders(t *testing.T) {
 	t.Parallel()
-	shop := New([]string{"PLATFORM_DB_SHOP=sqlite://:memory:"})
-	blog := New([]string{"PLATFORM_DB_BLOG=sqlite://:memory:"})
+	shop := pkg.New([]string{"PLATFORM_DB_SHOP=sqlite://:memory:"})
+	blog := pkg.New([]string{"PLATFORM_DB_BLOG=sqlite://:memory:"})
 
 	if _, err := shop.Open(t.Context(), "shop"); err != nil {
 		t.Fatalf("shop.Open(shop): %v", err)

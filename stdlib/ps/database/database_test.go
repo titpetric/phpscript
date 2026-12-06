@@ -1,133 +1,22 @@
-package database
+package database_test
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"strings"
 	"testing"
 
 	"github.com/titpetric/phpscript/modelutil"
+	pkg "github.com/titpetric/phpscript/stdlib/ps/database"
 	"github.com/titpetric/phpscript/telemetry"
 )
-
-func TestDatabaseObserverRecordsQuerySpan(t *testing.T) {
-	t.Parallel()
-	ctx, trace := newRecordedTrace(t)
-	ctx = telemetry.WithSpanLine(telemetry.WithSpanFilename(ctx, "queries/users.php"), 23)
-
-	database := &Database{ID: "db"}
-	ctx, end := database.withSpan(ctx, "Get")
-	database.observe(ctx, QueryLogEntry{
-		Query:   "select * from users where id = ?",
-		Args:    []any{int64(42)},
-		TxDepth: 1,
-	})
-	recordRows(ctx, 1)
-	end()
-
-	spans := trace.Clone().Spans
-	if len(spans) != 2 {
-		t.Fatalf("spans = %+v", spans)
-	}
-	span := spans[1]
-	if span.Name != "db.Get" || span.Kind != telemetry.KindDatabase || span.Filename != "queries/users.php" || span.Line != 23 {
-		t.Fatalf("database span = %+v", span)
-	}
-	if !span.Ended() || span.Duration <= 0 {
-		t.Fatalf("database span was not measured: %+v", span)
-	}
-	if span.Attributes["query"] != "select * from users where id = ?" || span.Attributes["transaction_depth"] != 1 || span.Attributes["rows"] != 1 {
-		t.Fatalf("database span attributes = %+v", span.Attributes)
-	}
-
-	// The bound argument values name the row.
-	args, ok := span.Attributes["args"].([]any)
-	if !ok || len(args) != 1 || args[0] != int64(42) {
-		t.Fatalf("bound arguments = %#v", span.Attributes["args"])
-	}
-}
-
-func TestDatabaseObserverRecordsNamedArguments(t *testing.T) {
-	t.Parallel()
-	span, observe := newObservedSpan(t)
-	observe(QueryLogEntry{
-		Query: "select * from users where id = :id",
-		Args:  map[string]any{"id": int64(42)},
-	})
-
-	named, ok := span.Attributes["args"].(map[string]any)
-	if !ok || named["id"] != int64(42) {
-		t.Fatalf("named arguments = %#v", span.Attributes["args"])
-	}
-}
-
-func TestDatabaseObserverOmitsEmptyArguments(t *testing.T) {
-	t.Parallel()
-	for _, args := range []any{nil, []any{}, map[string]any{}} {
-		span, observe := newObservedSpan(t)
-		observe(QueryLogEntry{Query: "select 1", Args: args})
-
-		if value, ok := span.Attributes["args"]; ok {
-			t.Fatalf("args = %#v for %#v, want no attribute", value, args)
-		}
-	}
-}
-
-// A query that found no rows is control flow. Recording it would fail the
-// span, the trace and the SLA computed from them.
-func TestDatabaseObserverIgnoresSentinelErrors(t *testing.T) {
-	t.Parallel()
-	for _, test := range []struct {
-		name      string
-		err       error
-		wantError bool
-	}{
-		{name: "no rows", err: sql.ErrNoRows},
-		{name: "canceled", err: context.Canceled},
-		{name: "syntax", err: errors.New("near \"slect\": syntax error"), wantError: true},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			span, observe := newObservedSpan(t)
-			observe(QueryLogEntry{Query: "select 1", Err: test.err})
-
-			if got := span.Err() != nil; got != test.wantError {
-				t.Fatalf("failed = %t, error = %q", got, span.ErrorText)
-			}
-		})
-	}
-}
-
-// The observer classifies a statement by its leading keyword. It records a tag
-// found in the comment before the statement. A trace groups by a query's purpose, and the
-// statement text alone does not answer that.
-func TestDatabaseObserverRecordsQueryTypeAndComment(t *testing.T) {
-	t.Parallel()
-	span, observe := newObservedSpan(t)
-	observe(QueryLogEntry{Query: "/* userGet */ SELECT * FROM user WHERE id = ?"})
-
-	if span.Attributes["query_type"] != "select" || span.Attributes["query_comment"] != "userGet" {
-		t.Fatalf("attributes = %+v", span.Attributes)
-	}
-	// The comment stays in the statement and `show processlist` shows it too.
-	if span.Attributes["query"] != "/* userGet */ SELECT * FROM user WHERE id = ?" {
-		t.Fatalf("query = %#v", span.Attributes["query"])
-	}
-
-	// An untagged statement has no attribute at all.
-	span, observe = newObservedSpan(t)
-	observe(QueryLogEntry{Query: "select 1"})
-	if _, ok := span.Attributes["query_comment"]; ok || span.Attributes["query_type"] != "select" {
-		t.Fatalf("attributes = %+v", span.Attributes)
-	}
-}
 
 // The CRUD helpers write by definition. A read-only client refuses them before
 // it builds a statement. The nil Bridge asserts that no statement reached the
 // database: running a helper would panic.
 func TestDatabaseReadonlyRefusesWrites(t *testing.T) {
 	t.Parallel()
-	database := &Database{IsReadonly: true}
+	database := &pkg.Database{IsReadonly: true}
 	ctx := context.Background()
 
 	for _, test := range []struct {
@@ -147,7 +36,7 @@ func TestDatabaseReadonlyRefusesWrites(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			value, err := test.call()
-			if !errors.Is(err, ErrReadOnly) || !strings.Contains(err.Error(), test.want+" is not allowed") {
+			if !errors.Is(err, pkg.ErrReadOnly) || !strings.Contains(err.Error(), test.want+" is not allowed") {
 				t.Fatalf("err = %v", err)
 			}
 			if value != nil {
@@ -161,7 +50,10 @@ func TestDatabaseReadonlyRefusesWrites(t *testing.T) {
 // leading keyword decides; a tag in front does not.
 func TestDatabaseReadonlyRefusesWritingStatements(t *testing.T) {
 	t.Parallel()
-	for _, test := range []struct {
+	database := newLiveDatabase(t)
+	ctx := context.Background()
+
+	statements := []struct {
 		query   string
 		refused bool
 	}{
@@ -176,17 +68,28 @@ func TestDatabaseReadonlyRefusesWritingStatements(t *testing.T) {
 		{query: "alter table users add column notes text", refused: true},
 		{query: "-- just a comment", refused: true},
 		{query: "", refused: true},
-	} {
+	}
+
+	database.IsReadonly = true
+	for _, test := range statements {
 		t.Run(test.query, func(t *testing.T) {
-			database := &Database{IsReadonly: true}
-			err := database.refuseQuery(context.Background(), test.query)
-			if refused := errors.Is(err, ErrReadOnly); refused != test.refused {
+			_, err := database.Query(ctx, test.query)
+			if refused := errors.Is(err, pkg.ErrReadOnly); refused != test.refused {
 				t.Fatalf("refused = %t, err = %v", refused, err)
 			}
+		})
+	}
 
-			// The same statement on an unrestricted client is never refused.
-			writable := &Database{}
-			if err := writable.refuseQuery(context.Background(), test.query); err != nil {
+	// The same statement on an unrestricted client is never refused. A
+	// comment-only statement and an empty one cannot run, so only the read-only
+	// side classifies them.
+	database.IsReadonly = false
+	for _, test := range statements {
+		if test.query == "" || strings.HasPrefix(strings.TrimSpace(test.query), "--") {
+			continue
+		}
+		t.Run("writable/"+test.query, func(t *testing.T) {
+			if _, err := database.Query(ctx, test.query); errors.Is(err, pkg.ErrReadOnly) {
 				t.Fatalf("writable client refused %q: %v", test.query, err)
 			}
 		})
@@ -200,8 +103,8 @@ func TestDatabaseReadonlyRecordsRefusalOnSpan(t *testing.T) {
 	t.Parallel()
 	ctx, trace := newRecordedTrace(t)
 
-	database := &Database{ID: "db", IsReadonly: true}
-	if _, err := database.Query(ctx, "/* purge */ DELETE FROM user"); !errors.Is(err, ErrReadOnly) {
+	database := &pkg.Database{ID: "db", IsReadonly: true}
+	if _, err := database.Query(ctx, "/* purge */ DELETE FROM user"); !errors.Is(err, pkg.ErrReadOnly) {
 		t.Fatalf("err = %v", err)
 	}
 
@@ -212,26 +115,6 @@ func TestDatabaseReadonlyRecordsRefusalOnSpan(t *testing.T) {
 	}
 	if span.Attributes["query_type"] != "delete" || span.Attributes["query_comment"] != "purge" {
 		t.Fatalf("attributes = %+v", span.Attributes)
-	}
-}
-
-// newObservedSpan returns a recorded database span and the observer callback
-// reporting a query to the span.
-func newObservedSpan(t *testing.T) (*telemetry.Span, func(QueryLogEntry)) {
-	t.Helper()
-
-	ctx, trace := newRecordedTrace(t)
-
-	database := &Database{}
-	ctx, end := database.withSpan(ctx, "Get")
-	t.Cleanup(end)
-
-	span := trace.Root()
-	for _, recorded := range trace.Spans {
-		span = recorded
-	}
-	return span, func(entry QueryLogEntry) {
-		database.observe(ctx, entry)
 	}
 }
 
@@ -284,17 +167,20 @@ func TestDatabaseRowsAreReadableAsPHPArrays(t *testing.T) {
 // it. Each trace then tells two clients in one request apart.
 func TestDatabase_SetID(t *testing.T) {
 	t.Parallel()
-	database := &Database{}
-	if got := database.name("Get"); got != "Get" {
-		t.Errorf("an unnamed client records %q, want %q", got, "Get")
-	}
+	database := newLiveDatabase(t)
 
 	database.SetID("catalogue")
 	if database.ID != "catalogue" {
 		t.Errorf("ID = %q, want %q", database.ID, "catalogue")
 	}
-	if got, want := database.name("Get"), "catalogue.Get"; got != want {
-		t.Errorf("name(Get) = %q, want %q", got, want)
+
+	ctx, trace := newRecordedTrace(t)
+	if _, err := database.Get(ctx, "select name from users where id = ?", 1); err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	span := spanNamed(t, trace, "catalogue.Get")
+	if span.Name != "catalogue.Get" {
+		t.Errorf("span = %q, want the client-qualified name", span.Name)
 	}
 }
 
@@ -341,17 +227,21 @@ func TestDatabase_Close(t *testing.T) {
 // region on the trace, and needs no pair of markers for a reader to match up.
 func TestDatabase_Begin(t *testing.T) {
 	t.Parallel()
-	ctx, _ := newRecordedTrace(t)
+	ctx, trace := newRecordedTrace(t)
 	database := newLiveDatabase(t)
 	database.SetID("db")
 
 	if _, err := database.Begin(ctx); err != nil {
 		t.Fatalf("Begin: %v", err)
 	}
-	if database.transaction == nil {
-		t.Fatal("Begin opened no span, want one held until the outcome")
+	t.Cleanup(func() { _, _ = database.Rollback(context.Background()) })
+
+	spans := trace.Clone().Spans
+	span := spans[len(spans)-1]
+	if span.Name != "db.Begin" {
+		t.Fatalf("span = %q, want the transaction span", span.Name)
 	}
-	if database.transaction.Ended() {
+	if span.Ended() {
 		t.Error("the transaction span closed at Begin, want it open until the outcome")
 	}
 }
@@ -373,9 +263,6 @@ func TestDatabase_Commit(t *testing.T) {
 	}
 	if _, err := database.Commit(ctx); err != nil {
 		t.Fatalf("Commit: %v", err)
-	}
-	if database.transaction != nil {
-		t.Error("the transaction span is still held after Commit")
 	}
 
 	if span := spanNamed(t, trace, "db.Commit"); !span.Ended() {

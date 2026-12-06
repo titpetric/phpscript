@@ -1,66 +1,65 @@
-package compat
+package compat_test
 
 import (
+	"io"
 	"reflect"
 	"testing"
+
+	"github.com/titpetric/phpscript/internal/testutil"
+	"github.com/titpetric/phpscript/runner"
+	"github.com/titpetric/phpscript/stdlib/ps/compat"
 )
 
-// TestPregQuoteEscapes covers preg_quote(): every PCRE metacharacter comes
-// back escaped; the call also escapes a named delimiter. The result goes
-// inside a pattern written with that delimiter.
-func TestPregQuoteEscapes(t *testing.T) {
+// TestRegexp covers the preg_* surface compat.Register installs.
+func TestRegexp(t *testing.T) {
 	t.Parallel()
-	if got := phpPregQuote("a.b*c"); got != `a\.b\*c` {
-		t.Errorf("preg_quote = %q, want a\\.b\\*c", got)
-	}
-	if got := phpPregQuote("a/b", "/"); got != `a\/b` {
-		t.Errorf("preg_quote with a delimiter = %q, want a\\/b", got)
-	}
-	if got := phpPregQuote("plain"); got != "plain" {
-		t.Errorf("preg_quote of plain text = %q, want it unchanged", got)
-	}
-}
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
+	compat.Register(rt)
 
-// TestPregMatchWritesGroups covers the values the matches reference receives:
-// the whole match first, plus one entry per group; $m[1] is the first capture.
-// The return is the match count php answers, 1 or 0 for preg_match.
-func TestPregMatchWritesGroups(t *testing.T) {
-	t.Parallel()
-	cache := newRegexpCache()
+	t.Run("quote escapes", func(t *testing.T) {
+		if got := callBinding(t, rt, "preg_quote", "a.b*c"); got != `a\.b\*c` {
+			t.Errorf("preg_quote = %q, want a\\.b\\*c", got)
+		}
+		if got := callBinding(t, rt, "preg_quote", "a/b", "/"); got != `a\/b` {
+			t.Errorf("preg_quote with a delimiter = %q, want a\\/b", got)
+		}
+		if got := callBinding(t, rt, "preg_quote", "plain"); got != "plain" {
+			t.Errorf("preg_quote of plain text = %q, want it unchanged", got)
+		}
+	})
 
-	var written any
-	got := cache.phpPregMatch(`/(\d+)/`, "x42", func(v any) { written = v }, nil, nil)
-	if got != int64(1) {
-		t.Fatalf("preg_match = %#v, want 1", got)
-	}
-	// A match of plain strings travels as []string, the shape a binding
-	// returns where every value is one (docs/allocation-performance.md).
-	matches, ok := written.([]string)
-	if !ok {
-		t.Fatalf("the matches reference holds %T, want a string list", written)
-	}
-	if len(matches) != 2 || matches[0] != "42" || matches[1] != "42" {
-		t.Errorf("the matches reference holds %#v, want the match and its group", matches)
-	}
+	t.Run("match writes groups", func(t *testing.T) {
+		var written any
+		got := callBinding(t, rt, "preg_match", `/(\d+)/`, "x42", func(v any) { written = v }, nil, nil)
+		if got != int64(1) {
+			t.Fatalf("preg_match = %#v, want 1", got)
+		}
+		matches, ok := written.([]string)
+		if !ok {
+			t.Fatalf("the matches reference holds %T, want a string list", written)
+		}
+		if len(matches) != 2 || matches[0] != "42" || matches[1] != "42" {
+			t.Errorf("the matches reference holds %#v, want the match and its group", matches)
+		}
 
-	if got := cache.phpPregMatch(`/z/`, "x42", func(v any) { written = v }, nil, nil); got != int64(0) {
-		t.Errorf("preg_match with no match = %#v, want 0", got)
-	}
-}
+		if got := callBinding(t, rt, "preg_match", `/z/`, "x42", func(v any) { written = v }, nil, nil); got != int64(0) {
+			t.Errorf("preg_match with no match = %#v, want 0", got)
+		}
+	})
 
-// TestPregSplitNoEmpty covers PREG_SPLIT_NO_EMPTY, which drops the empty
-// piece between adjacent separators.
-func TestPregSplitNoEmpty(t *testing.T) {
-	t.Parallel()
-	cache := newRegexpCache()
+	t.Run("split no empty", func(t *testing.T) {
+		all := callBinding(t, rt, "preg_split", `/,/`, "a,,b", nil, nil)
+		if want := []string{"a", "", "b"}; !reflect.DeepEqual(all, want) {
+			t.Errorf("preg_split = %#v, want %#v", all, want)
+		}
 
-	all := cache.phpPregSplit(`/,/`, "a,,b", nil, nil)
-	if got, want := all, []string{"a", "", "b"}; !reflect.DeepEqual(got, want) {
-		t.Errorf("preg_split = %#v, want %#v", got, want)
-	}
-
-	kept := cache.phpPregSplit(`/,/`, "a,,b", nil, int64(pregSplitNoEmpty))
-	if got, want := kept, []string{"a", "b"}; !reflect.DeepEqual(got, want) {
-		t.Errorf("preg_split with NO_EMPTY = %#v, want %#v", got, want)
-	}
+		noEmpty, ok := rt.Const("PREG_SPLIT_NO_EMPTY")
+		if !ok {
+			t.Fatal("PREG_SPLIT_NO_EMPTY is not registered")
+		}
+		kept := callBinding(t, rt, "preg_split", `/,/`, "a,,b", nil, noEmpty)
+		if want := []string{"a", "b"}; !reflect.DeepEqual(kept, want) {
+			t.Errorf("preg_split with NO_EMPTY = %#v, want %#v", kept, want)
+		}
+	})
 }

@@ -1,4 +1,4 @@
-package auth
+package auth_test
 
 import (
 	"context"
@@ -10,13 +10,14 @@ import (
 
 	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
+	pkg "github.com/titpetric/phpscript/stdlib/ps/auth"
 	"github.com/titpetric/phpscript/stdlib/ps/crypto"
 )
 
 // writeFile lays down a password file and answers the store reading it. It
 // calls the Go host's constructor, which takes a path as given; a path a
 // script names resolves through NewPasswordFileRoot, which auth_test.go covers.
-func writeFile(t *testing.T, lines ...string) *PasswordFile {
+func writeFile(t *testing.T, lines ...string) *pkg.PasswordFile {
 	t.Helper()
 
 	path := filepath.Join(t.TempDir(), ".htpasswd")
@@ -27,9 +28,9 @@ func writeFile(t *testing.T, lines ...string) *PasswordFile {
 	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	store, err := NewPasswordFile(path)
+	store, err := pkg.NewPasswordFile(path)
 	if err != nil {
-		t.Fatalf("NewPasswordFile(%q) = %v", path, err)
+		t.Fatalf("pkg.NewPasswordFile(%q) = %v", path, err)
 	}
 	return store
 }
@@ -42,9 +43,9 @@ func refuseFile(t *testing.T, lines ...string) error {
 	if err := os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	store, err := NewPasswordFile(path)
+	store, err := pkg.NewPasswordFile(path)
 	if err == nil {
-		t.Fatalf("NewPasswordFile(%v) = %+v, want a refusal", lines, store)
+		t.Fatalf("pkg.NewPasswordFile(%v) = %+v, want a refusal", lines, store)
 	}
 	return err
 }
@@ -236,9 +237,9 @@ func TestPasswordFileExists(t *testing.T) {
 	}
 
 	dir := t.TempDir()
-	absent, err := NewPasswordFile(filepath.Join(dir, "nothing-here"))
+	absent, err := pkg.NewPasswordFile(filepath.Join(dir, "nothing-here"))
 	if err != nil {
-		t.Fatalf("NewPasswordFile() on a missing file = %v, want a store", err)
+		t.Fatalf("pkg.NewPasswordFile() on a missing file = %v, want a store", err)
 	}
 	exists, err = absent.Exists()
 	if err != nil || exists {
@@ -259,8 +260,8 @@ func TestPasswordFileExists(t *testing.T) {
 
 	// The read the constructor runs refuses a directory in place of the
 	// file, before anything asks Exists.
-	if store, err := NewPasswordFile(dir); err == nil {
-		t.Errorf("NewPasswordFile(%q) = %+v, want a refusal", dir, store)
+	if store, err := pkg.NewPasswordFile(dir); err == nil {
+		t.Errorf("pkg.NewPasswordFile(%q) = %+v, want a refusal", dir, store)
 	}
 }
 
@@ -271,7 +272,7 @@ func TestPasswordFileExists(t *testing.T) {
 func TestPasswordFileExistsNeedsAnAccount(t *testing.T) {
 	t.Parallel()
 
-	for name, store := range map[string]*PasswordFile{
+	for name, store := range map[string]*pkg.PasswordFile{
 		"comments alone": writeFile(t, "# the operator's note", "", "# another note"),
 		"an empty file":  writeFile(t),
 	} {
@@ -302,7 +303,7 @@ func TestPasswordFileExistsOnADirectory(t *testing.T) {
 	if err := os.WriteFile(path, []byte("admin:"+testHashes["bcrypt"]+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	store, err := NewPasswordFile(path)
+	store, err := pkg.NewPasswordFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -329,14 +330,14 @@ func TestPasswordFileExistsOnADirectory(t *testing.T) {
 func TestPasswordFileEmptyPath(t *testing.T) {
 	t.Parallel()
 
-	if store, err := NewPasswordFile(""); err == nil {
-		t.Errorf("NewPasswordFile(\"\") = %+v, want an error", store)
+	if store, err := pkg.NewPasswordFile(""); err == nil {
+		t.Errorf("pkg.NewPasswordFile(\"\") = %+v, want an error", store)
 	}
 }
 
 // TestNewPasswordFileRoot covers the rooted constructor as a Go caller reaches
 // it. stdlib/ps/session does so for the store `new Session\Manager` takes by
-// default: an omitted path is DefaultPasswordFile in the root; a named one
+// default: an omitted path is pkg.DefaultPasswordFile in the root; a named one
 // resolves inside the root.
 //
 // auth_test.go covers the confinement itself, through the registered class,
@@ -345,14 +346,14 @@ func TestNewPasswordFileRoot(t *testing.T) {
 	t.Parallel()
 
 	root := t.TempDir()
-	if err := os.WriteFile(filepath.Join(root, DefaultPasswordFile), []byte("admin:"+testHashes["bcrypt"]+"\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(root, pkg.DefaultPasswordFile), []byte("admin:"+testHashes["bcrypt"]+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
 	rt := testutil.Runtime(t, io.Discard, runner.Options{})
-	store, err := NewPasswordFileRoot(rt, root)
+	store, err := pkg.NewPasswordFileRoot(rt, root)
 	if err != nil {
-		t.Fatalf("NewPasswordFileRoot(%q) = %v", root, err)
+		t.Fatalf("pkg.NewPasswordFileRoot(%q) = %v", root, err)
 	}
 	if exists, err := store.Exists(); err != nil || !exists {
 		t.Fatalf("Exists() = %v, %v, want the default file", exists, err)
@@ -364,7 +365,7 @@ func TestNewPasswordFileRoot(t *testing.T) {
 
 	// A path the caller names resolves as named. A tree without a file at
 	// that path still constructs.
-	named, err := NewPasswordFileRoot(rt, root, "config/users")
+	named, err := pkg.NewPasswordFileRoot(rt, root, "config/users")
 	if err != nil {
 		t.Fatalf("NewPasswordFileRoot with a named path = %v", err)
 	}
@@ -385,12 +386,12 @@ func TestDefaultPasswordFileRoot(t *testing.T) {
 
 	// A valid file authenticates through the deferred parse.
 	root := t.TempDir()
-	if err := os.WriteFile(filepath.Join(root, DefaultPasswordFile), []byte("admin:"+testHashes["bcrypt"]+"\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(root, pkg.DefaultPasswordFile), []byte("admin:"+testHashes["bcrypt"]+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	store, err := DefaultPasswordFileRoot(rt, root)
+	store, err := pkg.DefaultPasswordFileRoot(rt, root)
 	if err != nil {
-		t.Fatalf("DefaultPasswordFileRoot(%q) = %v", root, err)
+		t.Fatalf("pkg.DefaultPasswordFileRoot(%q) = %v", root, err)
 	}
 	if user, err := store.Authenticate(context.Background(), "admin", testPassword); err != nil || user == nil {
 		t.Fatalf("Authenticate() = %v, %v", user, err)
@@ -400,12 +401,12 @@ func TestDefaultPasswordFileRoot(t *testing.T) {
 	// line NewPasswordFileRoot names.
 	broken := t.TempDir()
 	lines := "admin:" + testHashes["bcrypt"] + "\nreader:plaintext\n"
-	if err := os.WriteFile(filepath.Join(broken, DefaultPasswordFile), []byte(lines), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(broken, pkg.DefaultPasswordFile), []byte(lines), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	store, err = DefaultPasswordFileRoot(rt, broken)
+	store, err = pkg.DefaultPasswordFileRoot(rt, broken)
 	if err != nil {
-		t.Fatalf("DefaultPasswordFileRoot over a broken file = %v, want a store", err)
+		t.Fatalf("pkg.DefaultPasswordFileRoot over a broken file = %v, want a store", err)
 	}
 	if _, err := store.Authenticate(context.Background(), "admin", testPassword); err == nil || !strings.Contains(err.Error(), "line 2") {
 		t.Errorf("Authenticate() = %v, want the refusal naming line 2", err)
@@ -415,9 +416,9 @@ func TestDefaultPasswordFileRoot(t *testing.T) {
 	}
 
 	// A missing file constructs, the state of a site without a login.
-	absent, err := DefaultPasswordFileRoot(rt, t.TempDir())
+	absent, err := pkg.DefaultPasswordFileRoot(rt, t.TempDir())
 	if err != nil {
-		t.Fatalf("DefaultPasswordFileRoot with no file = %v, want a store", err)
+		t.Fatalf("pkg.DefaultPasswordFileRoot with no file = %v, want a store", err)
 	}
 	if exists, err := absent.Exists(); err != nil || exists {
 		t.Errorf("Exists() = %v, %v, want false and no error", exists, err)
@@ -426,11 +427,11 @@ func TestDefaultPasswordFileRoot(t *testing.T) {
 	// A directory in the file's place refuses at construction, a tree an
 	// operator must fix before any login runs.
 	dir := t.TempDir()
-	if err := os.Mkdir(filepath.Join(dir, DefaultPasswordFile), 0o700); err != nil {
+	if err := os.Mkdir(filepath.Join(dir, pkg.DefaultPasswordFile), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if store, err := DefaultPasswordFileRoot(rt, dir); err == nil {
-		t.Errorf("DefaultPasswordFileRoot over a directory = %+v, want a refusal", store)
+	if store, err := pkg.DefaultPasswordFileRoot(rt, dir); err == nil {
+		t.Errorf("pkg.DefaultPasswordFileRoot over a directory = %+v, want a refusal", store)
 	}
 }
 
@@ -444,7 +445,7 @@ func TestPasswordFileRereadsTheFile(t *testing.T) {
 	if err := os.WriteFile(path, []byte("admin:"+testHashes["bcrypt"]+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	store, err := NewPasswordFile(path)
+	store, err := pkg.NewPasswordFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}

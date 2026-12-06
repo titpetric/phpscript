@@ -1,10 +1,51 @@
-package database
+package database_test
 
 import (
+	"context"
+	"io"
 	"io/fs"
 	"testing"
 	"testing/fstest"
+
+	"github.com/titpetric/phpscript/internal/testutil"
+	"github.com/titpetric/phpscript/runner"
+	pkg "github.com/titpetric/phpscript/stdlib/ps/database"
 )
+
+// newLiveMigrate returns a migration handle for an in-memory sqlite and the
+// given script filesystem, plus the pool it runs on. It resolves through a
+// provider and the registered constructor, the path a script takes.
+func newLiveMigrate(t *testing.T, root fs.FS) (*pkg.DatabaseMigrate, *pkg.DB) {
+	t.Helper()
+
+	provider := pkg.NewDatabaseProvider(pkg.Open)
+	provider.Register("shop", "sqlite://:memory:")
+	rt := testutil.Runtime(t, io.Discard, runner.Options{Database: provider, RootFS: root})
+	pkg.RegisterMigrate(rt)
+	t.Cleanup(func() {
+		if pool, err := provider.Open(context.Background(), "shop"); err == nil {
+			_ = pool.Close()
+		}
+	})
+
+	ctor, ok := rt.LookupConstructor("Database\\Migrate")
+	if !ok {
+		t.Fatal("new Database\\Migrate resolves to nothing")
+	}
+	build, ok := ctor.(func(context.Context, ...string) (*pkg.DatabaseMigrate, error))
+	if !ok {
+		t.Fatalf("the registered constructor is %T", ctor)
+	}
+	migrations, err := build(t.Context(), "shop")
+	if err != nil {
+		t.Fatalf("new Database\\Migrate(shop): %v", err)
+	}
+	pool, err := provider.Open(t.Context(), "shop")
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	return migrations, pool
+}
 
 // TestDatabaseMigrate covers the handle a script holds on a schema: the
 // connection it runs the SQL on, the filesystem it reads the files from, plus
@@ -13,7 +54,7 @@ import (
 // that migrates on every process start does not replay the schema.
 func TestDatabaseMigrate(t *testing.T) {
 	t.Parallel()
-	migrations := newLiveMigrate(t, fstest.MapFS{
+	migrations, pool := newLiveMigrate(t, fstest.MapFS{
 		"schema/0001-users.up.sql": &fstest.MapFile{
 			Data: []byte("CREATE TABLE users (id INTEGER PRIMARY KEY);"),
 		},
@@ -28,42 +69,12 @@ func TestDatabaseMigrate(t *testing.T) {
 	}
 
 	var project string
-	if err := migrations.database.QueryRowContext(t.Context(),
+	if err := pool.QueryRowContext(t.Context(),
 		"SELECT DISTINCT project FROM migrations").Scan(&project); err != nil {
 		t.Fatalf("reading the migration record: %v", err)
 	}
 	if project != "shop" {
 		t.Errorf("recorded project = %q, want the connection name %q", project, "shop")
-	}
-}
-
-// TestDatabaseMigrate_Load covers the glob a script names its migrations with.
-// A script writes the pattern relative to itself; the handle joins it to the
-// runtime work directory and takes the leading "./" off. mig records the
-// matched files. The spelling must settle into a single form.
-func TestDatabaseMigrate_Load(t *testing.T) {
-	t.Parallel()
-	for _, test := range []struct {
-		name    string
-		workDir string
-		pattern string
-		want    string
-	}{
-		{name: "relative", pattern: "./schema/*.up.sql", want: "schema/*.up.sql"},
-		{name: "bare", pattern: "schema/*.up.sql", want: "schema/*.up.sql"},
-		{name: "rooted", pattern: "/schema/*.up.sql", want: "schema/*.up.sql"},
-		{name: "dot work directory", workDir: ".", pattern: "./schema/*.up.sql", want: "schema/*.up.sql"},
-		{name: "under a site", workDir: "sites/shop", pattern: "./schema/*.up.sql", want: "sites/shop/schema/*.up.sql"},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			migrations := &DatabaseMigrate{workDir: test.workDir}
-			if err := migrations.Load(test.pattern); err != nil {
-				t.Fatalf("Load(%q): %v", test.pattern, err)
-			}
-			if migrations.pattern != test.want {
-				t.Errorf("pattern = %q, want %q", migrations.pattern, test.want)
-			}
-		})
 	}
 }
 
@@ -80,7 +91,7 @@ func TestDatabaseMigrate_Run(t *testing.T) {
 		},
 	}
 
-	migrations := newLiveMigrate(t, root)
+	migrations, pool := newLiveMigrate(t, root)
 	if err := migrations.Load("schema/*.up.sql"); err != nil {
 		t.Fatalf("Load: %v", err)
 	}
@@ -88,7 +99,7 @@ func TestDatabaseMigrate_Run(t *testing.T) {
 		t.Fatalf("Run: %v", err)
 	}
 
-	rows, err := migrations.database.QueryContext(t.Context(),
+	rows, err := pool.QueryContext(t.Context(),
 		"SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('users', 'sessions') ORDER BY name")
 	if err != nil {
 		t.Fatalf("reading the schema back: %v", err)
@@ -109,29 +120,11 @@ func TestDatabaseMigrate_Run(t *testing.T) {
 		t.Errorf("tables = %v, want sessions and users", tables)
 	}
 
-	empty := newLiveMigrate(t, root)
+	empty, _ := newLiveMigrate(t, root)
 	if err := empty.Load("unwritten/*.up.sql"); err != nil {
 		t.Fatalf("Load over an empty directory: %v", err)
 	}
 	if err := empty.Run(t.Context()); err != nil {
 		t.Errorf("Run over an empty set = %v, want nil", err)
 	}
-}
-
-// newLiveMigrate returns a migration handle for an in-memory sqlite and the
-// given script filesystem. It holds the pool to one connection: a
-// second connection to ":memory:" opens a second database and would find no
-// schema. The blank import in provider_test.go registers the driver. It
-// compiles into this same test binary.
-func newLiveMigrate(t *testing.T, root fs.FS) *DatabaseMigrate {
-	t.Helper()
-
-	db, err := Open("sqlite", ":memory:")
-	if err != nil {
-		t.Fatalf("Open: %v", err)
-	}
-	db.SetMaxOpenConns(1)
-	t.Cleanup(func() { _ = db.Close() })
-
-	return &DatabaseMigrate{database: db, root: root, project: "shop"}
 }

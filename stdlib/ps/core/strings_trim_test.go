@@ -1,53 +1,43 @@
-package core
+package core_test
 
 import (
 	"testing"
 )
 
-// TestTrimSides covers three trims one constructor builds: the default
-// character list is php's five whitespace bytes plus NUL; a call naming a
-// character list replaces the default; each side strips at its end.
-func TestTrimSides(t *testing.T) {
+// TestTrim covers the three trims and the character-list range spelling.
+func TestTrim(t *testing.T) {
 	t.Parallel()
-	both := phpTrim(trimBoth, defaultTrimChars)
-	left := phpTrim(trimLeft, defaultTrimChars)
-	right := phpTrim(trimRight, defaultTrimChars)
 
-	if got := both("  x\t\n"); got != "x" {
-		t.Errorf("trim = %q, want x", got)
-	}
-	if got := left("  x  "); got != "x  " {
-		t.Errorf("ltrim = %q, want the right side kept", got)
-	}
-	if got := right("  x  "); got != "  x" {
-		t.Errorf("rtrim = %q, want the left side kept", got)
-	}
-	if got := both("xxhelloxx", "x"); got != "hello" {
-		t.Errorf("trim with a named list = %q, want hello", got)
-	}
-	// A NUL is in the default list and a C string trims.
-	if got := both("x\x00"); got != "x" {
-		t.Errorf("trim of a trailing NUL = %q, want x", got)
-	}
-}
-
-// TestCharMaskRanges covers the "a..z" spelling the trim family's character
-// list takes: the range includes both ends; a short list is two literal
-// characters.
-func TestCharMaskRanges(t *testing.T) {
-	t.Parallel()
-	mask := charMask("a..e")
-	for _, c := range []byte{'a', 'c', 'e'} {
-		if !mask[c] {
-			t.Errorf("charMask(a..e) leaves %q out", c)
+	t.Run("sides", func(t *testing.T) {
+		if got := callPHP(t, "trim", "  x\t\n"); got != "x" {
+			t.Errorf("trim = %q, want x", got)
 		}
-	}
-	if mask['f'] {
-		t.Error("charMask(a..e) includes f")
-	}
+		if got := callPHP(t, "ltrim", "  x  "); got != "x  " {
+			t.Errorf("ltrim = %q, want the right side kept", got)
+		}
+		if got := callPHP(t, "rtrim", "  x  "); got != "  x" {
+			t.Errorf("rtrim = %q, want the left side kept", got)
+		}
+		if got := callPHP(t, "trim", "xxhelloxx", "x"); got != "hello" {
+			t.Errorf("trim with a named list = %q, want hello", got)
+		}
+		if got := callPHP(t, "trim", "x\x00"); got != "x" {
+			t.Errorf("trim of a trailing NUL = %q, want x", got)
+		}
+	})
 
-	literal := charMask("a.")
-	if !literal['a'] || !literal['.'] {
-		t.Error("charMask reads a short list as a range")
-	}
+	t.Run("char mask ranges", func(t *testing.T) {
+		if got := callPHP(t, "trim", "abcde", "a..e"); got != "" {
+			t.Errorf("trim with a range = %q, want the whole string stripped", got)
+		}
+		if got := callPHP(t, "trim", "fabcde", "a..e"); got != "f" {
+			t.Errorf("trim with a range = %q, want f", got)
+		}
+		if got := callPHP(t, "trim", "a.b", "a."); got != "b" {
+			t.Errorf("trim with a short list = %q, want b", got)
+		}
+		if got := callPHP(t, "trim", "cabd", "a."); got != "cabd" {
+			t.Errorf("trim with a short list = %q, want it unchanged", got)
+		}
+	})
 }

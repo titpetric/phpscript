@@ -1,6 +1,7 @@
-package auth
+package auth_test
 
 import (
+	"context"
 	"strings"
 	"testing"
 )
@@ -48,80 +49,69 @@ var unreadableHashes = map[string]string{
 	"sha wrong width":     "{SHA}YWJj",
 }
 
-func TestVerify(t *testing.T) {
-	t.Parallel()
+// TestPasswordFormats covers the accepted formats and the values a file may not
+// hold, through the exported store: the parse accepts a readable line and the
+// refusal names the remedy.
+func TestPasswordFormats(t *testing.T) {
+	t.Run("accepted", func(t *testing.T) {
+		t.Parallel()
+		for name, stored := range testHashes {
+			t.Run(name, func(t *testing.T) {
+				t.Parallel()
 
-	for name, stored := range testHashes {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			if !verify(testPassword, stored) {
-				t.Errorf("verify(%q, %q) = false, want true", testPassword, stored)
-			}
-			if verify("wrong password", stored) {
-				t.Errorf("verify accepted a wrong password against %q", stored)
-			}
-			if !readable(stored) {
-				t.Errorf("readable(%q) = false, so a file carrying it would be refused", stored)
-			}
-		})
-	}
-}
-
-// TestVerifyRefusesUnreadable covers the fallthrough. A file this package
-// parsed cannot reach this path. The parse refuses the same list. The test
-// proves that a store assembled another way authenticates nobody.
-func TestVerifyRefusesUnreadable(t *testing.T) {
-	t.Parallel()
-
-	for name, stored := range unreadableHashes {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			if readable(stored) {
-				t.Errorf("readable(%q) = true, want false", stored)
-			}
-			if verify(testPassword, stored) {
-				t.Errorf("verify(%q, %q) = true, want false", testPassword, stored)
-			}
-			if formatError(stored) == nil {
-				t.Errorf("formatError(%q) = nil, so the refusal names nothing", stored)
-			}
-		})
-	}
-}
-
-// TestFormatErrorNamesTheRemedy covers the two messages an operator acts on.
-// php's `$1$` sits one character away from apache's `$apr1$`, a mistake worth a
-// dedicated message.
-func TestFormatErrorNamesTheRemedy(t *testing.T) {
-	t.Parallel()
-
-	for _, test := range []struct {
-		stored string
-		want   string
-	}{
-		{stored: "$1$abcdefgh$W3/Qmrm9IyJrlaEZhHu/p.", want: "md5-crypt is php's $1$"},
-		{stored: "", want: "no password hash"},
-		{stored: "hunter2hunter2", want: "unreadable password hash"},
-	} {
-		if err := formatError(test.stored); err == nil || !strings.Contains(err.Error(), test.want) {
-			t.Errorf("formatError(%q) = %v, want a message carrying %q", test.stored, err, test.want)
+				store := writeFile(t, "admin:"+stored)
+				user, err := store.Authenticate(context.Background(), "admin", testPassword)
+				if err != nil || user == nil {
+					t.Fatalf("Authenticate(%q, %q) = %v, %v, want the user", "admin", testPassword, user, err)
+				}
+				if user, _ := store.Authenticate(context.Background(), "admin", "wrong password"); user != nil {
+					t.Errorf("Authenticate accepted a wrong password against %q", stored)
+				}
+			})
 		}
-	}
-}
+	})
 
-func TestIsSHA(t *testing.T) {
-	t.Parallel()
+	t.Run("unreadable", func(t *testing.T) {
+		t.Parallel()
+		for name, stored := range unreadableHashes {
+			t.Run(name, func(t *testing.T) {
+				t.Parallel()
 
-	if !isSHA(testHashes["sha"]) {
-		t.Errorf("isSHA(%q) = false", testHashes["sha"])
-	}
-	// The prefix alone is not the format: a line nothing can verify would
-	// otherwise claim it and then refuse every password.
-	for _, stored := range []string{"{SHA}", "{SHA}YWJj", "{SHA}not base64", testHashes["bcrypt"]} {
-		if isSHA(stored) {
-			t.Errorf("isSHA(%q) = true, want false", stored)
+				if err := refuseFile(t, "admin:"+stored); err == nil {
+					t.Errorf("NewPasswordFile accepted the unreadable value %q", stored)
+				}
+			})
 		}
-	}
+	})
+
+	t.Run("remedy", func(t *testing.T) {
+		t.Parallel()
+		for _, test := range []struct {
+			stored string
+			want   string
+		}{
+			{stored: "$1$abcdefgh$W3/Qmrm9IyJrlaEZhHu/p.", want: "md5-crypt is php's $1$"},
+			{stored: "", want: "no password hash"},
+			{stored: "hunter2hunter2", want: "unreadable password hash"},
+		} {
+			if err := refuseFile(t, "admin:"+test.stored); err == nil || !strings.Contains(err.Error(), test.want) {
+				t.Errorf("refusal(%q) = %v, want a message carrying %q", test.stored, err, test.want)
+			}
+		}
+	})
+
+	t.Run("sha", func(t *testing.T) {
+		t.Parallel()
+		store := writeFile(t, "admin:"+testHashes["sha"])
+		if user, err := store.Authenticate(context.Background(), "admin", testPassword); err != nil || user == nil {
+			t.Errorf("a valid {SHA} line did not authenticate: %v, %v", user, err)
+		}
+		// The prefix alone is not the format: a line nothing can verify would
+		// otherwise claim it and then refuse every password.
+		for _, stored := range []string{"{SHA}", "{SHA}YWJj", "{SHA}not base64"} {
+			if err := refuseFile(t, "admin:"+stored); err == nil {
+				t.Errorf("NewPasswordFile accepted %q", stored)
+			}
+		}
+	})
 }

@@ -1,4 +1,4 @@
-package crypto
+package crypto_test
 
 import (
 	"crypto/hmac"
@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"github.com/titpetric/phpscript/internal/testutil"
-	"github.com/titpetric/phpscript/model"
 	"github.com/titpetric/phpscript/runner"
+	pkg "github.com/titpetric/phpscript/stdlib/ps/crypto"
 )
 
 // benchPassword is the input every derivation below runs on. Its length
@@ -18,73 +18,114 @@ import (
 // material whatever the call passes.
 const benchPassword = "correct horse battery staple"
 
-// TestParamsFrom covers the ($algo, $options) tail both hashing functions
-// take. The algorithm decides which option keys apply and the fallback for an
-// absent key. paramsFrom cannot read the two independently.
-func TestParamsFrom(t *testing.T) {
+// passwordRuntime returns a runtime with the password bindings installed.
+func passwordRuntime(tb testing.TB) *runner.Runtime {
+	tb.Helper()
+
+	rt := testutil.Runtime(tb, io.Discard, runner.Options{})
+	pkg.Register(rt)
+	return rt
+}
+
+// hashPassword derives one hash through the registered password_hash().
+func hashPassword(tb testing.TB, password string, opts ...any) string {
+	tb.Helper()
+
+	rt := passwordRuntime(tb)
+	value, err := rt.InvokeNamed("password_hash", append([]any{password}, opts...)...)
+	if err != nil {
+		tb.Fatalf("password_hash(%v): %v", opts, err)
+	}
+	hash, ok := value.(string)
+	if !ok {
+		tb.Fatalf("password_hash() returned %T, want a string", value)
+	}
+	return hash
+}
+
+// hashFunc returns the registered password_hash() as a callable.
+func hashFunc(tb testing.TB) func(string, ...any) (string, error) {
+	tb.Helper()
+
+	value, ok := passwordRuntime(tb).LookupFunc("password_hash")
+	if !ok {
+		tb.Fatal("password_hash() is not registered")
+	}
+	hash, ok := value.(func(string, ...any) (string, error))
+	if !ok {
+		tb.Fatalf("password_hash is registered as %T", value)
+	}
+	return hash
+}
+
+// TestPasswordHashOptions covers the ($algo, $options) tail password_hash()
+// takes: the algorithm decides which option keys apply and the fallback for an
+// absent key.
+func TestPasswordHashOptions(t *testing.T) {
 	t.Parallel()
-	options := func(pairs ...any) *model.Array {
-		out := model.NewArray()
+
+	opts := func(pairs ...any) map[string]any {
+		out := map[string]any{}
 		for i := 0; i+1 < len(pairs); i += 2 {
-			out.Set(pairs[i].(string), pairs[i+1])
+			out[pairs[i].(string)] = pairs[i+1]
 		}
 		return out
 	}
+	argon2Defaults := "$argon2id$v=19$m=65536,t=4,p=1$"
+	argon2iDefaults := "$argon2i$v=19$m=65536,t=4,p=1$"
 
-	cases := []struct {
-		name string
-		opts []any
-		want params
+	accepted := []struct {
+		name   string
+		opts   []any
+		prefix string
 	}{
-		{"no tail", nil, params{algo: algoBcrypt, cost: defaultCost}},
-		{"null algo", []any{nil}, params{algo: algoBcrypt, cost: defaultCost}},
-		{"bcrypt", []any{algoBcrypt}, params{algo: algoBcrypt, cost: defaultCost}},
-		{"bcrypt by name", []any{"bcrypt"}, params{algo: algoBcrypt, cost: defaultCost}},
-		{"bcrypt cost", []any{algoBcrypt, options("cost", int64(4))}, params{algo: algoBcrypt, cost: 4}},
-		{"cost as a string", []any{options("cost", "5")}, params{algo: algoBcrypt, cost: 5}},
-		{"php 7 integer bcrypt", []any{int64(1)}, params{algo: algoBcrypt, cost: defaultCost}},
-		{"php 7 integer argon2i", []any{int64(2)}, defaultParams(algoArgon2i)},
-		{"php 7 integer argon2id", []any{int64(3)}, defaultParams(algoArgon2id)},
-		{"argon2id defaults", []any{algoArgon2id}, defaultParams(algoArgon2id)},
-		{"argon2i defaults", []any{algoArgon2i}, defaultParams(algoArgon2i)},
+		{"no tail", nil, "$2y$12$"},
+		{"null algo", []any{nil}, "$2y$12$"},
+		{"bcrypt", []any{"2y"}, "$2y$12$"},
+		{"bcrypt by name", []any{"bcrypt"}, "$2y$12$"},
+		{"bcrypt cost", []any{"2y", opts("cost", int64(4))}, "$2y$04$"},
+		{"cost as a string", []any{opts("cost", "5")}, "$2y$05$"},
+		{"php 7 integer bcrypt", []any{int64(1)}, "$2y$12$"},
+		{"php 7 integer argon2i", []any{int64(2)}, argon2iDefaults},
+		{"php 7 integer argon2id", []any{int64(3)}, argon2Defaults},
+		{"argon2id defaults", []any{"argon2id"}, argon2Defaults},
+		{"argon2i defaults", []any{"argon2i"}, argon2iDefaults},
 		{
 			"argon2id tuned",
-			[]any{algoArgon2id, options("memory_cost", int64(19456), "time_cost", int64(2), "threads", int64(1))},
-			params{algo: algoArgon2id, memory: 19456, time: 2, lanes: 1},
+			[]any{"argon2id", opts("memory_cost", int64(19456), "time_cost", int64(2), "threads", int64(1))},
+			"$argon2id$v=19$m=19456,t=2,p=1$",
 		},
 		{
 			"argon2id partial options keep the defaults",
-			[]any{algoArgon2id, options("time_cost", int64(2))},
-			params{algo: algoArgon2id, memory: argon2DefaultMemory, time: 2, lanes: argon2DefaultLanes},
+			[]any{"argon2id", opts("time_cost", int64(2))},
+			"$argon2id$v=19$m=65536,t=2,p=1$",
 		},
 		{
 			"a bcrypt cost is not an argon2 option",
-			[]any{algoArgon2id, options("cost", int64(4))},
-			defaultParams(algoArgon2id),
+			[]any{"argon2id", opts("cost", int64(4))},
+			argon2Defaults,
 		},
 		// The options bag is whatever collection a script passed: the array a
 		// literal writes, and the map another binding returned.
 		{
 			"options a binding returned",
 			[]any{map[string]any{"cost": int64(4)}},
-			params{algo: algoBcrypt, cost: 4},
+			"$2y$04$",
 		},
 		{
 			"an algorithm beside options a binding returned",
-			[]any{algoArgon2id, map[string]any{"time_cost": int64(2)}},
-			params{algo: algoArgon2id, memory: argon2DefaultMemory, time: 2, lanes: argon2DefaultLanes},
+			[]any{"argon2id", map[string]any{"time_cost": int64(2)}},
+			"$argon2id$v=19$m=65536,t=2,p=1$",
 		},
 	}
 
-	for _, tc := range cases {
-		got, err := paramsFrom(tc.opts)
-		if err != nil {
-			t.Errorf("%s: %v", tc.name, err)
-			continue
-		}
-		if got != tc.want {
-			t.Errorf("%s: paramsFrom = %+v, want %+v", tc.name, got, tc.want)
-		}
+	for _, tc := range accepted {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			if got := hashPassword(t, "pw", tc.opts...); len(got) < len(tc.prefix) || got[:len(tc.prefix)] != tc.prefix {
+				t.Errorf("password_hash(%v) = %q, want a hash starting %q", tc.opts, got, tc.prefix)
+			}
+		})
 	}
 
 	refused := []struct {
@@ -92,50 +133,59 @@ func TestParamsFrom(t *testing.T) {
 		opts []any
 	}{
 		{"unknown algorithm", []any{"scrypt"}},
-		{"cost below bcrypt's minimum", []any{options("cost", int64(3))}},
-		{"cost above bcrypt's maximum", []any{options("cost", int64(32))}},
-		{"cost is not a number", []any{options("cost", "cheap")}},
-		{"zero passes", []any{algoArgon2id, options("time_cost", int64(0))}},
-		{"zero threads", []any{algoArgon2id, options("threads", int64(0))}},
-		{"memory below one lane", []any{algoArgon2id, options("memory_cost", int64(4))}},
-		{"more lanes than memory", []any{algoArgon2id, options("memory_cost", int64(16), "threads", int64(3))}},
-		{"more lanes than the encoding carries", []any{algoArgon2id, options("threads", int64(256))}},
+		{"cost below bcrypt's minimum", []any{opts("cost", int64(3))}},
+		{"cost above bcrypt's maximum", []any{opts("cost", int64(32))}},
+		{"cost is not a number", []any{opts("cost", "cheap")}},
+		{"zero passes", []any{"argon2id", opts("time_cost", int64(0))}},
+		{"zero threads", []any{"argon2id", opts("threads", int64(0))}},
+		{"memory below one lane", []any{"argon2id", opts("memory_cost", int64(4))}},
+		{"more lanes than memory", []any{"argon2id", opts("memory_cost", int64(16), "threads", int64(3))}},
+		{"more lanes than the encoding carries", []any{"argon2id", opts("threads", int64(256))}},
 		{"an argument that is neither", []any{true}},
 		{"an unusable cost in a map a binding returned", []any{map[string]any{"cost": "cheap"}}},
 	}
 
+	rt := passwordRuntime(t)
 	for _, tc := range refused {
-		if got, err := paramsFrom(tc.opts); err == nil {
-			t.Errorf("%s: paramsFrom = %+v, want an error", tc.name, got)
-		}
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			if value, err := rt.InvokeNamed("password_hash", append([]any{"pw"}, tc.opts...)...); err == nil {
+				t.Errorf("password_hash(%v) = %v, want an error", tc.opts, value)
+			}
+		})
 	}
 }
 
-// TestBcryptParamsOf pins the fields password_get_info reads back from a
+// TestBcryptParams pins the parameters password_get_info reads back from a
 // bcrypt hash, in both the revision php writes and the revision x/crypto
-// writes.
-func TestBcryptParamsOf(t *testing.T) {
+// writes, through password_needs_rehash.
+func TestBcryptParams(t *testing.T) {
 	t.Parallel()
-	hash, err := derive("pw", params{algo: algoBcrypt, cost: 4})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if hash[:4] != phpPrefix {
-		t.Errorf("derive wrote %q", hash[:4])
+
+	hash := hashPassword(t, "pw", "2y", map[string]any{"cost": int64(4)})
+	if hash[:4] != "$2y$" {
+		t.Errorf("password_hash wrote %q", hash[:4])
 	}
 
-	for _, stored := range []string{hash, goPrefix + hash[len(phpPrefix):]} {
-		got, ok := paramsOf(stored)
-		if !ok {
-			t.Fatalf("paramsOf(%q) failed", stored)
+	rt := passwordRuntime(t)
+	needs, ok := rt.LookupFunc("password_needs_rehash")
+	if !ok {
+		t.Fatal("password_needs_rehash() is not registered")
+	}
+	check := needs.(func(string, ...any) (bool, error))
+
+	for _, stored := range []string{hash, "$2a$" + hash[4:]} {
+		got, err := check(stored, "2y", map[string]any{"cost": int64(4)})
+		if err != nil {
+			t.Fatalf("password_needs_rehash(%q): %v", stored, err)
 		}
-		if want := (params{algo: algoBcrypt, cost: 4}); got != want {
-			t.Errorf("paramsOf(%q) = %+v, want %+v", stored, got, want)
+		if got {
+			t.Errorf("password_needs_rehash(%q) = true, want the same cost read back", stored)
 		}
 	}
 
-	if _, ok := paramsOf("not-a-hash"); ok {
-		t.Error("paramsOf read a non-hash")
+	if got, _ := check("not-a-hash", "2y", map[string]any{"cost": int64(4)}); !got {
+		t.Error("password_needs_rehash read a non-hash as current")
 	}
 }
 
@@ -146,22 +196,19 @@ func TestBcryptParamsOf(t *testing.T) {
 func TestIsPasswordHash(t *testing.T) {
 	t.Parallel()
 
-	bcryptHash, err := derive("pw", params{algo: algoBcrypt, cost: 4})
-	if err != nil {
-		t.Fatal(err)
+	bcryptHash := phpBcryptHash
+	stored := []string{
+		bcryptHash,
+		"$2a$" + bcryptHash[4:],
+		"$argon2id$v=19$m=8,t=1,p=1$cy9CN0dXU2gvYnVVemZmRw$bJcfAH11Sej7T96VdH4lBTbzdCH4FhajmuGb8ZYGRh0",
 	}
-	argon2Hash, err := derive("pw", params{algo: algoArgon2id, memory: 8, time: 1, lanes: 1})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	for _, stored := range []string{bcryptHash, goPrefix + bcryptHash[len(phpPrefix):], argon2Hash} {
-		if !IsPasswordHash(stored) {
-			t.Errorf("IsPasswordHash(%q) = false, want true", stored)
+	for _, hash := range stored {
+		if !pkg.IsPasswordHash(hash) {
+			t.Errorf("IsPasswordHash(%q) = false, want true", hash)
 		}
 	}
 
-	for _, stored := range []string{
+	for _, hash := range []string{
 		"",
 		"not-a-hash",
 		bcryptHash[:59],                     // one byte short of the format
@@ -173,86 +220,9 @@ func TestIsPasswordHash(t *testing.T) {
 		"$argon2id$v=19$m=8,t=1,p=1$YWJj$",  // no tag
 		"$apr1$Zx1kLm9q$BwLItAYS8lPw/bCsIXHax1",
 	} {
-		if IsPasswordHash(stored) {
-			t.Errorf("IsPasswordHash(%q) = true, want false", stored)
+		if pkg.IsPasswordHash(hash) {
+			t.Errorf("IsPasswordHash(%q) = true, want false", hash)
 		}
-	}
-}
-
-// BenchmarkPasswordHash prices one derivation, which is the whole of
-// password_hash(): the encoding around it costs a few string writes.
-//
-// Every argon2 row runs one lane. A row with more would spread over
-// goroutines, and the pinned benchmark job narrows the affinity mask to one
-// CPU. That would report a parallel derivation as a serial one.
-func BenchmarkPasswordHash(b *testing.B) {
-	for _, cost := range []int{4, 8, 10, 11, 12, 13} {
-		b.Run("bcrypt/cost="+strconv.Itoa(cost), func(b *testing.B) {
-			b.ReportAllocs()
-			for b.Loop() {
-				if _, err := derive(benchPassword, params{algo: algoBcrypt, cost: cost}); err != nil {
-					b.Fatal(err)
-				}
-			}
-		})
-	}
-
-	// php's default, then two recommended RFC 9106 sets: the same resistance
-	// for less memory and more passes.
-	sets := []params{
-		{algo: algoArgon2id, memory: argon2DefaultMemory, time: argon2DefaultTime, lanes: 1},
-		{algo: algoArgon2id, memory: 19456, time: 2, lanes: 1},
-		{algo: algoArgon2id, memory: 9216, time: 4, lanes: 1},
-	}
-	for _, p := range sets {
-		name := "argon2id/m=" + strconv.Itoa(int(p.memory)) + ",t=" + strconv.Itoa(int(p.time)) + ",p=1"
-		b.Run(name, func(b *testing.B) {
-			b.ReportAllocs()
-			for b.Loop() {
-				if _, err := argon2Hash(benchPassword, p); err != nil {
-					b.Fatal(err)
-				}
-			}
-		})
-	}
-}
-
-// BenchmarkPasswordVerify prices password_verify() on a stored hash. The
-// derivation mirrors password_hash, at the work factors the hash records. A
-// login costs the same as the registration. Lowering the cost leaves every
-// stored hash at the cost it records.
-func BenchmarkPasswordVerify(b *testing.B) {
-	stored := []params{
-		{algo: algoBcrypt, cost: 10},
-		{algo: algoBcrypt, cost: defaultCost},
-		{algo: algoArgon2id, memory: 19456, time: 2, lanes: 1},
-	}
-
-	for _, p := range stored {
-		hash, err := derive(benchPassword, p)
-		if err != nil {
-			b.Fatal(err)
-		}
-		name := p.algo
-		if p.algo == algoBcrypt {
-			name = "bcrypt/cost=" + strconv.Itoa(p.cost)
-		} else {
-			name += "/m=" + strconv.Itoa(int(p.memory)) + ",t=" + strconv.Itoa(int(p.time)) + ",p=1"
-		}
-		b.Run(name, func(b *testing.B) {
-			b.ReportAllocs()
-			for b.Loop() {
-				if isArgon2(hash) {
-					if !argon2Verify(benchPassword, hash) {
-						b.Fatal("verify failed")
-					}
-					continue
-				}
-				if !bcryptVerify(benchPassword, hash) {
-					b.Fatal("verify failed")
-				}
-			}
-		})
 	}
 }
 
@@ -260,7 +230,7 @@ func BenchmarkPasswordVerify(b *testing.B) {
 // derivation can turn any of them into a match. The first three hold no salt
 // or tag. The fourth is bcrypt's 1997 spelling without a revision marker, and
 // php's crypt refuses that spelling. The last is argon2 1.0: it derives a different
-// tag from the same parameters, and argon2Decode refuses it as unreadable.
+// tag from the same parameters, and the parse refuses it as unreadable.
 var refusedHashes = []struct{ name, hash string }{
 	{"empty", ""},
 	{"not-a-hash", "not-a-hash"},
@@ -281,8 +251,7 @@ var refusedHashes = []struct{ name, hash string }{
 // It runs through the registered function. PasswordVerify is never called; a
 // decoy belongs in the registration.
 func TestPasswordVerifyRefusesWithoutDeriving(t *testing.T) {
-	rt := testutil.Runtime(t, io.Discard, runner.Options{})
-	Register(rt)
+	rt := passwordRuntime(t)
 
 	const rounds = 1000
 	start := time.Now()
@@ -305,6 +274,84 @@ func TestPasswordVerifyRefusesWithoutDeriving(t *testing.T) {
 	}
 }
 
+// BenchmarkPasswordHash prices one derivation, which is the whole of
+// password_hash(): the encoding around it costs a few string writes.
+//
+// Every argon2 row runs one lane. A row with more would spread over
+// goroutines, and the pinned benchmark job narrows the affinity mask to one
+// CPU. That would report a parallel derivation as a serial one.
+func BenchmarkPasswordHash(b *testing.B) {
+	hash := hashFunc(b)
+
+	for _, cost := range []int{4, 8, 10, 11, 12, 13} {
+		b.Run("bcrypt/cost="+strconv.Itoa(cost), func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				if _, err := hash(benchPassword, "2y", map[string]any{"cost": int64(cost)}); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
+
+	// php's default, then two recommended RFC 9106 sets: the same resistance
+	// for less memory and more passes.
+	sets := []struct {
+		memory, time int64
+	}{
+		{65536, 4},
+		{19456, 2},
+		{9216, 4},
+	}
+	for _, p := range sets {
+		name := "argon2id/m=" + strconv.FormatInt(p.memory, 10) + ",t=" + strconv.FormatInt(p.time, 10) + ",p=1"
+		b.Run(name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				if _, err := hash(benchPassword, "argon2id", map[string]any{
+					"memory_cost": p.memory,
+					"time_cost":   p.time,
+					"threads":     int64(1),
+				}); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
+}
+
+// BenchmarkPasswordVerify prices password_verify() on a stored hash. The
+// derivation mirrors password_hash, at the work factors the hash records. A
+// login costs the same as the registration. Lowering the cost leaves every
+// stored hash at the cost it records.
+func BenchmarkPasswordVerify(b *testing.B) {
+	hash := hashFunc(b)
+
+	stored := []struct {
+		name string
+		opts []any
+	}{
+		{"bcrypt/cost=10", []any{"2y", map[string]any{"cost": int64(10)}}},
+		{"bcrypt/cost=12", []any{"2y", map[string]any{"cost": int64(12)}}},
+		{"argon2id/m=19456,t=2,p=1", []any{"argon2id", map[string]any{"memory_cost": int64(19456), "time_cost": int64(2), "threads": int64(1)}}},
+	}
+
+	for _, p := range stored {
+		value, err := hash(benchPassword, p.opts...)
+		if err != nil {
+			b.Fatal(err)
+		}
+		b.Run(p.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				if !pkg.PasswordVerify(benchPassword, value) {
+					b.Fatal("verify failed")
+				}
+			}
+		})
+	}
+}
+
 // BenchmarkPasswordVerifyRefuse prices the path taken by a stored value that
 // is not a hash. This benchmark covers the only row here that is no derivation: the cost is
 // the length check and the prefix compare, and the allocation count is zero
@@ -314,7 +361,7 @@ func BenchmarkPasswordVerifyRefuse(b *testing.B) {
 		b.Run(tt.name, func(b *testing.B) {
 			b.ReportAllocs()
 			for b.Loop() {
-				if PasswordVerify(benchPassword, tt.hash) {
+				if pkg.PasswordVerify(benchPassword, tt.hash) {
 					b.Fatal("verify accepted a hash it cannot read")
 				}
 			}
@@ -337,26 +384,26 @@ func BenchmarkPasswordVerifyRefuse(b *testing.B) {
 // `-cpu 1,2,4` reports the scaling. RunParallel spawns GOMAXPROCS goroutines,
 // and -cpu sets GOMAXPROCS. One row per core count, named by the core count.
 func BenchmarkPasswordVerifyThroughput(b *testing.B) {
-	stored := []params{
-		{algo: algoBcrypt, cost: defaultCost},
-		{algo: algoArgon2id, memory: 19456, time: 2, lanes: 1},
+	hash := hashFunc(b)
+
+	stored := []struct {
+		name string
+		opts []any
+	}{
+		{"bcrypt/cost=12", []any{"2y", map[string]any{"cost": int64(12)}}},
+		{"argon2id/m=19456,t=2,p=1", []any{"argon2id", map[string]any{"memory_cost": int64(19456), "time_cost": int64(2), "threads": int64(1)}}},
 	}
 
 	for _, p := range stored {
-		name := "bcrypt/cost=" + strconv.Itoa(p.cost)
-		if p.algo != algoBcrypt {
-			name = "argon2id/m=" + strconv.Itoa(int(p.memory)) +
-				",t=" + strconv.Itoa(int(p.time)) + ",p=1"
-		}
-		hash, err := derive(benchPassword, p)
+		value, err := hash(benchPassword, p.opts...)
 		if err != nil {
 			b.Fatal(err)
 		}
-		b.Run(name, func(b *testing.B) {
+		b.Run(p.name, func(b *testing.B) {
 			b.ReportAllocs()
 			b.RunParallel(func(pb *testing.PB) {
 				for pb.Next() {
-					if !PasswordVerify(benchPassword, hash) {
+					if !pkg.PasswordVerify(benchPassword, value) {
 						b.Error("verify failed")
 						return
 					}

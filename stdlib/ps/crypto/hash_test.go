@@ -1,4 +1,4 @@
-package crypto
+package crypto_test
 
 import (
 	"io"
@@ -6,6 +6,7 @@ import (
 
 	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
+	pkg "github.com/titpetric/phpscript/stdlib/ps/crypto"
 )
 
 // hashRuntime returns a runtime with the digest bindings alone.
@@ -13,7 +14,7 @@ func hashRuntime(t *testing.T) *runner.Runtime {
 	t.Helper()
 
 	rt := testutil.Runtime(t, io.Discard, runner.Options{})
-	RegisterHash(rt)
+	pkg.RegisterHash(rt)
 	return rt
 }
 

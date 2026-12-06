@@ -1,4 +1,4 @@
-package core
+package core_test
 
 import (
 	"io"
@@ -6,22 +6,17 @@ import (
 
 	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
+	"github.com/titpetric/phpscript/stdlib"
 )
 
-// TestRegisterLog covers the destination error_log() writes to and its answer.
-//
-// php's error_log writes to the SAPI's log; the SAPI decides the destination.
-// For a host that installed a handler with OnError, the message reaches the
-// application, and the process error stream stays empty. The stream is the fallback for a
-// run with nothing listening: an error log that discards is worse than none.
-// This call answers true either way.
-func TestRegisterLog(t *testing.T) {
+// TestErrorLog covers the destination error_log() writes to and its answer.
+func TestErrorLog(t *testing.T) {
 	t.Parallel()
 	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 
 	var recorded []string
 	rt.OnError(func(err error) { recorded = append(recorded, err.Error()) })
-	registerLog(rt)
+	stdlib.Register(rt)
 
 	if !rt.HasErrorHandler() {
 		t.Fatal("OnError left HasErrorHandler() false, so error_log would write to the process error stream")

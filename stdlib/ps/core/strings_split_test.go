@@ -1,10 +1,11 @@
-package core
+package core_test
 
 import (
 	"testing"
 )
 
-func TestPHPStrReplace(t *testing.T) {
+// TestStrReplace covers str_replace's search, replace and subject shapes.
+func TestStrReplace(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
 		search, replace, subject any
@@ -17,11 +18,7 @@ func TestPHPStrReplace(t *testing.T) {
 		{"a", 1, "banana", "b1n1n1"},
 	}
 	for _, tc := range cases {
-		got, err := phpStrReplace(tc.search, tc.replace, tc.subject)
-		if err != nil {
-			t.Fatalf("str_replace(%v, %v, %v) returned %v", tc.search, tc.replace, tc.subject, err)
-		}
-		if got != tc.want {
+		if got := callPHP(t, "str_replace", tc.search, tc.replace, tc.subject); got != tc.want {
 			t.Errorf("str_replace(%v, %v, %v) = %q, want %q", tc.search, tc.replace, tc.subject, got, tc.want)
 		}
 	}

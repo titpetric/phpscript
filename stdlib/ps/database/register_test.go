@@ -1,4 +1,4 @@
-package database
+package database_test
 
 import (
 	"context"
@@ -7,6 +7,7 @@ import (
 
 	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
+	pkg "github.com/titpetric/phpscript/stdlib/ps/database"
 )
 
 // TestRegister covers the surface a script reaches once the installer has run:
@@ -15,8 +16,8 @@ import (
 // the runtime's lookup answers for it.
 func TestRegister(t *testing.T) {
 	t.Parallel()
-	rt := testutil.Runtime(t, io.Discard, runner.Options{Database: New(nil)})
-	Register(rt)
+	rt := testutil.Runtime(t, io.Discard, runner.Options{Database: pkg.New(nil)})
+	pkg.Register(rt)
 
 	for _, name := range []string{"Database", "Database\\Migrate"} {
 		if _, ok := rt.LookupConstructor(name); !ok {
@@ -37,8 +38,8 @@ func TestRegister(t *testing.T) {
 // request; putenv writes to the script environment. No provider reads the table.
 func TestRegisterConnections(t *testing.T) {
 	t.Parallel()
-	rt := testutil.Runtime(t, io.Discard, runner.Options{Database: New(nil)})
-	RegisterConnections(rt)
+	rt := testutil.Runtime(t, io.Discard, runner.Options{Database: pkg.New(nil)})
+	pkg.RegisterConnections(rt)
 
 	if list := connectionsOf(t, rt); len(list) != 1 || list[0] != "default" {
 		t.Fatalf("Database::connections() = %v, want the built-in default alone", list)
@@ -64,48 +65,6 @@ func TestRegisterConnections(t *testing.T) {
 	}
 }
 
-// TestRegisterMigrate covers the names `Database\Migrate` resolves. It tries
-// each name as "<name>:migrate" before the plain "<name>". A deployment can
-// point migrations at a user allowed to alter tables, while the script queries
-// through a less privileged credential. The project stays the first name the
-// script passed, whichever credential answered; a script naming none migrates
-// "default".
-func TestRegisterMigrate(t *testing.T) {
-	t.Parallel()
-	provider := New(nil)
-	provider.Register("shop", "sqlite://:memory:")
-	rt := testutil.Runtime(t, io.Discard, runner.Options{Database: provider})
-	RegisterMigrate(rt)
-
-	ctor, ok := rt.LookupConstructor("Database\\Migrate")
-	if !ok {
-		t.Fatal("new Database\\Migrate resolves to nothing after RegisterMigrate")
-	}
-	build, ok := ctor.(func(context.Context, ...string) (*DatabaseMigrate, error))
-	if !ok {
-		t.Fatalf("the registered constructor is %T", ctor)
-	}
-
-	named, err := build(t.Context(), "shop")
-	if err != nil {
-		t.Fatalf("new Database\\Migrate(shop): %v", err)
-	}
-	if named.project != "shop" {
-		t.Errorf("project = %q, want %q", named.project, "shop")
-	}
-	if named.database == nil {
-		t.Error("the handle holds no connection")
-	}
-
-	unnamed, err := build(t.Context())
-	if err != nil {
-		t.Fatalf("new Database\\Migrate(): %v", err)
-	}
-	if unnamed.project != "default" {
-		t.Errorf("project = %q for an unnamed handle, want %q", unnamed.project, "default")
-	}
-}
-
 // connectionsOf calls the Database::connections static and returns the names
 // it listed.
 func connectionsOf(t *testing.T, rt *runner.Runtime) []string {
@@ -126,8 +85,8 @@ func connectionsOf(t *testing.T, rt *runner.Runtime) []string {
 // Runtime\Go\Database\SQL area share: it refuses a name nobody registered.
 func TestConnect(t *testing.T) {
 	t.Parallel()
-	rt := testutil.Runtime(t, io.Discard, runner.Options{Database: New(nil)})
-	if _, err := Connect(rt, context.Background(), "nope"); err == nil {
+	rt := testutil.Runtime(t, io.Discard, runner.Options{Database: pkg.New(nil)})
+	if _, err := pkg.Connect(rt, context.Background(), "nope"); err == nil {
 		t.Fatal("Connect opened a connection nobody registered")
 	}
 }

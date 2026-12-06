@@ -1,4 +1,4 @@
-package core
+package core_test
 
 import (
 	"io"
@@ -6,20 +6,14 @@ import (
 
 	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
+	"github.com/titpetric/phpscript/stdlib"
 )
 
-// TestRegisterEnvironment covers the putenv/getenv pair reading one map on the
-// runtime. A variable a script sets is visible to the same script and to no
-// other part of the process around it.
-//
-// getenv answers false for a name nothing set, which is php's contract and the
-// reason a caller compares with === false: the empty string is a value a
-// variable can hold. putenv answers true for every call it accepts. A bare
-// "NAME" without '=' unsets.
-func TestRegisterEnvironment(t *testing.T) {
+// TestEnvironment covers the putenv/getenv pair reading one map on the runtime.
+func TestEnvironment(t *testing.T) {
 	t.Parallel()
 	rt := testutil.Runtime(t, io.Discard, runner.Options{})
-	registerEnvironment(rt)
+	stdlib.Register(rt)
 
 	putenv, ok := rt.Callable("putenv")
 	if !ok {

@@ -1,7 +1,13 @@
-package database
+package database_test
 
 import (
+	"context"
+	"io"
 	"testing"
+
+	"github.com/titpetric/phpscript/internal/testutil"
+	"github.com/titpetric/phpscript/runner"
+	pkg "github.com/titpetric/phpscript/stdlib/ps/database"
 )
 
 // TestOpen covers the pool DatabaseProvider builds by default. sql.Open
@@ -11,7 +17,7 @@ import (
 // rebinds placeholders for the dialect.
 func TestOpen(t *testing.T) {
 	t.Parallel()
-	db, err := Open("sqlite", ":memory:")
+	db, err := pkg.Open("sqlite", ":memory:")
 	if err != nil {
 		t.Fatalf("Open: %v", err)
 	}
@@ -31,27 +37,31 @@ func TestOpen(t *testing.T) {
 }
 
 // newLiveDatabase returns a client over an in-memory sqlite holding a users
-// table with two rows. It holds the pool to one connection, since a second
-// connection to ":memory:" opens a second database and would find no table.
-// The blank import in provider_test.go registers the driver. It compiles
-// into this same test binary.
-func newLiveDatabase(t *testing.T) *Database {
+// table with two rows. It resolves through a provider, the path a host takes.
+func newLiveDatabase(t *testing.T) *pkg.Database {
 	t.Helper()
 
-	db, err := Open("sqlite", ":memory:")
+	provider := pkg.NewDatabaseProvider(pkg.Open)
+	provider.Register("test", "sqlite://:memory:")
+	rt := testutil.Runtime(t, io.Discard, runner.Options{Database: provider})
+
+	db, err := pkg.Connect(rt, t.Context(), "test")
 	if err != nil {
-		t.Fatalf("Open: %v", err)
+		t.Fatalf("Connect: %v", err)
 	}
-	db.SetMaxOpenConns(1)
-	t.Cleanup(func() { _ = db.Close() })
+	t.Cleanup(func() {
+		if pool, err := provider.Open(context.Background(), "test"); err == nil {
+			_ = pool.Close()
+		}
+	})
 
 	for _, statement := range []string{
 		"CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT)",
 		"INSERT INTO users (id, name) VALUES (1, 'Ada'), (2, 'Grace')",
 	} {
-		if _, err := db.ExecContext(t.Context(), statement); err != nil {
+		if _, err := db.Query(t.Context(), statement); err != nil {
 			t.Fatalf("%s: %v", statement, err)
 		}
 	}
-	return &Database{bridge: newBridge(db)}
+	return db
 }

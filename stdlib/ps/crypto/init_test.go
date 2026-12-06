@@ -1,4 +1,4 @@
-package crypto
+package crypto_test
 
 import (
 	"io"
@@ -8,6 +8,7 @@ import (
 
 	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
+	pkg "github.com/titpetric/phpscript/stdlib/ps/crypto"
 )
 
 // TestInitContributesEveryInstaller covers the wiring init.go does. init()
@@ -50,7 +51,7 @@ func TestInitContributesEveryInstaller(t *testing.T) {
 func TestRegisterIdentifiers(t *testing.T) {
 	t.Parallel()
 	rt := testutil.Runtime(t, io.Discard, runner.Options{})
-	RegisterIdentifiers(rt)
+	pkg.RegisterIdentifiers(rt)
 
 	first, err := rt.InvokeNamed("ulid")
 	if err != nil {

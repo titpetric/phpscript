@@ -1,4 +1,4 @@
-package crypto
+package crypto_test
 
 import (
 	"io"
@@ -6,6 +6,7 @@ import (
 
 	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
+	pkg "github.com/titpetric/phpscript/stdlib/ps/crypto"
 )
 
 // randomRuntime returns a runtime with the CSPRNG bindings alone.
@@ -13,7 +14,7 @@ func randomRuntime(t *testing.T) *runner.Runtime {
 	t.Helper()
 
 	rt := testutil.Runtime(t, io.Discard, runner.Options{})
-	RegisterRandom(rt)
+	pkg.RegisterRandom(rt)
 	return rt
 }
 
@@ -128,8 +129,8 @@ func TestRegisterRandom_bounds(t *testing.T) {
 		if !ok {
 			t.Fatalf("rand() returned %T, want an int64", got)
 		}
-		if picked < 0 || picked > randMax {
-			t.Fatalf("rand() = %d, outside 0..%d", picked, randMax)
+		if picked < 0 || picked > 2147483647 {
+			t.Fatalf("rand() = %d, outside 0..2147483647", picked)
 		}
 	}
 

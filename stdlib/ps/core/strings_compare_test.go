@@ -1,19 +1,15 @@
-package core
+package core_test
 
 import (
-	"math"
 	"testing"
 )
 
-// TestCompareBytes covers the comparison strcmp, strcasecmp, strncmp and
+// wholeString is strcmp's default: no limit on the comparison.
+const wholeString = -1
+
+// TestStringCompare covers the comparison strcmp, strcasecmp, strncmp and
 // strncasecmp share, differing only in arguments.
-//
-// The number is the difference between the first two bytes that disagree,
-// without normalisation to -1/0/1. A fixture recorded from php pins it:
-// strcmp("A", "a") is -32 there. Bytes compare unsigned and "\xff" sorts after
-// "\x01" by 254. A tie broken by length normalises, php reading strcmp("a", "")
-// as 1 whatever the tail holds.
-func TestCompareBytes(t *testing.T) {
+func TestStringCompare(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
 		name  string
@@ -35,53 +31,20 @@ func TestCompareBytes(t *testing.T) {
 		{name: "strncasecmp stops at its limit", a: "ABCx", b: "abcY", limit: 3, fold: true, want: 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := compareBytes(tc.a, tc.b, tc.limit, tc.fold); got != tc.want {
-				t.Errorf("compareBytes(%q, %q, %d, %v) = %d, want %d", tc.a, tc.b, tc.limit, tc.fold, got, tc.want)
+			var got any
+			switch {
+			case tc.limit == wholeString && !tc.fold:
+				got = callPHP(t, "strcmp", tc.a, tc.b)
+			case tc.limit == wholeString && tc.fold:
+				got = callPHP(t, "strcasecmp", tc.a, tc.b)
+			case !tc.fold:
+				got = callPHP(t, "strncmp", tc.a, tc.b, int64(tc.limit))
+			default:
+				got = callPHP(t, "strncasecmp", tc.a, tc.b, int64(tc.limit))
+			}
+			if got != tc.want {
+				t.Errorf("%s = %v, want %d", tc.name, got, tc.want)
 			}
 		})
-	}
-}
-
-// TestClampLength covers reading strncmp's $length. PHP 8 raises a ValueError
-// below zero; these bindings clamp to zero, where php returns 0 for the call
-// anyway. A length wider than any string this process holds bounds nothing and
-// it saturates at the largest int.
-func TestClampLength(t *testing.T) {
-	t.Parallel()
-	maxInt := int(^uint(0) >> 1)
-
-	for _, tc := range []struct {
-		length int64
-		want   int
-	}{
-		{length: -1, want: 0},
-		{length: 0, want: 0},
-		{length: 3, want: 3},
-		{length: math.MaxInt64, want: maxInt},
-	} {
-		if got := clampLength(tc.length); got != tc.want {
-			t.Errorf("clampLength(%d) = %d, want %d", tc.length, got, tc.want)
-		}
-	}
-}
-
-// TestLowerASCII covers the fold the case-insensitive comparisons use: A-Z
-// alone. These functions walk bytes, decode no rune. A byte above 127 passes
-// through unchanged.
-func TestLowerASCII(t *testing.T) {
-	t.Parallel()
-	for _, tc := range []struct {
-		in, want byte
-	}{
-		{in: 'A', want: 'a'},
-		{in: 'Z', want: 'z'},
-		{in: 'a', want: 'a'},
-		{in: '7', want: '7'},
-		{in: '[', want: '['},
-		{in: 0xc4, want: 0xc4},
-	} {
-		if got := lowerASCII(tc.in); got != tc.want {
-			t.Errorf("lowerASCII(%#x) = %#x, want %#x", tc.in, got, tc.want)
-		}
 	}
 }

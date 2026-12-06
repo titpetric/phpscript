@@ -1,12 +1,19 @@
-package session
+package session_test
 
 import (
 	"context"
+	"io"
 	"testing"
 
+	"github.com/titpetric/phpscript/internal/testutil"
+	"github.com/titpetric/phpscript/runner"
+	pkg "github.com/titpetric/phpscript/stdlib/ps/session"
 	"github.com/titpetric/phpscript/telemetry"
 )
 
+// TestSessionStorageRecordsSpans covers a save, a hit and a miss, each a cache
+// span the manager's storage records. The session ID never reaches an
+// attribute.
 func TestSessionStorageRecordsSpans(t *testing.T) {
 	t.Parallel()
 	traceOptions := telemetry.NewOptions("phpscript")
@@ -22,21 +29,33 @@ func TestSessionStorageRecordsSpans(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	manager, err := NewManager(NewStorageMemory())
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
+	rt.SetContext(ctx)
+	request := runner.NewContext()
+	request.Register(rt)
+	ctx = rt.Context()
+
+	manager, err := pkg.NewManager(pkg.NewStorageMemory())
 	if err != nil {
 		t.Fatal(err)
 	}
-	storage := manager.storage
+	if err := manager.Start(ctx, "42"); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := manager.Get(ctx); err != nil || got != "42" {
+		t.Fatalf("Get() = %q, %v, want the stored user", got, err)
+	}
 
-	const id = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
-	if err := storage.Save(ctx, id, []byte("42")); err != nil {
+	// A second manager holds no session; a well-formed cookie names one the
+	// store does not hold, which is the miss.
+	const missing = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	request.Headers["Authorize"] = missing
+	other, err := pkg.NewManager(pkg.NewStorageMemory())
+	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := storage.Load(ctx, id); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := storage.Load(ctx, "missing"); err == nil {
-		t.Fatal("loading an unknown session returned no error")
+	if valid, err := other.Valid(ctx); err != nil || valid {
+		t.Fatalf("Valid() = %t, %v, want a missing session", valid, err)
 	}
 
 	spans := trace.Clone().Spans[1:]
@@ -62,8 +81,8 @@ func TestSessionStorageRecordsSpans(t *testing.T) {
 	}
 	for _, span := range spans {
 		for key, value := range span.Attributes {
-			if value == id {
-				t.Fatalf("span %q recorded the session ID in %q", span.Name, key)
+			if text, ok := value.(string); ok && len(text) == 64 {
+				t.Fatalf("span %q recorded a session ID in %q", span.Name, key)
 			}
 		}
 	}
