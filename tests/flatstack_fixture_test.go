@@ -1,37 +1,28 @@
-package tests
+package tests_test
 
 import (
-	"io"
 	"testing"
+
+	harness "github.com/titpetric/phpscript/tests"
 )
 
 // TestFlatstackFixtures runs every fixture through the flat bytecode runtime.
 // It skips a fixture the compiler rejects without falling back: a fallback
 // run would test the compatibility interpreter a second time under this name.
 func TestFlatstackFixtures(t *testing.T) {
-	areas, err := embeddedFixtures()
-	if err != nil {
-		t.Fatal(err)
-	}
-	teardown, err := setupAreas(t.Context(), areas, io.Discard)
-	if err != nil {
-		t.Fatalf("suite setup: %v", err)
-	}
-	t.Cleanup(func() {
-		if err := teardown(); err != nil {
-			t.Errorf("suite teardown: %v", err)
-		}
-	})
+	areas := loadAreas(t)
+	setupAreas(t, areas)
+
 	selected := 0
 	for _, area := range areas {
 		t.Run(area.Name, func(t *testing.T) {
 			for _, fx := range area.Fixtures {
-				if !fx.Runs(RunnerFlatstack) {
+				if !fx.Runs(harness.RunnerFlatstack) {
 					continue
 				}
 				selected++
 				t.Run(fx.Name, func(t *testing.T) {
-					res := RunFixtureOn(t.Context(), fx, RunnerFlatstack)
+					res := harness.RunFixtureOn(t.Context(), fx, harness.RunnerFlatstack)
 					if res.Skipped {
 						t.Skip(res.FailureReason)
 					}

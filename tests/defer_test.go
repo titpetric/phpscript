@@ -1,4 +1,4 @@
-package tests
+package tests_test
 
 import (
 	"context"
@@ -26,33 +26,10 @@ func runPHP(t *testing.T, rt *runner.Runtime, source string) {
 	}
 }
 
+// TestDeferRunsAtFrameReturnInLIFOOrder covers the defer stack on both
+// engines: a function's defers run at its return in reverse order, and the
+// file-level defer runs after the body.
 func TestDeferRunsAtFrameReturnInLIFOOrder(t *testing.T) {
-	var out strings.Builder
-	rt := testutil.Runtime(t, &out, runner.Options{})
-	core.RegisterDefer(rt)
-
-	runPHP(t, rt, `<?php
-function work() {
-    echo "body";
-    defer(function() { echo "-first"; });
-    defer(function() { echo "-second"; });
-    return;
-}
-echo "before-";
-work();
-echo "-after";
-defer(function() { echo "-file"; });`)
-
-	if got, want := out.String(), "before-body-second-first-after-file"; got != want {
-		t.Fatalf("output = %q, want %q", got, want)
-	}
-}
-
-func TestFlatstackDeferRunsAtFrameReturnInLIFOOrder(t *testing.T) {
-	var out strings.Builder
-	rt := testutil.FlatRuntime(t, &out, flatstack.Options{})
-	core.RegisterDefer(rt)
-
 	source := `<?php
 function work() {
     echo "body";
@@ -65,20 +42,37 @@ work();
 echo "-after";
 defer(function() { echo "-file"; });`
 
-	program, err := parser.Parse(source)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := flatstack.Supports(program); err != nil {
-		t.Fatalf("flatstack unexpectedly rejects program: %v", err)
-	}
-	if err := rt.Run(program); err != nil {
-		t.Fatal(err)
-	}
+	t.Run("runtime", func(t *testing.T) {
+		var out strings.Builder
+		rt := testutil.Runtime(t, &out, runner.Options{})
+		core.RegisterDefer(rt)
+		runPHP(t, rt, source)
 
-	if got, want := out.String(), "before-body-second-first-after-file"; got != want {
-		t.Fatalf("output = %q, want %q", got, want)
-	}
+		if got, want := out.String(), "before-body-second-first-after-file"; got != want {
+			t.Fatalf("output = %q, want %q", got, want)
+		}
+	})
+
+	t.Run("flatstack", func(t *testing.T) {
+		var out strings.Builder
+		rt := testutil.FlatRuntime(t, &out, flatstack.Options{})
+		core.RegisterDefer(rt)
+
+		program, err := parser.Parse(source)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := flatstack.Supports(program); err != nil {
+			t.Fatalf("flatstack unexpectedly rejects program: %v", err)
+		}
+		if err := rt.Run(program); err != nil {
+			t.Fatal(err)
+		}
+
+		if got, want := out.String(), "before-body-second-first-after-file"; got != want {
+			t.Fatalf("output = %q, want %q", got, want)
+		}
+	})
 }
 
 type closeRecorder struct {
@@ -89,36 +83,9 @@ func (r *closeRecorder) Close() {
 	r.out.WriteString("-closed")
 }
 
+// TestDeferAcceptsNativeBoundMethodReference covers a defer holding a Go
+// method value taken off a bound object on both engines.
 func TestDeferAcceptsNativeBoundMethodReference(t *testing.T) {
-	var out strings.Builder
-	rt := testutil.Runtime(t, &out, runner.Options{})
-	core.RegisterDefer(rt)
-	rt.RegisterConstructor("Resource", func() *closeRecorder {
-		return &closeRecorder{out: &out}
-	})
-
-	runPHP(t, rt, `<?php
-function work() {
-    $resource = new Resource;
-    defer($resource->close);
-    echo "body";
-}
-work();
-echo "-after";`)
-
-	if got, want := out.String(), "body-closed-after"; got != want {
-		t.Fatalf("output = %q, want %q", got, want)
-	}
-}
-
-func TestFlatstackDeferAcceptsNativeBoundMethodReference(t *testing.T) {
-	var out strings.Builder
-	rt := testutil.FlatRuntime(t, &out, flatstack.Options{})
-	core.RegisterDefer(rt)
-	rt.RegisterConstructor("Resource", func() *closeRecorder {
-		return &closeRecorder{out: &out}
-	})
-
 	source := `<?php
 function work() {
     $resource = new Resource;
@@ -128,75 +95,95 @@ function work() {
 work();
 echo "-after";`
 
-	program, err := parser.Parse(source)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := flatstack.Supports(program); err != nil {
-		t.Fatalf("flatstack unexpectedly rejects program: %v", err)
-	}
-	if err := rt.Run(program); err != nil {
-		t.Fatal(err)
-	}
+	t.Run("runtime", func(t *testing.T) {
+		var out strings.Builder
+		rt := testutil.Runtime(t, &out, runner.Options{})
+		core.RegisterDefer(rt)
+		rt.RegisterConstructor("Resource", func() *closeRecorder {
+			return &closeRecorder{out: &out}
+		})
+		runPHP(t, rt, source)
 
-	if got, want := out.String(), "body-closed-after"; got != want {
-		t.Fatalf("output = %q, want %q", got, want)
-	}
+		if got, want := out.String(), "body-closed-after"; got != want {
+			t.Fatalf("output = %q, want %q", got, want)
+		}
+	})
+
+	t.Run("flatstack", func(t *testing.T) {
+		var out strings.Builder
+		rt := testutil.FlatRuntime(t, &out, flatstack.Options{})
+		core.RegisterDefer(rt)
+		rt.RegisterConstructor("Resource", func() *closeRecorder {
+			return &closeRecorder{out: &out}
+		})
+
+		program, err := parser.Parse(source)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := flatstack.Supports(program); err != nil {
+			t.Fatalf("flatstack unexpectedly rejects program: %v", err)
+		}
+		if err := rt.Run(program); err != nil {
+			t.Fatal(err)
+		}
+
+		if got, want := out.String(), "body-closed-after"; got != want {
+			t.Fatalf("output = %q, want %q", got, want)
+		}
+	})
 }
 
+// TestDeferUsesIncludeFileBoundary covers the boundary an include draws: a
+// child's defers run when the child returns, the parent's at its own return.
 func TestDeferUsesIncludeFileBoundary(t *testing.T) {
-	var out strings.Builder
-	rt := testutil.Runtime(t, &out, runner.Options{})
-	core.RegisterDefer(rt)
-	rt.SetIncludeResolver(func(path string) (*model.Program, error) {
-		return parser.Parse(`<?php
+	child := `<?php
 echo "child";
 defer(function() { echo "-child-deferred"; });
-return;`)
-	})
-
-	runPHP(t, rt, `<?php
-defer(function() { echo "-main-deferred"; });
-echo "main-";
-include "child.php";
-echo "-after";`)
-
-	if got, want := out.String(), "main-child-child-deferred-after-main-deferred"; got != want {
-		t.Fatalf("output = %q, want %q", got, want)
-	}
-}
-
-func TestFlatstackDeferUsesIncludeFileBoundary(t *testing.T) {
-	var out strings.Builder
-	rt := testutil.FlatRuntime(t, &out, flatstack.Options{})
-	core.RegisterDefer(rt)
-	rt.SetIncludeResolver(func(path string) (*model.Program, error) {
-		return parser.Parse(`<?php
-echo "child";
-defer(function() { echo "-child-deferred"; });
-return;`)
-	})
-
+return;`
 	source := `<?php
 defer(function() { echo "-main-deferred"; });
 echo "main-";
 include "child.php";
 echo "-after";`
 
-	program, err := parser.Parse(source)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := flatstack.Supports(program); err != nil {
-		t.Fatalf("flatstack unexpectedly rejects program: %v", err)
-	}
-	if err := rt.Run(program); err != nil {
-		t.Fatal(err)
-	}
+	t.Run("runtime", func(t *testing.T) {
+		var out strings.Builder
+		rt := testutil.Runtime(t, &out, runner.Options{})
+		core.RegisterDefer(rt)
+		rt.SetIncludeResolver(func(path string) (*model.Program, error) {
+			return parser.Parse(child)
+		})
+		runPHP(t, rt, source)
 
-	if got, want := out.String(), "main-child-child-deferred-after-main-deferred"; got != want {
-		t.Fatalf("output = %q, want %q", got, want)
-	}
+		if got, want := out.String(), "main-child-child-deferred-after-main-deferred"; got != want {
+			t.Fatalf("output = %q, want %q", got, want)
+		}
+	})
+
+	t.Run("flatstack", func(t *testing.T) {
+		var out strings.Builder
+		rt := testutil.FlatRuntime(t, &out, flatstack.Options{})
+		core.RegisterDefer(rt)
+		rt.SetIncludeResolver(func(path string) (*model.Program, error) {
+			return parser.Parse(child)
+		})
+
+		program, err := parser.Parse(source)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := flatstack.Supports(program); err != nil {
+			t.Fatalf("flatstack unexpectedly rejects program: %v", err)
+		}
+		if err := rt.Run(program); err != nil {
+			t.Fatal(err)
+		}
+
+		if got, want := out.String(), "main-child-child-deferred-after-main-deferred"; got != want {
+			t.Fatalf("output = %q, want %q", got, want)
+		}
+	})
 }
 
 type reentrantRecorder struct {
@@ -295,35 +282,9 @@ register_shutdown_function(function() { echo "-" . __FILE__ . "-close"; });
 	}
 }
 
+// TestDeferRunsWhenExceptionUnwindsFrame covers the defers a throwing frame
+// runs before the exception reaches its catch, on both engines.
 func TestDeferRunsWhenExceptionUnwindsFrame(t *testing.T) {
-	var out strings.Builder
-	rt := testutil.Runtime(t, &out, runner.Options{})
-	core.RegisterDefer(rt)
-
-	runPHP(t, rt, `<?php
-function work() {
-    defer(function() { echo "-deferred"; });
-    echo "body";
-    throw new Exception("boom");
-}
-try {
-    work();
-} catch (Exception $e) {
-    echo "-caught";
-}
-echo "-end";`)
-
-	if got, want := out.String(), "body-deferred-caught-end"; got != want {
-		t.Fatalf("output = %q, want %q", got, want)
-	}
-}
-
-func TestFlatstackDeferRunsWhenExceptionUnwindsFrame(t *testing.T) {
-	var out strings.Builder
-	rt := testutil.FlatRuntime(t, &out, flatstack.Options{})
-	core.RegisterDefer(rt)
-	rt.RegisterConstructor("Exception", stdlib.NewException)
-
 	source := `<?php
 function work() {
     defer(function() { echo "-deferred"; });
@@ -337,18 +298,36 @@ try {
 }
 echo "-end";`
 
-	program, err := parser.Parse(source)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := flatstack.Supports(program); err != nil {
-		t.Fatalf("flatstack unexpectedly rejects program: %v", err)
-	}
-	if err := rt.Run(program); err != nil {
-		t.Fatal(err)
-	}
+	t.Run("runtime", func(t *testing.T) {
+		var out strings.Builder
+		rt := testutil.Runtime(t, &out, runner.Options{})
+		core.RegisterDefer(rt)
+		runPHP(t, rt, source)
 
-	if got, want := out.String(), "body-deferred-caught-end"; got != want {
-		t.Fatalf("output = %q, want %q", got, want)
-	}
+		if got, want := out.String(), "body-deferred-caught-end"; got != want {
+			t.Fatalf("output = %q, want %q", got, want)
+		}
+	})
+
+	t.Run("flatstack", func(t *testing.T) {
+		var out strings.Builder
+		rt := testutil.FlatRuntime(t, &out, flatstack.Options{})
+		core.RegisterDefer(rt)
+		rt.RegisterConstructor("Exception", stdlib.NewException)
+
+		program, err := parser.Parse(source)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := flatstack.Supports(program); err != nil {
+			t.Fatalf("flatstack unexpectedly rejects program: %v", err)
+		}
+		if err := rt.Run(program); err != nil {
+			t.Fatal(err)
+		}
+
+		if got, want := out.String(), "body-deferred-caught-end"; got != want {
+			t.Fatalf("output = %q, want %q", got, want)
+		}
+	})
 }

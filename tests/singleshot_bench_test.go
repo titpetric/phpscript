@@ -1,23 +1,20 @@
-package tests
+package tests_test
 
 import (
 	"testing"
+
+	harness "github.com/titpetric/phpscript/tests"
 )
 
-// benchFixture loads one embedded fixture by path for the single-shot
-// benchmarks below.
-func benchFixture(b *testing.B, path string) *Fixture {
+// benchFixture loads one fixture by path for the single-shot benchmarks below.
+func benchFixture(b *testing.B, path string) *harness.Fixture {
 	b.Helper()
-	areas, err := embeddedFixtures()
+	fixtures, err := harness.FindFixtures([]string{path})
 	if err != nil {
 		b.Fatal(err)
 	}
-	for _, area := range areas {
-		for _, fx := range area.Fixtures {
-			if fx.Path == path {
-				return fx
-			}
-		}
+	if len(fixtures) == 1 && fixtures[0].Path == path {
+		return fixtures[0]
 	}
 	b.Fatalf("fixture %s not found", path)
 	return nil
@@ -28,12 +25,12 @@ func benchFixture(b *testing.B, path string) *Fixture {
 // plus a fresh runtime. An iteration is a first run, compile included. The
 // parsed AST stays cached on the fixture, as it does for both engines in the
 // harness.
-func benchSingleShot(b *testing.B, path string, runner Runner) {
+func benchSingleShot(b *testing.B, path string, runner harness.Runner) {
 	fx := benchFixture(b, path)
 	fx.SetCacheScope("off")
 	b.ReportAllocs()
 	for b.Loop() {
-		res := RunFixtureOn(b.Context(), fx, runner)
+		res := harness.RunFixtureOn(b.Context(), fx, runner)
 		if !res.Passed {
 			b.Fatalf("fixture failed: %s", res.FailureReason)
 		}
@@ -41,9 +38,9 @@ func benchSingleShot(b *testing.B, path string, runner Runner) {
 }
 
 func BenchmarkSingleShotFlatstack(b *testing.B) {
-	benchSingleShot(b, "fixtures/arrays/array_stack.phpt", RunnerFlatstack)
+	benchSingleShot(b, "fixtures/arrays/array_stack.phpt", harness.RunnerFlatstack)
 }
 
 func BenchmarkSingleShotRuntime(b *testing.B) {
-	benchSingleShot(b, "fixtures/arrays/array_stack.phpt", RunnerRuntime)
+	benchSingleShot(b, "fixtures/arrays/array_stack.phpt", harness.RunnerRuntime)
 }

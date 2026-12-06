@@ -5,7 +5,7 @@
 // A blank import runs an init for its side effect, and for that reason it
 // belongs in a binary's wiring and not in a library. The phpscript command names the same
 // set in main.go; a test binary is a program too. It says so beside its tests.
-package tests
+package tests_test
 
 import (
 	_ "github.com/go-sql-driver/mysql"

@@ -1,9 +1,8 @@
-package tests
+package tests_test
 
 import (
 	"bytes"
 	"fmt"
-	"io/fs"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -17,14 +16,11 @@ import (
 )
 
 func TestRouteSharedMemoryFixture(t *testing.T) {
-	root, err := fs.Sub(fixturesFS, "fixtures/routing")
-	if err != nil {
-		t.Fatal(err)
-	}
+	root := os.DirFS("fixtures/routing")
 
 	shm := core.NewSharedMemory()
 	mux := http.NewServeMux()
-	err = annotations.NewRoute(root, annotations.WithRuntimeFunc(func(rt *runner.Runtime) {
+	err := annotations.NewRoute(root, annotations.WithRuntimeFunc(func(rt *runner.Runtime) {
 		rt.SetContext(core.SharedMemoryContext(rt.Context(), shm))
 		rt.RegisterConstructor("SharedMemory", core.NewSharedMemoryBinding)
 	})).RegisterMux(mux)
@@ -57,10 +53,7 @@ func TestRouteSharedMemoryFixture(t *testing.T) {
 // a browser form takes: the multipart body must reach both superglobals, and
 // the temporary copy must disappear once the handler writes the response.
 func TestRouteFileUpload(t *testing.T) {
-	root, err := fs.Sub(fixturesFS, "fixtures/routing")
-	if err != nil {
-		t.Fatal(err)
-	}
+	root := os.DirFS("fixtures/routing")
 
 	mux := http.NewServeMux()
 	if err := annotations.NewRoute(root).RegisterMux(mux); err != nil {
@@ -104,15 +97,11 @@ func TestRouteFileUpload(t *testing.T) {
 }
 
 func Example_routeSharedMemory() {
-	root, err := fs.Sub(fixturesFS, "fixtures/routing")
-	if err != nil {
-		fmt.Println(err)
-		return
-	}
+	root := os.DirFS("fixtures/routing")
 
 	shm := core.NewSharedMemory()
 	mux := http.NewServeMux()
-	err = annotations.NewRoute(root, annotations.WithRuntimeFunc(func(rt *runner.Runtime) {
+	err := annotations.NewRoute(root, annotations.WithRuntimeFunc(func(rt *runner.Runtime) {
 		rt.SetContext(core.SharedMemoryContext(rt.Context(), shm))
 		rt.RegisterConstructor("SharedMemory", core.NewSharedMemoryBinding)
 	})).RegisterMux(mux)
