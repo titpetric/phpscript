@@ -1,6 +1,7 @@
 package bindings
 
 import (
+	"net"
 	"net/http"
 
 	"github.com/titpetric/phpscript/runner"
@@ -20,10 +21,18 @@ func init() {
 			Bind("NewRequest", http.NewRequest).
 			// Runtime\Go\Net\HTTP\NewServeMux returns an empty mux.
 			Bind("NewServeMux", http.NewServeMux).
-			// Runtime\Go\Net\HTTP\ListenAndServe listens on $addr with $handler.
-			Bind("ListenAndServe", http.ListenAndServe).
-			// Runtime\Go\Net\HTTP\Serve answers requests on $listener with $handler.
-			Bind("Serve", http.Serve).
+			// Runtime\Go\Net\HTTP\ListenAndServe listens on $addr with $handler until the run ends.
+			Bind("ListenAndServe", func(addr string, handler http.Handler) error {
+				listener, err := net.Listen("tcp", addr)
+				if err != nil {
+					return err
+				}
+				return serve(rt.Context(), listener, handler)
+			}).
+			// Runtime\Go\Net\HTTP\Serve answers requests on $listener with $handler until the run ends.
+			Bind("Serve", func(listener net.Listener, handler http.Handler) error {
+				return serve(rt.Context(), listener, handler)
+			}).
 			// Runtime\Go\Net\HTTP\StatusText returns the text of status code $code, or the empty string.
 			Bind("StatusText", http.StatusText).
 			// Runtime\Go\Net\HTTP\Error answers $w with status $code, its text from $msg.

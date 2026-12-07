@@ -15,7 +15,7 @@ import (
 	"github.com/titpetric/phpscript/stdlib"
 )
 
-// goServerDriver mounts the class and hands the router to the host, the way run() does before it listens.
+// goServerDriver mounts the class and passes the router to the host, the way run() does before it listens.
 const goServerDriver = `<?php
 import "net/http";
 

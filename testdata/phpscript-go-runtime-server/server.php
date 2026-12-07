@@ -15,8 +15,6 @@ import "net"
 import "net/http"
 import "encoding/json"
 import "os"
-import "os/signal"
-import "syscall"
 import "time"
 import "fmt"
 
@@ -140,10 +138,7 @@ class Server {
 	function run() {
 		$config = $this->config()
 
-		// Ctrl-C and SIGTERM end the process. Reset is the hook: the runtime
-		// installs no handler itself and the process inherits any disposition.
-		signal.Reset(os.Interrupt, syscall.SIGTERM)
-
+		// Ctrl-C, SIGTERM and SIGHUP stop the served run through the runtime context.
 		$listener = net.Listen("tcp", $config["addr"])
 
 		echo "serving on http://" . $listener->addr()->string() . " until the process is signalled\n"
