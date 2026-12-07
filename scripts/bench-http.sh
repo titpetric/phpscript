@@ -158,7 +158,7 @@ with_lock() {
 
 build_binaries() {
 	CGO_ENABLED=0 go build -o "$root/bin/phpscript" .
-	CGO_ENABLED=0 go build -o "$root/bin/testserver-go" testdata/goserver/main.go
+	CGO_ENABLED=0 go build -o "$root/bin/testserver-go" testdata/goserver/main.go testdata/goserver/handlers.go
 }
 
 with_lock build_binaries
@@ -219,7 +219,7 @@ command -v phpscript | grep -q "^$root/bin/" || {
 	esac
 	echo "commands:"
 	echo "  CGO_ENABLED=0 go build -o bin/phpscript ."
-	echo "  CGO_ENABLED=0 go build -o bin/testserver-go testdata/goserver/main.go"
+	echo "  CGO_ENABLED=0 go build -o bin/testserver-go testdata/goserver/main.go testdata/goserver/handlers.go"
 	echo "  TESTSERVER_ADDR=127.0.0.1:0 TESTSERVER_WORKERS=$workers TESTSERVER_LIMIT=$limit phpscript run testdata/phpscript-http-bridge/server.php"
 	echo "  TESTSERVER_ADDR=127.0.0.1:0 TESTSERVER_WORKERS=$workers phpscript -f testdata/phpscript-go-runtime-server/phpscript.yml run testdata/phpscript-go-runtime-server/server.php"
 	echo "  TESTSERVER_ADDR=127.0.0.1:0 TESTSERVER_WORKERS=$workers TESTSERVER_LIMIT=$limit bin/testserver-go"

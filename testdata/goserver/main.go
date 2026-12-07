@@ -15,19 +15,20 @@
 // actually write. Set, it becomes a semaphore of that depth, and a side by side
 // against a bounded PHP server compares the same arrangement on both sides.
 //
-//	go run testdata/testserver.go
-//	TESTSERVER_ADDR=127.0.0.1:0 TESTSERVER_WORKERS=5 go run testdata/testserver.go
+//	go run testdata/goserver/main.go testdata/goserver/handlers.go
+//	TESTSERVER_ADDR=127.0.0.1:0 TESTSERVER_WORKERS=5 go run testdata/goserver/main.go testdata/goserver/handlers.go
 package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime"
+	"runtime/pprof"
 	"strconv"
 	"syscall"
 	"time"
@@ -66,87 +67,6 @@ func readLimit(value string) time.Duration {
 		return time.Duration(seconds) * time.Second
 	}
 	return 10 * time.Second
-}
-
-func routes() *http.ServeMux {
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /{$}", index)
-	mux.HandleFunc("GET /hello", hello)
-	mux.HandleFunc("GET /users/{id}", showUser)
-	mux.HandleFunc("POST /echo", echoRequest)
-	mux.HandleFunc("GET /slow", slow)
-	mux.HandleFunc("GET /info", info)
-	return mux
-}
-
-const indexBody = "phpscript test server\n\n" +
-	"GET  /             this page ('{$}' anchors it; a bare\n" +
-	"                   'GET /' is a net/http subtree and would\n" +
-	"                   answer for every path nothing else claimed)\n" +
-	"GET  /hello        a greeting\n" +
-	"GET  /users/{id}   reads a path value\n" +
-	"POST /echo         reports the request it was given\n" +
-	"GET  /slow         holds the connection, and notices if you leave\n" +
-	"GET  /info         runtime information\n"
-
-func index(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	_, _ = io.WriteString(w, indexBody)
-}
-
-func hello(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	name := r.URL.Query().Get("name")
-	if name == "" {
-		name = "world"
-	}
-	_, _ = io.WriteString(w, "hello "+name+"\n")
-}
-
-func showUser(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]any{
-		"id":   r.PathValue("id"),
-		"path": r.URL.Path,
-	})
-}
-
-func echoRequest(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]any{
-		"method":     r.Method,
-		"path":       r.URL.Path,
-		"query":      r.URL.RawQuery,
-		"user_agent": r.UserAgent(),
-		"name":       r.FormValue("name"),
-	})
-}
-
-// slow holds the connection and notices the client leaving, as
-// connection_aborted() is for on the PHP side. Here the request context says so.
-func slow(w http.ResponseWriter, r *http.Request) {
-	ticks := 0
-	for ticks < 20 {
-		select {
-		case <-time.After(100 * time.Millisecond):
-		case <-r.Context().Done():
-		}
-		ticks++
-		if r.Context().Err() != nil {
-			break
-		}
-	}
-	if r.Context().Err() != nil {
-		fmt.Fprintf(os.Stderr, "aborted after %d ticks, response skipped\n", ticks)
-		return
-	}
-	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	fmt.Fprintf(w, "waited %d ticks, still connected\n", ticks)
-}
-
-func info(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
-	fmt.Fprintf(w, "# go\n\nRuntime => net/http\nGo Version => %s\n", os.Getenv("GOVERSION"))
 }
 
 // bounded caps how many requests the server answers at once, and a run stands
@@ -199,5 +119,32 @@ func main() {
 	}
 	<-stopped
 	_ = io.Discard
+	writeHeapProfile()
+	printMemStats()
 	fmt.Println("server stopped")
+}
+
+// writeHeapProfile writes the heap profile MEMPROFILE names, when it is set.
+func writeHeapProfile() {
+	path := os.Getenv("MEMPROFILE")
+	if path == "" {
+		return
+	}
+	file, err := os.Create(path)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "memprofile:", err)
+		return
+	}
+	defer file.Close()
+	if err := pprof.WriteHeapProfile(file); err != nil {
+		fmt.Fprintln(os.Stderr, "memprofile:", err)
+	}
+}
+
+// printMemStats writes the runtime's totals for the process to stderr.
+func printMemStats() {
+	var stats runtime.MemStats
+	runtime.ReadMemStats(&stats)
+	fmt.Fprintf(os.Stderr, "memstats heap_alloc=%d total_alloc=%d sys=%d mallocs=%d frees=%d num_gc=%d pause_total_ns=%d\n",
+		stats.HeapAlloc, stats.TotalAlloc, stats.Sys, stats.Mallocs, stats.Frees, stats.NumGC, stats.PauseTotalNs)
 }

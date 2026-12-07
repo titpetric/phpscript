@@ -15,14 +15,14 @@ docker compose down
 Or without docker, from the repository root:
 
 ```sh
-go run testdata/goserver/main.go
-TESTSERVER_ADDR=127.0.0.1:0 TESTSERVER_WORKERS=5 go run testdata/goserver/main.go
+go run testdata/goserver/main.go testdata/goserver/handlers.go
+TESTSERVER_ADDR=127.0.0.1:0 TESTSERVER_WORKERS=5 go run testdata/goserver/main.go testdata/goserver/handlers.go
 ```
 
 The file carries `//go:build ignore` and `go build ./...` never reaches it and it runs as a file. The compose file mounts a binary built from it and the floor is the build under test and no image carries a stale one:
 
 ```sh
-CGO_ENABLED=0 go build -o bin/testserver-go testdata/goserver/main.go
+CGO_ENABLED=0 go build -o bin/testserver-go testdata/goserver/main.go testdata/goserver/handlers.go
 ```
 
 ## The floor, not a target
