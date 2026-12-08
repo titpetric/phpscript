@@ -42,9 +42,9 @@ func (a *answerTracker) Run(rt *runner.Runtime) {
 	// ahead of BeginRequest, which records the request's own connection over
 	// the one Register leaves behind.
 	request := runner.FromRequest(a.request)
-	saved := rt.Context()
+	saved := rt.SaveContext()
 	request.Register(rt)
-	defer rt.SetContext(saved)
+	defer rt.RestoreContext(saved)
 	defer request.Cleanup()
 	a.requestContext = request
 	defer func() { a.requestContext = runner.Context{} }()
