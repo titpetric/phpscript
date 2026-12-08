@@ -13,12 +13,16 @@
 
 header("Content-Type: text/plain; charset=utf-8");
 
-echo "phpscript test server\n\n";
-echo "GET  /             this page ('{\$}' anchors it; a bare\n";
-echo "                   'GET /' is a net/http subtree and would\n";
-echo "                   answer for every path nothing else claimed)\n";
-echo "GET  /hello        a greeting\n";
-echo "GET  /users/{id}   reads a path value\n";
-echo "POST /echo         reports the request it was given\n";
-echo "GET  /slow         holds the connection, and notices if you leave\n";
-echo "GET  /info         phpinfo()\n";
+$body = "phpscript test server
+
+GET  /             this page ('{\$}' anchors it; a bare
+                   'GET /' is a net/http subtree and would
+                   answer for every path nothing else claimed)
+GET  /hello        a greeting
+GET  /users/{id}   reads a path value
+POST /echo         reports the request it was given
+GET  /slow         holds the connection, and notices if you leave
+GET  /info         phpinfo()
+";
+
+echo $body;

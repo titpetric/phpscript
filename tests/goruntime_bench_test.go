@@ -33,7 +33,7 @@ var goServerRoutes = []struct {
 	{name: "hello", method: http.MethodGet, target: "/hello?name=sprint", want: "hello sprint"},
 	{name: "users", method: http.MethodGet, target: "/users/42", want: `"id":"42"`},
 	{name: "echo", method: http.MethodPost, target: "/echo", body: "name=sprint", want: `"name":"sprint"`},
-	{name: "index", method: http.MethodGet, target: "/", want: "phpscript go runtime test server"},
+	{name: "index", method: http.MethodGet, target: "/", want: "GET  /hello        a greeting"},
 }
 
 // BenchmarkGoRuntimeServerRoute answers one request per iteration on the go runtime test server's router.

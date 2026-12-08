@@ -19,19 +19,6 @@ import "time"
 import "fmt"
 
 class Server {
-	protected $routes;
-
-	function __construct() {
-		$this->routes = [
-			{"path": "/", "what": "this page, the root anchor"},
-			{"path": "/hello", "what": "a greeting, with an optional name"},
-			{"path": "/users/{id}", "what": "reads a path value"},
-			{"path": "/echo", "what": "reports the request it was given"},
-			{"path": "/slow", "what": "holds the connection, and notices if you leave"},
-			{"path": "/info", "what": "reports the runtime"},
-		];
-	}
-
 	function config(): array {
 		$addr = getenv("TESTSERVER_ADDR")
 		if ($addr == null) {
@@ -55,34 +42,22 @@ class Server {
 		return $mux
 	}
 
-	// The route table is one template call: ob_start() captures the echoed
-	// fragment and the page echoes what it returned.
+	// The route table is one body string and one echo, the shape every other
+	// test server writes.
 	function index(http.ResponseWriter $w, *http.Request $r) {
-		$w->header()->set("Content-Type", "text/html; charset=utf-8")
+		$w->header()->set("Content-Type", "text/plain; charset=utf-8")
+		$body = "phpscript test server
 
-		ob_start()
-		?>
-		<ul>
-		<?php foreach ($this->routes as $route) { ?>
-			<li><code><?php echo $route["path"]; ?></code> - <?php echo $route["what"]; ?></li>
-		<?php } ?>
-		</ul>
-		<?php
-		$table = ob_get_clean()
-		?>
-		<!doctype html>
-		<html lang="en">
-		<head>
-			<meta charset="utf-8">
-			<title>phpscript go runtime test server</title>
-		</head>
-		<body>
-			<h1>phpscript go runtime test server</h1>
-			<p>Every route is a method on one class, mounted on a <code>net/http</code> mux. The root pattern is <code>GET /{$}</code>.</p>
-		<?php echo $table; ?>
-		</body>
-		</html>
-		<?php
+GET  /             this page ('{\$}' anchors it; a bare
+                   'GET /' is a net/http subtree and would
+                   answer for every path nothing else claimed)
+GET  /hello        a greeting
+GET  /users/{id}   reads a path value
+POST /echo         reports the request it was given
+GET  /slow         holds the connection, and notices if you leave
+GET  /info         reports the runtime
+"
+		echo $body
 	}
 
 	function hello(http.ResponseWriter $w, *http.Request $r) {

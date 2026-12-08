@@ -124,15 +124,18 @@ class Server
     public function index(Request $request, Response $response): Response
     {
         $response = $response->withHeader('Content-Type', 'text/plain; charset=utf-8');
-        $response->getBody()->write("phpscript test server\n\n");
-        $response->getBody()->write("GET  /             this page ('{\$}' anchors it; a bare\n");
-        $response->getBody()->write("                   'GET /' is a net/http subtree and would\n");
-        $response->getBody()->write("                   answer for every path nothing else claimed)\n");
-        $response->getBody()->write("GET  /hello        a greeting\n");
-        $response->getBody()->write("GET  /users/{id}   reads a path value\n");
-        $response->getBody()->write("POST /echo         reports the request it was given\n");
-        $response->getBody()->write("GET  /slow         holds the connection, and notices if you leave\n");
-        $response->getBody()->write("GET  /info         phpinfo()\n");
+        $body = "phpscript test server
+
+GET  /             this page ('{\$}' anchors it; a bare
+                   'GET /' is a net/http subtree and would
+                   answer for every path nothing else claimed)
+GET  /hello        a greeting
+GET  /users/{id}   reads a path value
+POST /echo         reports the request it was given
+GET  /slow         holds the connection, and notices if you leave
+GET  /info         phpinfo()
+";
+        $response->getBody()->write($body);
 
         return $response;
     }
