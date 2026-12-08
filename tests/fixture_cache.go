@@ -52,7 +52,7 @@ func (f *Fixture) caches(ctx context.Context) (*runner.IncludeCache, *runner.Exp
 	// execution: building them means building the fixture's whole options
 	// struct. A method value handed over as a thunk then allocates a closure
 	// every time, for a cache the first run fills.
-	return w.includeFor(f.cacheRoot(), f, w.expr), w.expr
+	return w.includeFor(f.cacheRoot(), f), w.expr
 }
 
 // precompileFS returns the fixture's root and its shared bodies as two filesystems.
@@ -165,7 +165,7 @@ func newWorker() *worker {
 }
 
 // includeFor returns this worker's cache for root, precompiling its tree on first use.
-func (w *worker) includeFor(root string, f *Fixture, expr *runner.ExprCache) *runner.IncludeCache {
+func (w *worker) includeFor(root string, f *Fixture) *runner.IncludeCache {
 	key := root + "\x00" + f.cacheMode()
 	if c, ok := w.include[key]; ok {
 		return c
@@ -173,7 +173,7 @@ func (w *worker) includeFor(root string, f *Fixture, expr *runner.ExprCache) *ru
 	c := runner.NewIncludeCache()
 	w.include[key] = c
 	for _, tree := range f.precompileFS() {
-		runner.Precompiler{Root: tree, Includes: c, Exprs: expr, GoRuntime: f.runnerOptions().GoRuntime()}.Run()
+		runner.Precompiler{Root: tree, Includes: c, GoRuntime: f.runnerOptions().GoRuntime()}.Run()
 	}
 	return c
 }
