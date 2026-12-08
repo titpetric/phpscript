@@ -224,9 +224,15 @@ func (c *Client) send(ctx context.Context, request *nethttp.Request) (*Response,
 	}, nil
 }
 
-// prepare resolves a request against the base URL and default headers, cloning it.
+// prepare resolves a request against the base URL and default headers, copying it before one of them writes.
 func (c *Client) prepare(ctx context.Context, request *nethttp.Request) (*nethttp.Request, error) {
-	prepared := request.Clone(ctx)
+	// The base URL and default headers write the request; a client with neither takes WithContext alone.
+	var prepared *nethttp.Request
+	if c.base != "" || len(c.headers) > 0 {
+		prepared = request.Clone(ctx)
+	} else {
+		prepared = request.WithContext(ctx)
+	}
 
 	if c.base != "" && !prepared.URL.IsAbs() {
 		base, err := url.Parse(c.base)
