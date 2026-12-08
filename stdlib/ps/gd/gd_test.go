@@ -1,3 +1,5 @@
+//go:build integration
+
 package gd_test
 
 import (
