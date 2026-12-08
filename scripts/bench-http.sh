@@ -115,6 +115,14 @@ export GOFLAGS=""
 export GOMEMLIMIT="${GOMEMLIMIT:-2GiB}"
 export GOGC="${GOGC:-100}"
 
+# A sweep at 1 GB free OOM-killed a served run in December 2026 and took the session with it; it refuses below this floor.
+min_available_mb="${BENCH_MIN_AVAILABLE_MB:-4096}"
+available_mb="$(awk '/MemAvailable/ {printf "%d", $2 / 1024}' /proc/meminfo)"
+if [ "$available_mb" -lt "$min_available_mb" ]; then
+	echo "bench-http: ${available_mb}MB available, ${min_available_mb}MB required; free memory or set BENCH_MIN_AVAILABLE_MB" >&2
+	exit 1
+fi
+
 out="$root/bench-http-$side.txt"
 manifest="$root/bench-manifest-$side.txt"
 work="$(mktemp -d)"
