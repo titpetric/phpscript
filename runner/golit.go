@@ -148,6 +148,14 @@ func goLitMap(keyType, valType string, items []model.ArrayItemValue) (any, error
 	if keyName == "" {
 		keyName = "string"
 	}
+	// The inferred {key: value} map is map[string]any; reflection pays a bucket write per entry.
+	if keyName == "string" && (valType == "" || valType == "any") {
+		out := make(map[string]any, len(items))
+		for _, it := range items {
+			out[phpString(it.Key)] = it.Val
+		}
+		return out, nil
+	}
 	key := goLitGoType(keyName)
 	value := goLitGoType(valType)
 	if key == nil {
