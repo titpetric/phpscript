@@ -97,6 +97,18 @@ func helperIndex(base, idx any) any {
 			return nil
 		}
 		return text[i : i+1]
+	case map[string]any:
+		// The shape a go binding returns; MapIndex copies every value out.
+		if key, ok := idx.(string); ok {
+			return b[key]
+		}
+		return b[keyString(idx)]
+	case []any:
+		i := toInt(idx)
+		if i < 0 || i >= int64(len(b)) {
+			return nil
+		}
+		return b[int(i)]
 	case nil:
 		return nil
 	}
