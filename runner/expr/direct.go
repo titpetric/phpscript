@@ -57,6 +57,55 @@ func (dc *directCompiler) compileLitEntries(items []model.ArrayItem) (func(*Env)
 	}, nil
 }
 
+// inferredStringMap reports the go map literal whose type is map[string]any.
+func inferredStringMap(n *model.GoLit) bool {
+	if n.KeyType != "" && n.KeyType != "string" {
+		return false
+	}
+	if n.ValType != "" && n.ValType != "any" {
+		return false
+	}
+	for _, item := range n.Items {
+		if item.Key == nil {
+			return false
+		}
+	}
+	return true
+}
+
+// compileStringMap compiles a map[string]any literal to fill its own buckets, entry by entry.
+func (dc *directCompiler) compileStringMap(items []model.ArrayItem) (closure, error) {
+	keys := make([]closure, len(items))
+	vals := make([]closure, len(items))
+	for i, it := range items {
+		key, err := dc.compile(it.Key)
+		if err != nil {
+			return nil, err
+		}
+		val, err := dc.compile(it.Val)
+		if err != nil {
+			return nil, err
+		}
+		keys[i], vals[i] = key, val
+	}
+	str := dc.h.Str
+	return func(env *Env) (any, error) {
+		out := make(map[string]any, len(keys))
+		for i := range keys {
+			k, err := keys[i](env)
+			if err != nil {
+				return nil, err
+			}
+			v, err := vals[i](env)
+			if err != nil {
+				return nil, err
+			}
+			out[str(k)] = v
+		}
+		return out, nil
+	}, nil
+}
+
 func (dc *directCompiler) compileArgs(args []model.Expr) ([]closure, error) {
 	out := make([]closure, len(args))
 	for i, a := range args {
@@ -163,6 +212,9 @@ func (dc *directCompiler) compile(e model.Expr) (closure, error) {
 		}, nil
 
 	case *model.GoLit:
+		if n.Map && dc.h.Str != nil && inferredStringMap(n) {
+			return dc.compileStringMap(n.Items)
+		}
 		entries, err := dc.compileLitEntries(n.Items)
 		if err != nil {
 			return nil, err
