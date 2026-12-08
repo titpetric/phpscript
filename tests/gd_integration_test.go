@@ -30,7 +30,7 @@ func TestGD(t *testing.T) {
 				t.Fatal(err)
 			}
 			// The fixtures kept their relative include and image paths; this
-			// binds them beside the fixture rather than under the embedded tree.
+			// root places those paths beside the fixture.
 			fx.SetRootFS(os.DirFS("integration/gd"))
 			res := harness.RunFixtureOn(t.Context(), fx, harness.RunnerRuntime)
 			if !res.Passed {
