@@ -19,6 +19,19 @@ import "time"
 import "fmt"
 
 class Server {
+	protected $routes;
+
+	function __construct() {
+		$this->routes = [
+			{"path": "/", "what": "this page, the root anchor"},
+			{"path": "/hello", "what": "a greeting, with an optional name"},
+			{"path": "/users/{id}", "what": "reads a path value"},
+			{"path": "/echo", "what": "reports the request it was given"},
+			{"path": "/slow", "what": "holds the connection, and notices if you leave"},
+			{"path": "/info", "what": "reports the runtime"},
+		];
+	}
+
 	function config(): array {
 		$addr = getenv("TESTSERVER_ADDR")
 		if ($addr == null) {
@@ -47,19 +60,10 @@ class Server {
 	function index(http.ResponseWriter $w, *http.Request $r) {
 		$w->header()->set("Content-Type", "text/html; charset=utf-8")
 
-		$routes = [
-			{"path": "/", "what": "this page, the root anchor"},
-			{"path": "/hello", "what": "a greeting, with an optional name"},
-			{"path": "/users/{id}", "what": "reads a path value"},
-			{"path": "/echo", "what": "reports the request it was given"},
-			{"path": "/slow", "what": "holds the connection, and notices if you leave"},
-			{"path": "/info", "what": "reports the runtime"},
-		]
-
 		ob_start()
 		?>
 		<ul>
-		<?php foreach ($routes as $route) { ?>
+		<?php foreach ($this->routes as $route) { ?>
 			<li><code><?php echo $route["path"]; ?></code> - <?php echo $route["what"]; ?></li>
 		<?php } ?>
 		</ul>
@@ -147,5 +151,5 @@ class Server {
 	}
 }
 
-$server = new Server
-$server->run()
+$srv = new Server
+$srv->run()
