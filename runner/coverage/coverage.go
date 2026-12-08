@@ -2,9 +2,9 @@
 // collector the interpreter reports statement executions to, and the profile
 // blocks a host renders from it.
 //
-// Coverage is an interpreter feature. flatstack is a performance-oriented
-// backend and supports no coverage; a runner holding a collector
-// executes interpreted (see runner.Runtime.SetCoverage).
+// The interpreter reports each statement execution as it runs. The flat
+// bytecode engine counts into compiled slots and the runtime records them
+// when the program ends, shutdown callbacks included.
 package coverage
 
 import (
@@ -234,6 +234,28 @@ func (c *Collector) Hit(s model.Stmt) {
 	}
 	if !entry.covered.Load() {
 		entry.covered.CompareAndSwap(false, true)
+	}
+}
+
+// RecordCounts adds the executions a compiled program counted, one per site.
+func (c *Collector) RecordCounts(sites []model.Stmt, counts []int64) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for i, site := range sites {
+		if i >= len(counts) {
+			break
+		}
+		entry := c.stmts.get(stmtKey(site))
+		if entry == nil {
+			continue
+		}
+		if c.mode == ModeCount {
+			entry.count.Add(counts[i])
+			continue
+		}
+		if counts[i] > 0 {
+			entry.covered.Store(true)
+		}
 	}
 }
 

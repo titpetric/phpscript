@@ -27,6 +27,7 @@ const (
 
 // Run executes a whole program in the global scope.
 func (rt *Runtime) Run(p *model.Program) (err error) {
+	rt.coveredPrograms = rt.coveredPrograms[:0]
 	// Last of the defers: a shutdown function also includes files. The
 	// inventory names what the whole run loaded.
 	defer rt.traceIncludes()
@@ -35,6 +36,7 @@ func (rt *Runtime) Run(p *model.Program) (err error) {
 	defer rt.resetLimits()
 	defer func() {
 		err = combineErrors(err, rt.runShutdown())
+		rt.recordFlatCoverage()
 		if err == nil {
 			return
 		}
@@ -61,9 +63,9 @@ func (rt *Runtime) Run(p *model.Program) (err error) {
 	// table by the time the first call resolves, and the bytecode engine runs
 	// a program whole and reaches no statement interpreter to install it.
 	rt.useImports(p.Stmts)
-	// Coverage forces the interpreter: flatstack has no coverage support.
-	// The fallback is atomic and the whole program runs where exec counts it.
-	if rt.flat && rt.coverage == nil {
+	// A flatstack runtime runs the program whole on the bytecode engine; a
+	// program the compiler refuses falls back to the interpreter below.
+	if rt.flat {
 		if handled, flatErr := rt.runFlat(p); handled {
 			err = flatErr
 			return err

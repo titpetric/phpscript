@@ -56,13 +56,20 @@ func RunFixtureOn(ctx context.Context, f *Fixture, r Runner) *TestResult {
 	switch r {
 	case RunnerFlatstack:
 		var reqCtx runner.Context
-		out, reqCtx, runErr = executeFlatstack(ctx, f)
+		out, reqCtx, runErr = executeFlatstack(ctx, f, false)
 		if errors.Is(runErr, ErrFlatstackUnsupported) {
 			res.Skipped = true
 			res.FailureReason = runErr.Error()
 			res.Error = runErr.Error()
 			res.DurationMs = time.Since(start).Milliseconds()
 			return res
+		}
+		headers = reqCtx.ResponseHeaders()
+	case RunnerCovered:
+		var reqCtx runner.Context
+		out, reqCtx, runErr = executeFlatstack(ctx, f, true)
+		if errors.Is(runErr, ErrFlatstackUnsupported) {
+			out, reqCtx, runErr = executeFixturePHP(ctx, f)
 		}
 		headers = reqCtx.ResponseHeaders()
 	case RunnerPHP:

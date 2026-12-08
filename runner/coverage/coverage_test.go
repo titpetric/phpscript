@@ -165,6 +165,49 @@ func TestCollector_Register(t *testing.T) {
 	}
 }
 
+// TestCollector_RecordCounts covers the executions a compiled program reports
+// for its sites: count adds them, atomic marks the block covered.
+func TestCollector_RecordCounts(t *testing.T) {
+	t.Parallel()
+	program, err := parser.Parse(collectorSource)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	var echo model.Stmt
+	for statement := range program.SourceSpans {
+		if _, ok := statement.(*model.Echo); ok {
+			echo = statement
+			break
+		}
+	}
+	if echo == nil {
+		t.Fatal("no echo statement parsed")
+	}
+	line := program.SourceSpans[echo].Start
+
+	for _, tc := range []struct {
+		mode  coverage.Mode
+		count int
+		want  int
+	}{
+		{coverage.ModeCount, 3, 3},
+		{coverage.ModeAtomic, 3, 1},
+	} {
+		c := coverage.NewMode(tc.mode)
+		c.Register("app.php", program)
+		c.RecordCounts([]model.Stmt{echo}, []int64{int64(tc.count)})
+		for _, block := range c.Blocks() {
+			want := 0
+			if block.StartLine == line {
+				want = tc.want
+			}
+			if block.Count != want {
+				t.Errorf("%s: line %d count = %d, want %d", tc.mode, block.StartLine, block.Count, want)
+			}
+		}
+	}
+}
+
 // TestName covers the two spellings a collector sees for one file: the
 // interpreter anchors an entrypoint at the source root for __FILE__, and names
 // an include as it resolved it.

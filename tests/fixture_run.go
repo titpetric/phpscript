@@ -111,8 +111,8 @@ func executeFixturePHP(ctx context.Context, f *Fixture) (string, runner.Context,
 	return out.String(), reqCtx, nil
 }
 
-// executeFlatstack mirrors executeFixturePHP on the flat bytecode runtime.
-func executeFlatstack(ctx context.Context, f *Fixture) (string, runner.Context, error) {
+// executeFlatstack mirrors executeFixturePHP on the flat bytecode runtime; covered installs the fixture's collector on it.
+func executeFlatstack(ctx context.Context, f *Fixture, covered bool) (string, runner.Context, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -142,6 +142,11 @@ func executeFlatstack(ctx context.Context, f *Fixture) (string, runner.Context, 
 	}
 	f.flatRT = rt
 	f.flatExpr = expr
+	if covered {
+		rt.SetCoverage(f.coverage)
+	} else {
+		rt.SetCoverage(nil)
+	}
 
 	// The gate the benchmarks hold to: the harness skips a program the
 	// compiler rejects and never delegates it. The compile resolves through

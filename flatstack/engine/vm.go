@@ -548,6 +548,8 @@ func run(program *Program, host Host, entryPC int, seeds []localSeed, globals ma
 		}
 		inst := program.code[st.pc]
 		switch inst.op {
+		case opCover:
+			st.cover(inst.a)
 		case opPushConst:
 			st.stack = append(st.stack, program.constants[inst.a])
 		case opPop:

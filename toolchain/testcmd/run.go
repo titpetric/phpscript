@@ -181,8 +181,8 @@ func run(ctx context.Context, args, paths []string, found suites, opts Options, 
 
 	if opts.Matrix {
 		failed := runMatrix(ctx, groups, opts, report)
-		// Only the runtime column collects: flatstack has no coverage
-		// support and the php column is another process.
+		// Only the runtime column collects: the flatstack column runs without
+		// a collector and the php column is another process.
 		if opts.Cover != "" {
 			if err := writeCoverage(opts, fixtures); err != nil {
 				return err
@@ -218,8 +218,12 @@ func run(ctx context.Context, args, paths []string, found suites, opts Options, 
 		groupPassed, groupFailed := 0, 0
 		groupStart := time.Now()
 
+		runner := tests.RunnerRuntime
+		if opts.Cover != "" {
+			runner = tests.RunnerCovered
+		}
 		fixtureRuns := mapFixtures(group.Fixtures, opts.Parallel, func(worker, _ int, fx *tests.Fixture) []*fixtureRun {
-			runs := runFixtureSamples(tests.WithWorker(ctx, worker), fx, tests.RunnerRuntime, opts)
+			runs := runFixtureSamples(tests.WithWorker(ctx, worker), fx, runner, opts)
 			fx.Release()
 			return runs
 		})

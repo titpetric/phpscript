@@ -9,6 +9,7 @@ import (
 
 	flatvm "github.com/titpetric/phpscript/flatstack/engine"
 	"github.com/titpetric/phpscript/model"
+	"github.com/titpetric/phpscript/runner/coverage"
 )
 
 // NewFlatStack returns a Runtime that runs through the flat bytecode backend.
@@ -27,10 +28,14 @@ func (rt *Runtime) runFlat(ast *model.Program) (bool, error) {
 		// backend returns the first execution error.
 		return false, nil
 	}
-	program, ok := rt.exprCache.getFlat(ast)
-	if !ok {
+	covered := rt.coverage != nil
+	var program *flatvm.Program
+	if covered {
+		// A covered program holds counters tied to this run's collector.
+		// It bypasses the shared program cache.
+		rt.coverage.Register(rt.entrypoint, ast)
 		var err error
-		program, err = flatvm.Compile(ast)
+		program, err = flatvm.CompileCovered(ast, rt.coverage.Mode() == coverage.ModeAtomic)
 		if err != nil {
 			// A compile error normally means the program uses something the
 			// bytecode subset does not cover yet. The interpreter runs it
@@ -43,7 +48,24 @@ func (rt *Runtime) runFlat(ast *model.Program) (bool, error) {
 			}
 			return false, nil
 		}
-		rt.exprCache.setFlat(ast, program)
+		// The VM returns before shutdown runs. A flat closure registered there
+		// counts into this program after that.
+		rt.coveredPrograms = append(rt.coveredPrograms, program)
+	} else {
+		var ok bool
+		program, ok = rt.exprCache.getFlat(ast)
+		if !ok {
+			var err error
+			program, err = flatvm.Compile(ast)
+			if err != nil {
+				var contract *model.InterfaceContractError
+				if errors.As(err, &contract) {
+					return true, NewRuntimeException(err.Error(), 0)
+				}
+				return false, nil
+			}
+			rt.exprCache.setFlat(ast, program)
+		}
 	}
 	if err := rt.hoistOnce(ast, rt.entrypoint); err != nil {
 		// A redeclaration is a verdict on the program, like a violated
@@ -62,7 +84,20 @@ func (rt *Runtime) runFlat(ast *model.Program) (bool, error) {
 		// frame handle, which the VM binds and restores itself.
 		rt.hostFlat = &flatHost{runtime: rt}
 	}
-	return true, flatvm.Run(rt.hostFlat, program)
+	if err := flatvm.Run(rt.hostFlat, program); err != nil {
+		return true, err
+	}
+	return true, nil
+}
+
+func (rt *Runtime) recordFlatCoverage() {
+	if rt.coverage == nil {
+		return
+	}
+	for _, program := range rt.coveredPrograms {
+		rt.coverage.RecordCounts(program.CoverSites(), program.CoverCounts())
+	}
+	rt.coveredPrograms = rt.coveredPrograms[:0]
 }
 
 type flatHost struct {

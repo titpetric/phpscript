@@ -3,6 +3,7 @@ package engine
 import (
 	"fmt"
 	"strings"
+	"sync/atomic"
 
 	"github.com/titpetric/phpscript/model"
 	"github.com/titpetric/phpscript/modelutil"
@@ -43,17 +44,31 @@ type compiler struct {
 	// netHTTP reports that the program imports net/http, where a handler
 	// registration takes a PHP callable the bytecode engine cannot fill.
 	netHTTP bool
+	// cover emits a counter hook before every counted statement; coverAtomic
+	// makes each hook a one-time mark.
+	cover       bool
+	coverAtomic bool
 }
 
 // Compile validates and lowers the entire AST, refusing any node it cannot execute.
-func Compile(ast *model.Program) (program *Program, err error) {
+func Compile(ast *model.Program) (*Program, error) {
+	return compile(ast, false, false)
+}
+
+// CompileCovered lowers the program with a counter hook on every statement; atomic makes each hook a one-time mark.
+func CompileCovered(ast *model.Program, atomic bool) (*Program, error) {
+	return compile(ast, true, atomic)
+}
+
+func compile(ast *model.Program, cover, coverAtomic bool) (program *Program, err error) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			program = nil
 			err = fmt.Errorf("flatstack: compiler panic: %v", recovered)
 		}
 	}()
-	c := &compiler{locals: make(map[string]int), netHTTP: importsNetHTTP(ast)}
+	c := &compiler{locals: make(map[string]int), netHTTP: importsNetHTTP(ast), cover: cover, coverAtomic: coverAtomic}
+	c.program.coverAtomic = coverAtomic
 	if ast != nil {
 		if err := c.collectClasses(ast); err != nil {
 			return nil, err
@@ -72,7 +87,7 @@ func Compile(ast *model.Program) (program *Program, err error) {
 			}
 		}
 		for i, stmt := range ast.Stmts {
-			if err := c.stmt(stmt, fmt.Sprintf("stmt[%d]", i)); err != nil {
+			if err := c.stmtCounted(stmt, fmt.Sprintf("stmt[%d]", i)); err != nil {
 				return nil, err
 			}
 		}
@@ -121,11 +136,31 @@ func (c *compiler) slot(name string) int {
 
 func (c *compiler) block(statements []model.Stmt, path string) error {
 	for i, stmt := range statements {
-		if err := c.stmt(stmt, fmt.Sprintf("%s[%d]", path, i)); err != nil {
+		if err := c.stmtCounted(stmt, fmt.Sprintf("%s[%d]", path, i)); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// stmtCounted compiles one statement behind a coverage hook.
+func (c *compiler) stmtCounted(stmt model.Stmt, path string) error {
+	if c.cover && coverableStmt(stmt) {
+		slot := len(c.program.coverSites)
+		c.program.coverSites = append(c.program.coverSites, stmt)
+		c.program.coverCounts = append(c.program.coverCounts, atomic.Int64{})
+		c.emit(instruction{op: opCover, a: slot})
+	}
+	return c.stmt(stmt, path)
+}
+
+// coverableStmt reports whether a statement executes; a declaration does not.
+func coverableStmt(s model.Stmt) bool {
+	switch s.(type) {
+	case *model.FuncDecl, *model.ClassDecl, *model.InterfaceDecl, *model.Use:
+		return false
+	}
+	return true
 }
 
 func (c *compiler) stmt(stmt model.Stmt, path string) error {

@@ -7,10 +7,12 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/titpetric/phpscript/flatstack"
 	"github.com/titpetric/phpscript/model"
 	"github.com/titpetric/phpscript/parser"
 	rt "github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/runner/coverage"
+	"github.com/titpetric/phpscript/stdlib"
 )
 
 // coverageBlock finds the block starting at line in file, keyed by position alone.
@@ -123,16 +125,19 @@ echo used();
 	}
 }
 
-// TestCoverageForcesInterpreter holds the flatstack boundary: a runtime created
-// with NewFlatStack executes interpreted while it holds a collector and the
-// counts exist and the bytecode backend needs no coverage suppor.
-func TestCoverageForcesInterpreter(t *testing.T) {
+// TestCoverageFlatstack covers the bytecode engine's recording: a runtime
+// created with NewFlatStack compiles the program with counter hooks and
+// records the counts.
+func TestCoverageFlatstack(t *testing.T) {
 	t.Parallel()
 	prog, err := parser.Parse(`<?php
 echo "covered";
 `)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if err := flatstack.Supports(prog); err != nil {
+		t.Fatalf("program does not compile: %v", err)
 	}
 
 	var out strings.Builder
@@ -148,6 +153,41 @@ echo "covered";
 	}
 	if got := coverageBlock(t, cov.Blocks(), "main.php", 2).Count; got != 1 {
 		t.Errorf("echo count = %d, want 1", got)
+	}
+}
+
+// TestCoverageFlatstackShutdown covers the counter a flat closure runs after
+// the VM returns: shutdown callbacks execute after the program body and the
+// runtime records their counts at the end of the run.
+func TestCoverageFlatstackShutdown(t *testing.T) {
+	t.Parallel()
+	prog, err := parser.Parse(`<?php
+register_shutdown_function(function () {
+	echo "bye";
+});
+echo "body";
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := flatstack.Supports(prog); err != nil {
+		t.Fatalf("program does not compile: %v", err)
+	}
+
+	var out strings.Builder
+	r := mustFlatNew(t, &out, rt.Options{})
+	stdlib.Register(r)
+	r.UpdateFilename("main.php")
+	cov := coverage.New()
+	r.SetCoverage(cov)
+	if err := r.Run(prog); err != nil {
+		t.Fatal(err)
+	}
+	if out.String() != "bodybye" {
+		t.Fatalf("output = %q", out.String())
+	}
+	if got := coverageBlock(t, cov.Blocks(), "main.php", 3).Count; got != 1 {
+		t.Errorf("shutdown echo count = %d, want 1", got)
 	}
 }
 

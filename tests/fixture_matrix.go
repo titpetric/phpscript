@@ -24,6 +24,10 @@ const (
 
 	// RunnerPHP executes the fixture through the php binary found in PATH.
 	RunnerPHP Runner = "php"
+
+	// RunnerCovered executes through flatstack with coverage, falling back to
+	// the interpreter for a program the compiler refuses.
+	RunnerCovered Runner = "covered"
 )
 
 // Runners lists every backend the test matrix covers, in report order.

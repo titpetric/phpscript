@@ -3,6 +3,8 @@
 package engine
 
 import (
+	"sync/atomic"
+
 	"github.com/titpetric/phpscript/model"
 )
 
@@ -129,6 +131,8 @@ const (
 	opBinLL
 	opBinLC
 	opBinTC
+	// opCover counts one execution of the statement at slot a.
+	opCover
 )
 
 type instruction struct {
@@ -251,6 +255,24 @@ type Program struct {
 	// closures holds one entry per anonymous function in the program, in source
 	// order; opClosure indexes the definition it instantiates.
 	closures []closureDef
+	// coverSites holds the statement each opCover slot counts, in slot order.
+	coverSites []model.Stmt
+	// coverCounts holds one counter per site, incremented by opCover.
+	coverCounts []atomic.Int64
+	// coverAtomic marks a site once in place of counting it.
+	coverAtomic bool
+}
+
+// CoverSites answers the statements a covered program's hooks count, in slot order.
+func (p *Program) CoverSites() []model.Stmt { return p.coverSites }
+
+// CoverCounts answers a snapshot of the hook counters.
+func (p *Program) CoverCounts() []int64 {
+	counts := make([]int64, len(p.coverCounts))
+	for i := range p.coverCounts {
+		counts[i] = p.coverCounts[i].Load()
+	}
+	return counts
 }
 
 // Entry holds a key/value pair produced for foreach.
