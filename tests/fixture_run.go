@@ -31,6 +31,16 @@ func (f *Fixture) load(rt programLoader) (*model.Program, error) {
 	return prog, nil
 }
 
+// Release drops the parsed program and seals the coverage after the last run.
+func (f *Fixture) Release() {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.prog = nil
+	if f.coverage != nil {
+		f.coverage.Seal()
+	}
+}
+
 func (f *Fixture) stdin() io.Reader {
 	content := f.Request.Stdin
 	if content == "" {

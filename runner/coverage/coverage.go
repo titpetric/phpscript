@@ -54,11 +54,12 @@ func ParseMode(value string) (Mode, error) {
 // profile match get_included_files. An included-but-unexecuted statement still
 // appears, at zero.
 type Collector struct {
-	mu    sync.Mutex
-	mode  Mode
-	stmts stmtTable
-	funcs map[funcKey]FuncSpan
-	files map[string]bool
+	mu     sync.Mutex
+	mode   Mode
+	stmts  stmtTable
+	sealed []Block
+	funcs  map[funcKey]FuncSpan
+	files  map[string]bool
 }
 
 // coverStmt holds one registered statement's file, line range and mark.
@@ -243,7 +244,25 @@ func (c *Collector) Hit(s model.Stmt) {
 func (c *Collector) Blocks() []Block {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.sealed != nil {
+		return c.sealed
+	}
+	return c.blocks()
+}
 
+// Seal folds the collected marks into blocks and releases the statement table.
+func (c *Collector) Seal() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.sealed != nil {
+		return
+	}
+	c.sealed = c.blocks()
+	c.stmts = stmtTable{}
+}
+
+// blocks renders the unsealed statement table; the caller holds the lock.
+func (c *Collector) blocks() []Block {
 	type key struct {
 		file       string
 		start, end int

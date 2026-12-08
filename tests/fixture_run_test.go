@@ -5,8 +5,26 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpscript/runner/coverage"
 	harness "github.com/titpetric/phpscript/tests"
 )
+
+func TestFixtureRelease(t *testing.T) {
+	fx, err := harness.ParseFixture([]byte("name: release\ndescription: coverage survives the release\n---\n<?php\necho 1;\n---\n1"), "fixtures/release.phpt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	collector := coverage.New()
+	fx.SetCoverage(collector)
+	if res := harness.RunFixtureOn(t.Context(), fx, harness.RunnerRuntime); !res.Passed {
+		t.Fatalf("fixture failed: %s", res.FailureReason)
+	}
+
+	fx.Release()
+	if blocks := collector.Blocks(); len(blocks) == 0 {
+		t.Fatal("Release dropped the collected blocks")
+	}
+}
 
 func TestRunFixtureOnPHP(t *testing.T) {
 	if _, err := exec.LookPath("php"); err != nil {

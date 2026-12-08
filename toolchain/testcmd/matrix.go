@@ -141,6 +141,7 @@ func runMatrix(ctx context.Context, groups []fixtureGroup, opts Options, report 
 				}
 				row.Cells = append(row.Cells, cell)
 			}
+			fx.Release()
 			return matrixFixtureResult{Row: row, JSONRows: fixtureJSONRows, Durations: durations}
 		})
 

@@ -98,6 +98,24 @@ func TestCollector(t *testing.T) {
 	}
 }
 
+// TestCollector_Seal covers the blocks a sealed collector keeps after it drops the statement table.
+func TestCollector_Seal(t *testing.T) {
+	t.Parallel()
+	c := collect(t, "app.php", collectorSource, 1)
+	before := c.Blocks()
+	c.Seal()
+	c.Seal()
+	after := c.Blocks()
+	if len(after) != len(before) {
+		t.Fatalf("blocks after seal = %d, want %d", len(after), len(before))
+	}
+	for i := range before {
+		if after[i] != before[i] {
+			t.Errorf("block %d = %+v after seal, want %+v", i, after[i], before[i])
+		}
+	}
+}
+
 // TestCollector_Functions covers the declaration spans a per-function report
 // charges against: free functions by their name, methods by Class::name.
 // An interface declares only signatures and spans nothing.

@@ -219,7 +219,9 @@ func run(ctx context.Context, args, paths []string, found suites, opts Options, 
 		groupStart := time.Now()
 
 		fixtureRuns := mapFixtures(group.Fixtures, opts.Parallel, func(worker, _ int, fx *tests.Fixture) []*fixtureRun {
-			return runFixtureSamples(tests.WithWorker(ctx, worker), fx, tests.RunnerRuntime, opts)
+			runs := runFixtureSamples(tests.WithWorker(ctx, worker), fx, tests.RunnerRuntime, opts)
+			fx.Release()
+			return runs
 		})
 		for i, fx := range group.Fixtures {
 			var fixtureResult *tests.TestResult
