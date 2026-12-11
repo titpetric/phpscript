@@ -16,7 +16,7 @@ func Extract(body []byte, dst string) error {
 	return unpack(body, dst, true)
 }
 
-// ExtractFlat unpacks an archive into dst with every path unchanged.
+// ExtractFlat unpacks an archive into dst, every path unchanged.
 func ExtractFlat(body []byte, dst string) error {
 	return unpack(body, dst, false)
 }

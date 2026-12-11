@@ -50,7 +50,7 @@ class Bootstrap
 }
 ```
 
-The parser accepts both `use function` and `use const`. Aliasing works the same way.
+The parser accepts `use function` and `use const` alike. Aliasing works the same way.
 
 ## Autoloading
 

@@ -55,7 +55,7 @@ The available methods are:
 
 ## Sharing state between runtimes
 
-Without a host-provided instance, each `new SharedMemory` creates an empty store. No command in this repository binds one, `phpscript server` included. A script running under any of them gets a store per `new` and reads back only its writes. To keep state between HTTP requests or other PHP runtimes, create one store in Go and add it to each runtime's context:
+Without a host-provided instance, each `new SharedMemory` creates an empty store. No command in this repository binds one, `phpscript server` included. A script running under any of them gets a store per `new` and reads back its writes alone. To keep state between HTTP requests or other PHP runtimes, create one store in Go and add it to each runtime's context:
 
 ```go
 shm := core.NewSharedMemory()

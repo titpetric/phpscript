@@ -54,7 +54,7 @@ In PHP, `foreach` calls the interface methods in a fixed order: `rewind()`, then
 
 - phpscript declares no `Iterator`. PHP's class name stays undeclared here. `instanceof` answers false, and `class_exists` returns false.
 - The interface uses `extends`. `interface Iterator extends Traversable` parses here, and the parser records the extended name. `instanceof Traversable` follows that name. The relation delivers no members: an interface contributes no method body, property or constant in either language. Traversable declares no method. Flattening the two loses nothing.
-- Interface-based dispatch does not exist. This is the incompatibility that matters: a class can declare all five methods and meet the contract, yet `foreach` still will not call them. `foreach` reads an object's properties, ignoring the sequence those five methods describe.
+- Interface-based dispatch does not exist. This is the incompatibility that matters: a class can declare all five methods and meet the contract, yet `foreach` will not call them. `foreach` reads an object's properties, ignoring the sequence those five methods describe.
 - `IteratorAggregate`, `yield` and the [Generator](Generator.md) class are all unavailable. No other route to a lazy sequence exists.
 
 A workaround, without `extends` and without relying on dispatch:

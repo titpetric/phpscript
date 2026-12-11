@@ -19,7 +19,7 @@ packages:
   vcs: local
 ```
 
-The tree stays in place; nothing copies into `ext/`. `./app` and `app` record one entry. The command refuses an absolute path, a path holding `..` and a path that is not a directory.
+The tree stays in place. Nothing copies into `ext/`. `./app` and `app` record one entry. The command refuses an absolute path, a path holding `..` and a path that is not a directory.
 
 ## The class map
 

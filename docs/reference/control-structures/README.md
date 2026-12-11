@@ -56,4 +56,4 @@ do {
 
 ## Switch
 
-Cases fall through until `break`, matching PHP. The parser accepts both `case value:` and `case value;` separators.
+Cases fall through until `break`, matching PHP. The parser accepts either `case value:` or `case value;` separators.

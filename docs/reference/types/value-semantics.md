@@ -62,7 +62,7 @@ $m = $n = $rows;                // chained assignment binds one value to several
 
 Splitting the first advances the array pointer twice. The second and third are handles the two names really do share. PHP shares the object too. `$rows` is the same array with a second name. The finding is a question about the code. No divergence needs repair.
 
-A chain that ends in a scalar literal is neither split nor reported: a string or a number has no interior for two names to share.
+A chain that ends in a scalar literal is not split or reported: a string or a number has no interior for two names to share.
 
 ```php
 $r['y'] = $r['m'] = $r['d'] = '00';   // no finding

@@ -79,7 +79,7 @@ sitemap:
       - path: predefined-interfaces-and-classes/classes/WeakReference.md
         description: A reference that does not keep its object alive. Refcounts do not apply here.
       - path: predefined-interfaces-and-classes/classes/WeakMap.md
-        description: A map keyed by object, resting on three unavailable features.
+        description: A map keyed by object, resting on unavailable features.
       - path: predefined-interfaces-and-classes/classes/Stringable.md
         description: The __toString() contract, and the magic method behind it.
       - path: predefined-interfaces-and-classes/classes/UnitEnum.md

@@ -93,7 +93,7 @@ Inside `stdlib/ps`, a file takes its name from its subject, and a multi-file sub
 
 A Go symbol that would collide across areas takes its area prefix. The rename costs nothing a script can see, because a Go symbol is not part of a registered name.
 
-`stdlib/ps` holds no `init`. The bindings package is the one registration hook, so an installer is testable alone and adding an area is one table entry. `internal/phpval` holds the coercion every area needs.
+`stdlib/ps` holds no `init`. Its bindings package is the one registration hook, so an installer is testable alone and adding an area is one table entry. `internal/phpval` holds the coercion every area needs.
 
 `stdlib/shared` is the sole exception, and not for sharing between stdlib packages. `stdlib` imports `runner`. The reverse import does not exist. A behaviour both perform belongs to neither package: the form decoder builds `$_GET` in the runner and answers `parse_str()` in a script, where both must agree. That package imports `model` and `internal/phpval` alone, which keeps it importable from both sides. A helper only stdlib needs belongs in `internal/phpval`, and one only the runner needs belongs in `runner`.
 

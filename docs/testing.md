@@ -10,7 +10,7 @@ A change to language or runtime behavior lands with a `.phpt` fixture. A Go test
 
 A Go test file takes the name of the file it covers: `dispatch_test.go` beside `dispatch.go`. That is the pairing the `pairing` linter reads. Two test files covering one source stay one test file. A suite reaching the package only through the public API names no file. A behaviour table over the engine, a benchmark arrangement, a regression per issue goes under [`tests/`](../tests) in a separate folder: `tests/runner`, `tests/flatstack`, `tests/model`, `tests/github`. No file there takes a source file's name, and the linter excuses the directory.
 
-Tests are black box. Every `_test.go` declares the external package, `parser_test` in the `parser` directory, and reaches the code through its exported API. Cover an unexported helper through the exported call that reads it, or not at all: a test of the internal spelling pins an implementation detail and fails on a refactor that changes no behaviour. `ruleslint` fails a `_test.go` whose package name lacks the `_test` suffix. The root [`tests` package](../tests) holds the shared utilities and the fixture harness; its `_test` files cover the harness behaviour a fixture cannot.
+Tests are black box. Every `_test.go` declares the external package, `parser_test` in the `parser` directory, and reaches the code through its exported API. Cover an unexported helper through the exported call that reads it, or not at all: a test of the internal spelling pins an implementation detail and fails on a refactor that changes no behaviour. `ruleslint` fails a `_test.go` whose package name lacks the `_test` suffix. The root [`tests` package](../tests) holds the shared utilities and the fixture harness. Its `_test` files cover the harness behaviour a fixture cannot.
 
 One subject takes one test function named for it, `TestNameService`, with a struct of the same name holding the inputs and subtests for the cases. A second function over the same subject splits one contract and reads as two.
 
@@ -124,7 +124,7 @@ An application root can supply one bootstrap that every fixture loads. `--includ
 
 A tree that would repeat that flag on every invocation writes it down instead. See [Suite configuration](#suite-configuration).
 
-Each fixture has three sections separated by a line containing only `---`:
+Each fixture holds three sections separated by a line containing only `---`:
 
 ```text
 <YAML metadata>

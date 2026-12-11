@@ -14,7 +14,7 @@ import (
 // a single fact: that the work went wrong.
 //
 // It holds the context the work runs in. A caller passes a logger to a
-// library for one call's length. It lives as long as that context.
+// library for a call's length. It lives as long as that context.
 type Logger struct {
 	ctx  context.Context
 	log  *slog.Logger

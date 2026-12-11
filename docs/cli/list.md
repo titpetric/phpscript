@@ -57,6 +57,6 @@ phpscript list --classes --json                   # Every class a script can con
 phpscript list --classes --json 'HTTP\Mux' | jq .implements
 ```
 
-The structure comes from reflection over this build. The prose and the parameter names come from an index over the Go source, embedded in the binary. This mode reads the index and `--bindings` does not. `atkins test:introspection` regenerates the index. The listing names the properties a script can reach: an unexported Go field resolves as absent. The exported ones remain, each with the snake_case spelling that property access resolves back to the Go field.
+The structure comes from reflection over this build. The prose and the parameter names come from an index over the Go source, embedded in the binary. This mode reads the index and `--bindings` does not. `atkins test:introspection` regenerates the index. The listing names the properties a script can reach: an unexported Go field resolves as absent. The exported ones remain, with the snake_case spelling that property access resolves back to the Go field.
 
 The other half of the question: which calls a tree makes that this build does not have. `phpscript lint` answers, reporting each `call to undefined function` or `new: undefined class` against the same registered set.

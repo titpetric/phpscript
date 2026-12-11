@@ -6,7 +6,7 @@
 
 Interface for reading and writing an object with array syntax.
 
-A class that declares it accepts `$obj[$key]`, and the engine calls the four methods it names for a read, a write, an `isset()` and an `unset()`.
+A class that declares it accepts `$obj[$key]`, and the engine calls the four methods it names for reading, writing, `isset()` and `unset()`.
 
 ## Interface synopsis
 

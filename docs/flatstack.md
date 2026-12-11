@@ -167,7 +167,7 @@ The complete program atomically selects fallback when it contains any unsupporte
 - PHP constructors (`__construct`) still run in the interpreter
 - Nested `class` declarations (no-op, same as the interpreter hoist, but PHP registers them at runtime)
 - Included files still execute through the interpreter
-- A `net/http` handler registration: `$mux->handle(...)`, `$mux->handleFunc(...)`, `http.Serve` and `http.ListenAndServe`. The handler crosses to a worker fork as a `*runner.Callable`; a bytecode closure is a Go function value and holds no declaration the fork can run. The compiler refuses the call by name whenever the file imports net/http, since it cannot tell a PHP callable from a Go handler. The program runs on the interpreter
+- A `net/http` handler registration: `$mux->handle(...)`, `$mux->handleFunc(...)`, `http.Serve` and `http.ListenAndServe`. The handler crosses to a worker fork as a `*runner.Callable`. A bytecode closure is a Go function value and holds no declaration the fork can run. The compiler refuses the call by name whenever the file imports net/http, since it cannot tell a PHP callable from a Go handler. The program runs on the interpreter
 - `include` and `require` fail the request on a missing file (PHP `include` is a warning)
 - A host without Include fails at `opInclude`, after earlier opcodes have run
 
@@ -223,7 +223,7 @@ runtime.Run(program)
 
 For compile-once/run-many workloads, parse the source once and reuse both the `*model.Program` and cache. Re-parsing creates a different program identity, forcing a new flat compilation.
 
-`runner.Precompiler` is that reuse as a setting. It walks the `.php` files of a source tree, parses each into an `IncludeCache` and compiles each into an `ExprCache`, and `runner.Options.Precompile` makes `Runtime.LoadFile` read an entrypoint back out of the include cache, without a second parse. A server that does not is re-parsing every entrypoint per request and paying a flat compilation for each, because the cache keys the bytecode by the AST the parse produced. `phpscript server` runs one pass per site before it accepts a request. See [Precompilation](configuration.md#precompilation).
+`runner.Precompiler` is that reuse as a setting. It walks the `.php` files of a source tree, parses each into an `IncludeCache`, compiles each into an `ExprCache`. `runner.Options.Precompile` makes `Runtime.LoadFile` read an entrypoint back out of the include cache, without a second parse. A server that does not is re-parsing every entrypoint per request and paying a flat compilation for each, because the cache keys the bytecode by the AST the parse produced. `phpscript server` runs one pass per site before it accepts a request. See [Precompilation](configuration.md#precompilation).
 
 ## Validation and benchmarks
 

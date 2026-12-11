@@ -119,7 +119,7 @@ func Start(ctx context.Context, name string, kind ...Kind) (context.Context, *Sp
 	return ctx, withSource(ctx, span)
 }
 
-// StartSpan records a leaf span, deriving no context for one to nest under.
+// StartSpan records a leaf span, deriving no context for another to nest under.
 func StartSpan(ctx context.Context, name string, kind ...Kind) *Span {
 	return withSource(ctx, oida.StartSpan(ctx, name, kind...))
 }

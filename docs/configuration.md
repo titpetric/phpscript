@@ -440,7 +440,7 @@ virtualhost "shop.example.com": /srv/shop/phpscript.yml: "server" is set by the 
 
 ### Host matching
 
-The server lowercases a `Host` header, strips its port and any trailing dot, and compares the result against domains normalized the same way. `shop.example.com`, `SHOP.Example.com.` and `shop.example.com:8080` all reach the same site. Wildcards do not exist. No entry is a default site. A `Host` no entry claims gets 404, never reaching a site's code.
+The server lowercases a `Host` header, strips its port and any trailing dot, and compares the result against domains normalized the same way. `shop.example.com`, `SHOP.Example.com.` and `shop.example.com:8080` all reach the same site. Wildcards do not exist. No entry is a default site. A `Host` header no entry claims gets 404, never reaching a site's code.
 
 Each site is a separate router. Its `@route` endpoints and its document root answer on its domain, nowhere else. The site's `@startup` and `@schedule` jobs run on its behalf. The platform modules those jobs run as take a per-site name: `phpstartup:shop.example.com` and `phpschedule:shop.example.com`. `server.modules` can still name one site's modules.
 
@@ -487,7 +487,7 @@ This replacing is why the block is a map. A single unnamed server is a struct, w
 
 `env` is also the site's only script environment, read through `getenv()`. A site reads only the environment it declared. `getenv()` cannot report the declarations of the operator, or of another site.
 
-Variables named `PLATFORM_*` are the exception in the other direction. They configure phpscript and the platform it runs on, connection strings included and they are never visible to a script even when the site declared them directly. A site that lists `PLATFORM_DB_SHOP` gets the connection and reads nothing from `getenv("PLATFORM_DB_SHOP")`; a site naming `shop` in its `database` block declares no environment variable at all.
+Variables named `PLATFORM_*` are the exception in the other direction. They configure phpscript and the platform it runs on, connection strings included and they are never visible to a script even when the site declared them directly. A site that lists `PLATFORM_DB_SHOP` gets the connection and reads nothing from `getenv("PLATFORM_DB_SHOP")`. A site naming `shop` in its `database` block declares no environment variable at all.
 
 A single application server, without `virtualhost` entries, keeps the process environment plus whatever `env` adds, minus the same `PLATFORM_*` variables.
 
@@ -511,7 +511,7 @@ phpscript loads and checks the whole list before the server listens. A broken en
 
 ### Startup jobs per site
 
-A site's `@startup` jobs belong to it. That site's recorder takes a failing job as a background trace. The server keeps serving: the alternative lets one site's broken job stop the other sites in the process. The remaining jobs of that site still run: they are independent. The run reports every failure, the first included.
+A site's `@startup` jobs belong to the site. Its recorder takes a failing job as a background trace. The server keeps serving: the alternative lets one site's broken job stop the other sites in the process. The remaining jobs of that site still run: they are independent. The run reports every failure, the first included.
 
 A single application server, without `virtualhost` entries, keeps a failing `@startup` fatal. There is no other tenant to protect. A process that came up with its schema unapplied is worse than a process which never came up.
 
@@ -519,7 +519,7 @@ A single application server, without `virtualhost` entries, keeps a failing `@st
 
 `test` configures [`phpscript test`](cli/test.md). It holds a folder's declaration about its fixtures. A suite needing a bootstrap or a database keeps that in a file, off every command line that reaches it.
 
-A `phpscript.yml` found in the fixture tree marks a **suite root**, the directory governing the fixtures below. Each fixture resolves the nearest such file at or above its directory. The run resolves the nearest one at or above the working directory. A tree holding none behaves as it always did.
+A `phpscript.yml` found in the fixture tree marks a **suite root**, the directory governing the fixtures. Each fixture resolves the nearest such file at or above its directory. The run resolves the nearest one at or above the working directory. A tree holding none behaves as it always did.
 
 | Key              | Default  | Scope      | Purpose                                                    |
 |------------------|---------:|------------|------------------------------------------------------------|

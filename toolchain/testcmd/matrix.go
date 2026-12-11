@@ -12,7 +12,7 @@ import (
 	"github.com/titpetric/phpscript/tests"
 )
 
-// matrixStatus is the outcome of one runner for one fixture.
+// matrixStatus is the outcome of one runner for a fixture.
 type matrixStatus int
 
 const (

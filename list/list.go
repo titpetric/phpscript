@@ -37,7 +37,7 @@ func Paths(paths []string) ([]Row, error) {
 	return rows, nil
 }
 
-// File returns inventory rows for one PHP source file.
+// File returns inventory rows for a PHP source file.
 func File(path string) ([]Row, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {

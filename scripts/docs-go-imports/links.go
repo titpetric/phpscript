@@ -72,7 +72,7 @@ func splitClassName(name string) (area, short string) {
 
 // url answers the pkg.go.dev link for one row, and empty where the package
 // declares no such symbol. The check reads the standard library source. A name
-// the runtime adds next to a package, such as http.Aborted, stays plain.
+// the runtime adds to a package, such as http.Aborted, stays plain.
 func (g *generator) url(area, kind, name string) string {
 	shortName := short(area, name)
 	path := g.paths[area]

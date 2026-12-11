@@ -16,7 +16,7 @@ import (
 type LifecycleModule = platform.Module
 
 // ZeroModule is platform.UnimplementedModule, which answers every hook a
-// module leaves alone. A module writes its one or two hooks.
+// module leaves alone. A module writes one or two hooks.
 type ZeroModule = platform.UnimplementedModule
 
 // Router is platform.Router, the mux a module mounts handlers on.

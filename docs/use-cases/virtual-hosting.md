@@ -227,7 +227,7 @@ curl -H 'Host: blog.example.com' http://127.0.0.1:8080/db.php
 
 The blog's request fails with 500, not from a permission check: the connection does not exist in the provider that site's runtime resolves through.
 
-**Unclaimed domains.** There is no default site. A `Host` no entry claims gets 404 and reaches no site's code:
+**Unclaimed domains.** There is no default site. A `Host` header no entry claims gets 404 and reaches no site's code:
 
 ```sh
 curl -i -H 'Host: other.example.com' http://127.0.0.1:8080/

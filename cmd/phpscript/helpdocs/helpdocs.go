@@ -6,8 +6,8 @@
 // commands to learn the tenth's options.
 //
 // The examples are markdown, one file per command, embedded from this
-// directory. A terminal gets them through the same box-drawing table the rest
-// of the tool prints; anything else gets the markdown back byte for byte and
+// directory. A terminal gets the same box-drawing table the rest of the tool
+// prints; anything else gets the markdown back byte for byte and
 // `phpscript --help > help.md` is a document and not a screenshot of one.
 package helpdocs
 
@@ -36,7 +36,7 @@ type Command struct {
 	Flags *FlagSet
 }
 
-// Examples returns the rendered example document for one command, or the empty string when no document exists. A command's cli.Usage hook returns it.
+// Examples returns the rendered example document for a command, or the empty string when no document exists. A command's cli.Usage hook returns it.
 func Examples(name string, markdown bool) string {
 	src, err := fs.ReadFile(docs, "example."+name+".md")
 	if err != nil {

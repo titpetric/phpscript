@@ -4,7 +4,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// Width returns the terminal cells a string takes, a wide rune as two.
+// Width returns the terminal cells a string takes, a wide rune counting two.
 func Width(value string) int {
 	return ansi.StringWidth(value)
 }

@@ -9,7 +9,7 @@ go install .
 go test ./...
 ```
 
-A source file takes its test beside it, in a file named for the source. A behaviour table, a benchmark arrangement and an issue regression go under `tests/`. Run the package tests for an area before the tree, then the tree.
+A source file keeps its test in a file named for the source. A behaviour table, a benchmark arrangement and an issue regression go under `tests/`. Run the package tests for an area before the tree, then the tree.
 
 ## Fixtures
 
@@ -26,7 +26,7 @@ phpscript test --matrix tests/fixtures/stdlib/go/...
 
 The go runtime binds `net/http` as the package declares: `http.NewServeMux`, `$mux->handle($pattern, $callable)`, `http.ListenAndServe($addr, $mux)`. A PHP closure passed where Go requires an `http.Handler` becomes an `http.HandlerFunc` that runs on a worker fork. `new http.ServeMux` and `new http.Server` remain the struct constructors the package declares.
 
-The flat bytecode compiler refuses a program that imports `net/http` and registers a handler. `flatstack.Supports` answers false, and embedding runs the whole program on the runner VM, which owns the callable-to-handler conversion; the bytecode closure is a Go function value a worker fork cannot run.
+The flat bytecode compiler refuses a program that imports `net/http` and registers a handler. `flatstack.Supports` answers false, and embedding runs the whole program on the runner VM, which owns the callable-to-handler conversion. The bytecode closure is a Go function value a worker fork cannot run.
 
 The handler pool is one per runtime, half the logical CPU count and never below 2. `net/http` starts a goroutine per request. The pool is the boundary where those goroutines enter PHP. A request finding every worker busy waits in the queue.
 

@@ -52,6 +52,6 @@ public function __wakeup(): void
 
 ## Status
 
-- phpscript has no `Generator` and will never have one. `yield`, generators and Fibers are a decision: there is no coroutine model, and nothing will add one. See [Design decisions](../../../design.md).
+- phpscript never declares `Generator`. `yield`, generators and Fibers are a decision: there is no coroutine model, and nothing will add one. See [Design decisions](../../../design.md).
 - The name is not declared and `yield` is not a keyword here.
 - Build the sequence into an array and return it. To avoid holding the whole sequence, read it in batches with an explicit offset.

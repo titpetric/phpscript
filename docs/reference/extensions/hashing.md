@@ -46,7 +46,7 @@ A generic collision search is a birthday search and it finds a pair after about 
 
 ## Published collisions against md5 and sha1
 
-Published attacks place both far below their birthday bound:
+Published attacks place both well below their birthday bound:
 
 | Algorithm | Attack                     | Published                                     | Work    |
 |-----------|----------------------------|-----------------------------------------------|--------:|
@@ -139,7 +139,7 @@ All numbers from the password benchmark on an Intel N150, Go 1.27, `CGO_ENABLED=
 
 The `sec/op` column prices one login. One guess costs an attacker the same, at the same parameters. The `B/op` column holds each side's working set.
 
-The cost parameter is a power of two, each bcrypt step doubling both columns of work. The only lever is lowering it. That halves the attacker's cost as well.
+The cost parameter is a power of two, each bcrypt step doubling both columns of work. Lowering it is the only lever, which halves the attacker's cost as well.
 
 ### How many logins that is
 

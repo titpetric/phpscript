@@ -348,7 +348,7 @@ func readsEveryShape(body *ast.BlockStmt, subject string) bool {
 // script as a throw. That is the shape arrayTarget and array_splice document:
 // a mutator needs a shape that can grow and says so.
 //
-// The branch sits next to the narrowing: `if !ok` after the assignment, or the
+// The branch follows the narrowing: `if !ok` after the assignment, or the
 // if statement whose init holds the assertion. An error elsewhere in the
 // function belongs to another argument.
 func errorBranches(body *ast.BlockStmt) map[token.Pos]bool {

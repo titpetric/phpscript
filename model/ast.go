@@ -349,8 +349,8 @@ type Continue struct {
 // The runtime binds a parameter by name and ignores everything declared around
 // it, but the formatter rewrites files in place and the node keeps it all:
 // Modifiers holds the `public readonly` markers of a promoted constructor
-// property, Type the type hint, and ByRef and Variadic the `&` and `...`
-// markers.
+// property, Type the type hint, and ByRef and Variadic the markers `&` and
+// `...`.
 type Param struct {
 	Name      string
 	Default   Expr // nil if required
@@ -533,8 +533,8 @@ type Index struct {
 	Index Expr
 }
 
-// PropAccess is field access. The README allows both `$obj->field` and the new
-// `obj.field` notation; both parse to this node. NameExpr holds the property
+// PropAccess is field access. The README allows both spellings: `$obj->field`
+// and the new `obj.field` notation. Both parse to this node. NameExpr holds the property
 // name when a variable or a braced expression supplies it (`$obj->$name`,
 // `$obj->{$expr}`); Name is empty then.
 type PropAccess struct {
@@ -649,7 +649,7 @@ type ClassConst struct {
 	Name  string
 }
 
-// StaticCall is `Class::method(args...)`, including the `self::` and `static::`
+// StaticCall is `Class::method(args...)`, including `self::` and `static::`
 // spellings. The runtime forwards the current receiver when an instance method
 // reaches a non-static declaration through this syntax; genuinely static calls
 // run against the class alone.

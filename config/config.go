@@ -124,7 +124,7 @@ type Routes struct {
 	Enabled bool `yaml:"enabled"`
 }
 
-// New returns the default configuration, the `config/config.yml` the build compiled into the binary.
+// New returns the default configuration, the `config/config.yml` compiled into the binary.
 func New() Config {
 	var result Config
 	if err := Unmarshal(DefaultRuntimeConfig, &result); err != nil {

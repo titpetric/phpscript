@@ -20,4 +20,4 @@ A git package resolves the newest release tag, or the head of the default branch
 
 An archived package sends `If-None-Match` and `If-Modified-Since`, built from the validators the last fetch saved. A `304 Not Modified` response leaves the package unchanged. The command hashes a `200` response and compares it with `vcs_ref`. An archive that did not change writes nothing.
 
-The command rewrites `phpscript.sum` and the class map (`ext/autoload.json` and `ext/autoload.php`) once at the end, and prints one line per package. The command fetches no `vcs: local` entry; it scans that tree into the map.
+The command rewrites `phpscript.sum` and the class map (`ext/autoload.json` and `ext/autoload.php`) once at the end, and prints one line per package. The command fetches no `vcs: local` entry. It scans that tree into the map.

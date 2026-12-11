@@ -181,7 +181,7 @@ The supported error model and values supplied by the runtime or request host.
   - [Class synopsis](predefined-interfaces-and-classes/classes/WeakReference.md#class-synopsis)
   - [Methods](predefined-interfaces-and-classes/classes/WeakReference.md#methods)
   - [Status](predefined-interfaces-and-classes/classes/WeakReference.md#status)
-- [The WeakMap class](predefined-interfaces-and-classes/classes/WeakMap.md) - A map keyed by object, resting on three unavailable features.
+- [The WeakMap class](predefined-interfaces-and-classes/classes/WeakMap.md) - A map keyed by object, resting on unavailable features.
   - [Introduction](predefined-interfaces-and-classes/classes/WeakMap.md#introduction)
   - [Class synopsis](predefined-interfaces-and-classes/classes/WeakMap.md#class-synopsis)
   - [Methods](predefined-interfaces-and-classes/classes/WeakMap.md#methods)
@@ -301,7 +301,7 @@ Runtime-specific syntax and APIs that are not part of the PHP language reference
     - [A hash that cannot match costs nothing](extensions/hashing.md#a-hash-that-cannot-match-costs-nothing)
   - [Implementation](extensions/hashing.md#implementation)
 - [Runtime areas](extensions/runtime-areas.md) - The Runtime\PS, Runtime\PX and Runtime\Go namespaces that group the bindings, and the configuration that selects them.
-  - [Folders map to areas](extensions/runtime-areas.md#folders-map-to-areas)
+  - [One table declares the areas](extensions/runtime-areas.md#one-table-declares-the-areas)
   - [The overlay installs last](extensions/runtime-areas.md#the-overlay-installs-last)
   - [Calling a function through its area](extensions/runtime-areas.md#calling-a-function-through-its-area)
   - [Reaching a class through its area](extensions/runtime-areas.md#reaching-a-class-through-its-area)

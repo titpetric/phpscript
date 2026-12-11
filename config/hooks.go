@@ -6,7 +6,7 @@ package config
 //
 // They are configuration, not annotations; a test session is not a server.
 // `phpscript server` scans @startup, @route and @schedule out of a source tree
-// and runs them per virtual host or per application root, which the operator's
+// and runs them per virtual host or application root, which the operator's
 // configuration picks. A fixture run has no such scope. A comment in a file
 // some walk reaches binds no suite.
 type Hooks struct {

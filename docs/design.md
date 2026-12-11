@@ -20,7 +20,7 @@ Refused outright:
 - inheritance. A class gets no members from any other class: no inherited methods, no inherited properties or constants, no `parent::`, no constructor to fall back on.
 - traits
 - `abstract`, `final` and `readonly` as anything but parsed modifiers
-- magic methods beyond `__construct` and `__invoke`
+- magic methods past `__construct` and `__invoke`
 
 The parser records `extends` on `model.ClassDecl` so the formatter prints back the file it read and the linter can see the declaration. The `runner` package must not read it. **Implementing `extends` is out of bounds.** The throwable hierarchy has no parent table. `runner.TestNoInheritanceAtRuntime` fails the build if `model.Class` regrows a `Parent` field.
 
@@ -52,7 +52,7 @@ phpscript answers a catch clause from the name:
 | `Error`                                         | any class whose name ends in `Error`                                         |
 | any other name                                  | that class name, case-insensitively                                          |
 
-The suffix defines the whole split between program faults and conditions the program raised. It agrees with PHP for every built-in name: `ErrorException` is an `Exception`, `TypeError` and `AssertionError` are `Error`s.
+The suffix defines the whole split between program faults and conditions the program raised. It agrees with PHP for every built-in name: `ErrorException` is an `Exception`, `TypeError` an `Error`, `AssertionError` an `Error`.
 
 Three consequences differ from PHP, and are the price of refusing a hierarchy:
 
