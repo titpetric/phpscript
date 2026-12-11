@@ -128,6 +128,7 @@ manifest="$root/bench-manifest-$side.txt"
 work="$(mktemp -d)"
 segout="$work/segments.txt"
 memout="$work/memory.txt"
+sysmem="$work/system-memory.txt"
 server_pid=""
 server_addr=""
 server_kind=""
@@ -214,6 +215,7 @@ command -v phpscript | grep -q "^$root/bin/" || {
 	echo "TESTSERVER_WORKERS: $workers"
 	echo "TESTSERVER_LIMIT: $limit"
 	echo "targets: $targets"
+	echo "memory guard: ${min_available_mb}MB MemAvailable floor, checked before every segment"
 	case " $targets " in
 	*" vanilla-"*)
 		echo "VANILLA_PORT: $vanilla_port"
@@ -243,6 +245,7 @@ command -v phpscript | grep -q "^$root/bin/" || {
 : >"$out"
 : >"$segout"
 : >"$memout"
+: >"$sysmem"
 
 # start_server brings one side up on a port the kernel picks and answers its
 # address. 127.0.0.1:0 and not the default 8099, because the box runs more than
@@ -258,6 +261,20 @@ target_model() {
 	service) echo "testdata/phpscript-service, Path A: annotated endpoints under \`phpscript server\`, a pooled runtime reset between requests." ;;
 	vanilla-apache) echo "testdata/php-vanilla on apache with mod_php, Slim: a bootstrap per request." ;;
 	vanilla-nginx) echo "testdata/php-vanilla on nginx with php-fpm, Slim: a bootstrap per request." ;;
+	*) echo "$1" ;;
+	esac
+}
+
+# target_path names the benchmark directory a side runs, the path a reader
+# opens to see what the number measured.
+target_path() {
+	case "$1" in
+	goserver) echo "testdata/goserver" ;;
+	bridge) echo "testdata/phpscript-http-bridge" ;;
+	goruntime) echo "testdata/phpscript-go-runtime-server" ;;
+	service) echo "testdata/phpscript-service" ;;
+	vanilla-apache) echo "testdata/php-vanilla (apache)" ;;
+	vanilla-nginx) echo "testdata/php-vanilla (nginx)" ;;
 	*) echo "$1" ;;
 	esac
 }
@@ -432,7 +449,7 @@ stop_server() {
 # separate processes and the cgroup is what counts them together. The two are
 # not the same measurement and the note column says which is which.
 record_memory() {
-	local target="$1" conc="$2" kb note
+	local target="$1" conc="$2" kb peak note
 	case "$target" in
 	vanilla-*)
 		# docker stats writes "95.2MiB / 1GiB" and picks the unit per line. This
@@ -451,6 +468,7 @@ record_memory() {
 			}
 			END { printf "%.0f", total }')" || kb=0
 		note="container cgroups, the web server and its $vanilla_workers workers"
+		peak="$kb"
 		;;
 	*)
 		# Both guarded: ps answers 1 for a process with no children, and
@@ -461,10 +479,29 @@ record_memory() {
 			ps -o rss= -p "$server_pid" 2>/dev/null || true
 			ps --ppid "$server_pid" -o rss= 2>/dev/null || true
 		} | awk '{ total += $1 } END { printf "%.0f", total }')" || kb=0
+		peak="$(awk '/VmHWM/ {print $2}' "/proc/$server_pid/status" 2>/dev/null || true)"
 		note="process RSS, one process answering on $workers workers"
 		;;
 	esac
-	printf '%-10s %-16s %5s %10s  %s\n' "$side" "$target" "$conc" "${kb:-0}" "$note" >>"$memout"
+	printf '%-10s %-16s %-40s %5s %10s %10s  %s\n' \
+		"$side" "$target" "$(target_path "$target")" "$conc" "${peak:-0}" "${kb:-0}" "$note" >>"$memout"
+}
+
+mem_min_kb=""
+
+# sample_memory reads MemAvailable and stops the sweep before the box swaps or
+# the kernel kills a neighbour. The floor is the one the start check uses.
+sample_memory() {
+	local avail
+	avail="$(awk '/MemAvailable/ {printf "%d", $2 / 1024}' /proc/meminfo)"
+	if [ -z "$mem_min_kb" ] || [ "$avail" -lt "$mem_min_kb" ]; then
+		mem_min_kb="$avail"
+	fi
+	if [ "$avail" -lt "$min_available_mb" ]; then
+		echo "bench-http: ${avail}MB available during $server_kind, below ${min_available_mb}MB; stopping" >&2
+		stop_server
+		exit 1
+	fi
 }
 
 # measure_route is the step the lock protects: one warmup and one segment set
@@ -472,9 +509,11 @@ record_memory() {
 measure_route() {
 	local name="$1" target="$2" url="$3" rows="$4"
 	nice -n -20 wrk "${wrk_args[@]}" -d "$warmup" "$url" >/dev/null 2>&1 || true
+	sample_memory
 	: >"$rows"
 	local seg raw
 	for seg in $(seq 1 "$segments"); do
+		sample_memory
 		raw="$work/$side-$target-$conc-$name-$seg.wrk"
 		nice -n -20 wrk "${wrk_args[@]}" -d "$duration" "$url" >"$raw" 2>&1
 		segment "$raw" >>"$rows"
@@ -569,10 +608,11 @@ for target in $targets; do
 		[ "$threads" -gt 2 ] && threads=2
 
 		log="$work/$target-$conc.log"
+		mem_min_kb="$(awk '/MemAvailable/ {printf "%d", $2 / 1024}' /proc/meminfo)"
 		start_server "$target" "$log"
 
 		{
-			echo "## $target, concurrency $conc, wrk threads $threads"
+			echo "## $target ($(target_path "$target")), concurrency $conc, wrk threads $threads"
 			echo
 			echo "$(target_model "$target")"
 			echo
@@ -605,6 +645,8 @@ for target in $targets; do
 		# Before the teardown, with the last request answered: what the side
 		# holds after a sweep is the number, not what it started with.
 		record_memory "$target" "$conc"
+		printf '%-10s %-16s %-40s %5s %12s\n' \
+			"$side" "$target" "$(target_path "$target")" "$conc" "$mem_min_kb" >>"$sysmem"
 		stop_server
 	done
 done
@@ -625,8 +667,19 @@ done
 {
 	echo "## memory with the sweep answered"
 	echo
-	printf '%-10s %-16s %5s %10s  %s\n' side target conc "rss kb" note
+	printf '%-10s %-16s %-40s %5s %10s %10s  %s\n' \
+		side target path conc "peak kb" "rss kb" note
 	cat "$memout"
+	echo
+} >>"$out"
+
+# The floor is what protects everything else on the box. A run that crosses it
+# stops rather than passing the floor to a neighbour still running.
+{
+	echo "## system memory under load"
+	echo
+	printf '%-10s %-16s %-40s %5s %12s\n' side target path conc "min avail kb"
+	cat "$sysmem"
 	echo
 } >>"$out"
 
