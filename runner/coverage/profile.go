@@ -85,7 +85,7 @@ func SortProfile(blocks []ProfileBlock) {
 	})
 }
 
-// WriteProfile writes blocks in the format go test -coverprofile writes, with the header naming the mode that recorded them. A block's Count is the number of executions under ModeCount and 0 or 1 under ModeAtomic.
+// WriteProfile writes blocks in the format go test -coverprofile writes, with the header naming the mode that recorded the block. A block's Count is the number of executions under ModeCount and 0 or 1 under ModeAtomic.
 func WriteProfile(w io.Writer, blocks []ProfileBlock, mode Mode) error {
 	if mode != ModeCount && mode != ModeAtomic {
 		mode = DefaultMode

@@ -522,6 +522,17 @@ func TestFromRequestCookieBracketNames(t *testing.T) {
 	}
 }
 
+func TestContext_CookieMap(t *testing.T) {
+	t.Parallel()
+	r := httptest.NewRequest("GET", "/", nil)
+	r.Header.Set("Cookie", "session=abc; plain=def")
+
+	cookies := runner.FromRequest(r).CookieMap()
+	if cookies["session"] != "abc" || cookies["plain"] != "def" {
+		t.Errorf("CookieMap() = %v, want both cookies by name", cookies)
+	}
+}
+
 func TestFromRequestMultipartBracketNames(t *testing.T) {
 	t.Parallel()
 	r := multipartRequest(t, map[string]string{

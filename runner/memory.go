@@ -29,8 +29,7 @@ func newVisitedSet() visitedSet {
 	}
 }
 
-// DeepSize estimates the bytes held by a PHP value, recursing into script-owned containers. A container already in visited costs nothing.
-func DeepSize(v any, visited visitedSet) int64 {
+func deepSize(v any, visited visitedSet) int64 {
 	switch x := v.(type) {
 	case *model.Array:
 		if x == nil {
@@ -42,7 +41,7 @@ func DeepSize(v any, visited visitedSet) int64 {
 		visited.arrays[x] = struct{}{}
 		total := int64(64)
 		x.Range(func(key, val any) bool {
-			total += DeepSize(key, visited) + DeepSize(val, visited)
+			total += deepSize(key, visited) + deepSize(val, visited)
 			return true
 		})
 		return total
@@ -56,25 +55,25 @@ func DeepSize(v any, visited visitedSet) int64 {
 		visited.objects[x] = struct{}{}
 		total := int64(64)
 		for k, val := range x.Props {
-			total += 16 + int64(len(k)) + DeepSize(val, visited)
+			total += 16 + int64(len(k)) + deepSize(val, visited)
 		}
 		return total
 	case []any:
 		total := int64(24)
 		for _, item := range x {
-			total += DeepSize(item, visited)
+			total += deepSize(item, visited)
 		}
 		return total
 	case map[string]any:
 		total := int64(48)
 		for k, val := range x {
-			total += 16 + int64(len(k)) + DeepSize(val, visited)
+			total += 16 + int64(len(k)) + deepSize(val, visited)
 		}
 		return total
 	case map[any]any:
 		total := int64(48)
 		for k, val := range x {
-			total += DeepSize(k, visited) + DeepSize(val, visited)
+			total += deepSize(k, visited) + deepSize(val, visited)
 		}
 		return total
 	case map[string]string:
@@ -99,7 +98,7 @@ func DeepSize(v any, visited visitedSet) int64 {
 	}
 }
 
-// EstimateValueSize is a shallow estimate of what a value costs, in bytes: a scalar or string is its own size, a collection is its header plus one level of entries, and anything else is the shallow sizeof. The estimate is cheap enough to run on every binding's result. It undercounts a deeper graph by design: the walk that does not is DeepSize.
+// EstimateValueSize is a shallow estimate of what a value costs, in bytes: a scalar or string is its own size, a collection is its header plus one level of entries, and anything else is the shallow sizeof. The estimate is cheap enough to run on every binding's result. It undercounts a deeper graph by design: the walk that does not is deepSize.
 func EstimateValueSize(v any) int64 {
 	if v == nil {
 		return 0

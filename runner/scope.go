@@ -8,7 +8,7 @@ type scopeContextKey struct{}
 
 type envContextKey struct{}
 
-// Scope is a flat variable table for one execution frame.
+// Scope is a flat variable table for an execution frame.
 //
 // PHP has no block scoping: the enclosing function scope holds variables
 // introduced inside if/for/foreach bodies. Each function call gets a fresh

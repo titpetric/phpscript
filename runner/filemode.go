@@ -16,8 +16,8 @@ import (
 type FileMode uint32
 
 // DefaultUploadFileMode is the mode move_uploaded_file() sets on a stored upload
-// when no configuration names a mode. The temporary copy an upload arrives in
-// is private to this process. The move must apply a mode on the way out, or no
+// when no configuration names a mode. The temporary copy holding an upload is
+// private to this process. The move must apply a mode on the way out, or no
 // other process could read the stored file.
 const DefaultUploadFileMode = FileMode(0o644)
 

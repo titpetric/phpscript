@@ -37,7 +37,7 @@ func (rt *Runtime) Precompiled() bool { return rt.opts.Precompile }
 func (rt *Runtime) AccountRequest(values ...any) {
 	visited := newVisitedSet()
 	for _, v := range values {
-		rt.memBase += DeepSize(v, visited)
+		rt.memBase += deepSize(v, visited)
 	}
 }
 
@@ -52,28 +52,28 @@ func (rt *Runtime) MemoryWalk() int64 {
 			if len(name) >= 2 && name[:2] == "__" {
 				continue
 			}
-			total += 16 + int64(len(name)) + DeepSize(val, visited)
+			total += 16 + int64(len(name)) + deepSize(val, visited)
 		}
 	}
 	for _, val := range rt.globals {
-		total += DeepSize(val, visited)
+		total += deepSize(val, visited)
 	}
 	rt.auto.Range(func(_ string, val any) {
-		total += DeepSize(val, visited)
+		total += deepSize(val, visited)
 	})
 	for _, bag := range rt.classStatics {
 		for name, val := range bag {
-			total += 16 + int64(len(name)) + DeepSize(val, visited)
+			total += 16 + int64(len(name)) + deepSize(val, visited)
 		}
 	}
 	for _, bag := range rt.funcStatics {
 		for name, val := range bag {
-			total += 16 + int64(len(name)) + DeepSize(val, visited)
+			total += 16 + int64(len(name)) + deepSize(val, visited)
 		}
 	}
 	for _, walk := range rt.vmWalkers {
 		walk(func(v any) {
-			total += DeepSize(v, visited)
+			total += deepSize(v, visited)
 		})
 	}
 	rt.memUsage = total

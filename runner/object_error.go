@@ -4,7 +4,7 @@ import (
 	"github.com/titpetric/phpscript/model"
 )
 
-// objectError holds a thrown declared-class instance and records its one class.
+// objectError holds a thrown declared-class instance and records its class.
 type objectError struct {
 	object *model.Object
 }

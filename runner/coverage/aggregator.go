@@ -16,7 +16,7 @@ const keySep = "\x00"
 // two requests are one line that ran.
 //
 // A Collector keys statements by AST node; one kept across requests grows with
-// every re-parse. The aggregator keys statements by the profile line it writes,
+// each re-parse. The aggregator keys statements by the profile line it writes,
 // and the size of the application bounds that.
 type Aggregator struct {
 	mu     sync.Mutex

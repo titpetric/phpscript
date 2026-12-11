@@ -78,7 +78,7 @@ func (e *HostPanicError) Error() string {
 // ArgumentCountError reports a call that passed more arguments than the
 // callable declares. PHP raises the same condition with the same name. The
 // error names that class. `catch (ArgumentCountError $e)` and
-// `catch (Error $e)` match it, while `catch (Exception $e)` does not, as in
+// `catch (Error $e)` match it, and `catch (Exception $e)` does not, as in
 // PHP.
 type ArgumentCountError struct {
 	Name string
@@ -101,7 +101,7 @@ func (e *ArgumentCountError) Error() string {
 // TypeError reports an argument that will not convert to the type the
 // callable's parameter declares. PHP raises TypeError for the same call. The
 // error names that class. `catch (TypeError $e)` and `catch (Error $e)`
-// match it, while `catch (Exception $e)` does not, as in PHP.
+// match it, and `catch (Exception $e)` does not, as in PHP.
 type TypeError struct {
 	Name     string
 	Position int

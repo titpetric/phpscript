@@ -459,14 +459,14 @@ func (c Context) memoryFootprint(visited visitedSet) int64 {
 	// The decoded size, not the possible one: forcing a parse to measure it
 	// would be the accounting doing the work it measures.
 	for _, m := range c.decodedMaps() {
-		total += DeepSize(m, visited)
+		total += deepSize(m, visited)
 	}
-	total += DeepSize(c.Argv, visited)
-	total += DeepSize(map[string][]string(c.response), visited)
+	total += deepSize(c.Argv, visited)
+	total += deepSize(map[string][]string(c.response), visited)
 	for name, files := range c.files() {
 		total += 16 + int64(len(name)) + 24
 		for _, file := range files {
-			total += DeepSize(file, visited)
+			total += deepSize(file, visited)
 		}
 	}
 	return total
