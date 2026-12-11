@@ -97,3 +97,11 @@ func TestWithIncludeCache(t *testing.T) {
 		t.Fatal("the endpoint did not read through the supplied include cache")
 	}
 }
+
+func TestOption(t *testing.T) {
+	t.Parallel()
+	var option annotations.Option = annotations.WithRootDir("public")
+	if option == nil {
+		t.Fatal("WithRootDir returned no option")
+	}
+}
