@@ -95,7 +95,7 @@ func buildVirtualHosts(ctx context.Context, appConfig config.Config, globals *fl
 }
 
 func newVirtualHost(ctx context.Context, host config.VirtualHost, siteConfig config.Config, globals *flags.Options, cover *coverageModule) (http.Handler, []LifecycleModule, error) {
-	router := newRouter()
+	router := NewRouter()
 
 	// A site answering to more than one name is still one site, reported and
 	// named after the first of them.

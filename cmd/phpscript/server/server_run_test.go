@@ -10,8 +10,6 @@ import (
 	"testing"
 	"testing/fstest"
 
-	chi "github.com/go-chi/chi/v5"
-
 	"github.com/titpetric/phpscript/annotations"
 	pkg "github.com/titpetric/phpscript/cmd/phpscript/server"
 	"github.com/titpetric/phpscript/config"
@@ -113,7 +111,7 @@ func TestModule_Mount(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	router := chi.NewRouter()
+	router := pkg.NewRouter()
 	router.Get("/claimed", func(w http.ResponseWriter, _ *http.Request) {
 		w.Write([]byte("router"))
 	})
@@ -169,7 +167,7 @@ func TestRouteModuleServesAnnotatedRoutes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	router := chi.NewRouter()
+	router := pkg.NewRouter()
 	routes := annotations.NewRoute(testFS, annotations.WithExcludedDirectory("public"))
 	if err := routes.Mount(context.Background(), router); err != nil {
 		t.Fatal(err)
@@ -288,7 +286,7 @@ func newTracedServer(t *testing.T, root fstest.MapFS) (http.Handler, *telemetry.
 	if err != nil {
 		return nil, nil, err
 	}
-	router := chi.NewRouter()
+	router := pkg.NewRouter()
 	router.Use(tracer.Middleware)
 	if err := telemetry.Mount(router, tracer); err != nil {
 		return nil, nil, err
@@ -344,7 +342,7 @@ func writeTree(t *testing.T, root fstest.MapFS) string {
 func mount(t *testing.T, module *pkg.Module) http.Handler {
 	t.Helper()
 
-	router := chi.NewRouter()
+	router := pkg.NewRouter()
 	if err := module.Mount(context.Background(), router); err != nil {
 		t.Fatal(err)
 	}
