@@ -16,8 +16,7 @@ type Exception struct {
 	Class   string `json:"class"`
 }
 
-// ThrowableClass returns the PHP class the exception declares,
-// implementing runner.Throwable.
+// ThrowableClass returns the PHP class the exception declares, implementing runner.Throwable.
 func (e *Exception) ThrowableClass() string {
 	if e.Class == "" {
 		return "Exception"
@@ -25,8 +24,7 @@ func (e *Exception) ThrowableClass() string {
 	return e.Class
 }
 
-// NewException returns an exception and `new Exception` does not throw. The
-// pointer keeps `$e->message = "..."` writable: a boxed struct is not addressable.
+// NewException returns an exception and `new Exception` does not throw. The pointer keeps `$e->message = "..."` writable: a boxed struct is not addressable.
 func NewException(message string, code int) (*Exception, error) {
 	return &Exception{
 		Message: message,
@@ -35,7 +33,6 @@ func NewException(message string, code int) (*Exception, error) {
 	}, nil
 }
 
-// newThrowable returns a constructor for one throwable class, recording that class name.
 func newThrowable(class string) func(string, int) (*Exception, error) {
 	return func(message string, code int) (*Exception, error) {
 		return &Exception{

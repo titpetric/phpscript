@@ -12,7 +12,6 @@ type scanner struct {
 	excluded map[string]struct{}
 }
 
-// walk calls fn with the path and source of every scanned .php file.
 func (s scanner) walk(fn func(file string, src []byte) error) error {
 	if s.root == nil {
 		return fmt.Errorf("annotations: nil root filesystem")

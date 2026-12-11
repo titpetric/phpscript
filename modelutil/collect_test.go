@@ -9,16 +9,12 @@ import (
 	"github.com/titpetric/phpscript/modelutil"
 )
 
-// listArray is the array every test below reads, in the single shape that keeps
-// its order: a PHP list.
 func listArray(items ...any) *model.Array {
 	a := model.NewArraySize(len(items))
 	a.AppendAll(items)
 	return a
 }
 
-// TestSeq covers the range-over-func form of RangeValues: a `break` in the
-// loop body is the `return false` the closure form writes.
 func TestSeq(t *testing.T) {
 	t.Parallel()
 	var keys, values []any
@@ -43,8 +39,6 @@ func TestSeq(t *testing.T) {
 	}
 }
 
-// TestKeys covers the keys of every shape a collection arrives in, the loop the
-// array bindings each wrote by hand.
 func TestKeys(t *testing.T) {
 	t.Parallel()
 	if got, want := modelutil.Keys(listArray("a", "b")), []any{int64(0), int64(1)}; !reflect.DeepEqual(got, want) {
@@ -61,7 +55,6 @@ func TestKeys(t *testing.T) {
 	}
 }
 
-// TestValues covers the same over the values.
 func TestValues(t *testing.T) {
 	t.Parallel()
 	if got, want := modelutil.Values(listArray("a", "b")), []any{"a", "b"}; !reflect.DeepEqual(got, want) {
@@ -75,8 +68,6 @@ func TestValues(t *testing.T) {
 	}
 }
 
-// TestTyped covers the typed read a binding declaring its element type makes,
-// and the error naming the key that holds something else.
 func TestTyped(t *testing.T) {
 	t.Parallel()
 	got, err := modelutil.Typed[string](listArray("a", "b"))
@@ -99,8 +90,6 @@ func TestTyped(t *testing.T) {
 	}
 }
 
-// TestMap covers the string-keyed read a template makes, where an integer key
-// reaches it as its decimal spelling.
 func TestMap(t *testing.T) {
 	t.Parallel()
 	got := modelutil.Map(listArray("a", "b"))

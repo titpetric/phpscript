@@ -7,9 +7,6 @@ import (
 	"github.com/titpetric/phpscript/config"
 )
 
-// TestTest covers the block `phpscript test` reads out of `config.yml`. A fixture
-// tree sets its defaults in a file; a suite states its needs. The command
-// line does not repeat either on every invocation.
 func TestTest(t *testing.T) {
 	t.Parallel()
 	block := config.New().Test
@@ -28,9 +25,6 @@ func TestTest(t *testing.T) {
 	}
 }
 
-// TestTest_Validate covers the values a run can act on. Whether a hook file
-// exists goes unchecked here: the file is in the caller's filesystem and the
-// run reports a missing hook where it executes it.
 func TestTest_Validate(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {
@@ -68,10 +62,6 @@ func TestTest_Validate(t *testing.T) {
 	}
 }
 
-// TestTestSuite covers three records one phpscript.yml keeps for a directory of
-// fixtures: the suite root, the configuration the fixtures run under, plus the
-// keys the file named. A caller reads the last to tell a suite-named setting
-// from an inherited one.
 func TestTestSuite(t *testing.T) {
 	t.Parallel()
 	suite, err := config.LoadTestSuite("suites/db", "suites/db/phpscript.yml",
@@ -94,10 +84,6 @@ func TestTestSuite(t *testing.T) {
 	}
 }
 
-// TestLoadTestSuite covers the file a suite root holds. The caller does the
-// reading because it owns the filesystem: the build compiles a fixture tree
-// into the test binary and an fs.FS reaches it, while a run of the command
-// reads the same file off disk.
 func TestLoadTestSuite(t *testing.T) {
 	t.Parallel()
 	base := config.New()
@@ -133,9 +119,6 @@ func TestLoadTestSuite(t *testing.T) {
 		for _, key := range []string{"parallel", "cache", "skip_php"} {
 			source := []byte("test:\n  " + key + ": " + runKeyValue(key) + "\n")
 
-			// A file in the invocation root or a parent belongs to the run.
-			// It sets these keys. A file discovered below governs a folder: two
-			// folders answering differently would leave the run no answer.
 			if _, err := config.LoadTestSuite(".", "phpscript.yml", source, base, false); err != nil {
 				t.Fatalf("%s from the run's own file: %v", key, err)
 			}
@@ -180,8 +163,6 @@ func TestLoadTestSuite(t *testing.T) {
 	})
 }
 
-// runKeyValue is a legal value for each run-wide key and the rejection a suite
-// gets is over the key it named and not over the value.
 func runKeyValue(key string) string {
 	switch key {
 	case "parallel":

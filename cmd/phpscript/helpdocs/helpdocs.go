@@ -36,9 +36,7 @@ type Command struct {
 	Flags *FlagSet
 }
 
-// Examples returns the rendered example document for one command, or the empty
-// string when no document exists. A command's cli.Usage hook returns it.
-// `phpscript test --help` prints the same table the long help does.
+// Examples returns the rendered example document for one command, or the empty string when no document exists. A command's cli.Usage hook returns it.
 func Examples(name string, markdown bool) string {
 	src, err := fs.ReadFile(docs, "example."+name+".md")
 	if err != nil {
@@ -51,8 +49,7 @@ func Examples(name string, markdown bool) string {
 	return strings.TrimRight(out.String(), "\n")
 }
 
-// Write renders the whole help document: the usage line, the commands, the
-// shared flags, then one section per command.
+// Write renders the whole help document: the usage line, the commands, the shared flags, then one section per command.
 func Write(w io.Writer, name string, shared *FlagSet, commands []Command, markdown bool) error {
 	fmt.Fprintf(w, "# %s\n\n", name)
 	fmt.Fprintf(w, "Usage: %s [flags] <command> [flags] [arguments]\n\n", name)
@@ -82,7 +79,6 @@ func Write(w io.Writer, name string, shared *FlagSet, commands []Command, markdo
 	return nil
 }
 
-// commandTable writes the command list.
 func commandTable(w io.Writer, commands []Command, markdown bool) {
 	t := table.New(w, markdown,
 		table.Column{Title: "Command"},
@@ -94,7 +90,6 @@ func commandTable(w io.Writer, commands []Command, markdown bool) {
 	t.Flush()
 }
 
-// flagTable writes one flag set as the table the tool prints.
 func flagTable(w io.Writer, fs *FlagSet, markdown bool) {
 	t := table.New(w, markdown,
 		table.Column{Title: "Flag"},
@@ -115,12 +110,7 @@ func flagTable(w io.Writer, fs *FlagSet, markdown bool) {
 	t.Flush()
 }
 
-// Render writes src to w, turning each markdown table into the table view the
-// rest of the tool prints and passing everything else through unchanged.
-//
-// In markdown it writes the source back unchanged. A round trip through the
-// table renderer would re-pad every cell and rewrite alignment markers, which
-// is a diff in a document nobody edited.
+// Render writes src to w, turning each markdown table into the table view the rest of the tool prints and passing everything else through unchanged.
 func Render(w io.Writer, src string, markdown bool) error {
 	if markdown {
 		_, err := io.WriteString(w, src)
@@ -145,7 +135,6 @@ func Render(w io.Writer, src string, markdown bool) error {
 	return nil
 }
 
-// tableAt returns the markdown table at lines[i], or nil.
 func tableAt(lines []string, i int) ([][]string, int) {
 	if !isRow(lines, i) || !isSeparator(lines, i+1) {
 		return nil, i
@@ -162,7 +151,6 @@ func isRow(lines []string, i int) bool {
 	return i < len(lines) && strings.HasPrefix(strings.TrimSpace(lines[i]), "|")
 }
 
-// isSeparator reports a table header rule whose cells hold only dashes and colons.
 func isSeparator(lines []string, i int) bool {
 	if !isRow(lines, i) {
 		return false
@@ -175,7 +163,6 @@ func isSeparator(lines []string, i int) bool {
 	return true
 }
 
-// cells splits one markdown row into its values.
 func cells(line string) []string {
 	line = strings.TrimSpace(line)
 	line = strings.TrimSuffix(strings.TrimPrefix(line, "|"), "|")
@@ -186,7 +173,6 @@ func cells(line string) []string {
 	return out
 }
 
-// writeTable renders parsed rows. The first row is the header.
 func writeTable(w io.Writer, rows [][]string) {
 	header := rows[0]
 	columns := make([]table.Column, len(header))

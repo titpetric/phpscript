@@ -6,9 +6,6 @@ import (
 	"github.com/titpetric/phpscript/formatter"
 )
 
-// TestComment covers the fields the printer places a comment by. The AST holds
-// no comments and the printer writes one out before the first statement that
-// starts below its line; that makes Line the field everything depends on.
 func TestComment(t *testing.T) {
 	t.Parallel()
 	comments := formatter.CollectComments("<?php\n// first\n$a = 1;\n/* second */\n$b = 2;\n")

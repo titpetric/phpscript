@@ -65,23 +65,17 @@ func TestSchedulerRunsWithArgv(t *testing.T) {
 	root := fstest.MapFS{
 		"job.php": {Data: []byte("<?php\n// @schedule every 1 seconds -- prune\necho $argv[1];\n")},
 	}
-	// Guarded: a job writes from the scheduler's goroutine while this one reads.
-	// A bytes.Buffer shared that way is a data race, and the writer a host
-	// passes a scheduler must be safe for the same reason.
 	var out syncBuffer
 	s := annotations.NewScheduler(root, annotations.WithOutput(&out))
 	if err := s.Start(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	// Stopped before the test returns; its jobs do not outlive the test and
-	// write into a buffer the next test is not expecting.
 	defer func() {
 		if err := s.Stop(context.Background()); err != nil {
 			t.Errorf("stop: %v", err)
 		}
 	}()
 
-	// Drive one execution through the same path Start uses by calling after a tick.
 	deadline := time.Now().Add(3 * time.Second)
 	for time.Now().Before(deadline) {
 		if out.String() == "prune" {
@@ -92,8 +86,6 @@ func TestSchedulerRunsWithArgv(t *testing.T) {
 	t.Fatalf("output = %q, want prune", out.String())
 }
 
-// syncBuffer is a writer two goroutines may use: a scheduled job writes its
-// output, the test reads it.
 type syncBuffer struct {
 	mu  sync.Mutex
 	buf bytes.Buffer
@@ -121,10 +113,6 @@ func TestSchedulerStartScansFS(t *testing.T) {
 	}
 }
 
-// TestSchedulerStopEndsItsJobs pins the state a reload depends on. The context
-// the platform passes Start belongs to the caller, not to the generation going
-// away; a scheduler that ignored Stop would leave the previous tree's jobs
-// running beside every generation that followed.
 func TestSchedulerStopEndsItsJobs(t *testing.T) {
 	var runs atomic.Int64
 
@@ -143,7 +131,6 @@ func TestSchedulerStopEndsItsJobs(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Whatever had already started runs to its end, and nothing new begins.
 	time.Sleep(50 * time.Millisecond)
 	settled := runs.Load()
 

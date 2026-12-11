@@ -8,10 +8,9 @@ import (
 	"testing"
 
 	"github.com/titpetric/phpscript/config"
-	"github.com/titpetric/phpscript/stdlib/ps/mail"
+	mail "github.com/titpetric/phpscript/stdlib/ps"
 )
 
-// writeSite creates an application root with a phpscript.yml and document root.
 func writeSite(t *testing.T, source string, documentRoots ...string) string {
 	t.Helper()
 	root := t.TempDir()
@@ -29,9 +28,6 @@ func writeSite(t *testing.T, source string, documentRoots ...string) string {
 	return root
 }
 
-// TestDefaultConfigVirtualHosts pins what `config/config.yml` says about virtual
-// hosting: no sites, and public as the document root every site gets without
-// naming one.
 func TestDefaultConfigVirtualHosts(t *testing.T) {
 	t.Parallel()
 	result := config.New()
@@ -43,8 +39,6 @@ func TestDefaultConfigVirtualHosts(t *testing.T) {
 	}
 }
 
-// TestVirtualHostLoadLayersOverBase pins the overlay a site gets: a key the
-// site file does not name keeps the operator's value; a key the site names wins.
 func TestVirtualHostLoadLayersOverBase(t *testing.T) {
 	t.Parallel()
 	root := writeSite(t, `
@@ -66,7 +60,6 @@ telemetry:
 	if result.Telemetry.Path != "/debug/site" {
 		t.Errorf("telemetry path = %q, want /debug/site", result.Telemetry.Path)
 	}
-	// Keys the site left out keep the base configuration's value.
 	if result.Telemetry.ServiceName != base.Telemetry.ServiceName {
 		t.Errorf("service name = %q, want %q", result.Telemetry.ServiceName, base.Telemetry.ServiceName)
 	}
@@ -75,10 +68,6 @@ telemetry:
 	}
 }
 
-// TestVirtualHostAutoindexIsTheSitesOwn pins who decides directory listings.
-// They describe the content one site publishes. The process listener is a
-// separate concern. The site sets the key. It stays off for a site that says
-// nothing.
 func TestVirtualHostAutoindexIsTheSitesOwn(t *testing.T) {
 	t.Parallel()
 	base := config.New()
@@ -98,8 +87,6 @@ func TestVirtualHostAutoindexIsTheSitesOwn(t *testing.T) {
 	}
 }
 
-// TestVirtualHostLoadRejectsServer pins that a site cannot move the listen
-// address. The overlay says so and drops no block.
 func TestVirtualHostLoadRejectsServer(t *testing.T) {
 	t.Parallel()
 	root := writeSite(t, `
@@ -118,8 +105,6 @@ server:
 	}
 }
 
-// TestVirtualHostLoadRejectsNestedVirtualHosts pins that a site cannot declare
-// nested sites.
 func TestVirtualHostLoadRejectsNestedVirtualHosts(t *testing.T) {
 	t.Parallel()
 	root := writeSite(t, `
@@ -138,9 +123,6 @@ virtualhost:
 	}
 }
 
-// TestVirtualHostLoadRequiresConfigFile pins that a root without a
-// phpscript.yml fails. It never serves the site beneath the operator's
-// defaults.
 func TestVirtualHostLoadRequiresConfigFile(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
@@ -155,9 +137,6 @@ func TestVirtualHostLoadRequiresConfigFile(t *testing.T) {
 	}
 }
 
-// TestVirtualHostServerBlockIsHeldToBase pins the guard after the rejection:
-// the loaded configuration holds the operator's server block. It holds no
-// nested sites whatever the file said.
 func TestVirtualHostServerBlockIsHeldToBase(t *testing.T) {
 	t.Parallel()
 	root := writeSite(t, "routes:\n  enabled: false\n")
@@ -177,8 +156,6 @@ func TestVirtualHostServerBlockIsHeldToBase(t *testing.T) {
 	}
 }
 
-// TestVirtualHostDocumentRootPrecedence pins the chain: the operator's entry,
-// then the site file, then public.
 func TestVirtualHostDocumentRootPrecedence(t *testing.T) {
 	t.Parallel()
 	base := config.New()
@@ -232,8 +209,6 @@ func TestVirtualHostDocumentRootPrecedence(t *testing.T) {
 	})
 }
 
-// TestVirtualHostNormalize pins the comparison a Host header gets: lowercase,
-// no trailing dot, plus every name the entry lists.
 func TestVirtualHostNormalize(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {
@@ -254,8 +229,6 @@ func TestVirtualHostNormalize(t *testing.T) {
 	}
 }
 
-// TestVirtualHostDomains pins the split: every name the entry answers for, in
-// the order it listed them, with the first as the site's own name.
 func TestVirtualHostDomains(t *testing.T) {
 	t.Parallel()
 	host := config.VirtualHost{Domain: "Site.TEST. www.site.test"}
@@ -272,8 +245,6 @@ func TestVirtualHostDomains(t *testing.T) {
 	}
 }
 
-// TestValidateVirtualHosts covers the checks over the list as a whole. Each
-// case names a domain, and the error must name that domain.
 func TestValidateVirtualHosts(t *testing.T) {
 	t.Parallel()
 	site := func(t *testing.T, source string, documentRoots ...string) string {
@@ -344,7 +315,6 @@ func TestValidateVirtualHosts(t *testing.T) {
 		if err == nil {
 			t.Fatal("two entries claimed one name")
 		}
-		// The error names the entry that lost, and the name it wanted.
 		if !strings.Contains(err.Error(), "two.test") || !strings.Contains(err.Error(), "www.example.test") {
 			t.Errorf("err = %q", err.Error())
 		}
@@ -450,23 +420,12 @@ func TestValidateVirtualHosts(t *testing.T) {
 		base.Telemetry.Enabled = false
 		source := "telemetry:\n  path: " + base.Telemetry.Path + "\n"
 		base.VirtualHost = []config.VirtualHost{{Domain: "one.test", Root: site(t, source)}}
-		// The root router mounts no dashboard and it shadows nothing.
 		if err := base.CheckVirtualHosts(); err != nil {
 			t.Fatal(err)
 		}
 	})
 }
 
-// TestVirtualHostMailIsTheSitesOwn pins the mail overlay across every spelling
-// a site's file can use.
-//
-// The rule is the rule env already follows: a site that names servers gets only
-// the servers it named. A table covers this case, because the previous shape, a
-// single unnamed block, did not hold the rule. A struct merges field by field. A site
-// setting only a host kept the operator's username and password and went on
-// sending as the operator. The
-// test that covered it checked the host and the from address, which are
-// exactly the two fields the site did set, and passed throughout.
 func TestVirtualHostMailIsTheSitesOwn(t *testing.T) {
 	t.Parallel()
 	operator := config.Mail{"default": mail.Config{
@@ -495,9 +454,6 @@ func TestVirtualHostMailIsTheSitesOwn(t *testing.T) {
 			file: "mail: {}\n",
 			want: config.Mail{},
 		},
-		// A null node is the spelling the decoder leaves as the inherited
-		// value. Without the guard in OverlayBytes, a site declaring it would
-		// inherit the operator's servers. This is the only way that happens.
 		"naming the key with nothing under it is no servers": {
 			file: "mail:\n",
 			want: nil,
@@ -524,9 +480,6 @@ func TestVirtualHostMailIsTheSitesOwn(t *testing.T) {
 				}
 			}
 
-			// The assertion that matters: whatever the site declares, no part
-			// of the operator's credential may survive into a server the site
-			// does not inherit wholesale.
 			if test.want["default"] != operator["default"] {
 				for server, config := range result.Mail {
 					if config.Password == "operator-secret" {

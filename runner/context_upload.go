@@ -27,7 +27,6 @@ const (
 	UploadErrCantWrite = 7
 )
 
-// collectUploads copies each file part to a temp file, recording it.
 func (c Context) collectUploads(r *http.Request, maxFileSize Size) {
 	if r.MultipartForm == nil {
 		return
@@ -49,7 +48,6 @@ func (c Context) collectUploads(r *http.Request, maxFileSize Size) {
 	_ = r.MultipartForm.RemoveAll()
 }
 
-// saveUpload writes a file part to a temp file, reporting a PHP error.
 func saveUpload(header *multipart.FileHeader, maxFileSize Size) *UploadedFile {
 	upload := &UploadedFile{
 		Name:     uploadBaseName(header.Filename),
@@ -91,7 +89,6 @@ func saveUpload(header *multipart.FileHeader, maxFileSize Size) *UploadedFile {
 	return upload
 }
 
-// uploadBaseName strips a client-sent directory from name, cutting at either separator.
 func uploadBaseName(name string) string {
 	if i := strings.LastIndexAny(name, `/\`); i >= 0 {
 		name = name[i+1:]
@@ -99,9 +96,7 @@ func uploadBaseName(name string) string {
 	return name
 }
 
-// Cleanup removes the temporary files created for the uploaded parts of a
-// request. A host handler defers it for the lifetime of one request; a file the
-// script moved with move_uploaded_file is already gone and Cleanup skips it.
+// Cleanup removes the temporary files created for the uploaded parts of a request. A host handler defers it for the lifetime of one request; a file the script moved with move_uploaded_file is already gone and Cleanup skips it.
 func (c Context) Cleanup() {
 	for _, files := range c.files() {
 		for _, file := range files {
@@ -112,10 +107,7 @@ func (c Context) Cleanup() {
 	}
 }
 
-// IsUpload reports whether path is the temporary file of a part of this
-// request. It backs is_uploaded_file() and move_uploaded_file(), which in PHP
-// refuse any path the request did not produce. A path the script has already
-// moved away drops out of that set; the copy must still be there.
+// IsUpload reports whether path is the temporary file of a part of this request. It backs is_uploaded_file() and move_uploaded_file(), which in PHP refuse any path the request did not produce. A path the script has already moved away drops out of that set; the copy must still be there.
 func (c Context) IsUpload(path string) bool {
 	c.decodeForm()
 	for _, files := range c.files() {
@@ -132,7 +124,6 @@ func (c Context) IsUpload(path string) bool {
 // uploadKeys is a $_FILES entry's key set, in PHP's write order.
 var uploadKeys = [...]string{"name", "full_path", "type", "tmp_name", "error", "size"}
 
-// uploadValue reads one key of a $_FILES entry off file.
 func uploadValue(file *UploadedFile, key string) any {
 	switch key {
 	case "name":
@@ -151,7 +142,6 @@ func uploadValue(file *UploadedFile, key string) any {
 	return nil
 }
 
-// filesArrayInto renders $_FILES, a "files[]" field taking the parallel-array shape.
 func (c Context) filesArrayInto(arr *model.Array) *model.Array {
 	if len(c.files()) == 0 {
 		return arr
@@ -176,7 +166,6 @@ func (c Context) filesArrayInto(arr *model.Array) *model.Array {
 	return arr
 }
 
-// uploadArray renders one upload as PHP's keyed array.
 func uploadArray(file *UploadedFile) *model.Array {
 	arr := model.NewArraySize(len(uploadKeys))
 	for _, key := range uploadKeys {
@@ -185,7 +174,6 @@ func uploadArray(file *UploadedFile) *model.Array {
 	return arr
 }
 
-// uploadListArray renders a list field, each key holding one value per file.
 func uploadListArray(files []*UploadedFile) *model.Array {
 	arr := model.NewArraySize(len(uploadKeys))
 	for _, key := range uploadKeys {

@@ -9,11 +9,6 @@ import (
 	"github.com/titpetric/phpscript/runner/expr"
 )
 
-// TestEnv covers the split the evaluation environment keeps. A per-expression
-// value goes in Vars at the slot the compiler assigned to its identifier, and
-// everything persistent goes in Base by name. A registered function is
-// a Base entry with the variadic signature the compiled call expects, and the
-// compiler lists the names Eval installs there.
 func TestEnv(t *testing.T) {
 	t.Parallel()
 	expression := &model.Call{
@@ -50,20 +45,12 @@ func TestEnv(t *testing.T) {
 		t.Errorf("Run() = %#v, want %q", value, "ADA")
 	}
 
-	// A name with no Base entry is an error and never a nil call: the chain
-	// reads the entry as func(...any) (any, error) and reports the name when
-	// the type assertion misses.
 	_, err = expr.Run(compiled.Program, &expr.Env{Vars: make([]any, compiled.Program.NumSlots())})
 	if err == nil || !strings.Contains(err.Error(), "cannot call upper") {
 		t.Errorf("Run() error = %v, want the missing Base entry named", err)
 	}
 }
 
-// TestHelpers covers the dispatch through the helper table: the compiled
-// chain holds the typed implementation for the operator it compiled and calls
-// it with the operands themselves, with no intervening slice. One
-// operator reaches one field. A table with three operator entries records
-// three separate calls.
 func TestHelpers(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {

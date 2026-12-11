@@ -27,7 +27,6 @@ var durationType = reflect.TypeOf(time.Duration(0))
 // callbackPanic sends a PHP callback's error through a Go frame returning no error.
 type callbackPanic struct{ err error }
 
-// recoveredError turns a recovered value into the error a script sees, unwrapping callbackPanic.
 func recoveredError(recovered any, callable string) error {
 	if carried, ok := recovered.(callbackPanic); ok {
 		return carried.err
@@ -35,12 +34,10 @@ func recoveredError(recovered any, callable string) error {
 	return &HostPanicError{Callable: callable, Value: recovered}
 }
 
-// wantsContext reports whether fn's first parameter is a context.Context.
 func wantsContext(t reflect.Type) bool {
 	return t.Kind() == reflect.Func && t.NumIn() > 0 && t.In(0) == contextType
 }
 
-// injectedArgs counts the context prepended to a script's arguments, one or none.
 func injectedArgs(t reflect.Type) int {
 	if wantsContext(t) {
 		return 1
@@ -48,7 +45,6 @@ func injectedArgs(t reflect.Type) int {
 	return 0
 }
 
-// invokeWithScopeContext prepends the active frame's context, then invokes fn.
 func (rt *Runtime) invokeWithScopeContext(fn any, args []any, scope *Scope) (any, error) {
 	if wantsContext(reflect.TypeOf(fn)) {
 		full := make([]any, 0, len(args)+1)
@@ -71,19 +67,16 @@ func (rt *Runtime) invokeWithScopeContext(fn any, args []any, scope *Scope) (any
 	return result, err
 }
 
-// adapt wraps a Go callable in the uniform `func(...any) (any, error)` shape.
 func adapt(fn any) func(...any) (any, error) {
 	inv := newInvoker(fn)
 	return func(args ...any) (any, error) { return inv.call(nil, args) }
 }
 
-// adaptOn adapts fn bound to rt; a callable parameter calls there.
 func adaptOn(rt *Runtime, fn any) func(...any) (any, error) {
 	inv := newInvoker(fn)
 	return func(args ...any) (any, error) { return inv.call(rt, args) }
 }
 
-// nameCallError fills the PHP name into a call error lacking it.
 func nameCallError(err error, name string) error {
 	// The nil check keeps the allocation count down: the errors.As targets
 	// below take their address and escape, which costs a heap allocation on
@@ -103,7 +96,6 @@ func nameCallError(err error, name string) error {
 	return err
 }
 
-// phpParamTypeName spells a declared parameter type as a PHP TypeError does.
 func phpParamTypeName(t reflect.Type) string {
 	if t == nil {
 		return "mixed"
@@ -131,7 +123,6 @@ func phpParamTypeName(t reflect.Type) string {
 	return t.String()
 }
 
-// phpDebugType names a value the way get_debug_type does.
 func phpDebugType(v any) string {
 	switch value := v.(type) {
 	case nil:
@@ -166,7 +157,6 @@ func phpDebugType(v any) string {
 	return rv.Type().String()
 }
 
-// plural renders a count with its noun, as PHP spells an argument count.
 func plural(n int, noun string) string {
 	if n == 1 {
 		return fmt.Sprintf("%d %s", n, noun)
@@ -174,7 +164,6 @@ func plural(n int, noun string) string {
 	return fmt.Sprintf("%d %ss", n, noun)
 }
 
-// argAt returns argument i, or nil when the script passed fewer.
 func argAt(args []any, i int) any {
 	if i < len(args) {
 		return args[i]
@@ -182,7 +171,6 @@ func argAt(args []any, i int) any {
 	return nil
 }
 
-// argsTail2 returns the variadic tail after two fixed parameters, aliased like argsTail.
 func argsTail2(args []any) []any {
 	if len(args) > 2 {
 		return args[2:]
@@ -190,7 +178,6 @@ func argsTail2(args []any) []any {
 	return nil
 }
 
-// argsTail returns the tail after the first argument, aliasing the slice without copying.
 func argsTail(args []any) []any {
 	if len(args) > 1 {
 		return args[1:]
@@ -198,7 +185,6 @@ func argsTail(args []any) []any {
 	return nil
 }
 
-// invokeAny calls fn with args, coercing them to the declared parameter types.
 func invokeAny(rt *Runtime, fn any, args []any) (result any, err error) {
 	// The uniform ABI is the hot entry-less shape: a compiled closure, a bound
 	// method, a Callable resolution, an adapt output. One guard, no construction.
@@ -221,7 +207,6 @@ func invokeAny(rt *Runtime, fn any, args []any) (result any, err error) {
 	return newInvoker(fn).call(rt, args)
 }
 
-// coerceArgOn coerces v for a call on rt, binding a callable to rt.
 func coerceArgOn(rt *Runtime, v any, want reflect.Type) (reflect.Value, bool) {
 	// net/http calls a handler on its own goroutine. The callable runs on a
 	// worker fork outside the runtime that registered it.
@@ -264,7 +249,6 @@ func coerceArgOn(rt *Runtime, v any, want reflect.Type) (reflect.Value, bool) {
 	return coerceArg(want, v)
 }
 
-// adaptCallable wraps a PHP callable in the Go function type a binding declared.
 func adaptCallable(call func(...any) (any, error), want reflect.Type) (reflect.Value, bool) {
 	if want.IsVariadic() || want.NumOut() > 1 {
 		return reflect.Value{}, false
@@ -290,7 +274,6 @@ func adaptCallable(call func(...any) (any, error), want reflect.Type) (reflect.V
 	return fn, true
 }
 
-// coerceArg converts v to want where cheap; a callable resolves through coerceArgOn.
 func coerceArg(want reflect.Type, v any) (reflect.Value, bool) {
 	if want == nil {
 		return reflect.ValueOf(v), true
@@ -327,7 +310,6 @@ func coerceArg(want reflect.Type, v any) (reflect.Value, bool) {
 	return reflect.Value{}, false
 }
 
-// callResult reduces reflect results to value and error; extra results become an array.
 func callResult(out []reflect.Value) (any, error) {
 	var values []reflect.Value
 	for _, o := range out {

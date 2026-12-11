@@ -10,10 +10,6 @@ import (
 	"github.com/titpetric/phpscript/stdlib"
 )
 
-// TestFlatstackCompilesConstructs pins the constructs that would otherwise drop a whole
-// program back to the compatibility interpreter. A fixture cannot tell a
-// bytecode run from a fallback that happened to agree; every case asserts
-// Supports before it checks the output.
 func TestFlatstackCompilesConstructs(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -130,10 +126,6 @@ func TestFlatstackCompilesConstructs(t *testing.T) {
 	}
 }
 
-// TestFlatstackClassConstOutsideClass pins the message a contextual class name
-// used outside a class body produces. The compiler leaves the name alone when
-// no class resolves the name; the host reports it exactly as the interpreter
-// does. The host invents no class.
 func TestFlatstackClassConstOutsideClass(t *testing.T) {
 	t.Parallel()
 	program, err := parser.Parse(`<?php class A { const X = 1; } echo self::X;`)
@@ -156,9 +148,6 @@ func TestFlatstackClassConstOutsideClass(t *testing.T) {
 	}
 }
 
-// TestFlatstackRefusesParent pins the contextual class name the compiler does
-// not lower. `parent` names no class without inheritance, and the program falls
-// back to the interpreter, which reports the refusal.
 func TestFlatstackRefusesParent(t *testing.T) {
 	t.Parallel()
 	program, err := parser.Parse(`<?php class A { const X = "x"; function get() { return parent::X; } } $a = new A(); echo $a->get();`)
@@ -170,9 +159,6 @@ func TestFlatstackRefusesParent(t *testing.T) {
 	}
 }
 
-// TestFlatstackDestructuringTargetKind pins the wording of a rejected
-// destructuring target: storeTop serves both foreach and list(), and names the
-// form the program wrote.
 func TestFlatstackDestructuringTargetKind(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -209,9 +195,6 @@ func TestFlatstackDestructuringTargetKind(t *testing.T) {
 	}
 }
 
-// TestFlatstackRejectsNetHTTPHandler pins the net/http calls the compiler
-// refuses: a handler crosses to a worker fork as a Callable, and the bytecode
-// closure is a Go function value the bridge cannot run there.
 func TestFlatstackRejectsNetHTTPHandler(t *testing.T) {
 	t.Parallel()
 	const header = "<?php\nimport \"net/http\";\n"
@@ -241,12 +224,6 @@ func TestFlatstackRejectsNetHTTPHandler(t *testing.T) {
 	})
 }
 
-// TestFlatstackRejectsFuncGetArgs pins the single function call the compiler
-// refuses by name. A compiled frame seeds its declared parameters into slots and
-// keeps no argument list, and the call used to answer an empty one wherever it
-// appeared - in a function, a closure or a method - while the interpreter and
-// php answered the arguments. Refusing it sends the whole program to the
-// interpreter, which answers it.
 func TestFlatstackRejectsFuncGetArgs(t *testing.T) {
 	t.Parallel()
 	sources := map[string]string{

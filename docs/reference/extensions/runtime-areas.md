@@ -11,28 +11,26 @@ The runtime's bindings answer under namespaces called areas. An area is a group 
 
 `phpscript list --areas` prints the areas of a build, each with its definitions.
 
-## Folders map to areas
+## One table declares the areas
 
-A folder of `stdlib` is an area. A file of a large folder is a sub-area:
+`Runtime\PS` is one Go package, `stdlib/ps`. `stdlib/ps/bindings` is the hook point of the runtime API: its `init` walks `ps.Areas` and registers each entry as a default area and as an opt-in namespace.
 
-| Folder               | Area                                                        |
-|----------------------|-------------------------------------------------------------|
-| `stdlib/ps/core`     | `Runtime\PS\Core\<File>`, such as `Runtime\PS\Core\Strings` |
-| `stdlib/ps/compat`   | `Runtime\PS\Compat`                                         |
-| `stdlib/ps/crypto`   | `Runtime\PS\Crypto`, with `Hash`, `Random`, `Identifiers`   |
-| `stdlib/ps/files`    | `Runtime\PS\Files`                                          |
-| `stdlib/ps/http`     | `Runtime\PS\HTTP`, with `SAPI`                              |
-| `stdlib/ps/pexec`    | `Runtime\PS\Exec`                                           |
-| `stdlib/px/<folder>` | `Runtime\PX\<Folder>`, the overlay a host adds              |
-| `stdlib/go/bindings` | `Runtime\Go\<Pkg>`, such as `Runtime\Go\Strings`            |
+```go
+func init() {
+	for _, area := range ps.Areas {
+		runner.RegisterProfileArea(area.Name, area.Profile, area.Installer)
+		runner.RegisterNamespace(area.Name, area.Installer)
+	}
+}
+```
 
-The directory tree is the namespace tree: `stdlib/ps` holds `Runtime\PS` and `stdlib/px` holds `Runtime\PX`. `stdlib/go/bindings` holds every `Runtime\Go` area, one file per import path. A package keeps the import path its area name spells.
+An entry names the area, the profile that mounts it and the installer that fills it. The table is `ps.Areas`.
 
-The remaining folders (`auth`, `database`, `gd`, `info`, `internals`, `mail`, `regexp`, `session`, `span`, `time`) map to the `Runtime\PS` area of the same name. A file named `phpx_<name>.go` inside a `stdlib/ps` folder registers `Runtime\PX\<Folder>\<Name>`: it overlays the folder's area and installs with the rest of `Runtime\PX`.
+`phpscript list --areas` prints the areas a build registered, with every definition. The [implemented API inventory](implemented-apis.md) groups the names by area.
 
-`stdlib` itself installs two areas no folder maps to, ahead of every binding package: `Runtime\PS\Exceptions` holds `Exception` and the SPL exception classes, and `Runtime\PS\Errors` holds `Error`, `TypeError`, `ValueError`, `ArithmeticError`, `DivisionByZeroError` and `ArgumentCountError`. They install on every mount, `Runtime\None` included, since a runtime holding no binding still throws. `runner.runtime: go` is the only mount that installs neither: its errors are go's `error` and it names no throwable class.
+A host overlay adds `Runtime\PX` areas through `runner.RegisterArea`, and `stdlib/go/bindings` holds every `Runtime\Go` area, one file per import path. Neither reads the `ps.Areas` table.
 
-The [implemented API inventory](implemented-apis.md) groups every function and class by area.
+`stdlib` itself installs two areas outside the table, ahead of every binding package: `Runtime\PS\Exceptions` holds `Exception` and the SPL exception classes, and `Runtime\PS\Errors` holds `Error`, `TypeError`, `ValueError`, `ArithmeticError`, `DivisionByZeroError` and `ArgumentCountError`. They install on every mount, `Runtime\None` included, since a runtime holding no binding still throws. `runner.runtime: go` is the only mount that installs neither: its errors are go's `error` and it names no throwable class.
 
 ## The overlay installs last
 
@@ -112,23 +110,17 @@ The default runtime installs none of these names. The import installs the area o
 |---------------|-------------|------------------------------------|
 | `repeatLimit` | `256 << 20` | `strings: Repeat output too large` |
 
-The mapping continues down go's import paths. `net/http` maps to `Runtime\Go\Net\HTTP`. `path/filepath` maps to `Runtime\Go\Path\Filepath`. A package that reaches outside the sandbox, such as a network client, registers in a separate profile area, which `stdlib/ps/pexec` does. A host serving untrusted scripts leaves that profile out.
+The mapping continues down go's import paths. `net/http` maps to `Runtime\Go\Net\HTTP`. `path/filepath` maps to `Runtime\Go\Path\Filepath`. An area that reaches outside the sandbox, such as a network client, registers under a separate profile, as `Runtime\PS\Exec` does. A host serving untrusted scripts leaves that profile out.
 
 A file writes the go spelling of the import, which resolves to the same area: `import "net/http";` then `http.Get($url)`. [Go imports](go-imports.md) is that statement, the packages it reaches, and the way a binding package declares one.
 
 ## Writing an area
 
-A binding package registers each installer by name in its `init`:
+Add one entry to `ps.Areas` and one exported installer beside the subject files it fills. The entry names the area, the profile that mounts it and the installer.
 
-```go
-func init() {
-	runner.RegisterArea(`Runtime\PS\Core\Strings`, Register)
-}
-```
+`RegisterProfileArea` reads the entry's profile, so an area that leaves the sandbox names `runner.ProfileExec` in the table. No file in `stdlib/ps` holds an `init`; `stdlib/ps/bindings` registers the table once. A host that wants a different set passes its own installers to `stdlib.Register`.
 
-`RegisterArea` takes the name and the installer. `RegisterProfileArea` adds the profile mask for an area that leaves the sandbox. Two files may register the same name. An installer that registers no name goes under `Runtime\PS\Unnamed`, which `runner.RegisterBinding` still does for a host.
-
-An opt-in area registers through `runner.RegisterNamespace(name, installer)` and names its functions with the full path (`Runtime\Go\Strings\Fields`), which the import alias shortens.
+An opt-in area outside the table registers through `runner.RegisterNamespace(name, installer)` and names its functions with the full path (`Runtime\Go\Strings\Fields`), which the import alias shortens. `RegisterArea` takes the name and the installer alone, for a host overlay or the `Runtime\Go` files.
 
 ## Listing the areas
 

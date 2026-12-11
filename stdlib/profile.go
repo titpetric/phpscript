@@ -33,9 +33,7 @@ var areas = map[string]Profile{"all": All, "secure": Secure, "exec": Exec}
 // profile holds the areas Register mounts for every runtime in the process.
 var profile = All
 
-// ParseProfile reads a --stdlib value: area names separated by commas, empty
-// meaning All. It refuses an unknown name, since a typo falling back to All
-// would read as a narrowed runtime and serve an unnarrowed one.
+// ParseProfile reads a --stdlib value: area names separated by commas, empty meaning All. It refuses an unknown name, since a typo falling back to All would read as a narrowed runtime and serve an unnarrowed one.
 func ParseProfile(value string) (Profile, error) {
 	if strings.TrimSpace(value) == "" {
 		return All, nil

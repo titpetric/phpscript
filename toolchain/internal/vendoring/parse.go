@@ -19,7 +19,6 @@ func Parse(arg string) (sumfile.Package, error) {
 	return gitPackage(arg)
 }
 
-// checkVCS refuses a sum entry whose vcs is neither git nor archive.
 func checkVCS(pkg sumfile.Package) error {
 	if pkg.VCS != sumfile.VCSGit && pkg.VCS != sumfile.VCSArchive {
 		return fmt.Errorf("unknown vcs %q for %s", pkg.VCS, pkg.Reference)
@@ -27,7 +26,6 @@ func checkVCS(pkg sumfile.Package) error {
 	return nil
 }
 
-// safeReference refuses a reference that would leave the ext directory.
 func safeReference(reference string) error {
 	for _, part := range strings.Split(reference, "/") {
 		if part == ".." {

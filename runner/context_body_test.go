@@ -10,9 +10,6 @@ import (
 	"github.com/titpetric/phpscript/stdlib"
 )
 
-// TestRawBodyJSON pins the JSON API case: a body no form parser wants reaches
-// the script through php://input, readable more than once, while $_POST stays
-// empty, and invents no entries from it.
 func TestRawBodyJSON(t *testing.T) {
 	t.Parallel()
 	r := httptest.NewRequest("PUT", "/api/thing", strings.NewReader(`{"hours":90}`))
@@ -34,9 +31,6 @@ echo file_get_contents("php://input");`)
 	}
 }
 
-// TestRawBodyFormEncoded pins that buffering the body does not cost the form
-// parse: $_POST decodes as before, and php://input still answers with the raw
-// urlencoded bytes, as PHP's does.
 func TestRawBodyFormEncoded(t *testing.T) {
 	t.Parallel()
 	r := httptest.NewRequest("POST", "/echo", strings.NewReader("hours=90"))
@@ -50,9 +44,6 @@ echo $_POST["hours"], ";", file_get_contents("php://input");`)
 	}
 }
 
-// TestRawBodyMultipartEmpty pins the shape PHP documents: php://input is not
-// available for a multipart body and it answers empty while the form fields
-// arrive through $_POST.
 func TestRawBodyMultipartEmpty(t *testing.T) {
 	t.Parallel()
 	r := multipartRequest(t, map[string]string{"name": "bob"})
@@ -65,9 +56,6 @@ echo $_POST["name"], ";", strlen(file_get_contents("php://input"));`)
 	}
 }
 
-// TestRawBodyOverLimitIsDropped pins the size cap: a body past post_max_size
-// leaves php://input empty along with the superglobals, and the reason goes to
-// the host.
 func TestRawBodyOverLimitIsDropped(t *testing.T) {
 	t.Parallel()
 	r := httptest.NewRequest("POST", "/submit", strings.NewReader(`{"payload":"`+strings.Repeat("x", 4096)+`"}`))
@@ -83,9 +71,6 @@ func TestRawBodyOverLimitIsDropped(t *testing.T) {
 	}
 }
 
-// TestPostMaxSize covers a body larger than post_max_size. PHP does not parse
-// such a body; a script sees empty superglobals. The decode reports the reason to the
-// host, the only reader.
 func TestPostMaxSize(t *testing.T) {
 	t.Parallel()
 	r := multipartRequest(t,
@@ -108,8 +93,6 @@ func TestPostMaxSize(t *testing.T) {
 		t.Fatalf("error = %v, want it to name post_max_size", errs[0])
 	}
 
-	// The script cannot catch it: no error reaches it, only an empty
-	// superglobal. The host gets it through the runtime instead.
 	var recorded []error
 	out := runCtxOptions(t, ctx, opts, func(rt *runner.Runtime) {
 		rt.OnError(func(err error) { recorded = append(recorded, err) })
@@ -128,9 +111,6 @@ try {
 	}
 }
 
-// TestPostMaxSizeUnknownLength covers a body that does not announce its length.
-// No check can judge the size before the read and the cap applies during the
-// parse, and the request ends the same way an announced one does.
 func TestPostMaxSizeUnknownLength(t *testing.T) {
 	t.Parallel()
 	r := httptest.NewRequest("POST", "/submit", strings.NewReader("name="+strings.Repeat("b", 4096)))
@@ -146,8 +126,6 @@ func TestPostMaxSizeUnknownLength(t *testing.T) {
 	}
 }
 
-// runCtxOptions is runCtx for the cases that need the runtime built with
-// specific options, or prepared before Register puts the request on the runtime.
 func runCtxOptions(t *testing.T, ctx runner.Context, opts runner.Options, setup func(*runner.Runtime), src string) string {
 	t.Helper()
 	prog, err := parser.Parse(src)
@@ -167,8 +145,6 @@ func runCtxOptions(t *testing.T, ctx runner.Context, opts runner.Options, setup 
 	return out.String()
 }
 
-// Only the two form content types populate $_POST. A JSON body is
-// php://input alone, as in PHP.
 func TestBodyDecodeIsFormOnly(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -193,9 +169,6 @@ func TestBodyDecodeIsFormOnly(t *testing.T) {
 	}
 }
 
-// TestContext_SetRawBody covers what php://input returns for a host that built
-// its Context by hand, holding no *http.Request. The bytes are the body; no form
-// exists to decode. The request fields stay as the host wrote them.
 func TestContext_SetRawBody(t *testing.T) {
 	t.Parallel()
 	ctx := runner.NewContext()
@@ -212,7 +185,6 @@ func TestContext_SetRawBody(t *testing.T) {
 		t.Errorf("PostMap() holds %d entries, want the one the host wrote", got)
 	}
 
-	// A second call replaces the body and never appends to it.
 	ctx.SetRawBody([]byte("plain"))
 	if got := string(ctx.RawBody()); got != "plain" {
 		t.Errorf("RawBody() = %q after a second SetRawBody, want %q", got, "plain")

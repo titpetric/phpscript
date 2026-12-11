@@ -31,7 +31,6 @@ var interfaceSet = []struct {
 	{reflect.TypeOf((*nethttp.RoundTripper)(nil)).Elem(), ""},
 }
 
-// reflectImplements cites each interfaceSet entry t satisfies, dropping those another match implies.
 func reflectImplements(t reflect.Type) []Citation {
 	matched := []reflect.Type{}
 	for _, entry := range interfaceSet {
@@ -53,7 +52,6 @@ func reflectImplements(t reflect.Type) []Citation {
 	return out
 }
 
-// covered reports whether another matched interface already implies this one.
 func covered(want reflect.Type, matched []reflect.Type) bool {
 	for _, other := range matched {
 		if other != want && other.Implements(want) {

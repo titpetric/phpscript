@@ -12,8 +12,7 @@ import (
 // have already printed what failed in their own words.
 var ErrReported = errors.New("reported")
 
-// Check is `phpscript -t`: it reports whatever would stop a server starting
-// under filename, writes a verdict, and starts nothing.
+// Check is `phpscript -t`: it reports whatever would stop a server starting under filename, writes a verdict, and starts nothing.
 func Check(filename, root string, out, errOut io.Writer) error {
 	name := configName(filename)
 
@@ -31,7 +30,6 @@ func Check(filename, root string, out, errOut io.Writer) error {
 	return nil
 }
 
-// configName is what a verdict names the configuration as.
 func configName(filename string) string {
 	if filename == "" {
 		return "built-in defaults"
@@ -39,7 +37,6 @@ func configName(filename string) string {
 	return filename
 }
 
-// rootArg is the application root named on the command line, or "".
 func rootArg(args []string) string {
 	if len(args) > 0 {
 		return args[0]

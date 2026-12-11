@@ -46,7 +46,6 @@ type fixtureArea struct {
 	Suite    *Suite
 }
 
-// isFixturePath reports whether name is a .phpt or a paired _test.php.
 func isFixturePath(name string) bool {
 	if strings.HasSuffix(name, ".phpt") {
 		return true
@@ -58,7 +57,6 @@ func isFixturePath(name string) bool {
 	return err == nil
 }
 
-// embeddedFixtures groups the embedded .phpt files by area directory, loading each suite.
 func embeddedFixtures() ([]fixtureArea, error) {
 	index := map[string]int{}
 	var areas []fixtureArea
@@ -133,7 +131,6 @@ func embeddedFixtures() ([]fixtureArea, error) {
 	return areas, nil
 }
 
-// setupAreas runs every area's setup hook and returns the teardown to defer.
 func setupAreas(ctx context.Context, areas []fixtureArea, out io.Writer) (func() error, error) {
 	suites := make([]*Suite, 0, len(areas))
 	for _, area := range areas {
@@ -171,7 +168,6 @@ const (
 )
 
 // ParseGolden builds a fixture from a `_test.php` body and its `_test.txt`
-// output. It takes both unchanged and parses no section out of either.
 func ParseGolden(body, expected []byte, path string) *Fixture {
 	return &Fixture{
 		Name:     strings.TrimSuffix(filepath.Base(path), GoldenSuffix),
@@ -181,19 +177,15 @@ func ParseGolden(body, expected []byte, path string) *Fixture {
 	}
 }
 
-// goldenOutput names the expected-output file for a `_test.php` body.
 func goldenOutput(path string) string {
 	return strings.TrimSuffix(path, GoldenSuffix) + GoldenOutputSuffix
 }
 
-// unmarshalHeader reads a .phpt yaml header at the package's one door.
 func unmarshalHeader(data []byte, target any) error {
 	return yaml.Unmarshal(data, target)
 }
 
-// ParseFixture reads a .phpt document: the yaml header, the php body and the
-// expected output, separated by the two --- lines. The optional path names the
-// fixture, since the bytes hold no name.
+// ParseFixture reads a .phpt document: the yaml header, the php body and the expected output, separated by the two --- lines. The optional path names the fixture, since the bytes hold no name.
 func ParseFixture(data []byte, path ...string) (*Fixture, error) {
 	normalized := strings.ReplaceAll(string(data), "\r\n", "\n")
 	parts := strings.SplitN(normalized, "\n---\n", 3)
@@ -370,7 +362,6 @@ func FindFixturesFS(fsys fs.FS, paths []string) ([]*Fixture, error) {
 	return fixtures, nil
 }
 
-// isFixturePathFS is isFixturePath over fsys.
 func isFixturePathFS(fsys fs.FS, name string) bool {
 	if strings.HasSuffix(name, ".phpt") {
 		return true
@@ -382,7 +373,6 @@ func isFixturePathFS(fsys fs.FS, name string) bool {
 	return err == nil
 }
 
-// loadFixtureFS reads one fixture and binds its includes to its directory.
 func loadFixtureFS(fsys fs.FS, name string) (*Fixture, error) {
 	data, err := fs.ReadFile(fsys, name)
 	if err != nil {

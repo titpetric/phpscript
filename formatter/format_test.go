@@ -181,9 +181,6 @@ func TestPathsReturnsChangedFilesAndSkipsTemplates(t *testing.T) {
 	}
 }
 
-// A directory of PHP holds code phpscript does not support yet. Formatting the
-// rest serves an author better than stopping at the first file that does not
-// parse and the formatter reports an unreadable file and leaves it untouched.
 func TestPathsSkipsFilesItCannotFormat(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -326,10 +323,6 @@ class Loaded {
 
 var update = flag.Bool("update", false, "rewrite testdata golden files")
 
-// TestGolden formats every testdata/*.php input and compares it with the
-// matching .golden file. Each case is also checked for the two properties the
-// formatter must hold when it rewrites a file in place: the output parses, and
-// formatting it again does not change it.
 func TestGolden(t *testing.T) {
 	t.Parallel()
 	inputs, err := filepath.Glob(filepath.Join("testdata", "*.php"))

@@ -36,4 +36,4 @@ The program parses once and registers its handlers once: one read takes it, `$mu
 
 A number from one never belongs in a table with a number from the other. [../../docs/use-cases/http-server.md](../../docs/use-cases/http-server.md) is the surface, and [../../docs/design.md](../../docs/design.md) is why both paths exist.
 
-`BenchmarkTestServerRoute` in `tests/testserver_bench_test.go` reads this file by path, takes its class declaration, and mounts its router and a change here reaches the allocation half of the harness directly. It fails when a route stops answering what it expects and no 404 reaches the measurement.
+`BenchmarkTestServerRoute` reads this file by path, takes its class declaration, and mounts its router and a change here reaches the allocation half of the harness directly. It fails when a route stops answering what it expects and no 404 reaches the measurement.

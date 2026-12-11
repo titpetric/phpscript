@@ -9,8 +9,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestPointer covers the value `&x` answers: the read a `*$p` makes, the write
-// a `*$p = v` makes, and the two script forms.
 func TestPointer(t *testing.T) {
 	t.Parallel()
 

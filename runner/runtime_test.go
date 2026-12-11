@@ -15,7 +15,6 @@ import (
 	"github.com/titpetric/phpscript/stdlib"
 )
 
-// coverageBlock finds the block starting at line in file, keyed by position alone.
 func coverageBlock(t *testing.T, blocks []coverage.Block, file string, line int) coverage.Block {
 	t.Helper()
 	for _, b := range blocks {
@@ -27,8 +26,6 @@ func coverageBlock(t *testing.T, blocks []coverage.Block, file string, line int)
 	return coverage.Block{}
 }
 
-// TestCoverageCounts covers the interpreter's charge: a loop body once per
-// iteration, the loop header once, nothing for an untaken branch.
 func TestCoverageCounts(t *testing.T) {
 	t.Parallel()
 	src := `<?php
@@ -73,9 +70,6 @@ echo $total;
 	}
 }
 
-// TestCoverageIncludedFiles covers the zero-count baseline. An included file
-// registers every statement. A function body the fixture never calls shows
-// up at zero, keyed to the include's filename.
 func TestCoverageIncludedFiles(t *testing.T) {
 	t.Parallel()
 	root := fstest.MapFS{
@@ -125,9 +119,6 @@ echo used();
 	}
 }
 
-// TestCoverageFlatstack covers the bytecode engine's recording: a runtime
-// created with NewFlatStack compiles the program with counter hooks and
-// records the counts.
 func TestCoverageFlatstack(t *testing.T) {
 	t.Parallel()
 	prog, err := parser.Parse(`<?php
@@ -156,9 +147,6 @@ echo "covered";
 	}
 }
 
-// TestCoverageFlatstackShutdown covers the counter a flat closure runs after
-// the VM returns: shutdown callbacks execute after the program body and the
-// runtime records their counts at the end of the run.
 func TestCoverageFlatstackShutdown(t *testing.T) {
 	t.Parallel()
 	prog, err := parser.Parse(`<?php
@@ -191,19 +179,10 @@ echo "body";
 	}
 }
 
-// stubDatabase and stubMail replace the providers a host configures. Each
-// embeds the interface and declares no method. These tests read the value the
-// runtime answers with, never call it. Implementing Open would put the
-// sql driver in this package's test binary for nothing.
 type stubDatabase struct{ model.DatabaseProvider }
 
 type stubMail struct{ model.MailProvider }
 
-// TestRuntimeAnswersForItsOptions covers the accessors a binding reads its
-// configuration through. Each answers the host's values and nothing inferred.
-// A runtime holding no source root answers nil for the working directory. It
-// has no provider and lacks a default, since the binding settles a missing
-// provider's fallback.
 func TestRuntimeAnswersForItsOptions(t *testing.T) {
 	t.Parallel()
 	bare := mustNew(t, io.Discard, rt.Options{})
@@ -266,8 +245,6 @@ func TestRuntimeAnswersForItsOptions(t *testing.T) {
 		t.Error("Precompiled() is false on a runtime configured to precompile")
 	}
 
-	// The working directory has two spellings: the fs.FS path a binding
-	// resolves against, plus the path a script reads out of getcwd().
 	if got := r.WorkDir(); got != "app" {
 		t.Errorf("WorkDir() = %q, want the fs path", got)
 	}
@@ -275,8 +252,6 @@ func TestRuntimeAnswersForItsOptions(t *testing.T) {
 		t.Errorf("WorkDirPath() = %q, want the path a script reads", got)
 	}
 
-	// WritablePaths answers a copy. A binding that sorts or filters the
-	// result does not edit the host's configuration.
 	paths := r.WritablePaths()
 	if len(paths) != 2 {
 		t.Fatalf("WritablePaths() = %v, want both", paths)
@@ -287,11 +262,6 @@ func TestRuntimeAnswersForItsOptions(t *testing.T) {
 	}
 }
 
-// TestRuntime_SetWorkDir covers chdir(): per-runtime state. A script moving it
-// moves nothing another request sees, and os.Chdir is never called. A relative
-// path resolves against the current directory, an absolute one against the
-// source root; neither climbs out. A path naming no directory is the false
-// php documents.
 func TestRuntime_SetWorkDir(t *testing.T) {
 	t.Parallel()
 	r := mustNew(t, io.Discard, rt.Options{RootFS: fstest.MapFS{
@@ -305,8 +275,6 @@ func TestRuntime_SetWorkDir(t *testing.T) {
 	if got := r.WorkDir(); got != "app" {
 		t.Errorf("WorkDir() = %q, want app", got)
 	}
-	// A relative path resolves through the current directory. A script's
-	// include and file_get_contents name the same file.
 	if got := r.ResolvePath("index.php"); got != "app/index.php" {
 		t.Errorf("ResolvePath(index.php) = %q, want app/index.php", got)
 	}
@@ -318,8 +286,6 @@ func TestRuntime_SetWorkDir(t *testing.T) {
 		t.Errorf("ResolvePath(helper.php) = %q, want app/lib/helper.php", got)
 	}
 
-	// SetWorkDir reads an absolute path from the source root. A host path
-	// never enters.
 	if !r.SetWorkDir("/app") {
 		t.Fatal("SetWorkDir(/app) refused the root-relative spelling")
 	}
@@ -327,8 +293,6 @@ func TestRuntime_SetWorkDir(t *testing.T) {
 		t.Errorf("WorkDirPath() = %q, want /app", got)
 	}
 
-	// SetWorkDir refuses a path naming no directory and leaves the current one
-	// alone, which is the false php documents.
 	for _, dir := range []string{"nope", "index.php", "app/index.php"} {
 		if r.SetWorkDir(dir) {
 			t.Errorf("SetWorkDir(%q) was accepted", dir)
@@ -338,9 +302,6 @@ func TestRuntime_SetWorkDir(t *testing.T) {
 		}
 	}
 
-	// SetWorkDir clamps a climb and refuses none. Its path resolves to the
-	// source root. A script that walked up as far as it liked reaches the top
-	// of the tree the host gave it, never above.
 	if !r.SetWorkDir("../../..") {
 		t.Fatal("SetWorkDir refused to climb to the root")
 	}
@@ -352,11 +313,6 @@ func TestRuntime_SetWorkDir(t *testing.T) {
 	}
 }
 
-// TestRuntime_IncludeFile covers the include a host performs itself, the call
-// composer's autoloader pulls a declaration file in with: the file evaluates
-// in a fresh scope the way an `include` statement would, and the runtime
-// records it among the files it included and the count a script reads and the
-// count it publishes agree.
 func TestRuntime_IncludeFile(t *testing.T) {
 	t.Parallel()
 	recorder := newTelemetryRecorder(t)
@@ -377,20 +333,15 @@ func TestRuntime_IncludeFile(t *testing.T) {
 		t.Error("the class the included file declares is not defined")
 	}
 
-	// The runtime writes the record from the source filesystem's root, the
-	// spelling every path a script reads uses.
 	included := r.IncludedFiles()
 	if !slices.Contains(included, "/lib/site.php") {
 		t.Errorf("IncludedFiles = %v, want the file among them", included)
 	}
-	// The snapshot is a copy; a caller walking it cannot edit the record.
 	included[0] = "edited"
 	if again := r.IncludedFiles(); slices.Contains(again, "edited") {
 		t.Errorf("IncludedFiles = %v after the caller edited its copy", again)
 	}
 
-	// UpdateIncludedFiles publishes the count to an observer; a host calls it
-	// for the files it included outside the interpreter.
 	r.UpdateIncludedFiles(len(r.IncludedFiles()))
 	if len(recorder.included) == 0 {
 		t.Fatal("no included-file count reached the observer")
@@ -404,10 +355,6 @@ func TestRuntime_IncludeFile(t *testing.T) {
 	}
 }
 
-// TestRuntime_Reset covers the pool's work between two programs: ResetSession
-// plus the caches keyed by AST node, which hold the previous tree alive. A
-// runtime handed to the next program must not answer for the previous
-// program's classes, constants or parsed files.
 func TestRuntime_Reset(t *testing.T) {
 	t.Parallel()
 	var first strings.Builder
@@ -418,9 +365,6 @@ func TestRuntime_Reset(t *testing.T) {
 		},
 	})
 
-	// A reset returns to the constants a host froze. The bindings stay
-	// defined, and the program's additions do not. No define() is available
-	// here: the bindings that register one import this package.
 	r.SetConst("STDLIB_CONST", int64(1))
 	r.FreezeStdlib()
 	r.SetConst("LOADED", int64(2))
@@ -452,8 +396,6 @@ func TestRuntime_Reset(t *testing.T) {
 		t.Error("a frozen constant was cleared by Reset, so the bindings would be undefined")
 	}
 
-	// Output goes to the writer Reset holds and the next program's text
-	// does not join the previous one's.
 	echo, err := r.Load(`<?php echo "second";`)
 	if err != nil {
 		t.Fatal(err)
@@ -469,9 +411,6 @@ func TestRuntime_Reset(t *testing.T) {
 	}
 }
 
-// TestRuntime_Exit covers the value `exit` ends a script with. It returns an
-// error that unwinds the interpreter, plus an ending that reports no failure.
-// A host reads that ending through IsExit without naming the type.
 func TestRuntime_Exit(t *testing.T) {
 	t.Parallel()
 	r := mustNew(t, io.Discard, rt.Options{})
@@ -491,8 +430,6 @@ func TestRuntime_Exit(t *testing.T) {
 		t.Errorf("Error() = %q, want %q", got, want)
 	}
 
-	// A zero is the ordinary ending and still an ExitError. A host reading
-	// the status does not have to tell the two apar.
 	if exit, ok := rt.IsExit(r.Exit(0)); !ok || exit.Code != 0 {
 		t.Error("exit(0) is not recognised as an exit")
 	}

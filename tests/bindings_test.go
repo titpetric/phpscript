@@ -17,7 +17,6 @@ import (
 	"github.com/titpetric/phpscript/tests"
 )
 
-// TestRuntimeGoReplacesStandardLibrary covers the names each mode holds.
 func TestRuntimeGoReplacesStandardLibrary(t *testing.T) {
 	rt := testutil.Runtime(t, io.Discard, runner.Options{Runtime: runner.RuntimeGo})
 	stdlib.Register(rt)
@@ -45,8 +44,6 @@ func TestRuntimeGoReplacesStandardLibrary(t *testing.T) {
 	}
 }
 
-// TestGoRuntimeServerConfig covers the testdata application's configuration
-// and source together.
 func TestGoRuntimeServerConfig(t *testing.T) {
 	dir := filepath.Join("..", "testdata", "phpscript-go-runtime-server")
 	cfg, err := config.Load(filepath.Join(dir, "phpscript.yml"))
@@ -66,14 +63,12 @@ func TestGoRuntimeServerConfig(t *testing.T) {
 	}
 }
 
-// newBindingRuntime builds a runtime with the stdlib and example bindings installed.
 func newBindingRuntime(tb testing.TB, out *strings.Builder) *runner.Runtime {
 	rt := testutil.Runtime(tb, out, runner.Options{})
 	stdlib.Register(rt, tests.RegisterBindings)
 	return rt
 }
 
-// runBinding parses and runs src, returning its output.
 func runBinding(t *testing.T, src string) string {
 	t.Helper()
 	prog, err := parser.Parse(src)
@@ -88,16 +83,12 @@ func runBinding(t *testing.T, src string) string {
 	return out.String()
 }
 
-// TestBindingReturnShapes checks the core claim: a binding may return a
-// native Go slice, map, struct or pointer behind `any`. The VM consumes it by
-// reflection exactly like a *model.Array.
 func TestBindingReturnShapes(t *testing.T) {
 	cases := []struct {
 		name string
 		php  string
 		want string
 	}{
-		// foreach over each list shape visits the same values in the same order.
 		{
 			name: "foreach over model.Array",
 			php:  `<?php foreach (bind_list_array() as $k => $v) { echo $k . ":" . $v . " "; }`,
@@ -124,7 +115,6 @@ func TestBindingReturnShapes(t *testing.T) {
 			want: "alpha beta gamma delta epsilon ",
 		},
 
-		// Integer indexing works on slices via helperIndex's reflect fallback.
 		{
 			name: "index []string",
 			php:  `<?php $l = bind_list_strings(); echo $l[0] . "," . $l[4];`,
@@ -141,7 +131,6 @@ func TestBindingReturnShapes(t *testing.T) {
 			want: "[]",
 		},
 
-		// String keys work on Go maps.
 		{
 			name: "index map[string]any",
 			php:  `<?php $m = bind_map(); echo $m["name"] . "/" . $m["id"];`,
@@ -158,8 +147,6 @@ func TestBindingReturnShapes(t *testing.T) {
 			want: "0=alpha 1=beta 2=gamma 3=delta 4=epsilon ",
 		},
 
-		// Structs behave as objects: exported fields are readable
-		// case-insensitively, exported methods are callable.
 		{
 			name: "struct pointer property access",
 			php:  `<?php $r = bind_record(); echo $r->name . "#" . $r->id;`,
@@ -191,7 +178,6 @@ func TestBindingReturnShapes(t *testing.T) {
 			want: "alpha#1",
 		},
 
-		// Scalars round-trip unchanged.
 		{
 			name: "int64 return",
 			php:  `<?php echo bind_int() + 1;`,
@@ -208,7 +194,6 @@ func TestBindingReturnShapes(t *testing.T) {
 			want: "yes",
 		},
 
-		// A []byte is the string it holds, everywhere a script reads a string.
 		{
 			name: "[]byte return is a string",
 			php:  `<?php $b = bind_bytes(); echo $b . ":" . strlen($b) . ":" . gettype($b);`,
@@ -245,11 +230,6 @@ func TestBindingReturnShapes(t *testing.T) {
 			want: "[]",
 		},
 
-		// A callback is an argument shape. A return shape never holds one. Its table is
-		// TestBindingTakesEveryCallableSpelling below: every spelling against
-		// both declared shapes, with its errors.
-
-		// A trailing error surfaces to PHP as a catchable throw.
 		{
 			name: "error return is catchable",
 			php:  `<?php try { bind_split("a,b", ""); } catch (Exception $e) { echo "caught:" . $e; }`,
@@ -271,10 +251,6 @@ func TestBindingReturnShapes(t *testing.T) {
 	}
 }
 
-// TestBindingStdlibInteropAcrossShapes pins the behaviour of the stdlib
-// predicates and collection helpers against native Go return shapes. A script
-// calls these after a binding returns: the blast radius of switching a binding
-// away from *model.Array.
 func TestBindingStdlibInteropAcrossShapes(t *testing.T) {
 	cases := []struct {
 		name string
@@ -427,8 +403,6 @@ func TestBindingStdlibInteropAcrossShapes(t *testing.T) {
 			want: "empty",
 		},
 
-		// An options or replacement bag reads by key, and the map a binding
-		// returned is the same bag as the array a literal writes.
 		{
 			name: "strtr replaces from a map",
 			php:  `<?php echo strtr("id/name", bind_map());`,
@@ -440,8 +414,6 @@ func TestBindingStdlibInteropAcrossShapes(t *testing.T) {
 			want: "1/alpha",
 		},
 
-		// A struct is an object: its exported fields are the properties, and
-		// the two reflection functions read them as property access does.
 		{
 			name: "get_object_vars over a struct",
 			php:  `<?php foreach (get_object_vars(bind_record()) as $k => $v) { echo $k . "=" . $v . " "; }`,
@@ -498,10 +470,6 @@ func TestBindingStdlibInteropAcrossShapes(t *testing.T) {
 	}
 }
 
-// TestBindingSliceCannotGrow documents the operation a native slice
-// refuses: `$a[] =` append. A slice cannot grow through the interface value
-// holding the slice. A binding whose result the script appends to must return a
-// *model.Array. Writing an existing element works (see below).
 func TestBindingSliceCannotGrow(t *testing.T) {
 	prog, err := parser.Parse(`<?php $l = bind_list_strings(); $l[] = "zeta";`)
 	if err != nil {
@@ -518,10 +486,6 @@ func TestBindingSliceCannotGrow(t *testing.T) {
 	}
 }
 
-// TestBindingCollectionsAreWritableInPlace covers the writes that do work:
-// replacing an element of a returned slice, and adding or replacing a key of a
-// returned map. Both are reference writes the script observes, matching a
-// returned *model.Array.
 func TestBindingCollectionsAreWritableInPlace(t *testing.T) {
 	cases := []struct {
 		name string
@@ -569,9 +533,6 @@ func TestBindingCollectionsAreWritableInPlace(t *testing.T) {
 	}
 }
 
-// TestBindingKeyedMapReads covers reading a map whose key is not a string.
-// The index arrives as an int64 and the map takes an int key and the host
-// panics without the coercion.
 func TestBindingKeyedMapReads(t *testing.T) {
 	cases := []struct {
 		name string
@@ -609,12 +570,6 @@ func TestBindingKeyedMapReads(t *testing.T) {
 	}
 }
 
-// TestBindingCollectionsUnset covers unset($x[$k]) over the shapes a binding
-// returns.
-//
-// Whether php's numbering survives depends on the shape. A map holds the
-// hole php leaves. A dense slice renumbers the way array_values() does. A
-// list a binding keyed by position is a map, and keeps the hole.
 func TestBindingCollectionsUnset(t *testing.T) {
 	cases := []struct {
 		name string
@@ -647,9 +602,6 @@ func TestBindingCollectionsUnset(t *testing.T) {
 			want: "5",
 		},
 		{
-			// The key numbering survives; a slice cannot manage that. The
-			// case reads keys one at a time. It never lists the keys: a Go
-			// map has no iteration order to assert.
 			name: "a keyed list keeps the hole",
 			php: `<?php $k = bind_list_keyed(); unset($k[1]);
 				echo count($k) . ":";
@@ -667,8 +619,6 @@ func TestBindingCollectionsUnset(t *testing.T) {
 	}
 }
 
-// TestBindingListDestructuring covers list($a, $b) = on a native slice,
-// the shape explode() returns.
 func TestBindingListDestructuring(t *testing.T) {
 	got := runBinding(t, `<?php list($a, $b) = explode(" as ", "rows as row"); echo $a . "|" . $b;`)
 	if want := "rows|row"; got != want {
@@ -676,9 +626,6 @@ func TestBindingListDestructuring(t *testing.T) {
 	}
 }
 
-// callableDeclarations are the declarations every callable spelling below
-// names: a free function, a class with a method, a static method and an
-// __invoke.
 const callableDeclarations = `<?php
 function shout($s) { return strtoupper($s); }
 
@@ -695,14 +642,6 @@ class Caser {
 $caser = new Caser;
 `
 
-// TestBindingTakesEveryCallableSpelling is the callable contract at the Go
-// boundary: every spelling php calls a callable fills a Go function parameter.
-// The binding may declare the uniform variadic shape or a Go signature.
-//
-// Both columns need every cell. Accepting a *Callable against the uniform type
-// alone leaves a binding declaring func(string) string reporting that a Closure
-// is not a callable. Filling the uniform type from a *Callable alone leaves the
-// four spellings that are not callables unable to fill it.
 func TestBindingTakesEveryCallableSpelling(t *testing.T) {
 	spellings := []struct {
 		name string
@@ -729,16 +668,10 @@ func TestBindingTakesEveryCallableSpelling(t *testing.T) {
 	}
 }
 
-// masher is a Go value built from a callback, for the constructor path.
 type masher struct{ out string }
 
-// Out is the value $m->out() answers in PHP.
 func (m *masher) Out() string { return m.out }
 
-// TestBindingConstructorTakesACallable covers the third place a callback arrives:
-// a registered constructor. Functions and constructors share reflectInvoker.
-// One argument bridge answers for both. A class built from a callback is the
-// shape a host wiring a strategy object uses.
 func TestBindingConstructorTakesACallable(t *testing.T) {
 	var out strings.Builder
 	rt := newBindingRuntime(t, &out)
@@ -761,9 +694,6 @@ echo (new Masher("beta", function ($s) { return $s . "!"; }))->out();
 	}
 }
 
-// TestBindingCallbackResults covers two ends of a declared signature a PHP
-// callable must fit: no result, or a result the argument bridge coerces the
-// callable's return value into.
 func TestBindingCallbackResults(t *testing.T) {
 	cases := []struct {
 		name string
@@ -795,14 +725,6 @@ func TestBindingCallbackResults(t *testing.T) {
 	}
 }
 
-// TestBindingCallbackErrors pins the script's view when a callback fails or
-// does not fit the declared signature.
-//
-// A declared signature holding no error slot leaves a callback nowhere to
-// report an error. The error crosses the intervening Go frames as a panic. The host
-// boundary unwraps it into the throwable the script threw. A `catch` written
-// around the call takes that throwable and catches no host panic naming a Go
-// type.
 func TestBindingCallbackErrors(t *testing.T) {
 	cases := []struct {
 		name string
@@ -831,9 +753,6 @@ func TestBindingCallbackErrors(t *testing.T) {
 			want: "callback returned array, want bool",
 		},
 		{
-			// The result takes the same coercion table a parameter does.
-			// Only a string target reads a value as php renders the value. A
-			// truthy int is not a bool there either.
 			name: "a truthy int does not fill a declared bool",
 			php: `try {
 				bind_callback_bool("alpha", function ($s) { return strlen($s); });
@@ -864,13 +783,6 @@ func TestBindingCallbackErrors(t *testing.T) {
 		})
 	}
 }
-
-// ---------------------------------------------------------------------------
-// allocation benchmarks
-// ---------------------------------------------------------------------------
-
-// The construction benchmarks measure the value itself, without a VM: the
-// figure is the cost a binding pays for choosing a return shape.
 
 func BenchmarkConstructModelArray(b *testing.B) {
 	words := []string{"alpha", "beta", "gamma", "delta", "epsilon"}
@@ -941,14 +853,6 @@ func BenchmarkConstructRowsMaps(b *testing.B) {
 	}
 }
 
-// The call benchmarks add the reflection return path (runner.invokeAny plus
-// callResult), which is the difference between a concrete return type
-// and `any`.
-
-// TestBindingRecord covers the plain Go struct a binding hands to PHP as an
-// object. Property access resolves through runner.helperGet. It reads the
-// exported fields by reflection and matches a name regardless of case. A
-// script spells a field as PHP does. The Go declaration keeps Go's capitals.
 func TestBindingRecord(t *testing.T) {
 	record := tests.BindingRecord{ID: 7, Name: "alpha"}
 	if record.ID != 7 || record.Name != "alpha" {
@@ -964,9 +868,6 @@ echo $r->name, ":", $r->Name, ":", $r->id;
 	}
 }
 
-// TestBindingRecord_Label covers method dispatch on a forwarded Go value. The
-// receiver is a value. A method set declared without a pointer is still
-// reachable from `$r->label()`.
 func TestBindingRecord_Label(t *testing.T) {
 	if got := (tests.BindingRecord{Name: "alpha"}).Label(); got != "alpha" {
 		t.Errorf("Label() = %q, want \"alpha\"", got)
@@ -980,9 +881,6 @@ echo bind_record()->label(), ":", bind_record_value()->label();
 	}
 }
 
-// TestBindingFuncs covers the definitions the VM tests and the raw-call
-// benchmarks share. One set of registrations answers both. A binding measured
-// by a benchmark is the same function a fixture ran.
 func TestBindingFuncs(t *testing.T) {
 	funcs := tests.BindingFuncs()
 	if len(funcs) == 0 {
@@ -1008,10 +906,6 @@ func TestBindingFuncs(t *testing.T) {
 	}
 }
 
-// benchmarkCall drives a binding through the same reflection sequence the
-// runtime uses (reflect.Value.Call followed by Interface() on each result, see
-// runner.invokeAny and runner.callResult), isolating the return path from the
-// rest of the VM.
 func benchmarkCall(b *testing.B, name string, args ...reflect.Value) {
 	b.Helper()
 	fn := tests.BindingFunc(name)
@@ -1069,10 +963,6 @@ func BenchmarkCallString(b *testing.B) { benchmarkCall(b, "bind_string") }
 
 func BenchmarkCallBool(b *testing.B) { benchmarkCall(b, "bind_bool") }
 
-// The script benchmarks are end-to-end: call the binding from PHP and iterate
-// the result. This is the number that matters for a real template render,
-// where the VM's own per-statement cost sits alongside the binding's.
-
 func benchmarkScript(b *testing.B, src string) {
 	b.Helper()
 	prog, err := parser.Parse(src)
@@ -1115,11 +1005,6 @@ func BenchmarkScriptRecords(b *testing.B) {
 	benchmarkScript(b, `<?php foreach (bind_records() as $r) { echo $r->name; }`)
 }
 
-// Explode is the stdlib function templates exercise most. These bracket the
-// change: the legacy binding returns *model.Array, the native one returns what
-// stdlib returns today. The third runs the real stdlib explode() to keep the
-// two honest.
-
 func BenchmarkCallExplodeLegacy(b *testing.B) {
 	benchmarkCall(b, "bind_explode_legacy", reflect.ValueOf(","), reflect.ValueOf("a,b,c,d,e"))
 }
@@ -1136,9 +1021,6 @@ func BenchmarkScriptExplode(b *testing.B) {
 	benchmarkScript(b, `<?php foreach (explode(",", "a,b,c,d,e") as $v) { echo $v; }`)
 }
 
-// A template's real shape: split a line, then join part of it back. Every stdlib
-// call in the chain passes native slices through and rebuilds no
-// *model.Array at each step.
 func BenchmarkScriptExplodeImplodeChain(b *testing.B) {
 	benchmarkScript(b, `<?php echo implode("-", array_slice(explode(",", "a,b,c,d,e"), 1, 3));`)
 }
@@ -1146,24 +1028,6 @@ func BenchmarkScriptExplodeImplodeChain(b *testing.B) {
 func BenchmarkScriptPregMatch(b *testing.B) {
 	benchmarkScript(b, `<?php preg_match("/^(\\w+):(\\w+)$/", "key:value", $m); echo $m[1] . $m[2];`)
 }
-
-// ---------------------------------------------------------------------------
-// function table cost
-// ---------------------------------------------------------------------------
-
-// These two run the same script against runtimes with different function-table
-// sizes. A rebuild of the expression environment on every Eval, with one
-// closure per registered function, separates the two by a wide margin and
-// accounts for most of a script's allocations. Pooled environments with
-// on-demand function installation close the gap, and
-// docs/allocation-performance.md records the result.
-//
-// The pair measures no cost. It measures the absence of a cost: the full
-// stdlib plus a single registered binding come out byte-identical. A script
-// pays for the functions it calls, not for the table size it could call from.
-// Keep the pair as the guard. A change that reintroduces per-registration work
-// in the environment shows up here as the two rows separating, and nowhere
-// else.
 
 func benchmarkScriptWith(b *testing.B, src string, register func(*runner.Runtime)) {
 	b.Helper()
@@ -1186,16 +1050,12 @@ func benchmarkScriptWith(b *testing.B, src string, register func(*runner.Runtime
 
 const envScript = `<?php foreach (bind_list_strings() as $v) { echo $v; }`
 
-// BenchmarkScriptEnvFullStdlib registers the whole stdlib, as a host normally
-// does: roughly eighty functions.
 func BenchmarkScriptEnvFullStdlib(b *testing.B) {
 	benchmarkScriptWith(b, envScript, func(rt *runner.Runtime) {
 		stdlib.Register(rt, tests.RegisterBindings)
 	})
 }
 
-// BenchmarkScriptEnvMinimal registers only the binding the script calls. The
-// difference against the full stdlib is the price of the function table itself.
 func BenchmarkScriptEnvMinimal(b *testing.B) {
 	benchmarkScriptWith(b, envScript, func(rt *runner.Runtime) {
 		rt.RegisterFunc("bind_list_strings", tests.BindingFunc("bind_list_strings"))

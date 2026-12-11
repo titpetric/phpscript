@@ -13,8 +13,6 @@ import (
 	"github.com/titpetric/phpscript/internal/flags"
 )
 
-// TestRun covers the summary, the binding sections -v adds, and the source
-// tree an argument selects.
 func TestRun(t *testing.T) {
 	t.Run("prints runtime", func(t *testing.T) {
 		out := captureStdout(t, func() {
@@ -62,11 +60,6 @@ func TestRun(t *testing.T) {
 	})
 }
 
-// TestNewCommand covers the settings the constructor applies to the command:
-// the shared -v is this command's verbosity dial; the Run closure must read it
-// from the global options main filled, not from a flag the command declares. A
-// command built with -v set prints the binding sections; one built without -v
-// prints the summary alone.
 func TestNewCommand(t *testing.T) {
 	command := pkg.NewCommand(nil, &flags.Options{})
 

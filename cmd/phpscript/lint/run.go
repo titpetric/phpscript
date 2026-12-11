@@ -28,10 +28,7 @@ type Options struct {
 	Output    string
 }
 
-// NewCommand creates a new lint command. The file --include names puts the
-// application's classes and functions in the name registry: the flag that
-// makes a request find them makes the checks know the names. One signature
-// covers every command, and main fills the globals this one reads.
+// NewCommand creates a new lint command. The file --include names puts the application's classes and functions in the name registry: the flag that makes a request find them makes the checks know the names. One signature covers every command, and main fills the globals this one reads.
 func NewCommand(_ *config.Config, globals *flags.Options) *cli.Command {
 	var opts Options
 
@@ -160,7 +157,6 @@ type sink struct {
 	markdown bool
 }
 
-// summary writes the run's closing line in a table's summary shape.
 func (s sink) summary(format string, args ...any) {
 	text := fmt.Sprintf(format, args...)
 	if !s.markdown {
@@ -169,7 +165,6 @@ func (s sink) summary(format string, args ...any) {
 	fmt.Fprintf(s.w, "\n%s\n", text)
 }
 
-// collect lints every file and reports one result per finding or clean file.
 func collect(args []string, checkFlatstack bool) ([]result, error) {
 	files, err := list.ExpandFiles(args)
 	if err != nil {
@@ -212,7 +207,6 @@ func collect(args []string, checkFlatstack bool) ([]result, error) {
 	return results, nil
 }
 
-// newTable returns one folder's findings table, naming its file column after the folder.
 func newTable(w io.Writer, markdown bool, dir string) *table.Table {
 	if dir == "" {
 		dir = "File"
@@ -256,7 +250,6 @@ func line(n int) string {
 	return strconv.Itoa(n)
 }
 
-// writeReportHeader opens a markdown report with its title and producing command.
 func writeReportHeader(w io.Writer, argv []string) {
 	command := strings.Join(append([]string{"phpscript"}, argv...), " ")
 
@@ -266,7 +259,6 @@ func writeReportHeader(w io.Writer, argv []string) {
 	fmt.Fprint(w, "had none. A parse error fails the run; every other finding is a warning.\n\n")
 }
 
-// reportArgs reconstructs the lint invocation for the provenance comment.
 func reportArgs(opts Options, args []string) []string {
 	argv := []string{"lint"}
 	if opts.Flatstack {

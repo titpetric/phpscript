@@ -41,7 +41,6 @@ func GoImportArea(path string) (area, alias string, ok bool) {
 	return strings.Join(parts, `\`), alias, true
 }
 
-// goAreaSegment is the area name one path segment takes.
 func goAreaSegment(segment string) string {
 	if word, ok := goAreaWords[segment]; ok {
 		return word
@@ -49,7 +48,6 @@ func goAreaSegment(segment string) string {
 	return strings.ToUpper(segment[:1]) + segment[1:]
 }
 
-// goPackageName reports whether segment spells a go package name.
 func goPackageName(segment string) bool {
 	if segment == "" || segment[0] < 'a' || segment[0] > 'z' {
 		return false
@@ -65,7 +63,6 @@ func goPackageName(segment string) bool {
 	return true
 }
 
-// goVersionSegment reports whether segment is a major-version element such as v2.
 func goVersionSegment(segment string) bool {
 	if len(segment) < 2 || segment[0] != 'v' {
 		return false

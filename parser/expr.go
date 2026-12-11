@@ -28,7 +28,6 @@ func (p *parser) parseExpr() (model.Expr, error) {
 	return p.parseLogical(left, 0)
 }
 
-// logicalLevel ranks or, xor and conjunction below assignment, answering -1 for another token.
 func logicalLevel(t token) int {
 	if t.kind != tIdent {
 		return -1
@@ -44,7 +43,6 @@ func logicalLevel(t token) int {
 	return -1
 }
 
-// parseLogical folds or, xor and conjunction onto left, looser than assignment.
 func (p *parser) parseLogical(left model.Expr, min int) (model.Expr, error) {
 	for {
 		level := logicalLevel(p.cur())
@@ -65,7 +63,6 @@ func (p *parser) parseLogical(left model.Expr, min int) (model.Expr, error) {
 	}
 }
 
-// parseAssign parses assignment as an expression that binds right over an lvalue.
 func (p *parser) parseAssign() (model.Expr, error) {
 	left, err := p.parseTernary()
 	if err != nil {
@@ -95,7 +92,6 @@ func (p *parser) parseAssign() (model.Expr, error) {
 	return left, nil
 }
 
-// assignExpr builds the assignment of op, with ??= assigning target ?? value.
 func (p *parser) assignExpr(target model.Expr, op string, value model.Expr, line int) (model.Expr, error) {
 	if op != "??=" {
 		return p.newAssignExpr(target, op, value, line), nil
@@ -107,7 +103,6 @@ func (p *parser) assignExpr(target model.Expr, op string, value model.Expr, line
 	return p.newAssignExpr(target, "=", co, line), nil
 }
 
-// isLValue reports whether an assignment may target e.
 func isLValue(e model.Expr) bool {
 	switch modelutil.UnwrapParenthesized(e).(type) {
 	case *model.Var, *model.Index, *model.PropAccess, *model.StaticProp, *model.ListExpr, *model.Deref:
@@ -116,7 +111,6 @@ func isLValue(e model.Expr) bool {
 	return false
 }
 
-// parseCoalesce parses a right-associative ?? that binds tighter than the ternary.
 func (p *parser) parseCoalesce() (model.Expr, error) {
 	left, err := p.parseBinary(1)
 	if err != nil {
@@ -300,7 +294,6 @@ func (p *parser) parseUnary() (model.Expr, error) {
 	return p.parseInstanceOf()
 }
 
-// parseInstanceOf qualifies a bare class name, leaving other operands to run time.
 func (p *parser) parseInstanceOf() (model.Expr, error) {
 	left, err := p.parsePow()
 	if err != nil {
@@ -323,7 +316,6 @@ func (p *parser) parseInstanceOf() (model.Expr, error) {
 	return left, nil
 }
 
-// parsePow parses a right-associative ** that binds tighter than unary minus.
 func (p *parser) parsePow() (model.Expr, error) {
 	base, err := p.parsePostfix()
 	if err != nil {
@@ -340,7 +332,6 @@ func (p *parser) parsePow() (model.Expr, error) {
 	return base, nil
 }
 
-// parsePostfix parses a primary and the chain of member, index and call suffixes.
 func (p *parser) parsePostfix() (model.Expr, error) {
 	e, err := p.parsePrimary()
 	if err != nil {
@@ -512,7 +503,6 @@ func (p *parser) parsePrimary() (model.Expr, error) {
 	return nil, fmt.Errorf("line %d: unexpected token %s", t.line, t)
 }
 
-// parseIdentExpr parses a keyword literal, new, array() or a bare call or constant.
 func (p *parser) parseIdentExpr() (model.Expr, error) {
 	// `static function () {}` is a closure declared to have no `$this`. Any
 	// other `static` is the late-static-binding class name and falls through to
@@ -682,12 +672,10 @@ func (p *parser) parseNamedExpr(name string, absolute bool) (model.Expr, error) 
 	return p.newConstRef(name), nil
 }
 
-// isFuncKeyword reports whether name introduces a function body.
 func isFuncKeyword(name string) bool {
 	return name == "function" || name == "fn" || name == "func"
 }
 
-// parseClosure parses a closure with its use list, whose captures bind by value.
 func (p *parser) parseClosure() (*model.Closure, error) {
 	// `function &() {}` declares a by-reference return; like the named form,
 	// the parser records the marker and the closure returns by value.
@@ -716,7 +704,6 @@ func (p *parser) parseClosure() (*model.Closure, error) {
 	return &model.Closure{Params: params, Uses: uses, Body: body, ReturnType: returnType, ByRef: byRef}, nil
 }
 
-// parseClosureUses parses a closure's `use ($a, &$b)` capture list.
 func (p *parser) parseClosureUses() ([]model.ClosureUse, error) {
 	if err := p.eatOp("("); err != nil {
 		return nil, err
@@ -739,7 +726,6 @@ func (p *parser) parseClosureUses() ([]model.ClosureUse, error) {
 	return uses, p.eatOp(")")
 }
 
-// parseList parses a list() target, with an empty slot as a nil element.
 func (p *parser) parseList() (model.Expr, error) {
 	if err := p.eatOp("("); err != nil {
 		return nil, err
@@ -764,7 +750,6 @@ func (p *parser) parseList() (model.Expr, error) {
 	return &model.ListExpr{Elems: p.exprs.take(mark)}, p.eatOp(")")
 }
 
-// parseVarRef reads a variable and its accessors, stopping at "(".
 func (p *parser) parseVarRef() (model.Expr, error) {
 	if p.cur().kind != tVar {
 		return nil, fmt.Errorf("line %d: expected a variable, got %s", p.cur().line, p.cur())
@@ -838,7 +823,6 @@ func (p *parser) parseNew() (model.Expr, error) {
 	return n, nil
 }
 
-// parseAnonClass parses new class, collecting its synthesized declaration on the program.
 func (p *parser) parseAnonClass() (model.Expr, error) {
 	line := p.cur().line
 	p.next() // class
@@ -866,7 +850,6 @@ func (p *parser) parseAnonClass() (model.Expr, error) {
 	return n, nil
 }
 
-// parseCallArgs parses an argument list and reports first-class callable syntax.
 func (p *parser) parseCallArgs() ([]model.Expr, bool, error) {
 	if p.atFirstClassMarker() {
 		p.i += 5 // ( . . . )
@@ -876,7 +859,6 @@ func (p *parser) parseCallArgs() ([]model.Expr, bool, error) {
 	return args, false, err
 }
 
-// atFirstClassMarker reports whether the next five tokens are the (...) marker.
 func (p *parser) atFirstClassMarker() bool {
 	return p.isOpAt(0, "(") && p.isOpAt(1, ".") && p.isOpAt(2, ".") && p.isOpAt(3, ".") && p.isOpAt(4, ")")
 }

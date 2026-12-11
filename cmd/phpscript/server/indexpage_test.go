@@ -10,10 +10,6 @@ import (
 	"github.com/titpetric/phpscript/runner"
 )
 
-// TestIndexPageFallsBackThroughTheNameList pins the lookup that answers a
-// directory: index.php, then index.html. A site of static files has no
-// index.php to name, and before the fallback existed its front page answered
-// 404 with the file sitting there unread.
 func TestIndexPageFallsBackThroughTheNameList(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -82,10 +78,6 @@ func TestIndexPageFallsBackThroughTheNameList(t *testing.T) {
 	}
 }
 
-// TestDirectoryWithoutAnIndexIsNotFound pins that a directory's index page
-// answers the request; no other page does. A site never asked to publish a
-// listing of the files below. Such a site answers a missing index as
-// it answers any other dead link.
 func TestDirectoryWithoutAnIndexIsNotFound(t *testing.T) {
 	t.Parallel()
 	h, err := pkg.NewHandler(fstest.MapFS{
@@ -111,10 +103,6 @@ func TestDirectoryWithoutAnIndexIsNotFound(t *testing.T) {
 	}
 }
 
-// TestDirectoryWithoutASlashRedirects pins that the redirect adds the trailing
-// slash before the index page answers. The page's relative links resolve from
-// the serving URL. /docs must become /docs/, otherwise each link points a directory
-// too high.
 func TestDirectoryWithoutASlashRedirects(t *testing.T) {
 	t.Parallel()
 	h, err := pkg.NewHandler(fstest.MapFS{
@@ -133,9 +121,6 @@ func TestDirectoryWithoutASlashRedirects(t *testing.T) {
 	}
 }
 
-// TestIndexPageInAWritableDirectoryIsNotRun pins that an index page follows
-// the rule for any other .php below the document root. A file a visitor put in
-// a writable directory is content: it goes out as bytes and does not execute.
 func TestIndexPageInAWritableDirectoryIsNotRun(t *testing.T) {
 	t.Parallel()
 	root := writeTree(t, fstest.MapFS{"public/uploads/index.php": {Data: []byte(`<?php echo "uploaded";`)}})

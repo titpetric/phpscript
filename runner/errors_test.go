@@ -9,9 +9,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestErrors covers the wording and the class name of every error type a
-// script sees: exit, the time limit, the argument count, a type mismatch, an
-// undefined constant and a host panic.
 func TestErrors(t *testing.T) {
 	t.Parallel()
 

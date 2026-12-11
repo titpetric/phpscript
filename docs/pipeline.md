@@ -108,6 +108,8 @@ vale keeps its gate: its exit status reads a rule's level alone. Three write-goo
 
 `ruleslint` reads `.ruleslint.conf`: every file under `stdlib/go/bindings` binds one import path from `init()`, with the names inside the installer closure `runner.RegisterNamespace` takes. A file declares no package-level `const`, `var` or `type`: the init body spells the area and nothing outlives the call. The principle is the tree's: the tree avoids package state, and a table belongs to the function that reads it.
 
+`docpaths-gate` fails a document that names a source file in an inline code span or a relative link. A file is renamed and a package reorganized, and no prose linter reads the tree. A document links the generated reference instead. [`scripts/docpaths-gate.sh`](../scripts/docpaths-gate.sh) holds the rule.
+
 `bindlint` is the house rule splint cannot see. A binding that points at `*model.Array` or `*model.Object` answers for the values the interpreter built and refuses the Go slice, map or struct another binding returned. [Allocation and performance](allocation-performance.md) states the rules it reads.
 
 `lint` runs over markdown the formatter has already settled. A finding there is prose, not padding.

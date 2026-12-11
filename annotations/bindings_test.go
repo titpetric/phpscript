@@ -9,22 +9,15 @@ import (
 	"github.com/titpetric/phpscript/annotations"
 )
 
-// recordingService is a Router that records every registration. All other
-// methods of the interface panic: calling any such method would claim a
-// server-library behaviour nothing here states.
 type recordingService struct {
 	annotations.Router
 	registered []string
 }
 
-// Method records one registration.
 func (r *recordingService) Method(method string, path string, _ http.Handler) {
 	r.registered = append(r.registered, method+" "+path)
 }
 
-// TestBindings covers the deferral both ways around. A registration before the
-// mount reaches the router in order once it arrives. A registration after the
-// mount goes straight there.
 func TestBindings(t *testing.T) {
 	t.Parallel()
 	bindings := annotations.NewBindings()
@@ -43,8 +36,6 @@ func TestBindings(t *testing.T) {
 	}
 }
 
-// TestBindings_Name covers the name the platform reports the module by, which
-// server.modules filters on; a virtual host suffixes it for each site.
 func TestBindings_Name(t *testing.T) {
 	t.Parallel()
 	if got := annotations.NewBindings().Name(); got != "phpbindings" {
@@ -56,8 +47,6 @@ func TestBindings_Name(t *testing.T) {
 	}
 }
 
-// TestBindings_RejectsNilRouter covers the mount a host gets wrong: the routes
-// a job bound would go nowhere and the error says so.
 func TestBindings_RejectsNilRouter(t *testing.T) {
 	t.Parallel()
 	if err := annotations.NewBindings().Mount(context.Background(), nil); err == nil {

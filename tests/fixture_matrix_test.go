@@ -6,10 +6,6 @@ import (
 	harness "github.com/titpetric/phpscript/tests"
 )
 
-// TestFixtureRuns covers the states a runner opt-out holds. The default
-// runtime has no field at all, because the other two columns use it as the
-// baseline. The fields are pointers, which tells an absent pointer from a false
-// pointer. A fixture declaring nothing about a runner runs on it.
 func TestFixtureRuns(t *testing.T) {
 	t.Run("fields", func(t *testing.T) {
 		var absent harness.FixtureRunners
@@ -58,8 +54,6 @@ func TestFixtureRuns(t *testing.T) {
 				if got := fx.Runs(harness.RunnerPHP); got != c.php {
 					t.Errorf("Runs(php) = %v, want %v", got, c.php)
 				}
-				// The runtime defines the expected output and nothing opts out
-				// of it.
 				if !fx.Runs(harness.RunnerRuntime) {
 					t.Error("Runs(runtime) = false, want true")
 				}

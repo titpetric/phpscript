@@ -122,7 +122,6 @@ func TestRun(t *testing.T) {
 	}
 }
 
-// readReferences loads the testdata case, one reference per line.
 func readReferences(t *testing.T) []string {
 	t.Helper()
 	data, err := os.ReadFile("../../testdata/toolchain/references.txt")
@@ -141,8 +140,6 @@ func readReferences(t *testing.T) []string {
 	return refs
 }
 
-// TestRunGit covers update over a fresh git install: both packages are up to
-// date. It reaches the remotes only when the environment names them.
 func TestRunGit(t *testing.T) {
 	if os.Getenv("PHPScript_TEST_TOOLCHAIN") == "" {
 		t.Skip("set PHPScript_TEST_TOOLCHAIN=1 to reach the remotes")
@@ -176,8 +173,6 @@ func TestRunGit(t *testing.T) {
 	}
 }
 
-// TestRunLocal covers a local root: update fetches nothing, refreshes the
-// class map over the tree, and leaves the sum entry unchanged.
 func TestRunLocal(t *testing.T) {
 	dir := t.TempDir()
 	t.Chdir(dir)

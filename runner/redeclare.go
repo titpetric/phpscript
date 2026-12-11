@@ -28,10 +28,7 @@ type RedeclareError struct {
 	Builtin bool
 }
 
-// Error writes PHP's fatal-error text, with one difference: the paths are the
-// ones the script named, where PHP prints host paths. A program a host
-// assembled itself has no file and Error omits the clauses that would name a
-// location.
+// Error writes PHP's fatal-error text, with one difference: the paths are the ones the script named, where PHP prints host paths. A program a host assembled itself has no file and Error omits the clauses that would name a location.
 func (e *RedeclareError) Error() string {
 	message := fmt.Sprintf("Cannot redeclare function %s()", e.Name)
 	if !e.Builtin {
@@ -55,7 +52,6 @@ func (e *RedeclareError) GetCode() int { return 0 }
 // ThrowableClass names Exception, because php has no class for a redeclaration.
 func (e *RedeclareError) ThrowableClass() string { return "Exception" }
 
-// declareFunc records a declaration and refuses a name already taken.
 func (rt *Runtime) declareFunc(name string, site FuncSite) error {
 	if previous, ok := rt.funcSites[name]; ok {
 		return &RedeclareError{Name: name, At: site, Previous: previous}
@@ -70,7 +66,6 @@ func (rt *Runtime) declareFunc(name string, site FuncSite) error {
 	return nil
 }
 
-// declSite reads the source span a program recorded, zero when absent.
 func declSite(prog *model.Program, stmt model.Stmt, filename string) FuncSite {
 	return FuncSite{File: filename, Line: prog.SourceSpans[stmt].Start}
 }

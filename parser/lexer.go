@@ -87,7 +87,6 @@ const bytesPerToken = 4
 // tokenPool recycles the parse's token slice, a pointer so Put allocates nothing.
 var tokenPool sync.Pool
 
-// takeTokens returns an empty token slice from the pool, using hint when empty.
 func takeTokens(hint int) []token {
 	if v := tokenPool.Get(); v != nil {
 		return (*v.(*[]token))[:0]
@@ -95,7 +94,6 @@ func takeTokens(hint int) []token {
 	return make([]token, 0, hint)
 }
 
-// releaseTokens clears a slice and returns it to the pool; the pooled slice holds no reference to the source file.
 func releaseTokens(toks []token) {
 	if cap(toks) == 0 {
 		return
@@ -141,12 +139,10 @@ func (l *lexer) emit(k tokKind, v string) {
 	l.tokens = append(l.tokens, token{kind: k, val: v, pos: l.pos, line: l.line})
 }
 
-// emitString emits a string literal, keeping its source spelling alongside the decoded value.
 func (l *lexer) emitString(val string, start int) {
 	l.tokens = append(l.tokens, token{kind: tString, val: val, raw: l.src[start:l.pos], pos: l.pos, line: l.line})
 }
 
-// lexInlineHTML consumes raw text until the next <?php (or <?) open tag.
 func (l *lexer) lexInlineHTML() {
 	start := l.pos
 	for l.pos < len(l.src) {
@@ -246,7 +242,6 @@ func (l *lexer) lexNumber() {
 	}
 }
 
-// scanNumber returns the end offset of the numeric literal at pos and whether the literal is a float.
 func scanNumber(src string, pos int) (end int, isFloat bool) {
 	// A base prefix takes the whole literal: an "e" inside 0x1e is a hex
 	// digit, not an exponent; this matches a prefix ahead of anything else.
@@ -377,12 +372,10 @@ func (l *lexer) lexString(quote byte) error {
 	return fmt.Errorf("line %d: unterminated string", l.line)
 }
 
-// writeEscape decodes the escape at l.pos into b, returning the rest.
 func (l *lexer) writeEscape(b *strings.Builder, quote byte) int {
 	return decodeEscape(l.src, l.pos, quote, b)
 }
 
-// decodeEscape decodes the escape at src[i] into b by the rules of quote and returns its length.
 func decodeEscape(src string, i int, quote byte, b *strings.Builder) int {
 	next := src[i+1]
 	if quote == '\'' {
@@ -456,7 +449,6 @@ func decodeEscape(src string, i int, quote byte, b *strings.Builder) int {
 	return 1
 }
 
-// hexRun counts the leading hex digits of s, at most limit of them.
 func hexRun(s string, limit int) int {
 	n := 0
 	for n < len(s) && n < limit {
@@ -469,7 +461,6 @@ func hexRun(s string, limit int) int {
 	return n
 }
 
-// octalRun counts the leading octal digits of s, at most limit of them.
 func octalRun(s string, limit int) int {
 	n := 0
 	for n < len(s) && n < limit && s[n] >= '0' && s[n] <= '7' {
@@ -478,7 +469,6 @@ func octalRun(s string, limit int) int {
 	return n
 }
 
-// lexOperator emits one operator token, matching multi-character operators greedily from a table.
 func (l *lexer) lexOperator() bool {
 	c := l.src[l.pos]
 	if c >= utf8.RuneSelf {

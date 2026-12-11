@@ -12,8 +12,6 @@ import (
 	"github.com/titpetric/phpscript/runner"
 )
 
-// TestBind covers the host API: a PHP function mounts on a router and answers
-// the request it receives.
 func TestBind(t *testing.T) {
 	t.Parallel()
 	rt := testutil.Runtime(t, io.Discard, runner.Options{})

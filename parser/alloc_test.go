@@ -6,9 +6,6 @@ import (
 	"github.com/titpetric/phpscript/parser"
 )
 
-// TestNodeChunkBacksTheParser covers the allocator on a real parse: two
-// parses of the same source build separate nodes and an AST cached by pointer
-// never answers with another program's.
 func TestNodeChunkBacksTheParser(t *testing.T) {
 	t.Parallel()
 	const src = `<?php echo 1 + 2;`

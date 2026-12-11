@@ -16,7 +16,6 @@ import (
 // class (see Runtime.classStatics), and composer's `self::$registeredLoaders`
 // is observable from any instance and from a later static call.
 
-// resolveClassName returns the class self or static names, refusing parent at runtime.
 func resolveClassName(class string, scope *Scope) (string, error) {
 	switch class {
 	case "self", "static":
@@ -33,7 +32,6 @@ func resolveClassName(class string, scope *Scope) (string, error) {
 	return strings.TrimPrefix(class, "\\"), nil
 }
 
-// classDefaultScope returns the scope where a class's declared defaults resolve, binding `__class__`.
 func (rt *Runtime) classDefaultScope(class *model.Class, caller *Scope) *Scope {
 	scope := rt.newScope()
 	if caller != nil {
@@ -48,7 +46,6 @@ func (rt *Runtime) classDefaultScope(class *model.Class, caller *Scope) *Scope {
 	return scope
 }
 
-// staticBag returns a class's live static storage, seeded from its defaults.
 func (rt *Runtime) staticBag(class *model.Class, scope *Scope) (map[string]any, error) {
 	if bag, ok := rt.classStatics[class.Name]; ok {
 		return bag, nil
@@ -70,7 +67,6 @@ func (rt *Runtime) staticBag(class *model.Class, scope *Scope) (map[string]any, 
 	return bag, nil
 }
 
-// staticStorage returns the bag behind a static reference, autoloading the class when undeclared.
 func (rt *Runtime) staticStorage(class string, scope *Scope) (map[string]any, error) {
 	name, err := resolveClassName(class, scope)
 	if err != nil {
@@ -91,7 +87,6 @@ func (rt *Runtime) staticStorage(class string, scope *Scope) (map[string]any, er
 // staticsKey is the scope slot holding a closure frame's function-static table.
 const staticsKey = "__statics__"
 
-// staticVarBag returns a `static $x` statement's storage and earlier values.
 func (rt *Runtime) staticVarBag(n *model.StaticVar, scope *Scope) (map[string]any, bool) {
 	if v, ok := scope.Get(staticsKey); ok {
 		if table, ok := v.(map[*model.StaticVar]map[string]any); ok {
@@ -111,7 +106,6 @@ func (rt *Runtime) staticVarBag(n *model.StaticVar, scope *Scope) (map[string]an
 	return bag, seeded
 }
 
-// execStaticVar binds a `static $x` name, running its initializer on first execution only.
 func (rt *Runtime) execStaticVar(n *model.StaticVar, scope *Scope) error {
 	bag, seeded := rt.staticVarBag(n, scope)
 	for _, decl := range n.Vars {
@@ -131,7 +125,6 @@ func (rt *Runtime) execStaticVar(n *model.StaticVar, scope *Scope) error {
 	return nil
 }
 
-// helperStaticProp reads `Class::$name`, an undeclared property reading as null.
 func (rt *Runtime) helperStaticProp(ref *scopeRef) func(class, name string) (any, error) {
 	return func(class, name string) (any, error) {
 		bag, err := rt.staticStorage(class, ref.scope)
@@ -142,7 +135,6 @@ func (rt *Runtime) helperStaticProp(ref *scopeRef) func(class, name string) (any
 	}
 }
 
-// setStaticProp writes `Class::$name`.
 func (rt *Runtime) setStaticProp(class, name string, value any, scope *Scope) error {
 	bag, err := rt.staticStorage(class, scope)
 	if err != nil {
@@ -152,7 +144,6 @@ func (rt *Runtime) setStaticProp(class, name string, value any, scope *Scope) er
 	return nil
 }
 
-// helperStaticCall dispatches `Class::method` to a host static or a declared PHP method.
 func (rt *Runtime) helperStaticCall(ref *scopeRef) func(class string, methodValue any, args ...any) (any, error) {
 	return func(class string, methodValue any, args ...any) (any, error) {
 		scope := ref.scope
@@ -195,7 +186,6 @@ func (rt *Runtime) helperStaticCall(ref *scopeRef) func(class string, methodValu
 	}
 }
 
-// invokeStatic runs a method without `$this`, binding `__class__` so `self::` resolves.
 func (rt *Runtime) invokeStatic(class *model.Class, decl *model.FuncDecl, args []any, caller *Scope) (any, error) {
 	scope := rt.newScope()
 	rt.pushFrame(scope)
@@ -212,7 +202,6 @@ func (rt *Runtime) invokeStatic(class *model.Class, decl *model.FuncDecl, args [
 	return value, combineErrors(runErr, rt.runDeferred(scope, 0))
 }
 
-// helperInvoke calls any PHP callable held in a value, as in `$fn($x)`.
 func (rt *Runtime) helperInvoke(ref *scopeRef) func(callee any, args ...any) (any, error) {
 	return func(callee any, args ...any) (any, error) {
 		scope := ref.scope
@@ -224,14 +213,12 @@ func (rt *Runtime) helperInvoke(ref *scopeRef) func(callee any, args ...any) (an
 	}
 }
 
-// helperCallable builds the first-class callable `name(...)` or `$fn(...)` names.
 func (rt *Runtime) helperCallable(ref *scopeRef) func(target any, fallback string) (any, error) {
 	return func(target any, fallback string) (any, error) {
 		return rt.closureValue(target, fallback, ref.scope)
 	}
 }
 
-// helperCallableMember builds a first-class callable over `$obj->method(...)` or `Class::method(...)`.
 func (rt *Runtime) helperCallableMember(ref *scopeRef) func(target, method any) (any, error) {
 	return func(target, method any) (any, error) {
 		scope := ref.scope

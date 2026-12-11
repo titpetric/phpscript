@@ -146,7 +146,6 @@ type parser struct {
 
 func (p *parser) cur() token { return p.toks[p.i] }
 
-// peek returns the token n positions ahead, clamped to EOF.
 func (p *parser) peek(n int) token {
 	j := p.i + n
 	if j >= len(p.toks) {
@@ -185,7 +184,6 @@ func (p *parser) eatOp(v string) error {
 	return nil
 }
 
-// parseStmts parses statements until EOF (top) or a closing brace.
 func (p *parser) parseStmts(top bool) ([]model.Stmt, error) {
 	wasTopLevel := p.topLevel
 	p.topLevel = top
@@ -225,7 +223,6 @@ func (p *parser) parseStmts(top bool) ([]model.Stmt, error) {
 	return p.stmts.take(mark), nil
 }
 
-// pushStmt appends s to the statement list as the statements it lowers to.
 func (p *parser) pushStmt(s model.Stmt) {
 	if split := p.lowerChainedAlloc(s); split != nil {
 		for _, one := range split {
@@ -236,7 +233,6 @@ func (p *parser) pushStmt(s model.Stmt) {
 	p.stmts.push(s)
 }
 
-// isPreambleStmt reports whether s is an import or a directive and not code.
 func isPreambleStmt(s model.Stmt) bool {
 	switch n := s.(type) {
 	case *model.Use:
@@ -395,7 +391,6 @@ func (p *parser) parseNamespace() (model.Stmt, error) {
 	return nil, nil
 }
 
-// parseUse records an import, aliasing its short or `as` name.
 func (p *parser) parseUse() (model.Stmt, error) {
 	p.next() // use
 	kind := ""
@@ -435,7 +430,6 @@ func (p *parser) parseUse() (model.Stmt, error) {
 	return &model.Use{Kind: kind, Imports: imports}, nil
 }
 
-// aliasSpelling returns an import's printed alias, empty when it matches the short name.
 func aliasSpelling(path, alias string) string {
 	if i := strings.LastIndexByte(path, '\\'); i >= 0 {
 		path = path[i+1:]
@@ -446,7 +440,6 @@ func aliasSpelling(path, alias string) string {
 	return alias
 }
 
-// parseDeclare parses `declare(directive=value, ...)` and records the directives for printing only.
 func (p *parser) parseDeclare() (model.Stmt, error) {
 	p.next() // declare
 	if err := p.eatOp("("); err != nil {
@@ -490,7 +483,6 @@ func (p *parser) parseDeclare() (model.Stmt, error) {
 	return out, nil
 }
 
-// parseUnset parses `unset($a, $b[$k], $o->p, C::$s)`.
 func (p *parser) parseUnset() (model.Stmt, error) {
 	p.next() // unset
 	if err := p.eatOp("("); err != nil {
@@ -516,7 +508,6 @@ func (p *parser) parseUnset() (model.Stmt, error) {
 	return &model.Unset{Targets: targets}, nil
 }
 
-// parseGlobal parses `global $a[, $b]*;`.
 func (p *parser) parseGlobal() (model.Stmt, error) {
 	p.next() // global
 	var names []string
@@ -534,7 +525,6 @@ func (p *parser) parseGlobal() (model.Stmt, error) {
 	return &model.Global{Names: names}, nil
 }
 
-// parseStaticVar parses `static $a [= expr][, $b [= expr]]*;`.
 func (p *parser) parseStaticVar() (model.Stmt, error) {
 	p.next() // static
 	var vars []model.StaticVarDecl
@@ -561,7 +551,6 @@ func (p *parser) parseStaticVar() (model.Stmt, error) {
 	return &model.StaticVar{Vars: vars}, nil
 }
 
-// parseQualifiedName consumes a name and reports whether a leading separator made it absolute.
 func (p *parser) parseQualifiedName(leading bool) (string, bool, error) {
 	absolute := false
 	if leading && p.isOp("\\") {
@@ -749,7 +738,6 @@ func (p *parser) parseForeach() (model.Stmt, error) {
 	return node, nil
 }
 
-// parseForeachTarget parses one `as` target and reports whether it spells `&$v`.
 func (p *parser) parseForeachTarget() (model.Expr, bool, error) {
 	byRef := false
 	if p.isOp("&") {
@@ -898,7 +886,6 @@ func (p *parser) parseThrow() (model.Stmt, error) {
 	return &model.Throw{X: e}, nil
 }
 
-// parseTry parses try/catch/finally; the catch type filters the clause.
 func (p *parser) parseTry() (model.Stmt, error) {
 	p.next() // try
 	body, err := p.parseBlock()
@@ -998,7 +985,6 @@ func (p *parser) parseSwitch() (model.Stmt, error) {
 	return sw, p.eatOp("}")
 }
 
-// parseCaseBody parses statements until the next case/default or closing brace.
 func (p *parser) parseCaseBody() ([]model.Stmt, error) {
 	mark := p.stmts.mark()
 	for !p.isOp("}") && !p.atEOF() && !p.isKw("case") && !p.isKw("default") {
@@ -1096,7 +1082,6 @@ func (p *parser) parseParams() ([]model.Param, error) {
 	return p.params.take(mark), p.eatOp(")")
 }
 
-// parseParamDecoration consumes a parameter's modifiers, type hint, `&` and `...` onto pr.
 func (p *parser) parseParamDecoration(pr *model.Param) {
 	var mods []string
 	for p.isKw("public", "private", "protected", "readonly") {
@@ -1115,7 +1100,6 @@ func (p *parser) parseParamDecoration(pr *model.Param) {
 	}
 }
 
-// parseTypeHint consumes a type hint and returns its spelling, ignored by the runtime.
 func (p *parser) parseTypeHint() string {
 	var b strings.Builder
 	take := func() {
@@ -1168,7 +1152,6 @@ func (p *parser) parseTypeHint() string {
 	}
 }
 
-// parseReturnType consumes a `: Type` declaration and returns the type spelling.
 func (p *parser) parseReturnType() string {
 	if !p.isOp(":") {
 		return ""
@@ -1184,7 +1167,6 @@ type classModifiers struct {
 	readonly bool
 }
 
-// classFollowsModifiers reports whether the modifier run at the cursor ends in `class`.
 func (p *parser) classFollowsModifiers() bool {
 	for n := 0; ; n++ {
 		t := p.peek(n)
@@ -1201,7 +1183,6 @@ func (p *parser) classFollowsModifiers() bool {
 	}
 }
 
-// parseModifiedClass consumes the modifiers and the `class` declaration they apply to.
 func (p *parser) parseModifiedClass() (model.Stmt, error) {
 	var mods classModifiers
 	line := p.cur().line
@@ -1230,7 +1211,6 @@ func (p *parser) parseModifiedClass() (model.Stmt, error) {
 	return p.parseClass(mods)
 }
 
-// parseClassHeritage records `extends` and `implements` names for printing, as the runtime reads neither.
 func (p *parser) parseClassHeritage(cd *model.ClassDecl) error {
 	if p.isKw("extends") {
 		p.next()
@@ -1277,7 +1257,6 @@ func (p *parser) parseClass(mods classModifiers) (model.Stmt, error) {
 	return cd, p.parseClassBody(cd)
 }
 
-// parseClassBody consumes `{ ... }` into cd: constants, properties, statics and methods.
 func (p *parser) parseClassBody(cd *model.ClassDecl) error {
 	wasInClass := p.inClass
 	p.inClass = true
@@ -1373,7 +1352,6 @@ func (p *parser) parseClassBody(cd *model.ClassDecl) error {
 	return p.eatOp("}")
 }
 
-// parseInterface consumes `interface Name [extends A, B] { ... }`, signatures and constants.
 func (p *parser) parseInterface() (model.Stmt, error) {
 	p.next() // interface
 	if p.cur().kind != tIdent {
@@ -1438,7 +1416,6 @@ func (p *parser) parseInterface() (model.Stmt, error) {
 	return id, p.eatOp("}")
 }
 
-// parseSignature consumes `function name(params): type;`, a signature-only declaration.
 func (p *parser) parseSignature(visibility string, isStatic bool) (*model.FuncDecl, error) {
 	p.next() // function
 	if p.cur().kind != tIdent {
@@ -1464,7 +1441,6 @@ func (p *parser) parseSignature(visibility string, isStatic bool) (*model.FuncDe
 	}, nil
 }
 
-// parseConsts parses `const NAME = expr [, NAME = expr];`.
 func (p *parser) parseConsts() ([]model.Field, error) {
 	p.next() // const
 	var consts []model.Field
@@ -1492,7 +1468,6 @@ func (p *parser) parseConsts() ([]model.Field, error) {
 	return consts, nil
 }
 
-// parseAbstractMethod consumes `function name(params);`, a signature-only declaration.
 func (p *parser) parseAbstractMethod(visibility string, isStatic bool) (*model.FuncDecl, error) {
 	fd, err := p.parseSignature(visibility, isStatic)
 	if err != nil {
@@ -1502,7 +1477,6 @@ func (p *parser) parseAbstractMethod(visibility string, isStatic bool) (*model.F
 	return fd, nil
 }
 
-// setFieldSpans records the source lines a declaration occupies on each of its properties.
 func (p *parser) setFieldSpans(fields []model.Field, start int) {
 	span := model.SourceSpan{Start: start, End: p.toks[p.i-1].line}
 	for i := range fields {
@@ -1561,7 +1535,6 @@ func (p *parser) parseBlock() ([]model.Stmt, error) {
 	return stmts, p.eatOp("}")
 }
 
-// parseExprStmt parses an expression / assignment terminated by an optional ';'.
 func (p *parser) parseExprStmt() (model.Stmt, error) {
 	s, err := p.parseSimpleStmt()
 	if err != nil {
@@ -1571,7 +1544,6 @@ func (p *parser) parseExprStmt() (model.Stmt, error) {
 	return s, nil
 }
 
-// parseSimpleStmt parses an assignment or expression statement without a terminator, nil when empty.
 func (p *parser) parseSimpleStmt() (model.Stmt, error) {
 	if p.isOp(";") || p.isOp(")") {
 		return nil, nil
@@ -1588,7 +1560,6 @@ func (p *parser) parseSimpleStmt() (model.Stmt, error) {
 	return p.newExprStmt(lhs), nil
 }
 
-// lowerChainedAlloc splits `$a = $b = array(...)` into a single assignment per name.
 func (p *parser) lowerChainedAlloc(s model.Stmt) []model.Stmt {
 	outer, ok := s.(*model.Assign)
 	if !ok || outer.Op != "=" {
@@ -1628,7 +1599,6 @@ func (p *parser) lowerChainedAlloc(s model.Stmt) []model.Stmt {
 	return append(out, outer)
 }
 
-// repeatableExpr reports whether re-running e produces the same value without effect.
 func repeatableExpr(e model.Expr) bool {
 	switch n := e.(type) {
 	case nil:
@@ -1698,7 +1668,6 @@ func (p *parser) optSemi() {
 	}
 }
 
-// numLit parses an int or float, dropping underscores and accepting base prefixes.
 func numLit(t token) (any, error) {
 	val := t.val
 	if strings.ContainsRune(val, '_') {

@@ -11,8 +11,7 @@ import (
 	"github.com/titpetric/phpscript/modelutil"
 )
 
-// Lookup resolves symName to a PHP function and returns it as T: at most one
-// value and an optional trailing error. The result serves rt's goroutine alone.
+// Lookup resolves symName to a PHP function and returns it as T: at most one value and an optional trailing error. The result serves rt's goroutine alone.
 func Lookup[T any](rt *Runtime, symName string) (T, error) {
 	var zero T
 	fn, err := rt.lookup(symName, reflect.TypeOf((*T)(nil)).Elem())
@@ -37,8 +36,7 @@ type LookupError struct {
 	Reason string
 }
 
-// Error names the symbol and the reason. It lists the matches when the name
-// matched too much; a host then reads which spelling to use.
+// Error names the symbol and the reason. It lists the matches when the name matched too much; a host then reads which spelling to use.
 func (e *LookupError) Error() string {
 	if len(e.Candidates) == 0 {
 		return fmt.Sprintf("lookup %s: %s", e.Symbol, e.Reason)
@@ -46,7 +44,6 @@ func (e *LookupError) Error() string {
 	return fmt.Sprintf("lookup %s: %s: %s", e.Symbol, e.Reason, strings.Join(e.Candidates, ", "))
 }
 
-// lookup is the type-erased half of Lookup, one body shared by all instantiations.
 func (rt *Runtime) lookup(symName string, typ reflect.Type) (reflect.Value, error) {
 	if typ == nil || typ.Kind() != reflect.Func {
 		return reflect.Value{}, &LookupError{Symbol: symName, Reason: "T is not a function type"}
@@ -82,7 +79,6 @@ type symbolSource struct {
 	program *model.Program
 }
 
-// resolveSymbol returns the table name for a host spelling, hoisting a tree-only declaration.
 func (rt *Runtime) resolveSymbol(symName string) (string, error) {
 	name := strings.TrimPrefix(strings.TrimSpace(symName), "\\")
 	if name == "" {
@@ -165,7 +161,6 @@ type symbolTable struct {
 	suffix map[string][]string
 }
 
-// symbolIndex returns the tree's function index, rebuilding it when the include cache changes.
 func (rt *Runtime) symbolIndex() *symbolTable {
 	rt.scanTree()
 	if rt.symbols != nil && !rt.includeCache.changedSince(rt.symbolsVersion) {
@@ -200,7 +195,6 @@ func (rt *Runtime) symbolIndex() *symbolTable {
 	return table
 }
 
-// index records a name's full spelling and each trailing segment chain.
 func (t *symbolTable) index(name string) {
 	folded := strings.ToLower(name)
 	t.exact[folded] = append(t.exact[folded], name)
@@ -214,7 +208,6 @@ func (t *symbolTable) index(name string) {
 	}
 }
 
-// declaredUserFunc returns the declared spelling of name, comparing case-insensitively.
 func (rt *Runtime) declaredUserFunc(name string) (string, bool) {
 	if _, ok := rt.userFns[name]; ok {
 		return name, true
@@ -227,7 +220,6 @@ func (rt *Runtime) declaredUserFunc(name string) (string, bool) {
 	return "", false
 }
 
-// scanTree precompiles the source root into an empty include cache once.
 func (rt *Runtime) scanTree() {
 	if rt.lookupScanned {
 		return
@@ -239,7 +231,6 @@ func (rt *Runtime) scanTree() {
 	Precompiler{Root: rt.opts.RootFS, Includes: rt.includeCache, GoRuntime: rt.opts.GoRuntime()}.Run()
 }
 
-// matchSymbols returns names spelling symName in full, else trailing-segment matches.
 func matchSymbols(names []string, symName string) []string {
 	var exact []string
 	for _, name := range names {
@@ -267,7 +258,6 @@ type resultShape struct {
 	err   bool
 }
 
-// signatureResults reads T's result shape, refusing a third result or a non-error second.
 func signatureResults(typ reflect.Type) (resultShape, error) {
 	switch typ.NumOut() {
 	case 0:
@@ -287,7 +277,6 @@ func signatureResults(typ reflect.Type) (resultShape, error) {
 	}
 }
 
-// lookupArgs widens call arguments to PHP values, spreading a variadic tail into elements.
 func lookupArgs(typ reflect.Type, in []reflect.Value) []any {
 	fixed := len(in)
 	total := fixed
@@ -309,7 +298,6 @@ func lookupArgs(typ reflect.Type, in []reflect.Value) []any {
 	return args
 }
 
-// phpArg widens a predeclared numeric to int64 or float64, keeping a named type.
 func phpArg(v reflect.Value) any {
 	if !v.IsValid() {
 		return nil
@@ -334,7 +322,6 @@ func phpArg(v reflect.Value) any {
 	return v.Interface()
 }
 
-// lookupReturn fills the results, sending an unreportable error to the runtime sink.
 func (rt *Runtime) lookupReturn(typ reflect.Type, shape resultShape, value any, err error) []reflect.Value {
 	out := make([]reflect.Value, typ.NumOut())
 	if shape.value != nil {
@@ -360,7 +347,6 @@ func (rt *Runtime) lookupReturn(typ reflect.Type, shape resultShape, value any, 
 	return out
 }
 
-// convertResult coerces value to want, using PHP's scalar coercions and coerceArg.
 func convertResult(want reflect.Type, value any) (reflect.Value, error) {
 	if want.Kind() == reflect.Interface && want.NumMethod() == 0 {
 		if value == nil {
@@ -397,7 +383,6 @@ func convertResult(want reflect.Type, value any) (reflect.Value, error) {
 	return reflect.Value{}, fmt.Errorf("cannot use %T as %s", value, want)
 }
 
-// convertSlice walks a PHP array into a typed slice, discarding keys and passing an assignable one unchanged.
 func convertSlice(want reflect.Type, value any) (reflect.Value, error) {
 	if rv := reflect.ValueOf(value); rv.IsValid() && rv.Type().AssignableTo(want) {
 		return rv, nil
@@ -422,7 +407,6 @@ func convertSlice(want reflect.Type, value any) (reflect.Value, error) {
 	return out, nil
 }
 
-// convertMap walks a PHP array into a typed map, keys in its kind.
 func convertMap(want reflect.Type, value any) (reflect.Value, error) {
 	if rv := reflect.ValueOf(value); rv.IsValid() && rv.Type().AssignableTo(want) {
 		return rv, nil

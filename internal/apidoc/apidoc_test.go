@@ -39,10 +39,6 @@ func generatedLoad(string) *generatedLocation { return &generatedLocation{} }
 
 func generatedOpaque() generatedUnregistered { return generatedUnregistered{} }
 
-// TestReflect covers the self-description of a shipped binary. Disk holds no
-// Go source: no doc comments, no PHP-spelled parameter names. The names, types
-// and returns match those render turns into the committed reference;
-// placeholder parameter names come from the types.
 func TestReflect(t *testing.T) {
 	t.Parallel()
 	rt := testutil.Runtime(t, nil, runner.Options{})
@@ -94,9 +90,7 @@ func TestReflect(t *testing.T) {
 		methods[m.Name] = m.Signature()
 	}
 	for name, want := range map[string]string{
-		"add": "public function add(int $num): Time",
-		// reflectParams sees the receiver as the first parameter, then numbers
-		// the names. reflectMethods drops the receiver, and $value2 survives.
+		"add":      "public function add(int $num): Time",
 		"sub":      `public function sub(object $value2): Time\Duration`,
 		"location": "public function location(): object",
 	} {
@@ -106,9 +100,6 @@ func TestReflect(t *testing.T) {
 	}
 }
 
-// Registered constructor return types are the source of truth for the PHP
-// class names used by function and method return hints. This matters for named
-// scalar types such as time.Duration as well as structs and pointers.
 func TestGenerateResolvesRegisteredClassReturnTypes(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()

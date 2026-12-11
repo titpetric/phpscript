@@ -10,9 +10,6 @@ import (
 	"github.com/titpetric/phpscript/stdlib"
 )
 
-// TestFlatstackCatchClauseSelection pins which catch clause a throw enters.
-// A fixture cannot tell a bytecode run from an interpreter fallback that
-// happened to agree. Every case asserts Supports first.
 func TestFlatstackCatchClauseSelection(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -57,8 +54,6 @@ func TestFlatstackCatchClauseSelection(t *testing.T) {
 			want:   "finally:outer",
 		},
 		{
-			// catch (Exception) declines an engine error, and the clause after
-			// it runs.
 			name:   "exception does not catch an engine error",
 			source: `<?php try { explode(",", "a,b", array()); } catch (Exception $e) { echo "exception"; } catch (Throwable $e) { echo "throwable"; }`,
 			want:   "throwable",
@@ -82,9 +77,6 @@ func TestFlatstackCatchClauseSelection(t *testing.T) {
 			}
 			var output strings.Builder
 			runtime := testutil.FlatRuntime(t, &output, flatstack.Options{})
-			// The SPL class names and explode() are stdlib registrations.
-			// Without those registrations, a throw would fail before any
-			// clause runs.
 			stdlib.Register(runtime)
 			err = runtime.Run(program)
 			switch {
@@ -102,11 +94,6 @@ func TestFlatstackCatchClauseSelection(t *testing.T) {
 	}
 }
 
-// TestFlatstackCatchSurvivesCalleeJumps pins the handler discipline across
-// frames: opJump discards a handler when the jump leaves its try's pc range.
-// A callee's pcs are always outside the caller's range. The range rule holds
-// only inside the frame that armed the handler. Before that scoping, the
-// first branch in a called function silently disarmed the caller's catch.
 func TestFlatstackCatchSurvivesCalleeJumps(t *testing.T) {
 	t.Parallel()
 	tests := []struct {

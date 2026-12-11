@@ -63,4 +63,4 @@ The endpoints answer the same bytes on every route and the two columns compare. 
 
 The sweep's `/slow` abort check greps the process log and it skips this side and says so. Reading the trace instead would mean scraping `/debug/oida`, a tenant-scoped admin surface behind a login in a virtual-hosting deployment, and a load harness has no business reaching into one.
 
-The tests cover the mechanism where it belongs: `TestIgnoreUserAbortRunsOn` and `TestClientAbortEndsTheScript` in `tests/runner/deadline_test.go` hold the handler running past a disconnect and `connection_aborted()` reporting it, and `tests/fixtures/runtime/execution_limits.phpt` pins the types the three functions answer in.
+The tests cover the mechanism where it belongs: one holds the handler running past a disconnect and `connection_aborted()` reporting it, and a fixture pins the types the three functions answer in.

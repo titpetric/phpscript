@@ -6,8 +6,6 @@ import (
 	"github.com/titpetric/phpscript/stdlib/go/gobind"
 )
 
-// TestNamespace covers the area each path opens, including the acronyms the
-// areas spell their own way.
 func TestNamespace(t *testing.T) {
 	t.Parallel()
 	for path, want := range map[string]string{

@@ -12,7 +12,6 @@ import (
 // interpreter's dispatch. The value operations the host answers in place stay
 // in flatstack.go.
 
-// boundScope snapshots the running frame as an interpreter scope before the callee runs.
 func (h *flatHost) boundScope() *Scope {
 	scope := h.runtime.newScope()
 	if h.frame != nil {
@@ -23,7 +22,6 @@ func (h *flatHost) boundScope() *Scope {
 	return scope
 }
 
-// pullScope writes a materialised scope back into the frame, dropping the magic constants.
 func (h *flatHost) pullScope(scope *Scope) {
 	if h.frame == nil {
 		return
@@ -62,7 +60,6 @@ func (h *flatHost) CallMethod(receiver any, method string, args []any) (any, err
 	return result, err
 }
 
-// Call resolves a function by name, materialising a scope only for context-taking bindings.
 func (h *flatHost) Call(fnName, fallback string, args []any) (any, error) {
 	if entry, ok := h.runtime.lookupEntry(fnName); ok {
 		return h.callResolved(entry, fnName, args)
@@ -80,7 +77,6 @@ func (h *flatHost) Call(fnName, fallback string, args []any) (any, error) {
 	return result, err
 }
 
-// callResolved invokes a table hit through a scope when its invoker takes context.
 func (h *flatHost) callResolved(entry *funcEntry, name string, args []any) (any, error) {
 	if !entry.invoker().wantsCtx {
 		result, err := h.runtime.invokeEntry(entry, args, nil)
@@ -92,7 +88,6 @@ func (h *flatHost) callResolved(entry *funcEntry, name string, args []any) (any,
 	return result, nameCallError(err, name)
 }
 
-// InvokeValue calls a callable held in a value through the interpreter's resolution.
 func (h *flatHost) InvokeValue(args []any, callee any) (any, error) {
 	scope := h.boundScope()
 	result, err := h.runtime.helperInvoke(&scopeRef{scope: scope})(callee, args...)
@@ -100,7 +95,6 @@ func (h *flatHost) InvokeValue(args []any, callee any) (any, error) {
 	return result, err
 }
 
-// CallableValue takes a first-class callable of a name or a value.
 func (h *flatHost) CallableValue(target any, fallback string) (any, error) {
 	scope := h.boundScope()
 	result, err := h.runtime.helperCallable(&scopeRef{scope: scope})(target, fallback)
@@ -108,7 +102,6 @@ func (h *flatHost) CallableValue(target any, fallback string) (any, error) {
 	return result, err
 }
 
-// CallableMember takes a first-class callable of a method, forwarding the frame's this.
 func (h *flatHost) CallableMember(target any, method any) (any, error) {
 	scope := h.boundScope()
 	result, err := h.runtime.helperCallableMember(&scopeRef{scope: scope})(target, method)
@@ -116,7 +109,6 @@ func (h *flatHost) CallableMember(target any, method any) (any, error) {
 	return result, err
 }
 
-// CallStatic dispatches Class::method through host statics and declared PHP methods.
 func (h *flatHost) CallStatic(class string, method any, args []any) (any, error) {
 	scope := h.boundScope()
 	result, err := h.runtime.helperStaticCall(&scopeRef{scope: scope})(class, method, args...)
@@ -124,7 +116,6 @@ func (h *flatHost) CallStatic(class string, method any, args []any) (any, error)
 	return result, err
 }
 
-// GetStaticProp reads Class::$name, autoloading the class first.
 func (h *flatHost) GetStaticProp(class, name string) (any, error) {
 	scope := h.boundScope()
 	result, err := h.runtime.helperStaticProp(&scopeRef{scope: scope})(class, name)
@@ -132,7 +123,6 @@ func (h *flatHost) GetStaticProp(class, name string) (any, error) {
 	return result, err
 }
 
-// SetStaticProp writes Class::$name, applying op against the current value.
 func (h *flatHost) SetStaticProp(class, name string, value any, op string) error {
 	scope := h.boundScope()
 	defer h.pullScope(scope)

@@ -15,7 +15,6 @@ type Field struct {
 	Comment []string `json:"comment,omitempty"`
 }
 
-// reflectFields lists the exported properties of a Go type in declaration order.
 func reflectFields(t reflect.Type, classTypes map[reflect.Type]string) []Field {
 	for t.Kind() == reflect.Pointer {
 		t = t.Elem()
@@ -41,7 +40,6 @@ func reflectFields(t reflect.Type, classTypes map[reflect.Type]string) []Field {
 	return fields
 }
 
-// fieldType returns a field's PHP type, naming a registered class directly.
 func fieldType(t reflect.Type, classTypes map[reflect.Type]string) string {
 	if class, ok := classTypes[t]; ok {
 		return class

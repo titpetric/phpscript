@@ -7,15 +7,6 @@ import (
 	"github.com/titpetric/phpscript/model"
 )
 
-// TestDatabaseProvider covers the contract's shape, all the two sides share.
-// The interface lives here so a runtime names a provider in its options without
-// importing stdlib/ps/database; stdlib/ps/database imports the runtime to
-// register its bindings. Neither package names the other. No check points at a
-// signature that drifts here until the host breaks at its next build.
-//
-// Connect is Open plus a ping and the two read the same name list and answer
-// the same client: a caller that needs the storage reachable before it holds a
-// client swaps one call for the other.
 func TestDatabaseProvider(t *testing.T) {
 	t.Parallel()
 	t.Run("provider", func(t *testing.T) {
@@ -43,10 +34,6 @@ func TestDatabaseProvider(t *testing.T) {
 		}
 	})
 
-	// The split between resolving a connection and managing the set: a host
-	// that only resolves names implements DatabaseProvider alone; the two
-	// interfaces must stay independent. A caller reaching for List type-asserts
-	// for the second interface and continues without the first.
 	t.Run("extended", func(t *testing.T) {
 		base := reflect.TypeOf((*model.DatabaseProvider)(nil)).Elem()
 		extended := reflect.TypeOf((*model.ExtendedDatabaseProvider)(nil)).Elem()

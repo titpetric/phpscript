@@ -36,7 +36,6 @@ type engineDuration struct {
 	Duration time.Duration
 }
 
-// mapFixtures runs fn with bounded concurrency and returns values in discovery order.
 func mapFixtures[T any](fixtures []*tests.Fixture, parallel int, fn func(worker, i int, fx *tests.Fixture) T) []T {
 	results := make([]T, len(fixtures))
 	if parallel <= 1 || len(fixtures) <= 1 {
@@ -88,7 +87,6 @@ func mapFixtureBatch[T any](fixtures []*tests.Fixture, results []T, start, end, 
 	workers.Wait()
 }
 
-// groupFixtures buckets fixtures by their folder, preserving discovery order.
 func groupFixtures(fixtures []*tests.Fixture, displayPaths []string) []fixtureGroup {
 	buckets := list.GroupByDir(displayPaths)
 	groups := make([]fixtureGroup, 0, len(buckets))

@@ -164,7 +164,6 @@ const (
 	binConcat
 )
 
-// binOpClass classifies an operator spelling, binNone when the VM has no inline case.
 func binOpClass(op string) int {
 	switch op {
 	case "+":

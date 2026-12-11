@@ -18,7 +18,6 @@ type programLoader interface {
 	LoadFile(string) (*model.Program, error)
 }
 
-// load answers the fixture's program, reading it once and reusing it for --count.
 func (f *Fixture) load(rt programLoader) (*model.Program, error) {
 	if f.prog != nil {
 		return f.prog, nil
@@ -111,7 +110,6 @@ func executeFixturePHP(ctx context.Context, f *Fixture) (string, runner.Context,
 	return out.String(), reqCtx, nil
 }
 
-// executeFlatstack mirrors executeFixturePHP on the flat bytecode runtime; covered installs the fixture's collector on it.
 func executeFlatstack(ctx context.Context, f *Fixture, covered bool) (string, runner.Context, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

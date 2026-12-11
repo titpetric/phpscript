@@ -27,8 +27,7 @@ func NewArray() *Array {
 	return &Array{nextID: noIntKey}
 }
 
-// NewArraySize returns an empty ordered array with room for n entries. The
-// presize drops the backing slice's growth reallocations in list mode.
+// NewArraySize returns an empty ordered array with room for n entries. The presize drops the backing slice's growth reallocations in list mode.
 func NewArraySize(n int) *Array {
 	if n <= 0 {
 		return NewArray()
@@ -49,10 +48,8 @@ func (a *Array) Reset() {
 	a.nextID = noIntKey
 }
 
-// isList reports whether the array is still in list mode.
 func (a *Array) isList() bool { return a.values == nil }
 
-// promote switches list mode to map mode, materialising the implicit integer keys.
 func (a *Array) promote() {
 	n := len(a.list)
 	size := n
@@ -126,11 +123,7 @@ func (a *Array) NextIndex() int64 {
 	return a.nextID
 }
 
-// AppendAll adds every item at the next integer index, in one copy where the
-// array is still a list.
-//
-// A Go slice is already a list and the fast path pays one allocation for the
-// whole copy where Append per element pays on each growth step.
+// AppendAll adds every item at the next integer index, in one copy where the array is still a list.
 func (a *Array) AppendAll(items []any) {
 	if len(items) == 0 {
 		return
@@ -157,11 +150,7 @@ func (a *Array) Get(key any) (any, bool) {
 	return v, ok
 }
 
-// Delete removes key, preserving the order of the entries around it (PHP's
-// unset). A list-mode array promotes itself first: dropping an element from
-// the middle would leave the remaining keys sparse, which list mode cannot
-// express, and dropping the last element would still leave nextID past the
-// end, matching PHP, since unset never renumbers.
+// Delete removes key, preserving the order of the entries around it (PHP's unset). A list-mode array promotes itself first: dropping an element from the middle would leave the remaining keys sparse, which list mode cannot express, and dropping the last element would still leave nextID past the end, matching PHP, since unset never renumbers.
 func (a *Array) Delete(key any) {
 	if a.isList() {
 		i, ok := key.(int64)
@@ -187,8 +176,6 @@ func (a *Array) Delete(key any) {
 }
 
 // Pop removes the last entry and returns its key and value, PHP's array_pop.
-// The append index drops only when the removed key equals the next key it
-// would hand out: popping 9 from [5 => a, 9 => c] leaves the next append at 9.
 func (a *Array) Pop() (any, any, bool) {
 	if a.Len() == 0 {
 		return nil, nil, false
@@ -214,8 +201,7 @@ func (a *Array) Len() int {
 	return len(a.keys)
 }
 
-// Keys returns keys in insertion order. A list-mode array materialises them on
-// each call, since it does not store them.
+// Keys returns keys in insertion order. A list-mode array materialises them on each call, since it does not store them.
 func (a *Array) Keys() []any {
 	if a.isList() {
 		keys := make([]any, len(a.list))
@@ -244,8 +230,7 @@ func (a *Array) Range(fn func(key, val any) bool) {
 	}
 }
 
-// Map returns the array as a string-keyed map for Go APIs that accept named
-// values. A PHP integer key becomes its decimal string form.
+// Map returns the array as a string-keyed map for Go APIs that accept named values. A PHP integer key becomes its decimal string form.
 func (a *Array) Map() map[string]any {
 	if a.isList() {
 		result := make(map[string]any, len(a.list))
@@ -261,8 +246,7 @@ func (a *Array) Map() map[string]any {
 	return result
 }
 
-// Int64List reports whether a is a dense list of int64 values and returns a
-// copy of those values.
+// Int64List reports whether a is a dense list of int64 values and returns a copy of those values.
 func (a *Array) Int64List() ([]int64, bool) {
 	if a == nil || !a.isList() {
 		return nil, false

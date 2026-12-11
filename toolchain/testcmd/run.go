@@ -46,7 +46,6 @@ func Run(ctx context.Context, args []string, opts Options) error {
 	return runSource(ctx, args, opts, nil)
 }
 
-// runSource runs the command over the working directory, or over src when set.
 func runSource(ctx context.Context, args []string, opts Options, src fs.FS) error {
 	paths := args
 	if len(paths) == 0 {

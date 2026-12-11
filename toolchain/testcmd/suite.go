@@ -27,7 +27,6 @@ type suites struct {
 	found []*tests.Suite
 }
 
-// all returns every suite in setup order.
 func (s suites) all() []*tests.Suite {
 	result := make([]*tests.Suite, 0, len(s.found)+1)
 	if s.run != nil {
@@ -36,7 +35,6 @@ func (s suites) all() []*tests.Suite {
 	return append(result, s.found...)
 }
 
-// resolve returns the nearest suite at or above path, else the run's own.
 func (s suites) resolve(path string) *tests.Suite {
 	dir := filepath.Dir(path)
 	for {
@@ -53,17 +51,14 @@ func (s suites) resolve(path string) *tests.Suite {
 	}
 }
 
-// excluded reports whether the suite governing path lists it as skipped.
 func (s suites) excluded(path string) bool {
 	return s.resolve(path).Excluded(path)
 }
 
-// excludedDir reports whether the suite governing dir's contents skips dir.
 func (s suites) excludedDir(dir string) bool {
 	return s.resolve(filepath.Join(dir, "fixture.phpt")).Excluded(dir)
 }
 
-// dropExcluded removes the fixtures a suite's exclude list names.
 func dropExcluded(fixtures []*tests.Fixture, found suites) []*tests.Fixture {
 	kept := make([]*tests.Fixture, 0, len(fixtures))
 	for _, fx := range fixtures {
@@ -75,7 +70,6 @@ func dropExcluded(fixtures []*tests.Fixture, found suites) []*tests.Fixture {
 	return kept
 }
 
-// discoverSuites loads the run's suite plus every phpscript.yml below the walk's paths.
 func discoverSuites(base config.Config, paths []string) (suites, error) {
 	var result suites
 
@@ -145,7 +139,6 @@ func discoverSuites(base config.Config, paths []string) (suites, error) {
 	return result, nil
 }
 
-// discoverSuitesFrom reads suites off disk, or from src when set.
 func discoverSuitesFrom(src fs.FS, base config.Config, paths []string) (suites, error) {
 	if src == nil {
 		return discoverSuites(base, paths)
@@ -153,7 +146,6 @@ func discoverSuitesFrom(src fs.FS, base config.Config, paths []string) (suites, 
 	return discoverSuitesFS(src, base, paths)
 }
 
-// discoverSuitesFS reads every phpscript.yml below paths in fsys.
 func discoverSuitesFS(fsys fs.FS, base config.Config, paths []string) (suites, error) {
 	var result suites
 
@@ -213,7 +205,6 @@ func discoverSuitesFS(fsys fs.FS, base config.Config, paths []string) (suites, e
 	return result, nil
 }
 
-// walkRootFS splits an FS fixture path into its directory and recursive flag.
 func walkRootFS(fsys fs.FS, p string) (string, bool, error) {
 	p = path.Clean(p)
 	recursive := false
@@ -236,7 +227,6 @@ func walkRootFS(fsys fs.FS, p string) (string, bool, error) {
 	return p, recursive, nil
 }
 
-// runSuite reads the nearest phpscript.yml in the working directory or a parent.
 func runSuite(base config.Config) (*tests.Suite, error) {
 	dir, err := os.Getwd()
 	if err != nil {
@@ -256,7 +246,6 @@ func runSuite(base config.Config) (*tests.Suite, error) {
 	}
 }
 
-// walkRoot splits a fixture path into its directory and recursive flag.
 func walkRoot(p string) (string, bool, error) {
 	p = filepath.Clean(p)
 	recursive := false
@@ -279,7 +268,6 @@ func walkRoot(p string) (string, bool, error) {
 	return p, recursive, nil
 }
 
-// applySuites points every fixture at its governing suite; --include overrides the app root.
 func applySuites(fixtures []*tests.Fixture, found suites, opts Options) {
 	for _, fx := range fixtures {
 		suite := found.resolve(fx.Path)
@@ -295,7 +283,6 @@ func applySuites(fixtures []*tests.Fixture, found suites, opts Options) {
 	}
 }
 
-// hookOutput returns stdout under -v and discards a hook's output otherwise.
 func hookOutput(opts Options) io.Writer {
 	if opts.Verbose && !opts.JSON && !opts.coverReport() {
 		return os.Stdout
@@ -303,7 +290,6 @@ func hookOutput(opts Options) io.Writer {
 	return io.Discard
 }
 
-// absDir returns dir's absolute spelling, or dir when filepath.Abs fails.
 func absDir(dir string) string {
 	if abs, err := filepath.Abs(dir); err == nil {
 		return abs
@@ -311,5 +297,4 @@ func absDir(dir string) string {
 	return dir
 }
 
-// sameDir reports whether two spellings name one directory.
 func sameDir(a, b string) bool { return absDir(a) == absDir(b) }

@@ -45,9 +45,7 @@ func NewAggregatorMode(mode Mode) *Aggregator {
 // Mode returns the mode the aggregator records under.
 func (a *Aggregator) Mode() Mode { return a.mode }
 
-// Add folds one collector's coverage in and returns. It reads the collector and
-// keeps no reference. The caller may drop both the collector and the AST it
-// keys on.
+// Add folds one collector's coverage in and returns. It reads the collector and keeps no reference. The caller may drop both the collector and the AST it keys on.
 func (a *Aggregator) Add(c *Collector) {
 	if c == nil {
 		return
@@ -79,8 +77,7 @@ func (a *Aggregator) Add(c *Collector) {
 	}
 }
 
-// Blocks returns the accumulated coverage as profile entries, sorted by file
-// and position.
+// Blocks returns the accumulated coverage as profile entries, sorted by file and position.
 func (a *Aggregator) Blocks() []Block {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -152,7 +149,6 @@ func (a *Aggregator) Empty() bool {
 	return len(a.blocks) == 0 && len(a.files) == 0
 }
 
-// blockKey composes a statement range's identity, excluding its count.
 func blockKey(b Block) string {
 	return strings.Join([]string{
 		b.File,
@@ -182,7 +178,6 @@ func parseBlockKey(key string) (Block, bool) {
 	return Block{File: parts[0], StartLine: start, EndLine: end, NumStmt: numStmt}, true
 }
 
-// funcKeyOf composes a declaration's identity, excluding the end line that may grow.
 func funcKeyOf(fn FuncSpan) string {
 	return strings.Join([]string{fn.File, strconv.Itoa(fn.StartLine), fn.Name}, keySep)
 }

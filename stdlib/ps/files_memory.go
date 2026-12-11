@@ -1,0 +1,123 @@
+package ps
+
+import (
+	"errors"
+	"io"
+	"strings"
+
+	"github.com/titpetric/phpscript/internal/phpval"
+	"github.com/titpetric/phpscript/runner"
+)
+
+func init() {
+	RegisterWrapper("memory", openMemory)
+	RegisterWrapper("temp", openMemory)
+}
+
+// errStreamClosed reports a call on a closed handle.
+var errStreamClosed = errors.New("fopen: the stream is closed")
+
+// errStreamReadOnly reports a write on a handle opened for reading.
+var errStreamReadOnly = errors.New("fopen: the stream is open for reading")
+
+func streamBounds(args []any) (length, offset int64) {
+	read := func(i int) int64 {
+		if i >= len(args) || args[i] == nil {
+			return -1
+		}
+		return phpval.Int(args[i])
+	}
+	return read(0), read(1)
+}
+
+func openMemory(_ *runner.Runtime, scheme, mode string) (any, error) {
+	if name, arg, cut := strings.Cut(strings.ToLower(scheme), "/"); cut {
+		if name != "temp" || !strings.HasPrefix(arg, "maxmemory:") {
+			return nil, nil
+		}
+	}
+	writable, appends := memoryMode(mode)
+	return &memoryStream{writable: writable, appends: appends}, nil
+}
+
+func memoryMode(mode string) (writable, appends bool) {
+	mode = strings.ReplaceAll(strings.TrimSpace(mode), "b", "")
+	appends = strings.HasPrefix(mode, "a")
+	return appends || strings.HasPrefix(mode, "w") || strings.Contains(mode, "+"), appends
+}
+
+// memoryStream is a byte buffer behind a handle, positioned and padded like php's.
+type memoryStream struct {
+	buf      []byte
+	pos      int64
+	writable bool
+	appends  bool
+	eof      bool
+	closed   bool
+}
+
+func (m *memoryStream) Read(p []byte) (int, error) {
+	if m.closed {
+		return 0, errStreamClosed
+	}
+	if m.pos >= int64(len(m.buf)) {
+		m.eof = true
+		return 0, io.EOF
+	}
+	n := copy(p, m.buf[m.pos:])
+	m.pos += int64(n)
+	if n < len(p) {
+		m.eof = true
+	}
+	return n, nil
+}
+
+func (m *memoryStream) Write(p []byte) (int, error) {
+	switch {
+	case m.closed:
+		return 0, errStreamClosed
+	case !m.writable:
+		return 0, errStreamReadOnly
+	}
+	if m.appends {
+		m.pos = int64(len(m.buf))
+	}
+	end := m.pos + int64(len(p))
+	if end > int64(len(m.buf)) {
+		grown := make([]byte, end)
+		copy(grown, m.buf)
+		m.buf = grown
+	}
+	copy(m.buf[m.pos:], p)
+	m.pos, m.eof = end, false
+	return len(p), nil
+}
+
+func (m *memoryStream) Seek(offset int64, whence int) (int64, error) {
+	if m.closed {
+		return 0, errStreamClosed
+	}
+	var next int64
+	switch whence {
+	case io.SeekStart:
+		next = offset
+	case io.SeekCurrent:
+		next = m.pos + offset
+	case io.SeekEnd:
+		next = int64(len(m.buf)) + offset
+	default:
+		return 0, errors.New("fseek: unknown whence")
+	}
+	if next < 0 {
+		return 0, errors.New("fseek: a position before the start of the stream")
+	}
+	m.pos, m.eof = next, false
+	return next, nil
+}
+
+func (m *memoryStream) AtEOF() bool { return m.eof }
+
+func (m *memoryStream) Close() error {
+	m.buf, m.pos, m.closed = nil, 0, true
+	return nil
+}

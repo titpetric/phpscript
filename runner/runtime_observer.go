@@ -42,8 +42,7 @@ func (rt *Runtime) Observe(observer Observer) {
 	observer.UpdateStatus(rt.ctx, rt.status)
 }
 
-// UpdateStatus publishes a lifecycle phase to all registered observers. Hosts
-// call it too, for phases that occur outside PHP execution.
+// UpdateStatus publishes a lifecycle phase to all registered observers. Hosts call it too, for phases that occur outside PHP execution.
 func (rt *Runtime) UpdateStatus(state telemetry.State) {
 	if rt.status == state {
 		return
@@ -73,8 +72,7 @@ func (rt *Runtime) traceContext(ctx context.Context, message string, kind ...tel
 	return span
 }
 
-// UpdateFilename publishes the PHP entrypoint to observers that support
-// filename updates.
+// UpdateFilename publishes the PHP entrypoint to observers that support filename updates.
 func (rt *Runtime) UpdateFilename(filename string) {
 	if rt.entrypoint != "" {
 		return
@@ -91,7 +89,6 @@ func (rt *Runtime) UpdateFilename(filename string) {
 	}
 }
 
-// traceIncludes publishes the run's included files in a single `info`-level span.
 func (rt *Runtime) traceIncludes() {
 	if len(rt.observers) == 0 || !rt.opts.TraceLevel.Info() || len(rt.included) == 0 {
 		return

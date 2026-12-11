@@ -12,8 +12,6 @@ import (
 	"github.com/titpetric/phpscript/runner"
 )
 
-// TestRuntime_HandlerFunc covers the conversion: the callable answers with its
-// writer and request on a worker fork.
 func TestRuntime_HandlerFunc(t *testing.T) {
 	t.Parallel()
 	rt := testutil.Runtime(t, io.Discard, runner.Options{})
@@ -37,8 +35,6 @@ func TestRuntime_HandlerFunc(t *testing.T) {
 	}
 }
 
-// TestRuntime_HandlerFuncConcurrent covers the pool: every request runs on a
-// fork. A response reaches its own writer.
 func TestRuntime_HandlerFuncConcurrent(t *testing.T) {
 	t.Parallel()
 	rt := testutil.Runtime(t, io.Discard, runner.Options{})

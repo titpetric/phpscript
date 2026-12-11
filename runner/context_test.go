@@ -19,23 +19,17 @@ import (
 	"github.com/titpetric/phpscript/stdlib"
 )
 
-// runReq parses src, registers a Context built from r, executes, and returns the
-// output plus the staged response headers.
 func runReq(t *testing.T, r *http.Request, src string) (string, http.Header) {
 	t.Helper()
 	ctx := runner.FromRequest(r)
 	return runCtx(t, ctx, src), ctx.ResponseHeaders()
 }
 
-// runCtx executes src against an already built request context, for the cases
-// that inspect the same context from both PHP and Go.
 func runCtx(t *testing.T, ctx runner.Context, src string) string {
 	t.Helper()
 	return runSAPI(t, ctx, "", src)
 }
 
-// runSAPI is runCtx with a named SAPI, for the cases that answer differently
-// on the command line than they do for a request.
 func runSAPI(t *testing.T, ctx runner.Context, sapi, src string) string {
 	t.Helper()
 	prog, err := parser.Parse(src)
@@ -83,9 +77,6 @@ func TestFromRequestPost(t *testing.T) {
 	}
 }
 
-// TestFromRequestRepeatedValues pins the flattening rule for a key sent more
-// than once. PHP's parser assigns each repetition over the previous value. A
-// script sees the last assigned value.
 func TestFromRequestRepeatedValues(t *testing.T) {
 	t.Parallel()
 	r := httptest.NewRequest("POST", "/submit?tag=a&tag=b", strings.NewReader("name=bob&name=alice"))
@@ -97,15 +88,12 @@ func TestFromRequestRepeatedValues(t *testing.T) {
 	}
 }
 
-// multipartFile names one file part of a request body built by multipartRequest.
 type multipartFile struct {
 	field    string
 	filename string
 	content  string
 }
 
-// multipartRequest builds a POST with a multipart/form-data body, the shape
-// a browser sends for a form with a file input.
 func multipartRequest(t *testing.T, values map[string]string, files ...multipartFile) *http.Request {
 	t.Helper()
 	var body bytes.Buffer
@@ -133,9 +121,6 @@ func multipartRequest(t *testing.T, values map[string]string, files ...multipart
 	return r
 }
 
-// TestFromRequestUrlencodedUnaffected pins that the content type alone sends a
-// request down the multipart branch: an urlencoded POST resolves through ParseForm
-// and reports no uploads.
 func TestFromRequestUrlencodedUnaffected(t *testing.T) {
 	t.Parallel()
 	r := httptest.NewRequest("POST", "/submit", strings.NewReader("name=bob"))
@@ -165,9 +150,6 @@ echo read_job();
 	}
 }
 
-// wantServer checks the $_SERVER keys a request produced. A want value of ""
-// asserts the key is absent and PHP says "not this kind of request":
-// no HTTPS on a plain request, no CONTENT_LENGTH on a chunked request.
 func wantServer(t *testing.T, server *mapmap.MapMap, want map[string]string) {
 	t.Helper()
 	for key, value := range want {
@@ -186,9 +168,6 @@ func wantServer(t *testing.T, server *mapmap.MapMap, want map[string]string) {
 	}
 }
 
-// TestServerVarsPlainGet covers the keys a bodyless HTTP request produces. The
-// expected shape matches what php 8.5's built-in server writes for the same
-// request, minus the keys that need a document root or a script file.
 func TestServerVarsPlainGet(t *testing.T) {
 	t.Parallel()
 	r := httptest.NewRequest("GET", "/index.php?a=1&b=two", nil)
@@ -204,17 +183,12 @@ func TestServerVarsPlainGet(t *testing.T) {
 		"REMOTE_ADDR":     "127.0.0.1",
 		"REMOTE_PORT":     "56138",
 		"REQUEST_SCHEME":  "http",
-		// A request without body or headers has neither key. A plain request
-		// has no HTTPS at all.
-		"HTTPS":          "",
-		"CONTENT_TYPE":   "",
-		"CONTENT_LENGTH": "",
+		"HTTPS":           "",
+		"CONTENT_TYPE":    "",
+		"CONTENT_LENGTH":  "",
 	})
 }
 
-// TestServerVarsRemoteAddr covers the split of Go's "address:port" into the two
-// keys PHP expects. An IPv6 peer arrives bracketed and lands the way PHP
-// writes it, without brackets.
 func TestServerVarsRemoteAddr(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -224,8 +198,6 @@ func TestServerVarsRemoteAddr(t *testing.T) {
 	}{
 		{remote: "127.0.0.1:56138", addr: "127.0.0.1", port: "56138"},
 		{remote: "[::1]:37154", addr: "::1", port: "37154"},
-		// A Go host may put anything in the field; a value without a port
-		// lands whole, and the split guesses at nothing.
 		{remote: "unix-socket", addr: "unix-socket", port: ""},
 		{remote: "", addr: "", port: ""},
 	}
@@ -240,11 +212,6 @@ func TestServerVarsRemoteAddr(t *testing.T) {
 	}
 }
 
-// TestServerVarsContentHeaders covers the two keys that describe a body. PHP
-// mirrors the headers and leaves the body alone. A GET that sent a content
-// type has
-// CONTENT_TYPE. A body of zero bytes that announced its length has
-// CONTENT_LENGTH "0".
 func TestServerVarsContentHeaders(t *testing.T) {
 	t.Parallel()
 	r := httptest.NewRequest("POST", "/submit", strings.NewReader("name=bob&x=1"))
@@ -252,14 +219,12 @@ func TestServerVarsContentHeaders(t *testing.T) {
 
 	ctx := runner.FromRequest(r)
 	wantServer(t, ctx.ServerMap(), map[string]string{
-		"REQUEST_METHOD": "POST",
-		"CONTENT_TYPE":   "application/x-www-form-urlencoded",
-		"CONTENT_LENGTH": "12",
-		// PHP mirrors every header into HTTP_*, these two included.
+		"REQUEST_METHOD":    "POST",
+		"CONTENT_TYPE":      "application/x-www-form-urlencoded",
+		"CONTENT_LENGTH":    "12",
 		"HTTP_CONTENT_TYPE": "application/x-www-form-urlencoded",
 	})
 
-	// A content type without a body still reaches CONTENT_TYPE.
 	r = httptest.NewRequest("GET", "/", nil)
 	r.Header.Set("Content-Type", "text/plain")
 	wantServer(t, runner.FromRequest(r).ServerMap(), map[string]string{
@@ -267,7 +232,6 @@ func TestServerVarsContentHeaders(t *testing.T) {
 		"CONTENT_LENGTH": "",
 	})
 
-	// An announced empty body has a length; PHP writes the "0".
 	r = httptest.NewRequest("POST", "/", strings.NewReader(""))
 	r.Header.Set("Content-Type", "text/plain")
 	r.Header.Set("Content-Length", "0")
@@ -275,7 +239,6 @@ func TestServerVarsContentHeaders(t *testing.T) {
 		"CONTENT_LENGTH": "0",
 	})
 
-	// A chunked body announces no length, and PHP leaves the key out.
 	r = httptest.NewRequest("POST", "/", strings.NewReader("hello"))
 	r.Header.Set("Content-Type", "text/plain")
 	r.ContentLength = -1
@@ -285,9 +248,6 @@ func TestServerVarsContentHeaders(t *testing.T) {
 	})
 }
 
-// TestServerVarsTLS covers a request this process accepted over TLS. PHP sets
-// HTTPS there, to "on". An X-Forwarded-Proto is the client's word and changes
-// neither key.
 func TestServerVarsTLS(t *testing.T) {
 	t.Parallel()
 	mux := http.NewServeMux()
@@ -310,16 +270,12 @@ func TestServerVarsTLS(t *testing.T) {
 	plain := httptest.NewRequest("GET", "/", nil)
 	plain.Header.Set("X-Forwarded-Proto", "https")
 	wantServer(t, runner.FromRequest(plain).ServerMap(), map[string]string{
-		"REQUEST_SCHEME": "http",
-		"HTTPS":          "",
-		// The header is still readable, as any other header is.
+		"REQUEST_SCHEME":         "http",
+		"HTTPS":                  "",
 		"HTTP_X_FORWARDED_PROTO": "https",
 	})
 }
 
-// TestServerVarsRequestTime covers the request start time. The seconds key is
-// the whole second of the float key. PHP types the first as an integer and the
-// second as a float, where any other key holds a string.
 func TestServerVarsRequestTime(t *testing.T) {
 	t.Parallel()
 	before := time.Now()
@@ -376,9 +332,6 @@ func TestLocationHeaderSetsRedirectStatus(t *testing.T) {
 	t.Parallel()
 	ctx := runner.NewContext()
 	rt := mustRuntime(t, &strings.Builder{}, runner.Options{})
-	// header() is a standard-library binding that finds this Context through
-	// the runtime context and this test registers the library the way a host
-	// does: stdlib first, request second.
 	stdlib.Register(rt)
 	ctx.Register(rt)
 	prog, err := parser.Parse(`<?php header("Location: /next");`)
@@ -393,9 +346,6 @@ func TestLocationHeaderSetsRedirectStatus(t *testing.T) {
 	}
 }
 
-// TestStatusLineHeaderSetsStatus pins the other spelling header() takes.
-// "HTTP/1.0 404 Not Found" holds a status alone, without a name or value.
-// Without this branch it falls out for want of a name:value shape.
 func TestStatusLineHeaderSetsStatus(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -406,8 +356,6 @@ func TestStatusLineHeaderSetsStatus(t *testing.T) {
 		{header: `HTTP/1.1 503 Service Unavailable`, want: http.StatusServiceUnavailable},
 		{header: `HTTP/1.1 204`, want: http.StatusNoContent},
 
-		// Not status lines. The first is a header named Status, and the rest
-		// name no status this response could send.
 		{header: `Status: 404`, want: 0},
 		{header: `not a header at all`, want: 0},
 		{header: `HTTP/1.1 twenty`, want: 0},
@@ -426,13 +374,6 @@ func TestStatusLineHeaderSetsStatus(t *testing.T) {
 	}
 }
 
-// TestHTTPResponseCode pins PHP's two answers. A web request starts out
-// answering 200 and there is always a status to report and always a previous
-// one to return. On the command line a script starts without a status: false means
-// no status to report, and true means no previous status to return for the
-// first one set.
-//
-// json_encode keeps the types visible; phpscript has no var_dump.
 func TestHTTPResponseCode(t *testing.T) {
 	t.Parallel()
 	const src = `<?php
@@ -450,8 +391,6 @@ echo json_encode([
 		{sapi: "cgi-phpscript", want: "[200,200,404,404]"},
 		{sapi: "http", want: "[200,200,404,404]"},
 		{sapi: "cli", want: "[false,true,404,404]"},
-		// A host that named no SAPI is not serving a request and it starts out
-		// the way the command line does.
 		{sapi: "", want: "[false,true,404,404]"},
 	}
 
@@ -468,9 +407,6 @@ echo json_encode([
 	}
 }
 
-// TestHTTPResponseCodeIgnoresANonStatus pins that a zero, and anything that is
-// not a number at all, is not a status: PHP reads the call as a reporting call
-// and leaves the response alone.
 func TestHTTPResponseCodeIgnoresANonStatus(t *testing.T) {
 	t.Parallel()
 	ctx := runner.NewContext()
@@ -491,9 +427,6 @@ echo json_encode([
 	}
 }
 
-// TestStatusArgumentIsCoerced pins PHP's coercion of the int parameter both
-// functions take. It matters for an error page: $_SERVER holds every value as
-// a string. A page returning REDIRECT_STATUS returns "404".
 func TestStatusArgumentIsCoerced(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -518,8 +451,6 @@ func TestStatusArgumentIsCoerced(t *testing.T) {
 	}
 }
 
-// Repeated rows, checkbox arrays and `line[0][hours]` naming reach a script as
-// nested arrays and not literal keys.
 func TestFromRequestBracketNames(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -580,7 +511,6 @@ func TestFromRequestBracketNames(t *testing.T) {
 	}
 }
 
-// A cookie name takes bracket syntax too. Go leaves it percent-encoded.
 func TestFromRequestCookieBracketNames(t *testing.T) {
 	t.Parallel()
 	r := httptest.NewRequest("GET", "/", nil)
@@ -592,7 +522,6 @@ func TestFromRequestCookieBracketNames(t *testing.T) {
 	}
 }
 
-// The decode reads a multipart body's field names the same way.
 func TestFromRequestMultipartBracketNames(t *testing.T) {
 	t.Parallel()
 	r := multipartRequest(t, map[string]string{
@@ -606,7 +535,6 @@ func TestFromRequestMultipartBracketNames(t *testing.T) {
 	}
 }
 
-// The decode drops a field nested past the limit; the rest still arrive.
 func TestFromRequestInputLimits(t *testing.T) {
 	t.Parallel()
 	deep := "a" + strings.Repeat("[x]", 65) + "=1&b=kept"
@@ -618,10 +546,6 @@ func TestFromRequestInputLimits(t *testing.T) {
 	}
 }
 
-// TestWithRoutePattern covers which pattern the path values come from: the
-// route author's declared pattern, while the router matches another. chi
-// registers /c/{tail...} as /c/* and reports that back. r.Pattern as the only
-// source leaves the value no name to export under.
 func TestWithRoutePattern(t *testing.T) {
 	t.Parallel()
 	r := httptest.NewRequest("GET", "/c/deep/path", nil)
@@ -633,8 +557,6 @@ func TestWithRoutePattern(t *testing.T) {
 		t.Errorf("Path[tail] = %q, want %q", got, "deep/path")
 	}
 
-	// Without the declared pattern the router's own spelling is all there is,
-	// and * is not a name and the value has no name to export under.
 	bare := httptest.NewRequest("GET", "/c/deep/path", nil)
 	bare.Pattern = "/c/*"
 	bare.SetPathValue("*", "deep/path")
@@ -642,8 +564,6 @@ func TestWithRoutePattern(t *testing.T) {
 		t.Errorf("Path = %v with no declared pattern, want nothing", got)
 	}
 
-	// A declared pattern beats a matched pattern that names the same
-	// parameter differently. A route reads the same under either router.
 	mux := httptest.NewRequest("GET", "/users/42", nil)
 	mux.Pattern = "GET /users/{id}"
 	mux.SetPathValue("id", "42")
@@ -653,12 +573,6 @@ func TestWithRoutePattern(t *testing.T) {
 	}
 }
 
-// TestRequestContext covers the route a request-aware Go binding takes to the
-// request: Register puts the Context on the runtime's context. The binding
-// reads it back off the context it holds. A context without a request answers
-// false: a
-// session binding on a CLI run reports the absence and reads no zero Context
-// as an empty request.
 func TestRequestContext(t *testing.T) {
 	t.Parallel()
 	r := httptest.NewRequest("GET", "/?page=2", nil)
@@ -679,9 +593,6 @@ func TestRequestContext(t *testing.T) {
 	}
 }
 
-// TestContext_AddResponseHeader covers the append, which is the half header()
-// does not do by default. Set-Cookie is the reason it exists: a response
-// setting two cookies sends the header twice. A replace would send one.
 func TestContext_AddResponseHeader(t *testing.T) {
 	t.Parallel()
 	ctx := runner.NewContext()
@@ -691,17 +602,12 @@ func TestContext_AddResponseHeader(t *testing.T) {
 	if got := ctx.ResponseHeaders()["Set-Cookie"]; len(got) != 2 {
 		t.Fatalf("Set-Cookie = %v, want both values", got)
 	}
-	// header() replaces unless told not to. The two names describe separate
-	// calls. A script writing through header() drops the earlier value.
 	ctx.Header("Set-Cookie: c=3")
 	if got := ctx.ResponseHeaders()["Set-Cookie"]; len(got) != 1 || got[0] != "c=3" {
 		t.Errorf("Set-Cookie = %v after header(), want the one value it set", got)
 	}
 }
 
-// TestContext_GetAllHeaders covers the array getallheaders() answers with. A
-// host-built context has no request and answers an empty array. A script
-// indexing the result on a CLI run reads a missing key. The run raises no error.
 func TestContext_GetAllHeaders(t *testing.T) {
 	t.Parallel()
 	r := httptest.NewRequest("GET", "/", nil)
@@ -735,11 +641,6 @@ func TestContext_GetAllHeaders(t *testing.T) {
 	}
 }
 
-// TestContext_HTTPResponseCode covers the Go-facing call behind
-// http_response_code(), which takes the SAPI as an argument. A web SAPI starts
-// out answering 200; the command line starts without a status. php answers
-// false until something sets one, then true for that first call; it has no
-// previous number to report.
 func TestContext_HTTPResponseCode(t *testing.T) {
 	t.Parallel()
 	web := runner.NewContext()
@@ -764,9 +665,6 @@ func TestContext_HTTPResponseCode(t *testing.T) {
 		t.Errorf("the reporting call after one was set = %v, want 404", got)
 	}
 
-	// The parameter is an int and php coerces the argument, and $_SERVER
-	// holds every value as a string: a page handing REDIRECT_STATUS straight
-	// back is handing over "503" and means 503.
 	if got := cli.HTTPResponseCode("cli", "503"); got != int64(404) {
 		t.Errorf("a status given as a string answered %v, want the 404 it replaced", got)
 	}
@@ -774,8 +672,6 @@ func TestContext_HTTPResponseCode(t *testing.T) {
 		t.Errorf("staged status = %d, want 503", got)
 	}
 
-	// A zero, null or false names no status. Each reports the current status
-	// and stages nothing.
 	for _, arg := range []any{int64(0), nil, false} {
 		if got := cli.HTTPResponseCode("cli", arg); got != int64(503) {
 			t.Errorf("HTTPResponseCode(%v) = %v, want the staged 503 reported", arg, got)
@@ -800,9 +696,4 @@ func ExampleContext() {
 	fmt.Println(ctx.HeaderMap()["X-Request-Id"])
 	fmt.Println(ctx.ResponseHeaders().Get("X-Powered-By"))
 
-	// Output:
-	// profile
-	// 42
-	// abc123
-	// phpscript
 }

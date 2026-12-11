@@ -1,0 +1,48 @@
+package ps
+
+import (
+	"encoding/json"
+	"fmt"
+	nethttp "net/http"
+)
+
+// Response is the PHP-visible result of sending a request.
+//
+// This one is a facade for net/http, for two reasons. The client
+// reads the body in full as it builds the response: a script has no
+// stream to close, and an unread net/http body leaks its connection. And ok()
+// and json() are both operations a script asks of a response that net/http
+// has no counterpart for.
+type Response struct {
+	status int64
+	header nethttp.Header
+	body   string
+	err    string
+}
+
+// Status returns the HTTP status code, or 0 when the request got none.
+func (r *Response) Status() int64 { return r.status }
+
+// OK reports whether the request got a response with a 2xx status.
+func (r *Response) OK() bool { return r.err == "" && r.status >= 200 && r.status < 300 }
+
+// Err returns why the request failed, which only parallel() reports.
+func (r *Response) Err() string { return r.err }
+
+// Body returns the body read in full, and "" for a failed request.
+func (r *Response) Body() string { return r.body }
+
+// Header returns the named response header, matched without case.
+func (r *Response) Header(name string) string { return r.header.Get(name) }
+
+// Headers returns the response headers, a repeated one joined with ", ".
+func (r *Response) Headers() map[string]string { return flattenHeader(r.header) }
+
+// JSON decodes the response body and returns it as arrays and scalars.
+func (r *Response) JSON() (any, error) {
+	var decoded any
+	if err := json.Unmarshal([]byte(r.body), &decoded); err != nil {
+		return nil, fmt.Errorf("HTTP\\Response: json: %w", err)
+	}
+	return decoded, nil
+}

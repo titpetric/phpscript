@@ -4,6 +4,7 @@ import (
 	"net"
 	"net/http"
 
+	"github.com/titpetric/phpscript/internal/httpserve"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib/go/gobind"
 )
@@ -27,11 +28,11 @@ func init() {
 				if err != nil {
 					return err
 				}
-				return serve(rt.Context(), listener, handler)
+				return httpserve.Serve(rt.Context(), listener, handler)
 			}).
 			// Runtime\Go\Net\HTTP\Serve answers requests on $listener with $handler until the run ends.
 			Bind("Serve", func(listener net.Listener, handler http.Handler) error {
-				return serve(rt.Context(), listener, handler)
+				return httpserve.Serve(rt.Context(), listener, handler)
 			}).
 			// Runtime\Go\Net\HTTP\StatusText returns the text of status code $code, or the empty string.
 			Bind("StatusText", http.StatusText).

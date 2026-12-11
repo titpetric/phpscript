@@ -20,7 +20,6 @@ type stmtSlot struct {
 	entry *coverStmt
 }
 
-// stmtKey returns the pointer word of a statement interface.
 func stmtKey(s model.Stmt) uintptr {
 	return (*[2]uintptr)(unsafe.Pointer(&s))[1]
 }
@@ -31,12 +30,10 @@ var hashMul64 uint64 = 0x9e3779b97f4a7c15
 // hashMul is hashMul64 cut to the pointer width.
 var hashMul = uintptr(hashMul64)
 
-// tableHash spreads the aligned pointer over the table's low bits.
 func tableHash(key, mask uintptr) uintptr {
 	return ((key >> 3) * hashMul) & mask
 }
 
-// get returns the entry a statement's pointer holds, or nil.
 func (t *stmtTable) get(key uintptr) *coverStmt {
 	if t.mask == 0 {
 		return nil
@@ -52,7 +49,6 @@ func (t *stmtTable) get(key uintptr) *coverStmt {
 	}
 }
 
-// put records an entry under a statement's pointer and keeps the entry there.
 func (t *stmtTable) put(stmt model.Stmt, entry *coverStmt) {
 	key := stmtKey(stmt)
 	if t.mask == 0 || (t.count+1)*2 > len(t.slots) {
@@ -71,7 +67,6 @@ func (t *stmtTable) put(stmt model.Stmt, entry *coverStmt) {
 	}
 }
 
-// grow doubles the table and rehashes the entries it holds.
 func (t *stmtTable) grow() {
 	size := len(t.slots) * 2
 	if size < 16 {
@@ -88,7 +83,6 @@ func (t *stmtTable) grow() {
 	}
 }
 
-// each calls fn for every entry in the table.
 func (t *stmtTable) each(fn func(*coverStmt)) {
 	for i := range t.slots {
 		if entry := t.slots[i].entry; entry != nil {

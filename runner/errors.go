@@ -44,8 +44,7 @@ type TimeLimitError struct {
 	Aborted bool
 }
 
-// Error says which of the two deadlines ended the script, because the client
-// leaving and the clock running out read the same to everything downstream.
+// Error says which of the two deadlines ended the script, because the client leaving and the clock running out read the same to everything downstream.
 func (e *TimeLimitError) Error() string {
 	if e.Aborted {
 		return "Script ended: the client closed the connection"
@@ -90,8 +89,7 @@ type ArgumentCountError struct {
 // ThrowableClass names the PHP class, implementing Throwable.
 func (e *ArgumentCountError) ThrowableClass() string { return "ArgumentCountError" }
 
-// Error is php's wording, and says "at most" since a binding spells PHP's
-// optional parameters as extra ones: too few arguments is legal and zero-padded.
+// Error is php's wording, and says "at most" since a binding spells PHP's optional parameters as extra ones: too few arguments is legal and zero-padded.
 func (e *ArgumentCountError) Error() string {
 	name := e.Name
 	if name == "" {

@@ -19,7 +19,6 @@ type Comment struct {
 	OwnLine bool
 }
 
-// flushComments writes every comment above line, or the rest when line is zero.
 func (p *printer) flushComments(line int) {
 	for p.nextComment < len(p.comments) {
 		c := p.comments[p.nextComment]
@@ -31,7 +30,6 @@ func (p *printer) flushComments(line int) {
 	}
 }
 
-// trailingComment appends a comment written after the code on line to that line.
 func (p *printer) trailingComment(line int) {
 	if line <= 0 || p.nextComment >= len(p.comments) {
 		return
@@ -45,7 +43,6 @@ func (p *printer) trailingComment(line int) {
 	p.lastLine = c.EndLine
 }
 
-// appendToLine adds text to the end of the line last written.
 func (p *printer) appendToLine(text string) {
 	out := p.buf.Bytes()
 	if len(out) == 0 || out[len(out)-1] != '\n' {
@@ -57,14 +54,12 @@ func (p *printer) appendToLine(text string) {
 	p.buf.WriteByte('\n')
 }
 
-// blankFor writes the blank line above line, none at a block's start.
 func (p *printer) blankFor(line int) {
 	if p.lastLine > 0 && line > p.lastLine+1 {
 		p.blank()
 	}
 }
 
-// comment writes one comment at the current indent, re-indenting a block comment's asterisks.
 func (p *printer) comment(c Comment) {
 	p.blankFor(c.Line)
 	lines := strings.Split(strings.ReplaceAll(c.Text, "\r\n", "\n"), "\n")
@@ -82,9 +77,7 @@ func (p *printer) comment(c Comment) {
 	p.afterComment = true
 }
 
-// CollectComments returns every comment of src in source order, with the lines
-// it occupied and whether it stood on a line alone. The AST holds no comments.
-// This keeps them in a file the formatter rewrites.
+// CollectComments returns every comment of src in source order, with the lines it occupied and whether it stood on a line alone. The AST holds no comments.
 func CollectComments(src string) []Comment {
 	var out []Comment
 	offset := 0
@@ -111,7 +104,6 @@ func CollectComments(src string) []Comment {
 	return out
 }
 
-// trimOpenTag returns the prefix before a comment, with an open tag removed.
 func trimOpenTag(prefix string) string {
 	trimmed := strings.TrimSpace(prefix)
 	for _, tag := range []string{"<?php", "<?=", "<?"} {

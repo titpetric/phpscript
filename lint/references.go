@@ -7,7 +7,6 @@ import (
 	"github.com/titpetric/phpscript/modelutil"
 )
 
-// lintReferences reports the `&` markers outside foreach, which alias nothing.
 func lintReferences(file string, prog *model.Program, out *[]Diagnostic) {
 	w := &astWalker{prog: prog}
 	byRefDecl := func(fallback model.Stmt, fn *model.FuncDecl, name string) {
@@ -55,7 +54,6 @@ func lintReferences(file string, prog *model.Program, out *[]Diagnostic) {
 	w.walk(prog.Stmts)
 }
 
-// lintChainedAssign reports `$a = $b = value`, which may share an array handle.
 func lintChainedAssign(file string, n *model.Assign, out *[]Diagnostic) {
 	chained, ok := modelutil.UnwrapParenthesized(n.Value).(*model.AssignExpr)
 	if !ok {
@@ -71,7 +69,6 @@ func lintChainedAssign(file string, n *model.Assign, out *[]Diagnostic) {
 	})
 }
 
-// chainedValue returns the final value of an assignment chain.
 func chainedValue(n *model.AssignExpr) model.Expr {
 	v := modelutil.UnwrapParenthesized(n.Value)
 	for {
@@ -89,7 +86,6 @@ func chainedValue(n *model.AssignExpr) model.Expr {
 	}
 }
 
-// isScalarLiteral reports a literal value no other name can share.
 func isScalarLiteral(e model.Expr) bool {
 	switch v := e.(type) {
 	case *model.Interp:

@@ -32,8 +32,6 @@ type loopReport struct {
 	Results []loopResult `json:"results"`
 }
 
-// loopTree writes the one fixture the loop options run and makes its directory
-// the working directory.
 func loopTree(t *testing.T) {
 	t.Helper()
 	writeTree(t, map[string]string{
@@ -41,7 +39,6 @@ func loopTree(t *testing.T) {
 	})
 }
 
-// runLoopJSON runs the loop fixture with JSON on stdout and returns the report.
 func runLoopJSON(t *testing.T, opts pkg.Options) loopReport {
 	t.Helper()
 	opts.JSON = true
@@ -71,7 +68,6 @@ func runLoopJSON(t *testing.T, opts pkg.Options) loopReport {
 	return report
 }
 
-// TestRunFixtureCount covers --count: one fixture runs N times in one result.
 func TestRunFixtureCount(t *testing.T) {
 	loopTree(t)
 	report := runLoopJSON(t, pkg.Options{Count: 5})
@@ -88,8 +84,6 @@ func TestRunFixtureCount(t *testing.T) {
 	}
 }
 
-// TestRunFixtureTime covers --time: the fixture repeats until the duration
-// passes and the report prints the latency percentiles it collected.
 func TestRunFixtureTime(t *testing.T) {
 	loopTree(t)
 	const benchTime = 50 * time.Millisecond
@@ -107,8 +101,6 @@ func TestRunFixtureTime(t *testing.T) {
 	}
 }
 
-// TestRunFixtureSingleByDefault covers a run naming neither --count nor --time:
-// the fixture runs once.
 func TestRunFixtureSingleByDefault(t *testing.T) {
 	loopTree(t)
 	report := runLoopJSON(t, pkg.Options{})
@@ -118,8 +110,6 @@ func TestRunFixtureSingleByDefault(t *testing.T) {
 	}
 }
 
-// TestRunFixtureProfile covers --profile: the report prints the per-op
-// allocation counters for a repeated run.
 func TestRunFixtureProfile(t *testing.T) {
 	loopTree(t)
 	report := runLoopJSON(t, pkg.Options{Count: 3, Profile: true})
@@ -130,8 +120,6 @@ func TestRunFixtureProfile(t *testing.T) {
 	}
 }
 
-// TestRunFixtureSamples covers --count with --time: the benchmark emits one
-// sample per counted run, each measured for the duration.
 func TestRunFixtureSamples(t *testing.T) {
 	loopTree(t)
 	const (

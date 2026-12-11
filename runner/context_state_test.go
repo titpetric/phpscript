@@ -9,7 +9,6 @@ import (
 	"github.com/titpetric/phpscript/runner"
 )
 
-// TestContextState covers a restored request returning the runtime's lifecycle context.
 func TestContextState(t *testing.T) {
 	t.Parallel()
 	rt := testutil.Runtime(t, io.Discard, runner.Options{})

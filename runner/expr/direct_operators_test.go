@@ -8,11 +8,6 @@ import (
 	"github.com/titpetric/phpscript/runner/expr"
 )
 
-// TestDirectCompileOperators covers the operator and interpolation
-// sub-compilers. An arithmetic operator resolves through the Arith helper,
-// `&&` and `||` short-circuit, unary `+` is the numeric cast 0 + $x through
-// Arith, and the interpolation parts write to one builder. An operator
-// outside a table is a compile error.
 func TestDirectCompileOperators(t *testing.T) {
 	t.Parallel()
 
@@ -40,8 +35,6 @@ func TestDirectCompileOperators(t *testing.T) {
 			t.Errorf("Run() = %#v, want 5", value)
 		}
 
-		// The right operand is a call into the base env and evaluating it without
-		// a base entry errors: a short-circuited `&&` never reaches it.
 		decided := &model.Binary{
 			Op:    "&&",
 			Left:  &model.Lit{Value: false},
@@ -64,9 +57,6 @@ func TestDirectCompileOperators(t *testing.T) {
 		}
 	})
 
-	// `!` reads the Truthy helper, `-` the Negate helper, unary `+` is the
-	// numeric cast 0 + $x through Arith, and an operator outside the table is a
-	// compile error.
 	t.Run("unary", func(t *testing.T) {
 		helpers := &expr.Helpers{
 			Truthy: func(v any) bool { return v == true },
@@ -103,9 +93,6 @@ func TestDirectCompileOperators(t *testing.T) {
 		}
 	})
 
-	// The parts write to one builder and the result allocates once. A lone
-	// literal part is the whole result. A literal without parts is the empty
-	// string.
 	t.Run("interpolation", func(t *testing.T) {
 		helpers := &expr.Helpers{
 			Str: func(v any) string { return fmt.Sprint(v) },

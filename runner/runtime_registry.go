@@ -64,7 +64,6 @@ func (rt *Runtime) UnsetEnv(name string) {
 	delete(rt.Env, name)
 }
 
-// ownEnv makes Env this program's to write.
 func (rt *Runtime) ownEnv() {
 	if rt.envShared && rt.frozenEnv != nil {
 		rt.Env = maps.Clone(rt.frozenEnv)
@@ -72,8 +71,7 @@ func (rt *Runtime) ownEnv() {
 	}
 }
 
-// SetConst registers a PHP constant. A constant is visible in all scopes,
-// unlike a global, which PHP confines to the global scope.
+// SetConst registers a PHP constant. A constant is visible in all scopes, unlike a global, which PHP confines to the global scope.
 func (rt *Runtime) SetConst(name string, val any) {
 	if rt.constsShared && rt.frozenConsts != nil {
 		rt.constants = maps.Clone(rt.frozenConsts)
@@ -93,7 +91,6 @@ func (rt *Runtime) Const(name string) (any, bool) {
 	return v, ok
 }
 
-// entrypointConst answers __FILE__ and __DIR__ for source lacking a file, not from constants.
 func (rt *Runtime) entrypointConst(name string) (any, bool) {
 	if rt.entrypoint == "" {
 		return nil, false
@@ -118,8 +115,7 @@ func (rt *Runtime) RegisterFunc(name string, fn any) {
 	rt.funcsFold[foldName(name)] = entry
 }
 
-// LookupFunc returns the host function registered for name. A PHP user-defined
-// function resolves too, as whatever callable the runtime stored for it.
+// LookupFunc returns the host function registered for name. A PHP user-defined function resolves too, as whatever callable the runtime stored for it.
 func (rt *Runtime) LookupFunc(name string) (any, bool) {
 	if entry, ok := rt.funcs[name]; ok {
 		return entry.fn, true
@@ -145,7 +141,6 @@ func (rt *Runtime) lookupFunc(name string) (any, bool) {
 	return nil, false
 }
 
-// lookupEntry resolves a function-table entry by exact then folded name.
 func (rt *Runtime) lookupEntry(name string) (*funcEntry, bool) {
 	if entry, ok := rt.funcs[name]; ok {
 		return entry, true
@@ -159,8 +154,7 @@ func (rt *Runtime) lookupEntry(name string) (*funcEntry, bool) {
 	return nil, false
 }
 
-// DefinedFunctions returns stable snapshots of registered host/internal and
-// PHP user-defined function names.
+// DefinedFunctions returns stable snapshots of registered host/internal and PHP user-defined function names.
 func (rt *Runtime) DefinedFunctions() (internal, user []string) {
 	for name := range rt.funcs {
 		if _, ok := rt.userFns[name]; ok {
@@ -179,9 +173,7 @@ func (rt *Runtime) DefinedConstants() map[string]any {
 	return maps.Clone(rt.constants)
 }
 
-// DeclaredClasses returns the names of PHP classes and host-backed constructor
-// classes available to the runtime. PHP does not guarantee ordering;
-// phpscript sorts the snapshot for deterministic diagnostics.
+// DeclaredClasses returns the names of PHP classes and host-backed constructor classes available to the runtime. PHP does not guarantee ordering; phpscript sorts the snapshot for deterministic diagnostics.
 func (rt *Runtime) DeclaredClasses() []string {
 	names := make(map[string]struct{}, len(rt.classes)+len(rt.constructors))
 	for name := range rt.classes {
@@ -200,9 +192,7 @@ func (rt *Runtime) DeclaredClasses() []string {
 	return out
 }
 
-// PHPInfo prints a compact phpinfo-style text report for the phpscript
-// runtime. It reports runtime facts and omits the PHP extensions phpscript
-// lacks.
+// PHPInfo prints a compact phpinfo-style text report for the phpscript runtime. It reports runtime facts and omits the PHP extensions phpscript lacks.
 func (rt *Runtime) PHPInfo() error {
 	internal, user := rt.DefinedFunctions()
 	_, err := fmt.Fprintf(rt.Output(), "phpscript\n\nRuntime => phpscript\nSAPI => %s\nGo Version => %s\nOperating System => %s\nArchitecture => %s\nInclude Path => %s\nWorking Directory => %s\nInternal Functions => %d\nUser Functions => %d\nDeclared Classes => %d\nDefined Constants => %d\n",
@@ -240,7 +230,6 @@ func (rt *Runtime) RegisterClass(c *model.Class) {
 }
 
 // RegisterAutoloader appends or prepends a callback to the SPL autoload queue.
-// The callback receives a fully-qualified class name without a leading slash.
 func (rt *Runtime) RegisterAutoloader(callback any, prepend bool) {
 	if prepend {
 		rt.autoloaders = append([]any{callback}, rt.autoloaders...)
@@ -259,8 +248,7 @@ func (rt *Runtime) SetIncludePath(value string) string {
 // IncludePath returns the current SPL include path.
 func (rt *Runtime) IncludePath() string { return rt.includePath }
 
-// ClassExists reports whether a PHP or host-backed class exists. If autoload is
-// true, the prelude and the registered autoloaders run for a missing class.
+// ClassExists reports whether a PHP or host-backed class exists. If autoload is true, the prelude and the registered autoloaders run for a missing class.
 func (rt *Runtime) ClassExists(name string, autoload bool) (bool, error) {
 	name = strings.TrimPrefix(name, "\\")
 	if rt.hasClass(name) {
@@ -279,7 +267,6 @@ func (rt *Runtime) ClassExists(name string, autoload bool) (bool, error) {
 }
 
 // MethodExists reports whether a declared PHP class has a method of the same name.
-// It answers only for interpreted classes, and not for host-backed classes.
 func (rt *Runtime) MethodExists(class, method string) bool {
 	decl, ok := rt.lookupClass(strings.TrimPrefix(class, "\\"))
 	if !ok {
@@ -317,7 +304,6 @@ func (rt *Runtime) lookupClass(name string) (*model.Class, bool) {
 // stdClassFold holds the key stdClass answers under when no class declares that name.
 var stdClassFold = foldName(model.StdClass().Name)
 
-// lookupInterface resolves an interface by exact then folded name.
 func (rt *Runtime) lookupInterface(name string) (*model.InterfaceDecl, bool) {
 	if id, ok := rt.interfaces[name]; ok {
 		return id, true
@@ -326,9 +312,7 @@ func (rt *Runtime) lookupInterface(name string) (*model.InterfaceDecl, bool) {
 	return id, ok
 }
 
-// InterfaceExists reports whether the interface table holds name. If autoload
-// is true, the registered autoloaders run for a missing one; composer's
-// autoloader maps interfaces and classes through the same PSR-4 table.
+// InterfaceExists reports whether the interface table holds name. If autoload is true, the registered autoloaders run for a missing one; composer's autoloader maps interfaces and classes through the same PSR-4 table.
 func (rt *Runtime) InterfaceExists(name string, autoload bool) (bool, error) {
 	name = strings.TrimPrefix(name, "\\")
 	if _, ok := rt.lookupInterface(name); ok {

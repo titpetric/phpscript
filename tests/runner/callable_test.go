@@ -10,11 +10,6 @@ import (
 	"github.com/titpetric/phpscript/stdlib"
 )
 
-// runScript runs src on an interpreter runtime with the standard library
-// registered and returns the script's printed output and the run error. entry
-// names
-// a declared function to call after the file has run, for a source that declares
-// and executes nothing.
 func runScript(t *testing.T, src, entry string) (string, error) {
 	t.Helper()
 	program, err := parser.Parse(src)
@@ -34,9 +29,6 @@ func runScript(t *testing.T, src, entry string) (string, error) {
 	return out.String(), runErr
 }
 
-// A first-class callable resolves the same names a call resolves. A host static
-// registered under the whole spelling answers, `self::` resolves against the
-// enclosing method. A bound method keeps its receiver.
 func TestFirstClassCallableResolution(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -61,9 +53,6 @@ func TestFirstClassCallableResolution(t *testing.T) {
 			want: "changed",
 		},
 		{
-			// An unqualified name inside a namespace resolves there first and then
-			// globally, the fallback a call takes. A namespaced file may only
-			// declare. This case takes the callable inside a function.
 			name:  "a namespaced name falls back to the global function",
 			src:   "<?php\nnamespace App;\n\nfunction pick() { $f = strtoupper(...); echo $f(\"ab\"); }\n",
 			want:  "AB",
@@ -83,9 +72,6 @@ func TestFirstClassCallableResolution(t *testing.T) {
 	}
 }
 
-// A first-class callable that names nothing reports the error where a script
-// takes the value, not where a call would run, with the message a direct call
-// reports.
 func TestFirstClassCallableErrors(t *testing.T) {
 	t.Parallel()
 	tests := []struct {

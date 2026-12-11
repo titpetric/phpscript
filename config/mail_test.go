@@ -5,16 +5,9 @@ import (
 	"testing"
 
 	"github.com/titpetric/phpscript/config"
-	"github.com/titpetric/phpscript/stdlib/ps/mail"
+	mail "github.com/titpetric/phpscript/stdlib/ps"
 )
 
-// TestMail_Validate covers the check every configured server passes before
-// a command runs. A credential the operator got wrong fails the command. The
-// first delivery never fails: on a site whose only sender is a @schedule job,
-// that delivery is the middle of the night.
-//
-// The check walks names in sorted order. A file with two bad servers reports
-// the same error on every run.
 func TestMail_Validate(t *testing.T) {
 	t.Parallel()
 	good := mail.Config{Host: "mail.example.com", From: "noreply@example.com"}
@@ -65,13 +58,6 @@ func TestMail_Validate(t *testing.T) {
 	})
 }
 
-// TestValidateMailDeclaration covers the refusal a flat mail block gets ahead
-// of the typed decode. The generic map is the only place the difference is still
-// visible. A typed decode can report that a string is not a struct, which names
-// neither key nor fix.
-//
-// The check walks keys in the order flatMailKeys lists. It walks names in
-// sorted order. One file fails on one line every time.
 func TestValidateMailDeclaration(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {
@@ -132,9 +118,6 @@ func TestValidateMailDeclaration(t *testing.T) {
 	}
 }
 
-// TestValidateMailDeclaration_flatKeyOrder covers the key the refusal names
-// when a flat block sets four. flatMailKeys fixes the order and the refusal
-// names host ahead of password whatever order the decoder walked the map in.
 func TestValidateMailDeclaration_flatKeyOrder(t *testing.T) {
 	t.Parallel()
 	declared := map[string]any{"mail": map[string]any{

@@ -5,7 +5,6 @@ import (
 	"strings"
 )
 
-// signature converts a function type to PHP parameters and results, without context.
 func signature(ft *ast.FuncType) ([]Param, []string) {
 	params := []Param{}
 	if ft.Params != nil {
@@ -40,7 +39,6 @@ func signature(ft *ast.FuncType) ([]Param, []string) {
 	return dedupeParams(params), results
 }
 
-// astParam renders func(any) parameters as &$name, other funcs as callable.
 func astParam(name string, t ast.Expr) Param {
 	p := Param{Name: paramName(name)}
 	if ell, ok := t.(*ast.Ellipsis); ok {
@@ -62,7 +60,6 @@ func astParam(name string, t ast.Expr) Param {
 	return p
 }
 
-// paramName converts a Go parameter name to PHP spelling, leaving _ alone.
 func paramName(name string) string {
 	if name == "" || name == "_" {
 		return "unused"
@@ -70,7 +67,6 @@ func paramName(name string) string {
 	return camelToSnake(name)
 }
 
-// isCallbackName reports whether a parameter name marks an untyped value as a callable.
 func isCallbackName(name string) bool {
 	switch name {
 	case "fn", "cmp", "callback", "callable":
@@ -79,7 +75,6 @@ func isCallbackName(name string) bool {
 	return false
 }
 
-// isRefSetter matches func(any), the wrapper the runner passes for a by-reference argument.
 func isRefSetter(ft *ast.FuncType) bool {
 	if ft.Results != nil && len(ft.Results.List) > 0 {
 		return false
@@ -94,7 +89,6 @@ func isRefSetter(ft *ast.FuncType) bool {
 	return phpTypeAST(field.Type) == "mixed"
 }
 
-// isContextContext matches the context.Context selector.
 func isContextContext(t ast.Expr) bool {
 	sel, ok := t.(*ast.SelectorExpr)
 	if !ok {
@@ -104,7 +98,6 @@ func isContextContext(t ast.Expr) bool {
 	return ok && pkg.Name == "context" && sel.Sel.Name == "Context"
 }
 
-// phpTypeAST maps a Go type expression to the PHP type a script sees.
 func phpTypeAST(t ast.Expr) string {
 	switch v := t.(type) {
 	case *ast.Ident:
@@ -139,7 +132,6 @@ func phpTypeAST(t ast.Expr) string {
 	return "mixed"
 }
 
-// phpTypeName maps a Go basic type name to PHP's.
 func phpTypeName(name string) string {
 	switch name {
 	case "string":
@@ -158,7 +150,6 @@ func phpTypeName(name string) string {
 	return "mixed"
 }
 
-// areaName derives a subsection title from the function name, empty for Register.
 func areaName(fn string) string {
 	rest := strings.TrimPrefix(fn, "register")
 	if rest == fn || rest == "" {
@@ -167,7 +158,6 @@ func areaName(fn string) string {
 	return strings.ReplaceAll(camelToSnake(rest), "_", " ")
 }
 
-// recvTypeName returns the receiver's type name, without a pointer star.
 func recvTypeName(t ast.Expr) string {
 	if star, ok := t.(*ast.StarExpr); ok {
 		t = star.X
@@ -178,7 +168,6 @@ func recvTypeName(t ast.Expr) string {
 	return ""
 }
 
-// funcResultTypeName returns the type name of a declaration's first result.
 func funcResultTypeName(decl *ast.FuncDecl) string {
 	if decl.Type.Results == nil || len(decl.Type.Results.List) == 0 {
 		return ""

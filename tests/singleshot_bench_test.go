@@ -6,7 +6,6 @@ import (
 	harness "github.com/titpetric/phpscript/tests"
 )
 
-// benchFixture loads one fixture by path for the single-shot benchmarks below.
 func benchFixture(b *testing.B, path string) *harness.Fixture {
 	b.Helper()
 	fixtures, err := harness.FindFixtures([]string{path})
@@ -20,11 +19,6 @@ func benchFixture(b *testing.B, path string) *harness.Fixture {
 	return nil
 }
 
-// The single-shot benchmarks measure the cost of one cold `phpscript test` run
-// per fixture and engine. Cache scope off builds fresh caches per iteration,
-// plus a fresh runtime. An iteration is a first run, compile included. The
-// parsed AST stays cached on the fixture, as it does for both engines in the
-// harness.
 func benchSingleShot(b *testing.B, path string, runner harness.Runner) {
 	fx := benchFixture(b, path)
 	fx.SetCacheScope("off")

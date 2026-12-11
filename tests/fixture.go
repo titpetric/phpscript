@@ -74,7 +74,6 @@ func (f *Fixture) SetRootFS(root fs.FS) {
 	f.rootFS = root
 }
 
-// sourceName names the file the runtime reads, keeping the whole path for __DIR__.
 func (f *Fixture) sourceName() string {
 	name := fsName(filepath.ToSlash(f.Path))
 	// A .php fixture is already a file the runtime can open, with a name the
@@ -85,7 +84,6 @@ func (f *Fixture) sourceName() string {
 	return name + ".php"
 }
 
-// fsName turns a caller-spelled path into an fs.FS path.
 func fsName(p string) string {
 	p = path.Clean(p)
 	p = strings.TrimPrefix(p, "/")
@@ -98,7 +96,6 @@ func fsName(p string) string {
 	return p
 }
 
-// sourceFS lays the fixture bodies over root, above the application files.
 func (f *Fixture) sourceFS(root fs.FS) fs.FS {
 	sources := f.sources
 	if sources == nil {
@@ -133,8 +130,7 @@ func (f *Fixture) Coverage() *coverage.Collector {
 	return f.coverage
 }
 
-// RootDir returns the directory a fixture's includes resolve in and the php
-// runner runs in: the fixture's folder, or the folder named with `root:`.
+// RootDir returns the directory a fixture's includes resolve in and the php runner runs in: the fixture's folder, or the folder named with `root:`.
 func (f *Fixture) RootDir() string {
 	dir := filepath.Dir(f.Path)
 	if f.Root == "" {
@@ -143,7 +139,6 @@ func (f *Fixture) RootDir() string {
 	return filepath.Join(dir, f.Root)
 }
 
-// realRoot reports whether the fixture named a directory on disk.
 func (f *Fixture) realRoot() bool {
 	return f.Root != "" || f.appRoot != ""
 }
@@ -168,7 +163,6 @@ func (u unionFS) Open(name string) (fs.File, error) {
 	return nil, firstErr
 }
 
-// includePrelude includes the --include files before the body, skipping a missing one.
 func (f *Fixture) includePrelude(rt *runner.Runtime) error {
 	for _, name := range f.includes {
 		clean := strings.TrimPrefix(path.Clean(filepath.ToSlash(name)), "/")
@@ -182,7 +176,6 @@ func (f *Fixture) includePrelude(rt *runner.Runtime) error {
 	return nil
 }
 
-// runnerOptions returns the fixture's options with the harness-owned fields filled in.
 func (f *Fixture) runnerOptions() runner.Options {
 	options := f.Options
 	if f.Runtime != "" {

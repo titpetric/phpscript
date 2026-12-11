@@ -16,8 +16,8 @@ import (
 	"github.com/titpetric/phpscript/model"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
-	"github.com/titpetric/phpscript/stdlib/ps/database"
-	"github.com/titpetric/phpscript/stdlib/ps/mail"
+	database "github.com/titpetric/phpscript/stdlib/ps"
+	mail "github.com/titpetric/phpscript/stdlib/ps"
 )
 
 // SuiteFile is the file a directory of fixtures configures itself with, the
@@ -62,8 +62,7 @@ func LoadSuite(dir string, base config.Config, forbidden bool) (*Suite, error) {
 	return loadSuite(os.DirFS(dir), dir, filepath.Join(dir, SuiteFile), base, forbidden)
 }
 
-// LoadSuiteFS is LoadSuite for a directory inside root, for a tree that is not
-// on disk. The Go tests read their embedded fixtures this way.
+// LoadSuiteFS is LoadSuite for a directory inside root.
 func LoadSuiteFS(root fs.FS, dir string, base config.Config) (*Suite, error) {
 	sub, err := fs.Sub(root, dir)
 	if err != nil {
@@ -89,9 +88,7 @@ func loadSuite(root fs.FS, dir, filename string, base config.Config, forbidden b
 	}, nil
 }
 
-// Provider answers the connections the fixtures this suite root governs resolve:
-// those declared under env, or the process environment when the suite
-// declared none. No fixture can reach a database its folder did not name.
+// Provider answers the connections the fixtures this suite root governs resolve.
 func (s *Suite) Provider() model.DatabaseProvider {
 	if s == nil {
 		return nil
@@ -105,10 +102,7 @@ func (s *Suite) Provider() model.DatabaseProvider {
 	return s.provider
 }
 
-// Mail answers the mail servers the fixtures this suite root governs send
-// through: those declared by the suite, or nothing, the rule a virtual host
-// already follows. A fixture run delivers nothing - construction is a name
-// lookup. The names drive the fixtures.
+// Mail answers the mail servers the fixtures this suite root governs send through.
 func (s *Suite) Mail() model.MailProvider {
 	if s == nil {
 		return nil
@@ -130,8 +124,7 @@ func (s *Suite) Include() string {
 	return s.Config.Test.Include
 }
 
-// Excluded reports whether path is inside a directory test.exclude names,
-// resolved from the suite root.
+// Excluded reports whether path is inside a directory test.exclude names.
 func (s *Suite) Excluded(path string) bool {
 	if s == nil {
 		return false
@@ -144,7 +137,6 @@ func (s *Suite) Excluded(path string) bool {
 	return false
 }
 
-// underDir reports whether path is dir itself or a file below it.
 func underDir(dir, path string) bool {
 	dir, err := filepath.Abs(dir)
 	if err != nil {
@@ -177,12 +169,7 @@ func (s *Suite) Teardown() string {
 	return s.Config.Test.Hooks.Teardown
 }
 
-// RunHook executes one hook file on a runtime built like a fixture in this
-// suite root: the standard library rooted at the suite, the host bindings the
-// fixtures use, and the suite's own connections.
-//
-// The suite root is the runtime's filesystem. A hook names its migrations
-// relative to itself, as an application does.
+// RunHook executes one hook file on a runtime built like a fixture.
 func (s *Suite) RunHook(ctx context.Context, file string, out io.Writer) error {
 	clean := path.Clean(filepath.ToSlash(file))
 
@@ -228,10 +215,7 @@ func (s *Suite) RunHook(ctx context.Context, file string, out io.Writer) error {
 	return nil
 }
 
-// RunSetup runs the setup hooks of every suite, outermost first, and stops at
-// the first failure. A suite that lays down no state leaves its fixtures
-// nothing to assert. The run fails once, before a fixture executes,
-// and reports the missing table once.
+// RunSetup runs the setup hooks of every suite, outermost first.
 func RunSetup(ctx context.Context, suites []*Suite, out io.Writer) error {
 	for _, suite := range suites {
 		hook := suite.Setup()
@@ -246,9 +230,6 @@ func RunSetup(ctx context.Context, suites []*Suite, out io.Writer) error {
 }
 
 // RunTeardown runs the teardown hooks in reverse, whatever the fixtures did.
-//
-// Every hook runs, and the error list holds every failure, without stopping at
-// the first. The suites are independent; a caller learns about each.
 func RunTeardown(ctx context.Context, suites []*Suite, out io.Writer) error {
 	var failures []error
 	for i := len(suites) - 1; i >= 0; i-- {

@@ -14,7 +14,7 @@ Tests are black box. Every `_test.go` declares the external package, `parser_tes
 
 One subject takes one test function named for it, `TestNameService`, with a struct of the same name holding the inputs and subtests for the cases. A second function over the same subject splits one contract and reads as two.
 
-`.splint.yml` caps a file at 400 lines and names four paths that cap higher. A test file cannot split freely. `pairing/orphan` wants `foo_test.go` beside `foo.go`. One source file's whole contract lands in a single test file. Its inputs and failure messages run longer than the code they cover. `parser/*.go` covers one subject, the grammar. A split by line count would put the statement that opens a block in one file and the statement that closes it in another. `flatstack/engine/*.go` holds the instruction set and the loop that runs it. That loop over the switch of every opcode keeps it quick. `model/ast.go` holds the node set the parser writes. Both engines read it. `grouping/filename` exempts a file that compiles by itself, which this one does, unlike a split file. The choice stands between fifty six-line files and this one. This fifth entry argues the point separately.
+`.splint.yml` caps a file at 400 lines and names four paths that cap higher. A test file cannot split freely. `pairing/orphan` wants `foo_test.go` beside `foo.go`. One source file's whole contract lands in a single test file. Its inputs and failure messages run longer than the code they cover. `parser/*.go` covers one subject, the grammar. A split by line count would put the statement that opens a block in one file and the statement that closes it in another. `flatstack/engine/*.go` holds the instruction set and the loop that runs it. That loop over the switch of every opcode keeps it quick. The model package holds the node set the parser writes. Both engines read it. `grouping/filename` exempts a file that compiles by itself, which this one does, unlike a split file. The choice stands between fifty six-line files and this one. This fifth entry argues the point separately.
 
 A fixture does two jobs and must do both:
 
@@ -64,7 +64,7 @@ A fixture area can name connections too. [`tests/fixtures/scaffold`](../tests/fi
 
 ### Storage binding
 
-[`NewStorage`](../tests/storage.go) constructs an isolated in-memory [`Storage`](../tests/storage.go) binding. Registering it as a constructor tests the complete Go-to-PHP bridge: automatic `context.Context` injection, methods, rich [`Record`](../tests/storage.go) return values, slices of records, and returned errors becoming PHP exceptions.
+`NewStorage` constructs an isolated in-memory `Storage` binding. Registering it as a constructor tests the complete Go-to-PHP bridge: automatic `context.Context` injection, methods, rich `Record` return values, slices of records, and returned errors becoming PHP exceptions.
 
 ```go
 rt.RegisterConstructor("Storage", testutil.NewStorage)
@@ -84,12 +84,12 @@ Each `new Storage` gets a new map. `get()` returns an error for a missing key, `
 
 ### Shared-memory binding
 
-The production [`core.SharedMemory`](../stdlib/ps/core/shared_memory.go) binding is also the test utility for state shared by otherwise independent runtimes, especially route requests. Create one value, place it in each runtime context, and register the standard library:
+The production `SharedMemory` binding is also the test utility for state shared by otherwise independent runtimes, especially route requests. Create one value, place it in each runtime context, and register the standard library:
 
 ```go
-shm := core.NewSharedMemory()
+shm := ps.NewSharedMemory()
 
-rt.SetContext(core.SharedMemoryContext(rt.Context(), shm))
+rt.SetContext(ps.SharedMemoryContext(rt.Context(), shm))
 stdlib.Register(rt)
 ```
 

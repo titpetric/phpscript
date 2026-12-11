@@ -24,7 +24,6 @@ type phpScan struct {
 	quote        byte
 }
 
-// alignTemplate re-indents src and applies the go runtime spelling to its code lines.
 func alignTemplate(src string, goRuntime bool) string {
 	lines := strings.Split(src, "\n")
 	var tags []string
@@ -112,7 +111,6 @@ func alignTemplate(src string, goRuntime bool) string {
 	return strings.Join(out, "\n") + "\n"
 }
 
-// nextCode answers the next line that holds anything.
 func nextCode(lines []string, i int) string {
 	for j := i + 1; j < len(lines); j++ {
 		if line := strings.TrimSpace(lines[j]); line != "" {
@@ -122,7 +120,6 @@ func nextCode(lines []string, i int) string {
 	return ""
 }
 
-// isAssignCallSource reports a call written directly beneath an assignment.
 func isAssignCallSource(prev, next string) bool {
 	if !strings.HasPrefix(prev, "$") || !strings.HasSuffix(strings.TrimSuffix(next, ";"), ")") {
 		return false
@@ -133,7 +130,6 @@ func isAssignCallSource(prev, next string) bool {
 	return strings.Contains(prev, " = ") || strings.HasSuffix(prev, " =")
 }
 
-// nestDepth answers the deeper of the PHP and markup depths.
 func nestDepth(phpNest, html int) int {
 	if phpNest > html {
 		return phpNest
@@ -141,12 +137,10 @@ func nestDepth(phpNest, html int) int {
 	return html
 }
 
-// startsPHP reports whether s opens a PHP block.
 func startsPHP(s string) bool {
 	return strings.HasPrefix(s, "<?php") || strings.HasPrefix(s, "<?=")
 }
 
-// isPHPInline reports whether s opens and closes PHP on a line alone.
 func isPHPInline(s string) bool {
 	if !startsPHP(s) {
 		return false
@@ -154,7 +148,6 @@ func isPHPInline(s string) bool {
 	return strings.Contains(phpCode(s), "?>")
 }
 
-// phpCode strips the opening tag from a line that starts with one.
 func phpCode(s string) string {
 	if rest, ok := strings.CutPrefix(s, "<?php"); ok {
 		return rest
@@ -162,7 +155,6 @@ func phpCode(s string) string {
 	return strings.TrimPrefix(s, "<?=")
 }
 
-// indentLine replaces the leading whitespace of line with depth tabs.
 func indentLine(depth int, line string) string {
 	if depth < 0 {
 		depth = 0
@@ -170,7 +162,6 @@ func indentLine(depth int, line string) string {
 	return strings.Repeat("\t", depth) + line
 }
 
-// leadingClosers counts the closing brackets a line starts with.
 func leadingClosers(s string) int {
 	n := 0
 	for n < len(s) {
@@ -184,7 +175,6 @@ func leadingClosers(s string) int {
 	return n
 }
 
-// code counts the nesting a PHP run opens, answering where `?>` ends it.
 func (s *phpScan) code(src string) (delta, closeAt int) {
 	closeAt = -1
 	lineComment := false
@@ -242,7 +232,6 @@ func (s *phpScan) code(src string) (delta, closeAt int) {
 	return delta, closeAt
 }
 
-// stripPHP replaces the inline PHP blocks of a line with spaces.
 func stripPHP(line string) string {
 	var b strings.Builder
 	for {
@@ -261,7 +250,6 @@ func stripPHP(line string) string {
 	}
 }
 
-// leadingClose reads `</tag>` at the start of s and answers what follows it.
 func leadingClose(s string) (name, rest string, ok bool) {
 	trimmed := strings.TrimLeft(s, " \t")
 	if !strings.HasPrefix(trimmed, "</") {
@@ -275,7 +263,6 @@ func leadingClose(s string) (name, rest string, ok bool) {
 	return name, trimmed[end+1:], name != ""
 }
 
-// scanTags applies the tags of one line to the open container stack.
 func scanTags(line string, tags []string) []string {
 	for i := 0; i < len(line); i++ {
 		if line[i] != '<' {
@@ -307,7 +294,6 @@ func scanTags(line string, tags []string) []string {
 	return tags
 }
 
-// tagName answers the element name a tag opens with.
 func tagName(s string) string {
 	s = strings.TrimSpace(s)
 	if i := strings.IndexAny(s, " \t\r\n/"); i >= 0 {

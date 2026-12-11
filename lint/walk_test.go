@@ -6,9 +6,6 @@ import (
 	"github.com/titpetric/phpscript/lint"
 )
 
-// docs/design.md documents global and extends as won't-builds that parse and
-// do nothing. The linter reports them before the behaviour goes wrong at a
-// distance.
 func TestFileReportsGlobalAndExtends(t *testing.T) {
 	t.Parallel()
 	src := `<?php
@@ -45,8 +42,6 @@ function f() {
 	}
 }
 
-// Interface extends widens the declaration contract, which instanceof does
-// follow and the interface form lints clean where the class form reports.
 func TestFileAcceptsInterfaceExtends(t *testing.T) {
 	t.Parallel()
 	src := "<?php\ninterface Reader {\n\tfunction get($key);\n}\ninterface Store extends Reader {\n\tfunction put($key, $value);\n}\n"
@@ -59,9 +54,6 @@ func TestFileAcceptsInterfaceExtends(t *testing.T) {
 	}
 }
 
-// A magic method other than __construct and __invoke is never called
-// implicitly (docs/design.md); a class relying on one holds dead code that
-// reads as if something depended on the method. Both run lint clean.
 func TestFileReportsMagicMethods(t *testing.T) {
 	t.Parallel()
 	src := `<?php
@@ -94,10 +86,6 @@ class Inject {
 	}
 }
 
-// The abstract modifier has nothing to mean without inheritance: the class
-// instantiates like any other and an abstract method's call returns null
-// where PHP declines the incomplete class. The linter reports both
-// spellings; a plain class with bodies lints clean.
 func TestFileReportsAbstract(t *testing.T) {
 	t.Parallel()
 	src := `<?php

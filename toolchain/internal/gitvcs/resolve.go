@@ -39,7 +39,6 @@ func Resolve(repo string) (ref, commit string, err error) {
 	return sha, sha, nil
 }
 
-// parseSymref reads `git ls-remote --symref` output: the default branch and its commit.
 func parseSymref(out string) (branch, sha string, err error) {
 	for _, line := range strings.Split(out, "\n") {
 		fields := strings.Fields(line)

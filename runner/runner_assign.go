@@ -13,13 +13,11 @@ import (
 // resolve through. The container a write lands in is assign_container.go,
 // and the writes that reach a binding's native Go value assign_go.go.
 
-// execAssign mutates a variable, property or array element through assignValue.
 func (rt *Runtime) execAssign(n *model.Assign, scope *Scope) error {
 	_, err := rt.assignValue(n.Target, n.Op, n.Value, scope)
 	return err
 }
 
-// assignValue stores value in target, returning the value now held.
 func (rt *Runtime) assignValue(target model.Expr, op string, value model.Expr, scope *Scope) (any, error) {
 	// `$a ??= b` reads the target once and stores only while it answers null:
 	// storing the value already there would write a string offset php leaves
@@ -94,7 +92,6 @@ func (rt *Runtime) assignValue(target model.Expr, op string, value model.Expr, s
 	}
 }
 
-// assignIndex stores value at one element, returning the element's value.
 func (rt *Runtime) assignIndex(tgt *model.Index, op string, value model.Expr, scope *Scope) (any, error) {
 	base, err := rt.container(tgt.Base, scope)
 	if err != nil {
@@ -142,7 +139,6 @@ func (rt *Runtime) assignIndex(tgt *model.Index, op string, value model.Expr, sc
 	return next, nil
 }
 
-// assignProp stores value in one property, returning the property's value.
 func (rt *Runtime) assignProp(tgt *model.PropAccess, op string, value model.Expr, scope *Scope) (any, error) {
 	base, err := rt.Eval(tgt.Base, scope)
 	if err != nil {
@@ -189,7 +185,6 @@ func bindConstructorID(target, value model.Expr, op string, result any) {
 	}
 }
 
-// propName resolves the property name of an access, the value `$obj->$name` supplying one.
 func (rt *Runtime) propName(tgt *model.PropAccess, scope *Scope) (string, error) {
 	if tgt.NameExpr == nil {
 		return tgt.Name, nil
@@ -201,7 +196,6 @@ func (rt *Runtime) propName(tgt *model.PropAccess, scope *Scope) (string, error)
 	return phpString(v), nil
 }
 
-// assignable reports whether e names storage a write can reach.
 func assignable(e model.Expr) bool {
 	switch modelutil.UnwrapParenthesized(e).(type) {
 	case *model.Var, *model.Index, *model.PropAccess, *model.StaticProp:
@@ -210,7 +204,6 @@ func assignable(e model.Expr) bool {
 	return false
 }
 
-// execUnset removes each target from its scope, array or bag, reporting no error for an absent one.
 func (rt *Runtime) execUnset(n *model.Unset, scope *Scope) error {
 	for _, target := range n.Targets {
 		switch tgt := modelutil.UnwrapParenthesized(target).(type) {
@@ -316,7 +309,6 @@ func (rt *Runtime) readLValue(target model.Expr, scope *Scope) (any, error) {
 	}
 }
 
-// assignTo writes an already-evaluated value into an lvalue under plain `=` semantics.
 func (rt *Runtime) assignTo(target model.Expr, val any, scope *Scope) error {
 	switch tgt := modelutil.UnwrapParenthesized(target).(type) {
 	case *model.Var:
@@ -362,7 +354,6 @@ func (rt *Runtime) assignTo(target model.Expr, val any, scope *Scope) error {
 	}
 }
 
-// applyAssignOp resolves a compound-assignment operator, reporting an error where the binary operator does.
 func applyAssignOp(op string, cur, rhs any) (any, error) {
 	switch op {
 	case "", "=", "[]=":

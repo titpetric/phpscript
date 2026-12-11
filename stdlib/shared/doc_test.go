@@ -6,11 +6,6 @@ import (
 	"github.com/titpetric/phpscript/stdlib/shared"
 )
 
-// TestPair covers one already-decoded form field. Multipart values and the
-// cookie header arrive decoded. A Pair holds the name and the value as they
-// are. parseKey reads the bracket path off the name afterwards: a name that
-// held `%5B` before decoding nests. A name that holds a literal bracket after
-// decoding nests too.
 func TestPair(t *testing.T) {
 	t.Parallel()
 	pairs := []shared.Pair{
@@ -27,11 +22,6 @@ func TestPair(t *testing.T) {
 	}
 }
 
-// TestParsePairs covers the entry point for input that arrives as something
-// other than a query string. Order is the order ParsePairs applies pairs in.
-// Two pairs naming one variable leave the last value. The last assignment
-// decides the shape: a scalar written over an array replaces the array. The limits are
-// php.ini's. The parse drops a name past the nesting limit whole.
 func TestParsePairs(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {
@@ -60,8 +50,6 @@ func TestParsePairs(t *testing.T) {
 			want:  "a=2",
 		},
 		{
-			// The dot inside the bracket survives as part of the key, and
-			// flatten joins a nested path with a separate dot.
 			name:  "a name is mangled at the top level alone",
 			pairs: []shared.Pair{{Name: "a.b", Value: "1"}, {Name: "e[f.g]", Value: "2"}},
 			want:  "a_b=1 e.f.g=2",
@@ -92,12 +80,6 @@ func TestParsePairs(t *testing.T) {
 	}
 }
 
-// TestFormDecodingIsOneImplementation covers the reason this package exists.
-// runner builds $_GET and $_POST; stdlib's parse_str() reads a string. Both go
-// through this decoder. The nested array a request produces matches what
-// parse_str() produces for the same bytes. Decoding runs before parseKey reads
-// the brackets. `k%5Ba%20b%5D=1` nests beneath the key `a b`. A plus in a
-// top-level name decodes to a space and mangles to an underscore.
 func TestFormDecodingIsOneImplementation(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {
@@ -115,8 +97,6 @@ func TestFormDecodingIsOneImplementation(t *testing.T) {
 		})
 	}
 
-	// The string form is the pair form with the splitting done: an `&` field
-	// lacking `=` is a name with an empty value. Both paths agree.
 	raw := shared.ParseStr("a&b=1", shared.Limits{})
 	pairs := shared.ParsePairs(shared.Limits{}, []shared.Pair{{Name: "a"}, {Name: "b", Value: "1"}})
 	if flatten(raw) != flatten(pairs) {

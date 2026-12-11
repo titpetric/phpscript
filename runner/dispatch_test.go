@@ -15,18 +15,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// This file pins the observable behaviour of the call-dispatch machinery
-// ahead of its consolidation into registration-time invokers: every test here
-// holds before and after that refactor and reaches Callable, the public API,
-// and the interpreter.
-//
-// The single lever is Go's type identity: the fast and reflect paths answer the
-// same for every shape. Calling the same behaviour through two spellings turns
-// "fast equals reflect" into an assertion.
-
-// Named counterparts of every signature the fast path covers. A value of one
-// of these types has the same underlying signature but a different dynamic
-// type, which sends it down the reflect path.
 type (
 	dispatchPinVarAnyRetAnyErr       func(...any) (any, error)
 	dispatchPinAnyRetAny             func(any) any
@@ -67,16 +55,10 @@ type (
 	dispatchPinStrRetFunc            func(string) func(any)
 )
 
-// dispatchPinErr is the error the error-returning probe bindings return
-// when asked to, and tests can watch both dispatch paths surface it.
 var dispatchPinErr = errors.New("dispatch pin: forced failure")
 
-// dispatchPinSink is the func value the func(string) func(any) probe returns.
-// Package-level so both dispatch paths return the identical value and the
-// comparison can be by pointer and not by an unobservable closure.
 var dispatchPinSink = func(any) {}
 
-// dispatchInvoke calls fn through the runtime's exported callable resolution.
 func dispatchInvoke(t *testing.T, r *rt.Runtime, fn any, args []any) (any, error) {
 	t.Helper()
 	call, ok := r.Callable(fn)
@@ -86,9 +68,6 @@ func dispatchInvoke(t *testing.T, r *rt.Runtime, fn any, args []any) (any, error
 	return call(args...)
 }
 
-// dispatchPinArgs spells out each argument as value and dynamic type. A
-// probe's return value records exactly what arrived at the binding: "65(string)"
-// proves the coercion of the int64, "<nil>(<nil>)" proves the padding arrives.
 func dispatchPinArgs(vs ...any) string {
 	parts := make([]string, len(vs))
 	for i, v := range vs {
@@ -97,12 +76,8 @@ func dispatchPinArgs(vs ...any) string {
 	return strings.Join(parts, ",")
 }
 
-// dispatchPinBoom reports whether a probe's argument asks it to fail.
 func dispatchPinBoom(v any) bool { return fmt.Sprint(v) == "boom" }
 
-// dispatchPinArray builds the array the *model.Array probes return, one
-// stringified element per argument. Two runs of the same probe build
-// structurally equal arrays.
 func dispatchPinArray(vs ...any) *model.Array {
 	arr := model.NewArraySize(len(vs))
 	for _, v := range vs {
@@ -111,9 +86,6 @@ func dispatchPinArray(vs ...any) *model.Array {
 	return arr
 }
 
-// dispatchPinEqual compares two dispatch results. Func results compare by type
-// and code pointer (DeepEqual calls all non-nil funcs unequal); everything
-// else, arrays included, compares structurally.
 func dispatchPinEqual(a, b any) bool {
 	av, bv := reflect.ValueOf(a), reflect.ValueOf(b)
 	if av.IsValid() && bv.IsValid() && av.Kind() == reflect.Func && bv.Kind() == reflect.Func {
@@ -122,11 +94,6 @@ func dispatchPinEqual(a, b any) bool {
 	return reflect.DeepEqual(a, b)
 }
 
-// Every signature the fast path recognises produces the same value and the
-// same error as the reflect path, for full calls, short calls (padding), nil
-// arguments, an int64 where a string parameter sits, and surplus arguments.
-// This is the contract a consolidated dispatcher must keep: which path a
-// call takes must never be observable from a script.
 func TestDispatchPinFastReflectParity(t *testing.T) {
 	t.Parallel()
 	r := mustNew(t, io.Discard, rt.Options{})
@@ -237,8 +204,6 @@ func TestDispatchPinFastReflectParity(t *testing.T) {
 			argSets: [][]any{{}},
 		},
 		{
-			// int64(7) and "7" comparing equal is the coercion pin: both
-			// parameters arrive as the string "7" on both paths.
 			name:    "func(string, string) bool",
 			fast:    func(a, b string) bool { return a == b },
 			slow:    dispatchPinStrStrRetBool(func(a, b string) bool { return a == b }),
@@ -381,9 +346,6 @@ func TestDispatchPinFastReflectParity(t *testing.T) {
 			argSets: [][]any{{}, {int64(65), "a", nil}},
 		},
 		{
-			// sprintf's shape. The error slot is what distinguishes it from
-			// the case above and the forced failure is the half that matters:
-			// a fast-path error has to surface exactly as the reflect path's.
 			name: "func(string, ...any) (string, error)",
 			fast: func(s string, rest ...any) (string, error) {
 				if s == "boom" {
@@ -400,8 +362,6 @@ func TestDispatchPinFastReflectParity(t *testing.T) {
 			argSets: [][]any{{}, {int64(65), "a", nil}, {"boom"}},
 		},
 		{
-			// The call coerces the variadic tail element by element: int64(1)
-			// arrives as "1", nil as "", true as "1", on both paths.
 			name: "func(string, ...string) string",
 			fast: func(s string, rest ...string) string {
 				return strings.Join(append([]string{s}, rest...), "+")
@@ -506,10 +466,6 @@ func TestDispatchPinFastReflectParity(t *testing.T) {
 			argSets: [][]any{{"a", int64(66)}, {"boom"}, {}},
 		},
 		{
-			// The fast case for this shape only fires when the second
-			// argument already is a bool; a missing or int64 second argument
-			// falls through to reflection, and both spellings must land the
-			// same way (padded false, or the same TypeError).
 			name: "func(string, bool) (any, error)",
 			fast: func(s string, b bool) (any, error) { return fmt.Sprintf("%s:%v", s, b), nil },
 			slow: dispatchPinStrBoolRetAnyErr(func(s string, b bool) (any, error) {
@@ -534,8 +490,6 @@ func TestDispatchPinFastReflectParity(t *testing.T) {
 				t.Fatalf("slow variant %v does not carry the fast variant's signature %v", slowType, fastType)
 			}
 			for i, args := range test.argSets {
-				// Each path gets its own copy: variadic dispatch aliases the
-				// argument slice into the binding.
 				fastV, fastErr := dispatchInvoke(t, r, test.fast, append([]any(nil), args...))
 				slowV, slowErr := dispatchInvoke(t, r, test.slow, append([]any(nil), args...))
 				if (fastErr == nil) != (slowErr == nil) {
@@ -545,10 +499,6 @@ func TestDispatchPinFastReflectParity(t *testing.T) {
 					t.Fatalf("args #%d %v: fast err %q, reflect err %q", i, args, fastErr, slowErr)
 				}
 				if fastErr != nil {
-					// The value beside a non-nil error is not pinned: every
-					// dispatch site discards it, and the paths disagree on it
-					// today (the fast case returns the binding's bool, the
-					// reflect path returns nil).
 					continue
 				}
 				if !dispatchPinEqual(fastV, slowV) {
@@ -559,10 +509,6 @@ func TestDispatchPinFastReflectParity(t *testing.T) {
 	}
 }
 
-// A call passing more arguments than the callable declares fails with an
-// ArgumentCountError holding the declared and passed counts, on both paths:
-// the check runs before dispatch. Direct invocation has no PHP name. Name
-// stays empty and the message says "call()".
 func TestDispatchPinArgumentCount(t *testing.T) {
 	t.Parallel()
 	r := mustNew(t, io.Discard, rt.Options{})
@@ -595,18 +541,14 @@ func TestDispatchPinArgumentCount(t *testing.T) {
 		})
 	}
 
-	// A variadic callable takes any surplus.
 	if _, err := dispatchInvoke(t, r, func(vs ...any) any { return len(vs) }, []any{1, 2, 3, 4, 5}); err != nil {
 		t.Fatalf("variadic surplus: %v", err)
 	}
 }
 
-// Fewer arguments than declared zero-pads: nil for an any parameter, "" for a
-// string parameter, on both paths.
 func TestDispatchPinArgumentPadding(t *testing.T) {
 	t.Parallel()
 	r := mustNew(t, io.Discard, rt.Options{})
-	// Fast shape: func(string) string with no arguments.
 	v, err := dispatchInvoke(t, r, func(s string) string { return "<" + s + ">" }, nil)
 	if err != nil {
 		t.Fatalf("fast: %v", err)
@@ -615,7 +557,6 @@ func TestDispatchPinArgumentPadding(t *testing.T) {
 		t.Fatalf("fast padded value = %#v, want %q", v, "<>")
 	}
 
-	// Reflect shape: three parameters, one argument.
 	v, err = dispatchInvoke(t, r, func(a string, b any, c string) string {
 		return fmt.Sprintf("%q/%v(%T)/%q", a, b, b, c)
 	}, []any{"a"})
@@ -627,14 +568,9 @@ func TestDispatchPinArgumentPadding(t *testing.T) {
 	}
 }
 
-// The reflect path coerces arguments to the declared parameter types: string
-// parameters render the value the way PHP does, time.Duration accepts Go's
-// duration syntax, and an unconvertible argument fails with a TypeError
-// naming the position and the PHP spellings of both types.
 func TestDispatchPinReflectCoercion(t *testing.T) {
 	t.Parallel()
 	r := mustNew(t, io.Discard, rt.Options{})
-	// Three string parameters keep the signature out of the fast switch.
 	v, err := dispatchInvoke(t, r, func(a, b, c string) string { return a + "|" + b + "|" + c }, []any{int64(65), 1.5, true})
 	if err != nil {
 		t.Fatalf("string coercion: %v", err)
@@ -643,7 +579,6 @@ func TestDispatchPinReflectCoercion(t *testing.T) {
 		t.Fatalf("string coercion = %#v, want %q", v, want)
 	}
 
-	// A Duration parameter parses a duration string, whitespace tolerated.
 	v, err = dispatchInvoke(t, r, func(d time.Duration) int64 { return int64(d / time.Minute) }, []any{" 30m "})
 	if err != nil {
 		t.Fatalf("duration: %v", err)
@@ -652,14 +587,12 @@ func TestDispatchPinReflectCoercion(t *testing.T) {
 		t.Fatalf("duration = %#v, want 30", v)
 	}
 
-	// A string a Duration parameter cannot parse is a TypeError, and panics nothing.
 	_, err = dispatchInvoke(t, r, func(d time.Duration) int64 { return 0 }, []any{"not a duration"})
 	var mismatch *rt.TypeError
 	if !errors.As(err, &mismatch) {
 		t.Fatalf("bad duration err = %v, want *TypeError", err)
 	}
 
-	// An unconvertible argument reports position, wanted and given types.
 	_, err = dispatchInvoke(t, r, func(s string, limit int64) string { return s }, []any{"a", model.NewArray()})
 	mismatch = nil
 	if !errors.As(err, &mismatch) {
@@ -673,9 +606,6 @@ func TestDispatchPinReflectCoercion(t *testing.T) {
 	}
 }
 
-// A binding that panics surfaces as a HostPanicError whose Callable spells the
-// original function's dynamic type, on both paths: the recover is in the
-// invoker, above the split.
 func TestDispatchPinHostPanic(t *testing.T) {
 	t.Parallel()
 	r := mustNew(t, io.Discard, rt.Options{})
@@ -706,9 +636,6 @@ func TestDispatchPinHostPanic(t *testing.T) {
 	}
 }
 
-// A binding declaring a leading context receives one holding the scope the
-// call ran within. A binding without a context takes the script's arguments
-// alone.
 func TestDispatchPinContextInjection(t *testing.T) {
 	t.Parallel()
 	r := mustNew(t, io.Discard, rt.Options{})
@@ -748,10 +675,6 @@ func TestDispatchPinContextInjection(t *testing.T) {
 	}
 }
 
-// Receivers for the method-resolution tests. Two distinct types have a
-// same-named method so a test can watch per-type caching for cross-talk. One
-// type declares its method on the pointer only. The pointer and value method
-// sets then resolve separately.
 type dispatchPinReceiver struct{ id string }
 
 func (r *dispatchPinReceiver) Hello() string { return "recv-hello:" + r.id }
@@ -775,8 +698,6 @@ type dispatchPinPtrOnly struct{}
 
 func (*dispatchPinPtrOnly) Hello() string { return "ptronly-hello" }
 
-// dispatchPinCall runs src twice on one runtime, matching the cold and the warm
-// method-resolution answer for every receiver type.
 func dispatchPinCall(t *testing.T, globals map[string]any, src string) (string, error) {
 	t.Helper()
 	var out string
@@ -790,11 +711,6 @@ func dispatchPinCall(t *testing.T, globals map[string]any, src string) (string, 
 	return out, nil
 }
 
-// A Go method resolves by the exact name, then case-insensitively, then with
-// underscores stripped so a snake_case PHP spelling finds the idiomatic Go
-// name. A miss reports PHP's undefined-method message naming the class a
-// script sees. Every lookup runs twice: the warm-cache answer matches the cold
-// answer for each receiver type.
 func TestDispatchPinCallGoMethod(t *testing.T) {
 	t.Parallel()
 
@@ -817,8 +733,6 @@ func TestDispatchPinCallGoMethod(t *testing.T) {
 		{name: "second type, same method name", base: dispatchPinOther{}, src: `echo $recv->Hello();`, want: "other-hello"},
 		{name: "pointer receiver via pointer", base: &dispatchPinPtrOnly{}, src: `echo $recv->Hello();`, want: "ptronly-hello"},
 		{
-			// A method declared on the pointer is not in the value's method
-			// set, and the value type caches its own (negative) resolution.
 			name: "pointer receiver via value misses", base: dispatchPinPtrOnly{}, src: `$recv->Hello();`,
 			wantErr: "call to undefined method dispatchPinPtrOnly::Hello()",
 		},
@@ -842,8 +756,6 @@ func TestDispatchPinCallGoMethod(t *testing.T) {
 	}
 }
 
-// A Go method that panics surfaces as a HostPanicError whose Callable spells
-// the receiver's dynamic type and the method name the script used.
 func TestDispatchPinCallGoMethodPanic(t *testing.T) {
 	t.Parallel()
 	recv := &dispatchPinReceiver{id: "a"}
@@ -857,9 +769,6 @@ func TestDispatchPinCallGoMethodPanic(t *testing.T) {
 	}
 }
 
-// Callable resolves a registered name and a bare Go func to the same uniform
-// shape the runtime uses everywhere, and answers exactly as a direct
-// invocation does for fast-path and reflect-only signatures alike.
 func TestDispatchPinUniformABI(t *testing.T) {
 	t.Parallel()
 	r := mustNew(t, io.Discard, rt.Options{})
@@ -891,7 +800,6 @@ func TestDispatchPinUniformABI(t *testing.T) {
 		})
 	}
 
-	// A registered name resolves through Runtime.Callable to the same answer.
 	r.RegisterFunc("dispatch_pin_probe", covered)
 	call, ok := r.Callable("dispatch_pin_probe")
 	if !ok {
@@ -905,13 +813,11 @@ func TestDispatchPinUniformABI(t *testing.T) {
 		t.Fatalf("got %#v, want %q", v, "[65]")
 	}
 
-	// Callable refuses a value that is not callable.
 	if _, ok := r.Callable(42); ok {
 		t.Fatal("Callable resolved an int")
 	}
 }
 
-// dispatchPinRun parses and runs src on r and returns what it printed.
 func dispatchPinRun(t *testing.T, r *rt.Runtime, out *strings.Builder, src string) string {
 	t.Helper()
 	program, err := parser.Parse(src)
@@ -925,12 +831,6 @@ func dispatchPinRun(t *testing.T, r *rt.Runtime, out *strings.Builder, src strin
 	return out.String()
 }
 
-// The evaluation-environment helpers stay wired whatever the dispatch
-// internals become: a method call (__call), a property read (__get), an
-// assignment used as an expression (__set), a dynamic function-name call, the
-// namespaced global fallback (__func) and func_get_args all behave through
-// the public API. The script uses no standard library. The runner's own
-// helpers plus one registered binding are the whole surface under test.
 func TestDispatchPinEnvHelperSmoke(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
@@ -960,10 +860,6 @@ echo probe(65), "\n";
 		t.Fatalf("got %q, want %q", got, want)
 	}
 
-	// Inside a namespace an unqualified call falls back to the global name,
-	// which is the __func dispatch with its fallback argument. A namespaced
-	// file may only declare and the call is in a function invoked from a
-	// second, namespace-free program on the same runtime.
 	declare := "<?php\nnamespace App;\nfunction caller() { return probe(66); }\n"
 	if got := dispatchPinRun(t, r, &out, declare); got != "" {
 		t.Fatalf("declaring program printed %q", got)

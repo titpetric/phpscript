@@ -10,9 +10,6 @@ import (
 	pkg "github.com/titpetric/phpscript/cmd/phpscript/version"
 )
 
-// TestRun covers the printed report: a build without ldflags drops each field
-// at its sentinel, and an injected build prints the VCS block with the commit
-// cut to twelve characters.
 func TestRun(t *testing.T) {
 	t.Run("unknown fields are dropped", func(t *testing.T) {
 		out := render(t, pkg.Info{Version: "dev", Commit: "unknown", CommitTime: "unknown", Branch: "unknown"})
@@ -49,7 +46,6 @@ func TestRun(t *testing.T) {
 			t.Errorf("the commit was printed past twelve characters:\n%s", out)
 		}
 
-		// Run prints a short commit whole: the cut is a ceiling. It adds no padding.
 		short := render(t, pkg.Info{Version: "1.4.0", Commit: "4d681de", CommitTime: "unknown", Branch: "unknown"})
 		if !strings.Contains(short, "  Commit:      4d681de\n") {
 			t.Errorf("a short commit was not printed whole:\n%s", short)
@@ -57,10 +53,6 @@ func TestRun(t *testing.T) {
 	})
 }
 
-// TestNewCommand covers where the command reads its figures from. Build is a
-// package variable main fills before it builds any command. The Run closure
-// reads it at call time and takes no argument for it. Build information
-// describes the binary; the configuration or a flag cannot supply it.
 func TestNewCommand(t *testing.T) {
 	command := pkg.NewCommand(nil, nil)
 
@@ -88,7 +80,6 @@ func TestNewCommand(t *testing.T) {
 	}
 }
 
-// render runs Run on one Info and returns the printed output.
 func render(t *testing.T, info pkg.Info) string {
 	t.Helper()
 
@@ -99,9 +90,6 @@ func render(t *testing.T, info pkg.Info) string {
 	})
 }
 
-// captureStdout runs fn with os.Stdout on a pipe and returns the captured output.
-// Run prints through the package-level fmt and the file descriptor is the only
-// place to read its output from.
 func captureStdout(t *testing.T, fn func()) string {
 	t.Helper()
 

@@ -48,7 +48,6 @@ func newTerminalTable(w io.Writer, opts Options) *terminalTable {
 	}
 }
 
-// sizeColumns rebuilds the header row and widths, naming the folder column.
 func (t *terminalTable) sizeColumns(dir string, labels []string) {
 	if dir == "" {
 		dir = "Filename"
@@ -207,12 +206,10 @@ func (t *markdownTable) writeResult(r *fixtureRun) {
 	t.writeMarkdownRow(row)
 }
 
-// writeSummary closes the report with the per-folder totals.
 func (t *markdownTable) writeSummary(passed, failed, total int, duration time.Duration) {
 	writeMarkdownSummary(t.w, t.totals, passed, failed, total, duration, t.lat || t.loop || t.profile, nil)
 }
 
-// writeMarkdownSummary renders the totals table, with a duration column when timings is true.
 func writeMarkdownSummary(w io.Writer, totals []groupTotals, passed, failed, total int, duration time.Duration, timings bool, engines []engineDuration) {
 	headers := []string{"Area", "Fixtures", "Passed", "Failed"}
 	widths := []int{len("**Total**"), len("Fixtures"), len("Passed"), len("Failed")}
@@ -277,7 +274,6 @@ func writeMarkdownSummary(w io.Writer, totals []groupTotals, passed, failed, tot
 	fmt.Fprintln(w)
 }
 
-// engineTime picks one runner's share out of a totals row.
 func engineTime(runner tests.Runner, engines []engineDuration) time.Duration {
 	for _, engine := range engines {
 		if engine.Runner == runner {
@@ -287,7 +283,6 @@ func engineTime(runner tests.Runner, engines []engineDuration) time.Duration {
 	return 0
 }
 
-// markdownCell keeps a value in its cell, escaping a pipe and collapsing newlines.
 func markdownCell(value string) string {
 	value = strings.ReplaceAll(value, "|", "\\|")
 	return strings.Join(strings.Fields(value), " ")
@@ -305,7 +300,6 @@ func formatDuration(duration time.Duration) string {
 	return strconv.FormatInt(duration.Milliseconds(), 10)
 }
 
-// formatEngineSplit renders the wall-clock duration with each engine's share after it.
 func formatEngineSplit(engines []engineDuration, duration time.Duration) string {
 	if len(engines) == 0 {
 		return fmt.Sprintf("%dms", duration.Milliseconds())

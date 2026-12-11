@@ -8,7 +8,6 @@ import (
 	"github.com/titpetric/phpscript/runner"
 )
 
-// TestStdlibClassesReportsAClass covers the reflected class for the name asked about.
 func TestStdlibClassesReportsAClass(t *testing.T) {
 	t.Parallel()
 	classes, err := list.StdlibClasses(runner.Options{}, `HTTP\Client`)
@@ -20,10 +19,6 @@ func TestStdlibClassesReportsAClass(t *testing.T) {
 	}
 }
 
-// TestStdlibReportsWhatTheRuntimeRegisters checks the listing against names the
-// runtime binds, one name per kind. It also checks the counts the runtime
-// reports against the listing and the `info` command, which answer the same
-// question about the same build.
 func TestStdlibReportsWhatTheRuntimeRegisters(t *testing.T) {
 	t.Parallel()
 	symbols := list.Stdlib(runner.Options{})
@@ -43,9 +38,9 @@ func TestStdlibReportsWhatTheRuntimeRegisters(t *testing.T) {
 		"function glob",
 		"function str_contains",
 		"function preg_match",
-		"function header", // registered by the request context, not stdlib.Register
+		"function header",
 		"class Exception",
-		"class stdClass", // declared with no Go constructor to reflect
+		"class stdClass",
 		"class HTTP\\Client",
 		"method HTTP\\Client::get",
 		"constant FNM_CASEFOLD",
@@ -63,8 +58,6 @@ func TestStdlibReportsWhatTheRuntimeRegisters(t *testing.T) {
 	}
 }
 
-// TestStdlibSignatures pins the shape of the rendered signature: reflected
-// types, no invented parameter names, and the by-reference slot preserved.
 func TestStdlibSignatures(t *testing.T) {
 	t.Parallel()
 	index := map[string]string{}
@@ -83,21 +76,11 @@ func TestStdlibSignatures(t *testing.T) {
 		}
 	}
 
-	// The runner's by-reference setter fills preg_match's $matches. The
-	// parameter publishes no type and the ampersand states the meaning.
 	if got := index["function preg_match"]; !strings.Contains(got, "&$") {
 		t.Errorf("preg_match = %q, want a by-reference parameter", got)
 	}
 }
 
-// TestStdlibDefinitions covers the definition the command prints for the class
-// the fidelity target names. `go doc net/http.Client` reads as the type's doc
-// paragraph, then its fields with their docs, then its methods with their
-// signatures and their docs. This prints the same shape in PHP spelling.
-//
-// HTTP\Client's bound type holds a *net/http.Client plus a timeout, and
-// publishes neither, leaving no property section to print. It satisfies no
-// interface in the set, leaving no implements clause.
 func TestStdlibDefinitions(t *testing.T) {
 	t.Parallel()
 	got, err := list.StdlibDefinitions(runner.Options{}, `HTTP\Client`)
@@ -110,7 +93,7 @@ func TestStdlibDefinitions(t *testing.T) {
  * parallel(). It takes its settings as an associative array, and with no
  * argument builds a client with a 30 second timeout that follows redirects.
  *
- * Binds github.com/titpetric/phpscript/stdlib/ps/http package, uses [net/http.Client](https://pkg.go.dev/net/http#Client).
+ * Binds github.com/titpetric/phpscript/stdlib/ps package, uses [net/http.Client](https://pkg.go.dev/net/http#Client).
  */
 class HTTP\Client
 {
@@ -133,15 +116,6 @@ class HTTP\Client
 	}
 }
 
-// TestStdlibDefinitionsProperties covers a class that does publish properties.
-// Database holds two, in the order the Go struct declares.
-// $is_readonly is the folded spelling: Runtime.structField resolves
-// is_readonly back to IsReadonly through the underscores. A listing
-// printing isReadonly would name a property no script can read.
-//
-// The client it queries through is not among them: an exported field is a
-// property a script reads. That one answers without a read-only check. See
-// docs/security.md.
 func TestStdlibDefinitionsProperties(t *testing.T) {
 	t.Parallel()
 	got, err := list.StdlibDefinitions(runner.Options{}, "Database")
@@ -164,13 +138,9 @@ func TestStdlibDefinitionsProperties(t *testing.T) {
 		}
 		at = next
 	}
-	// The property's godoc reaches the listing as a docblock, word for word
-	// from the Go field.
 	if !strings.Contains(got, "     * IsReadonly restricts the client to statements that only read.") {
 		t.Errorf("$is_readonly carries no docblock:\n%s", got)
 	}
-	// The constructor follows every property. No declaration prints a
-	// body: the implementation is Go. A reader has no PHP source to open.
 	if strings.Index(got, "public bool $is_readonly;") > strings.Index(got, "public function __construct") {
 		t.Error("a property prints after the constructor")
 	}
@@ -179,10 +149,6 @@ func TestStdlibDefinitionsProperties(t *testing.T) {
 	}
 }
 
-// TestStdlibDefinitionsAliasAndUnbound covers the two names a caller can name
-// that are not a class's: an SPL name sharing the Exception constructor
-// prints with the name on the command line. stdClass has no Go constructor and
-// lacks a bound type to report anything about.
 func TestStdlibDefinitionsAliasAndUnbound(t *testing.T) {
 	t.Parallel()
 	got, err := list.StdlibDefinitions(runner.Options{}, "RuntimeException")
@@ -198,8 +164,6 @@ func TestStdlibDefinitionsAliasAndUnbound(t *testing.T) {
 	}
 }
 
-// TestStdlibDefinitionsAll covers the listing without a name: every class a
-// script can construct, each with a separate definition, and stdClass left out.
 func TestStdlibDefinitionsAll(t *testing.T) {
 	t.Parallel()
 	got, err := list.StdlibDefinitions(runner.Options{})
@@ -222,7 +186,6 @@ func TestStdlibDefinitionsAll(t *testing.T) {
 	}
 }
 
-// TestStdlibMarkdownIsATable checks for a heading row, separator and one row per symbol.
 func TestStdlibMarkdownIsATable(t *testing.T) {
 	t.Parallel()
 	symbols := list.Stdlib(runner.Options{})
@@ -236,8 +199,6 @@ func TestStdlibMarkdownIsATable(t *testing.T) {
 	if !strings.HasPrefix(lines[1], "  |---") {
 		t.Errorf("separator = %q", lines[1])
 	}
-	// Every row is the same width and the table lines up in a terminal
-	// as well as in a markdown renderer.
 	for i, line := range lines[1:] {
 		if len(line) != len(lines[0]) {
 			t.Fatalf("line %d is %d wide, want %d", i+1, len(line), len(lines[0]))
@@ -245,8 +206,6 @@ func TestStdlibMarkdownIsATable(t *testing.T) {
 	}
 }
 
-// TestStdlibConstantsRenderHandlesAsTheirType covers a package var whose value
-// is a handle: Stderr names *os.File where fmt.Sprint prints the struct.
 func TestStdlibConstantsRenderHandlesAsTheirType(t *testing.T) {
 	t.Parallel()
 	index := map[string]string{}

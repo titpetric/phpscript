@@ -11,11 +11,6 @@ import (
 	pkg "github.com/titpetric/phpscript/cmd/phpscript/ast"
 )
 
-// TestNewCommand covers the shape every phpscript command shares: the
-// constructor takes its configuration plus the global options, because one
-// signature covers all nine. This command reads neither; both arguments are
-// nil here, and the command still builds. It declares no flags: Bind stays nil.
-// The shared flags are all it binds.
 func TestNewCommand(t *testing.T) {
 	t.Parallel()
 	command := pkg.NewCommand(nil, nil)
@@ -34,11 +29,6 @@ func TestNewCommand(t *testing.T) {
 	}
 }
 
-// TestRun covers the token stream `phpscript ast` prints: one line per token
-// with the line number, the PHP token name and source text. A CHAR line
-// covers a single-character token, which token_get_all reports as a bare
-// string that has no id. A call without a file is a usage error, since
-// the command reads a path, never standard input.
 func TestRun(t *testing.T) {
 	dir := t.TempDir()
 	script := filepath.Join(dir, "echo.php")
@@ -57,7 +47,6 @@ func TestRun(t *testing.T) {
 			t.Errorf("token stream does not name %q:\n%s", want, out)
 		}
 	}
-	// The echo is on the second line of the file; the line number locates a token in the source.
 	if !strings.Contains(out, `T_ECHO                        "echo"`) {
 		t.Errorf("the echo token is not rendered with its text:\n%s", out)
 	}
@@ -76,9 +65,6 @@ func TestRun(t *testing.T) {
 	}
 }
 
-// captureStdout runs fn with os.Stdout on a pipe and returns the output. Run
-// prints through package-level fmt; the file descriptor is the only
-// place to read that output.
 func captureStdout(t *testing.T, fn func()) string {
 	t.Helper()
 

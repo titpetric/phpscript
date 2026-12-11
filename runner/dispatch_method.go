@@ -40,7 +40,6 @@ type goMethodInfo struct {
 	direct func(base any, args []any) (any, bool, error)
 }
 
-// foldGoName returns the key a Go binding name resolves under from PHP.
 func foldGoName(name string) string {
 	if !strings.ContainsRune(name, '_') {
 		return strings.ToLower(name)
@@ -48,7 +47,6 @@ func foldGoName(name string) string {
 	return strings.ToLower(strings.ReplaceAll(name, "_", ""))
 }
 
-// resolveGoMethod finds a method by exact name, then by folded name.
 func resolveGoMethod(rv reflect.Value, name string) goMethodInfo {
 	t := rv.Type()
 	index := -1
@@ -78,7 +76,6 @@ func resolveGoMethod(rv reflect.Value, name string) goMethodInfo {
 	}
 }
 
-// bindGoMethod plans a method call's coercion, variadic element and padding at cache time.
 func bindGoMethod(mtype reflect.Type) func(*Runtime, reflect.Value, []any) (any, error) {
 	numIn, variadic := mtype.NumIn(), mtype.IsVariadic()
 	injected := injectedArgs(mtype)
@@ -123,7 +120,6 @@ func bindGoMethod(mtype reflect.Type) func(*Runtime, reflect.Value, []any) (any,
 	}
 }
 
-// callGoMethod invokes a Go method, calling scopeFor to inject a context.
 func (rt *Runtime) callGoMethod(base any, method string, args []any, scopeFor func() *Scope) (result any, err error) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
@@ -170,7 +166,6 @@ func (rt *Runtime) callGoMethod(base any, method string, args []any, scopeFor fu
 	return result, nil
 }
 
-// methodCallError names the method on the arity and type errors bindGoMethod reports.
 func methodCallError(err error, method string) error {
 	var arity *ArgumentCountError
 	if errors.As(err, &arity) && arity.Name == "" {
@@ -185,7 +180,6 @@ func methodCallError(err error, method string) error {
 	return err
 }
 
-// throwableMethod answers PHP's Throwable methods for any Go error, a concrete method winning.
 func throwableMethod(base any, method string) (any, bool) {
 	err, ok := base.(error)
 	if !ok {
@@ -213,7 +207,6 @@ func throwableMethod(base any, method string) (any, bool) {
 	return nil, false
 }
 
-// methodByNameFold finds a method by exact then folded name.
 func methodByNameFold(rv reflect.Value, method string) reflect.Value {
 	t := rv.Type()
 	if m := rv.MethodByName(method); m.IsValid() {
@@ -234,7 +227,6 @@ type goFieldInfo struct {
 	found bool
 }
 
-// structField resolves and caches a struct field, answering false for an unexported match.
 func (rt *Runtime) structField(t reflect.Type, name string) ([]int, bool) {
 	key := goMethodKey{t: t, name: name}
 	if info, ok := rt.goFields[key]; ok {
@@ -253,7 +245,6 @@ func (rt *Runtime) structField(t reflect.Type, name string) ([]int, bool) {
 	return info.index, info.found
 }
 
-// fieldByNameFold finds a struct field by exact, folded or underscore-free name.
 func fieldByNameFold(value reflect.Value, name string) reflect.Value {
 	if f := value.FieldByName(name); f.IsValid() {
 		return f

@@ -6,9 +6,6 @@ import (
 	harness "github.com/titpetric/phpscript/tests"
 )
 
-// TestFlatstackFixtures runs every fixture through the flat bytecode runtime.
-// It skips a fixture the compiler rejects without falling back: a fallback
-// run would test the compatibility interpreter a second time under this name.
 func TestFlatstackFixtures(t *testing.T) {
 	areas := loadAreas(t)
 	setupAreas(t, areas)

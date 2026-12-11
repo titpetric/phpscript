@@ -18,9 +18,6 @@ const document = `Some prose.
 Closing prose.
 `
 
-// TestRenderMarkdown pins that a redirected --help is the document unchanged.
-// The table renderer would re-pad every cell and rewrite the alignment
-// markers, which is a diff in a file nobody edited.
 func TestRenderMarkdown(t *testing.T) {
 	t.Parallel()
 	var out bytes.Buffer
@@ -32,9 +29,6 @@ func TestRenderMarkdown(t *testing.T) {
 	}
 }
 
-// TestRenderTerminal covers the ansi path: the table becomes the box-drawing
-// table the rest of the tool prints, and everything outside one passes
-// through unchanged.
 func TestRenderTerminal(t *testing.T) {
 	t.Parallel()
 	var out bytes.Buffer
@@ -50,13 +44,11 @@ func TestRenderTerminal(t *testing.T) {
 	if !strings.Contains(got, "\u256d") || !strings.Contains(got, "\u2502") {
 		t.Errorf("render has no box-drawing table:\n%s", got)
 	}
-	// The parser consumes the separator row. It does not print that row as data.
 	if strings.Contains(got, "|---|") {
 		t.Errorf("the markdown separator row leaked into the render:\n%s", got)
 	}
 }
 
-// TestRender pins that prose alone comes out whole, including table markers leading nowhere.
 func TestRender(t *testing.T) {
 	t.Parallel()
 	src := "one\ntwo\n| not a table because nothing follows it\n"
@@ -69,7 +61,6 @@ func TestRender(t *testing.T) {
 	}
 }
 
-// TestExamples covers the per-command documents `phpscript <command> --help` prints beneath usage.
 func TestExamples(t *testing.T) {
 	t.Parallel()
 	got := helpdocs.Examples("test", true)
@@ -81,8 +72,6 @@ func TestExamples(t *testing.T) {
 	}
 }
 
-// TestFS pins that every embedded document is a command's examples and holds a
-// table, the only thing the renderer reads.
 func TestFS(t *testing.T) {
 	t.Parallel()
 	names, err := fs.Glob(helpdocs.FS(), "*.md")
@@ -110,9 +99,6 @@ func TestFS(t *testing.T) {
 	}
 }
 
-// TestWrite covers the whole document: the commands, the shared flags once,
-// plus a section per command. That section holds the flags the command defines
-// and its examples.
 func TestWrite(t *testing.T) {
 	t.Parallel()
 	shared := helpdocs.NewFlagSet("phpscript")
@@ -146,7 +132,6 @@ func TestWrite(t *testing.T) {
 			t.Errorf("help is missing %q:\n%s", want, got)
 		}
 	}
-	// The help prints the shared set once for the whole document.
 	if strings.Count(got, "Measure statement coverage") != 1 {
 		t.Errorf("the shared flags are repeated per command:\n%s", got)
 	}

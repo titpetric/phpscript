@@ -7,9 +7,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestTraceLevel covers every level, the zero value a configuration naming no
-// level decodes to, and the refusal that keeps a misspelled level from reading
-// as the default.
 func TestTraceLevel(t *testing.T) {
 	t.Parallel()
 

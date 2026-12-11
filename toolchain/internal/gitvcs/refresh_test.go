@@ -11,7 +11,6 @@ import (
 
 const localRef = "github.com/acme/local"
 
-// run executes git and returns its output, failing the test on an error.
 func run(t *testing.T, dir string, args ...string) string {
 	t.Helper()
 	cmd := exec.Command("git", args...)
@@ -25,7 +24,6 @@ func run(t *testing.T, dir string, args ...string) string {
 	return string(out)
 }
 
-// seedRepo builds a source repository and the bare cache install reads.
 func seedRepo(t *testing.T, branch string) (src, cache string) {
 	t.Helper()
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())

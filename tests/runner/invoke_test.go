@@ -12,8 +12,6 @@ import (
 	"github.com/titpetric/phpscript/stdlib"
 )
 
-// runBinding registers fn under name, runs src, and returns the script's
-// printed output along with the run error.
 func runBinding(t *testing.T, name string, fn any, src string) (string, error) {
 	t.Helper()
 	program, err := parser.Parse(src)
@@ -27,10 +25,6 @@ func runBinding(t *testing.T, name string, fn any, src string) (string, error) {
 	return out.String(), runErr
 }
 
-// Both dispatch paths coerce a string parameter the way PHP renders the value.
-// fastInvoker covers func(string) string; func(string, string) string falls
-// through to reflection, where Go's own conversion would render int64(65) as
-// the code point "A".
 func TestInvokeStringArgumentCoercion(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -77,9 +71,6 @@ func TestInvokeStringArgumentCoercion(t *testing.T) {
 	}
 }
 
-// Both dispatch paths refuse a call passing more arguments than the binding
-// declares, as PHP refuses it for an internal function. reflect.Value
-// .Call panics on the same call. The check runs before either path.
 func TestInvokeTooManyArguments(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -103,11 +94,6 @@ func TestInvokeTooManyArguments(t *testing.T) {
 	}
 }
 
-// The refusal reports the two numbers a script can act on: the parameters it
-// may fill and the arguments it wrote. A binding declaring the runtime context
-// arrives with that context prepended. The Go signature counts one extra
-// parameter. A count including the context names a limit the signature does
-// not accept. A call at that limit fails with the same message.
 func TestInvokeTooManyArgumentsCountsPHPArguments(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -148,8 +134,6 @@ func TestInvokeTooManyArgumentsCountsPHPArguments(t *testing.T) {
 	}
 }
 
-// Fewer arguments than the binding declares stays legal: a Go binding spells
-// PHP's optional parameters as extra parameters; the runtime zero-pads them.
 func TestInvokeTooFewArgumentsPads(t *testing.T) {
 	t.Parallel()
 	out, err := runBinding(t, "shout", func(a, b string) string { return "[" + a + "|" + b + "]" }, `<?php echo shout("a");`)
@@ -161,16 +145,10 @@ func TestInvokeTooFewArgumentsPads(t *testing.T) {
 	}
 }
 
-// A Go method reached through PHP follows the same argument rules as a
-// registered function: the method path refuses the surplus and panics nowhere
-// inside reflect.Value.Call. The message names the method a script typed.
 type counter struct{}
 
 func (counter) Add(a, b string) string { return a + b }
 
-// Tally declares a runtime context, and the method path counts its argument
-// numbers and positions for a signature with one parameter more than a
-// script calls.
 func (counter) Tally(_ context.Context, a string, _ int64) string { return a }
 
 func TestInvokeMethodArgumentRules(t *testing.T) {
@@ -233,13 +211,6 @@ func TestInvokeMethodArgumentRules(t *testing.T) {
 	}
 }
 
-// runInstant runs src with the standard library registered and $t bound to a
-// known instant, and returns the script's printed output.
-//
-// The prelude builds the instant with the bindings a script uses, and the PHP
-// spelling in these tests is the spelling the runtime actually ships. A
-// test-only class would name a Go symbol that does not exist, and the point of
-// these tests is that the mapping between the two languages holds.
 func runInstant(t *testing.T, src string) string {
 	t.Helper()
 	const prelude = `<?php set_timezone("UTC"); $t = DateTime::parse("2006-01-02 15:04:05", "2026-08-26 14:48:00"); `
@@ -256,14 +227,8 @@ func runInstant(t *testing.T, src string) string {
 	return out.String()
 }
 
-// instant is the value runInstant's prelude constructs, as a Go value. A test
-// states its expectation as time.Time's own rendering, never by copying a
-// string out of a previous run.
 var instant = time.Date(2026, time.August, 26, 14, 48, 0, 0, time.UTC)
 
-// A string passed to a Go API that declares time.Duration uses Go's duration
-// syntax. The rule holds at the shared reflection boundary, and automatically
-// exposed methods such as time.Time.Add need no PHP-specific adapter.
 func TestInvokeMethodParsesDurationString(t *testing.T) {
 	t.Parallel()
 	if got := runInstant(t, `echo $t->add("30m")->format("15:04");`); got != "15:18" {
@@ -271,10 +236,6 @@ func TestInvokeMethodParsesDurationString(t *testing.T) {
 	}
 }
 
-// A Go callable with a multi-value result hands PHP a list, in declaration
-// order. Keeping only the first answers a different question: time.Time.ISOWeek
-// returns (year, week), and dropping the tail reduces $t->iso_week() to the
-// year.
 func TestInvokeSeveralResultsBecomeAList(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -327,10 +288,6 @@ func TestInvokeSeveralResultsBecomeAList(t *testing.T) {
 	}
 }
 
-// A Go value that spells itself echoes that spelling, even when empty.
-// A named Go integer counts as an integer in arithmetic. Both reach PHP
-// through automatic method dispatch, without a hand-written shim to convert
-// them.
 func TestGoValueStringAndIntConversion(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -353,8 +310,6 @@ func TestGoValueStringAndIntConversion(t *testing.T) {
 	}
 }
 
-// runBindingWithStdlib is runBinding with the standard library registered, for
-// scripts that need count() or var_dump() to observe a binding's return value.
 func runBindingWithStdlib(t *testing.T, name string, fn any, src string) (string, error) {
 	t.Helper()
 	program, err := parser.Parse(src)
@@ -382,9 +337,6 @@ func TestInvokeBindingParsesDurationString(t *testing.T) {
 	}
 }
 
-// Every throwable a catch clause can bind answers the Throwable method set,
-// whether it came from a thrown Exception, a binding that returned an error,
-// or a panic converted at the host boundary.
 func TestThrowableMethods(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -431,9 +383,6 @@ type probeError string
 
 func (e probeError) Error() string { return string(e) }
 
-// A thrown Exception reports its code. The Throwable fallback supplies zero
-// for a bare Go error. This needs the standard library, which registers the
-// Exception class.
 func TestThrownExceptionKeepsItsCode(t *testing.T) {
 	t.Parallel()
 	program, err := parser.Parse(`<?php try { throw new Exception("m", 7); } catch (Throwable $e) { echo $e->getMessage() . ":" . $e->getCode(); }`)
@@ -451,10 +400,6 @@ func TestThrownExceptionKeepsItsCode(t *testing.T) {
 	}
 }
 
-// The argument check refuses an argument that converts to no declared
-// parameter type before reflect.Value.Call sees it, as a PHP TypeError naming
-// the function, the position and the types involved. A host panic a script
-// cannot distinguish from a binding bug never surfaces.
 func TestInvokeUnconvertibleArgument(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -476,8 +421,6 @@ func TestInvokeUnconvertibleArgument(t *testing.T) {
 			want: "shout(): Argument #2 must be of type callable, int given",
 		},
 		{
-			// The injected runtime context sits ahead of the script's
-			// arguments and does not count towards the reported position.
 			name: "position skips an injected context",
 			fn:   func(ctx context.Context, s string, limit int64) string { return s },
 			src:  `<?php try { shout("a", array()); } catch (Throwable $e) { echo $e->getMessage(); }`,
@@ -497,8 +440,6 @@ func TestInvokeUnconvertibleArgument(t *testing.T) {
 	}
 }
 
-// Calling a function no table knows reports the condition as the flatstack
-// engine does. The VM would say "cannot call nil".
 func TestUndefinedFunctionMessage(t *testing.T) {
 	t.Parallel()
 	program, err := parser.Parse(`<?php nope();`)
@@ -515,16 +456,11 @@ func TestUndefinedFunctionMessage(t *testing.T) {
 	}
 }
 
-// The stub installed for an unknown name must not outlive the declaration of a
-// function by that name. Registering one moves the function-table generation.
-// That rebuilds the evaluation environment, and the stub in it.
 func TestUndefinedFunctionStubIsNotSticky(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
 	rt := testutil.Runtime(t, &out, runner.Options{})
 
-	// The runtime compiles and runs the call site while the name is unknown.
-	// The environment holds the stub before the declaration below runs.
 	miss, err := parser.Parse(`<?php try { greet(); } catch (Throwable $e) { echo "undefined\n"; }`)
 	if err != nil {
 		t.Fatalf("parse: %v", err)
@@ -541,7 +477,6 @@ func TestUndefinedFunctionStubIsNotSticky(t *testing.T) {
 		t.Fatalf("run: %v", err)
 	}
 
-	// A host binding registered after the miss resolves for the same reason.
 	rt.RegisterFunc("shout", func(s string) string { return s })
 	shout, err := parser.Parse(`<?php echo shout("ho"), "\n";`)
 	if err != nil {

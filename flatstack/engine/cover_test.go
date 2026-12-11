@@ -7,7 +7,6 @@ import (
 	"github.com/titpetric/phpscript/parser"
 )
 
-// TestCompileCovered covers a compiled program counting each statement its hooks run.
 func TestCompileCovered(t *testing.T) {
 	t.Parallel()
 	ast, err := parser.Parse(`<?php
@@ -44,7 +43,6 @@ if ($a) {
 	}
 }
 
-// TestCompileCoveredAtomic covers the one-time mark atomic mode records.
 func TestCompileCoveredAtomic(t *testing.T) {
 	t.Parallel()
 	ast, err := parser.Parse(`<?php

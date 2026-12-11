@@ -12,7 +12,6 @@ import (
 // slice around the removed element. runner_assign.go writes the script-owned
 // storage, *model.Array, directly.
 
-// assignGoIndex writes a map entry or existing slice element, never growing.
 func assignGoIndex(base, key any, value func(current any) (any, error)) error {
 	if keyed, ok := base.(model.Keyed); ok {
 		name := keyString(key)
@@ -67,7 +66,6 @@ func assignGoIndex(base, key any, value func(current any) (any, error)) error {
 	return fmt.Errorf("assign: target is not an array")
 }
 
-// unsetGoIndex removes a map key or answers a resliced container for a slice.
 func unsetGoIndex(base, key any) (replacement any, changed bool) {
 	if keyed, ok := base.(model.Keyed); ok {
 		keyed.Delete(keyString(key))

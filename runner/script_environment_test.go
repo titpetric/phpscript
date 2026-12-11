@@ -6,11 +6,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestScriptEnvironment covers the values getenv() reads. A nil environment is
-// the process environment, as a CLI run sees. A host that configured one
-// passes it instead. A site sees the variables it declared, and the operator's
-// process variables stay out. ScriptEnvironment holds the infrastructure names
-// back either way.
 func TestScriptEnvironment(t *testing.T) {
 	configured := rt.ScriptEnvironment([]string{
 		"APP_ENV=production",
@@ -36,8 +31,6 @@ func TestScriptEnvironment(t *testing.T) {
 		t.Error("an entry with no name reached the script environment")
 	}
 
-	// A configured environment holds exactly the variables a script sees. A
-	// variable the process holds and the host did not declare is absent.
 	t.Setenv("PHPSCRIPT_TEST_ONLY_IN_PROCESS", "1")
 	if _, present := configured["PHPSCRIPT_TEST_ONLY_IN_PROCESS"]; present {
 		t.Error("a process variable reached a configured environment")

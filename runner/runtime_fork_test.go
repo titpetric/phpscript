@@ -10,7 +10,6 @@ import (
 	"github.com/titpetric/phpscript/stdlib"
 )
 
-// forkParent returns a runtime that has run src, holding the declarations.
 func forkParent(t *testing.T, src string) (*runner.Runtime, *strings.Builder) {
 	t.Helper()
 	prog, err := parser.Parse(src)
@@ -25,9 +24,6 @@ func forkParent(t *testing.T, src string) (*runner.Runtime, *strings.Builder) {
 	return rt, &out
 }
 
-// TestRuntime_Fork covers a fork's contents. It holds the symbols the tree
-// declared, and the same function is callable on the child. The execution state
-// stays behind: a fork runs safely on a separate goroutine.
 func TestRuntime_Fork(t *testing.T) {
 	t.Parallel()
 	parent, _ := forkParent(t, `<?php function twice($n) { return $n * 2; } $x = 7;`)
@@ -46,17 +42,11 @@ func TestRuntime_Fork(t *testing.T) {
 		t.Errorf("twice(21) on the fork = %v, want 42", got)
 	}
 
-	// $x is execution state and stays with the parent.
 	if _, err := child.InvokeNamed("missing", nil); err == nil {
 		t.Error("a name nothing declares resolved on the fork")
 	}
 }
 
-// TestRuntime_DeclaredPrograms covers the table a host replays onto forks it
-// builds itself. Fork does it already and this is for a host managing its own.
-//
-// It answers a copy. A caller walking the copy while the runtime includes
-// another file is not reading the map the include writes.
 func TestRuntime_DeclaredPrograms(t *testing.T) {
 	t.Parallel()
 	parent, _ := forkParent(t, `<?php function once() { return 1; }`)
@@ -76,10 +66,6 @@ func TestRuntime_DeclaredPrograms(t *testing.T) {
 	}
 }
 
-// TestRuntime_SetPreparer covers a fork's path to its bindings. A binding is
-// almost always a closure over the registering runtime. A copied entry would
-// read and write the parent from inside the child. The preparer is the host
-// saying how to install them again.
 func TestRuntime_SetPreparer(t *testing.T) {
 	t.Parallel()
 	parent, _ := forkParent(t, `<?php $noop = 1;`)
@@ -105,12 +91,6 @@ func TestRuntime_SetPreparer(t *testing.T) {
 	}
 }
 
-// TestRuntime_InvokeClosure covers the re-entry a host callback needs. The
-// declaration is AST and it runs on whichever runtime the caller holds. It
-// gets a scope holding its arguments alone.
-//
-// The declaration comes off the parse tree and not out of a script variable:
-// the method takes a *model.Closure, the form a host holding one has.
 func TestRuntime_InvokeClosure(t *testing.T) {
 	t.Parallel()
 	prog, err := parser.Parse(`<?php $f = function ($n) { return $n + 1; };`)
@@ -148,7 +128,6 @@ func TestRuntime_InvokeClosure(t *testing.T) {
 	}
 }
 
-// TestForkReplaysImportedAreas covers an opt-in constant installed after the parent froze.
 func TestForkReplaysImportedAreas(t *testing.T) {
 	var parentOut strings.Builder
 	parent := mustRuntime(t, &parentOut, runner.Options{Runtime: runner.RuntimeGo})

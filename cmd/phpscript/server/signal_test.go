@@ -16,7 +16,6 @@ import (
 	"github.com/titpetric/phpscript/config"
 )
 
-// withPidFile returns a configuration naming path as its pidfile.
 func withPidFile(path string) config.Config {
 	appConfig := config.NewTestConfig()
 	appConfig.Server.PidFile = path
@@ -71,9 +70,6 @@ func TestSignal(t *testing.T) {
 		}
 	})
 
-	// A stale pid, real at the time of writing and gone now. Run reaps
-	// /bin/true and the
-	// send reports ESRCH and races no live process.
 	t.Run("a stale pid reports the process is gone", func(t *testing.T) {
 		cmd := exec.Command("/bin/true")
 		if err := cmd.Run(); err != nil {
@@ -94,9 +90,6 @@ func TestSignal(t *testing.T) {
 		}
 	})
 
-	// The delivery itself, to this process. The test arms a handler first: an
-	// unarmed SIGHUP takes its default disposition, killing the test binary and
-	// failing no case.
 	t.Run("sends SIGHUP to the recorded process", func(t *testing.T) {
 		hangup := make(chan os.Signal, 1)
 		signal.Notify(hangup, syscall.SIGHUP)

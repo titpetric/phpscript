@@ -52,8 +52,7 @@ type Table struct {
 	rows     [][]Cell
 }
 
-// New returns a table writing to w. A redirected stdout or a report file gets
-// markdown; a terminal gets the box-drawing table.
+// New returns a table writing to w. A redirected stdout or a report file gets markdown; a terminal gets the box-drawing table.
 func New(w io.Writer, markdown bool, columns ...Column) *Table {
 	t := &Table{
 		w:        w,
@@ -67,8 +66,7 @@ func New(w io.Writer, markdown bool, columns ...Column) *Table {
 	return t
 }
 
-// Row appends a row. It drops a cell past the last column, leaves a missing
-// cell empty, and the caller never pads a short row.
+// Row appends a row. It drops a cell past the last column, leaves a missing cell empty, and the caller never pads a short row.
 func (t *Table) Row(cells ...Cell) {
 	row := make([]Cell, len(t.columns))
 	for i := range row {
@@ -82,8 +80,7 @@ func (t *Table) Row(cells ...Cell) {
 	t.rows = append(t.rows, row)
 }
 
-// Flush writes the table, once per table: the rows stay to size the columns,
-// never to print twice.
+// Flush writes the table, once per table: the rows stay to size the columns, never to print twice.
 func (t *Table) Flush() {
 	if t.markdown {
 		t.flushMarkdown()
@@ -93,7 +90,6 @@ func (t *Table) Flush() {
 }
 
 // Summary writes a line below the table, in the header color for a terminal.
-// A blank line precedes it: markdown reads the next line as another row.
 func (t *Table) Summary(format string, args ...any) {
 	line := fmt.Sprintf(format, args...)
 	if !t.markdown {
@@ -102,7 +98,6 @@ func (t *Table) Summary(format string, args ...any) {
 	fmt.Fprintf(t.w, "\n%s\n", line)
 }
 
-// sanitize folds value to one line and escapes a pipe in markdown.
 func (t *Table) sanitize(value string) string {
 	value = strings.Join(strings.Fields(value), " ")
 	if t.markdown {
@@ -170,7 +165,6 @@ func (t *Table) flushMarkdown() {
 	}
 }
 
-// pad widens value to its column, measuring plain and not the color escapes.
 func (t *Table) pad(column int, value, plain string) string {
 	padding := strings.Repeat(" ", max(0, t.widths[column]-Width(plain)))
 	if t.columns[column].Align == Right {

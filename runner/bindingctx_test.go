@@ -12,8 +12,6 @@ import (
 
 type middlewareKey struct{}
 
-// captureBindingContext registers probe as a Go binding taking the call
-// context and runs src, answering the context the binding received.
 func captureBindingContext(t *testing.T, r *rt.Runtime, src string) context.Context {
 	t.Helper()
 	var captured context.Context
@@ -31,11 +29,6 @@ func captureBindingContext(t *testing.T, r *rt.Runtime, src string) context.Cont
 	return captured
 }
 
-// TestBindingContextDerivesFromTheRequest covers the chain a binding's context
-// resolves through while a request is live. The frame comes from the call, the
-// middleware value and the cancellation from the request, and the active span
-// from the session chain. A span started from the binding context lands on the
-// session's trace and nests below the active region.
 func TestBindingContextDerivesFromTheRequest(t *testing.T) {
 	t.Parallel()
 	r := mustNew(t, io.Discard, rt.Options{})
@@ -99,9 +92,6 @@ func TestBindingContextDerivesFromTheRequest(t *testing.T) {
 	}
 }
 
-// TestBindingContextIgnoreUserAbortDetaches covers the handler that asked to
-// finish. The binding context keeps the request's values, drops its
-// cancellation. A disconnect ends no binding work.
 func TestBindingContextIgnoreUserAbortDetaches(t *testing.T) {
 	t.Parallel()
 	r := mustNew(t, io.Discard, rt.Options{})

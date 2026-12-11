@@ -13,8 +13,6 @@ import (
 	pkg "github.com/titpetric/phpscript/telemetry"
 )
 
-// newTestModule takes the host's place: it builds the recorder the platform
-// would build and passes the module its tracer.
 func newTestModule(t *testing.T) *pkg.Module {
 	t.Helper()
 
@@ -45,8 +43,6 @@ func TestModuleRecordsRequestsAndServesFrontEnd(t *testing.T) {
 		t.Fatal(err)
 	}
 	router.Get("/users/{id}", func(w http.ResponseWriter, r *http.Request) {
-		// Whatever the request runs instruments through the context, the same
-		// way a PHP binding below the interpreter does.
 		pkg.StartSpan(r.Context(), "load user", pkg.KindDatabase).End()
 		_, _ = w.Write([]byte("user"))
 	})
@@ -66,8 +62,6 @@ func TestModuleRecordsRequestsAndServesFrontEnd(t *testing.T) {
 		t.Fatalf("traces = %+v", traces)
 	}
 
-	// A routed request groups by its pattern. /users/1 and /users/2 become a
-	// single row in the statistics, never two.
 	trace := traces[0]
 	if trace.Name != "GET /users/{id}" || trace.HTTP.Route != "/users/{id}" {
 		t.Fatalf("trace = %+v", trace)
@@ -82,7 +76,6 @@ func TestModuleRecordsRequestsAndServesFrontEnd(t *testing.T) {
 		t.Fatalf("front end status = %d, body = %q", front.Code, front.Body.String())
 	}
 
-	// The front end is not traffic and does not record itself.
 	if traces := module.Tracer().Traces(); len(traces) != 1 {
 		t.Fatalf("the front end was traced: %+v", traces)
 	}
@@ -137,8 +130,6 @@ func TestModuleTracksLifecycleWork(t *testing.T) {
 		t.Fatalf("traces = %+v", traces)
 	}
 
-	// Startup work arrives outside the network and lands on a background
-	// trace. A request lacking a method lands there too.
 	trace := traces[0]
 	if trace.Name != "@startup boot.php" || trace.HTTP != nil || pkg.TraceHost(trace) != pkg.BackgroundHost {
 		t.Fatalf("trace = %+v", trace)
@@ -160,8 +151,6 @@ func TestInstrumentationWithoutATraceDoesNothing(t *testing.T) {
 		t.Fatalf("span = %+v, want nil without a trace", span)
 	}
 
-	// Every method tolerates the value; a binding can instrument
-	// unconditionally.
 	span.SetAttribute("key", "value")
 	span.RecordError(errors.New("ignored"))
 	span.End()

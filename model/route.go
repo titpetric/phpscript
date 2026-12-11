@@ -22,10 +22,7 @@ type RouteParam struct {
 	Pattern string
 }
 
-// Valid reports the name both routers accept and $_REQUEST can key. An error
-// names the offending parameter.
-//
-// A caller holding the path the parameter came from wraps the error with it.
+// Valid reports the name both routers accept and $_REQUEST can key. An error names the offending parameter.
 func (p RouteParam) Valid() error {
 	if p.Name == "" {
 		return errors.New("empty route parameter name")

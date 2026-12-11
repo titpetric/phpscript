@@ -55,9 +55,6 @@ func TestClosingTagPreservedAroundInlineHTML(t *testing.T) {
 	}
 }
 
-// TestInlinePHPBlockIsKept covers a line that opens and closes PHP: the tags,
-// the code between and the text around them are template markup. The line
-// stays as written.
 func TestInlinePHPBlockIsKept(t *testing.T) {
 	t.Parallel()
 	in := "<?php\nif ($ok) { ?>inline<?php }\n"
@@ -70,9 +67,6 @@ func TestInlinePHPBlockIsKept(t *testing.T) {
 	}
 }
 
-// TestTemplateInlineBraceNestsLines covers the three-line template: the
-// `foreach` on the first line nests the line between, and the closing line
-// aligns with the line that opened the brace.
 func TestTemplateInlineBraceNestsLines(t *testing.T) {
 	t.Parallel()
 	in := "<?php foreach ($items as $item) { ?>\n    <li><?php echo $item; ?></li>\n<?php } ?>\n"
@@ -86,8 +80,6 @@ func TestTemplateInlineBraceNestsLines(t *testing.T) {
 	}
 }
 
-// TestAssignmentAndCallStayTogether covers a call written below an assignment:
-// the blank line the author left between the two comes out.
 func TestAssignmentAndCallStayTogether(t *testing.T) {
 	t.Parallel()
 	in := "<?php\n$server = new Server;\n\n$server->run();\n"
@@ -129,8 +121,6 @@ $other = include "f.php";
 	}
 }
 
-// TestGoRuntimeTemplateTakesGoStyle covers a go runtime file the aligner
-// handles: code lines take the go spelling, inline template lines do not.
 func TestGoRuntimeTemplateTakesGoStyle(t *testing.T) {
 	t.Parallel()
 	in := "<?php\nimport \"net/http\"\n\nclass Page {\n\tfunction show(http.ResponseWriter $w, *http.Request $r): void {\n\t\t$r->URL->Path;\n\t\t?>\n\t\t<p><?php echo $r->PathValue(\"id\"); ?></p>\n\t\t<?php\n\t}\n}\n"

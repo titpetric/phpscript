@@ -7,9 +7,6 @@ import (
 	"github.com/titpetric/phpscript/formatter"
 )
 
-// TestAlignTemplate covers the re-indent a template's lines take while their
-// contents stay put: class, function and tag nesting, unknown markup, trailing
-// blanks, the go runtime spelling and a second pass.
 func TestAlignTemplate(t *testing.T) {
 	t.Parallel()
 

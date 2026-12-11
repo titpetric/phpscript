@@ -14,7 +14,6 @@ import (
 // direct_operators.go, and the compiler's bindings and call plumbing in
 // compiled.go.
 
-// compileLitEntries compiles a literal's entries to one closure returning the evaluated pairs.
 func (dc *directCompiler) compileLitEntries(items []model.ArrayItem) (func(*Env) ([]model.ArrayItemValue, error), error) {
 	keys := make([]closure, len(items))
 	vals := make([]closure, len(items))
@@ -57,7 +56,6 @@ func (dc *directCompiler) compileLitEntries(items []model.ArrayItem) (func(*Env)
 	}, nil
 }
 
-// inferredStringMap reports the go map literal whose type is map[string]any.
 func inferredStringMap(n *model.GoLit) bool {
 	if n.KeyType != "" && n.KeyType != "string" {
 		return false
@@ -73,7 +71,6 @@ func inferredStringMap(n *model.GoLit) bool {
 	return true
 }
 
-// compileStringMap compiles a map[string]any literal to fill its own buckets, entry by entry.
 func (dc *directCompiler) compileStringMap(items []model.ArrayItem) (closure, error) {
 	keys := make([]closure, len(items))
 	vals := make([]closure, len(items))
@@ -118,7 +115,6 @@ func (dc *directCompiler) compileArgs(args []model.Expr) ([]closure, error) {
 	return out, nil
 }
 
-// nameOrExpr compiles the constant name, or the expression when a value names it.
 func (dc *directCompiler) nameOrExpr(name string, e model.Expr) (closure, error) {
 	if e == nil {
 		return constClosure(name), nil
@@ -375,7 +371,6 @@ func (dc *directCompiler) compile(e model.Expr) (closure, error) {
 	return nil, fmt.Errorf("transpile: unsupported expression %T", e)
 }
 
-// compileCall mirrors emitCall: __ref output args, __func dispatch and global fallback.
 func (dc *directCompiler) compileCall(n *model.Call) (closure, error) {
 	if n.FirstClass {
 		// `greet(...)` takes the callable without calling it. Resolution is

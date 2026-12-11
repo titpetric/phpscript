@@ -45,8 +45,7 @@ func GoWidthNamed(name string) (GoWidth, bool) {
 	return w, ok
 }
 
-// GoWidthOf returns the width a value holds. php's int, float, string, bool
-// and int64 hold none: php's int is 64 bits wide and `int64(5)` is php's 5.
+// GoWidthOf returns the width a value holds. php's int, float, string, bool and int64 hold none: php's int is 64 bits wide and `int64(5)` is php's 5.
 func GoWidthOf(v any) (GoWidth, bool) {
 	switch v.(type) {
 	case int8:
@@ -71,8 +70,7 @@ func GoWidthOf(v any) (GoWidth, bool) {
 	return GoWidth{}, false
 }
 
-// Valid reports a width naming a spelling plus a size go declares. It returns
-// an error for a zero value or a hand-assembled one.
+// Valid reports a width naming a spelling plus a size go declares. It returns an error for a zero value or a hand-assembled one.
 func (w GoWidth) Valid() error {
 	known, ok := goWidths[w.Name]
 	if !ok {
@@ -85,8 +83,7 @@ func (w GoWidth) Valid() error {
 	return nil
 }
 
-// Zero is the value of a width holding no value, as a slice of that width
-// reads back before any write.
+// Zero is the value of a width holding no value, as a slice of that width reads back before any write.
 func (w GoWidth) Zero() any {
 	if w.Float {
 		return w.Narrow(float64(0))
@@ -94,13 +91,7 @@ func (w GoWidth) Zero() any {
 	return w.Narrow(int64(0))
 }
 
-// Narrow builds the value of the width out of a php number, wrapping as go's
-// conversion wraps: int8(300) keeps the low bits, sign-extends them. uint8(-1)
-// is 255.
-//
-// An integer width takes an integer. A float reduces to an integer through
-// phpval.Int, where php's float-to-int reduction lives. This package holds no
-// copy.
+// Narrow builds the value of the width out of a php number, wrapping as go's conversion wraps: int8(300) keeps the low bits, sign-extends them. uint8(-1) is 255.
 func (w GoWidth) Narrow(v any) any {
 	if w.Float {
 		return float32(toFloat(v))
@@ -131,7 +122,6 @@ func (w GoWidth) Narrow(v any) any {
 	return uint64(n)
 }
 
-// toInt returns v narrowed to int64, the low byte surviving a uint64.
 func toInt(v any) int64 {
 	switch x := v.(type) {
 	case int64:
@@ -167,7 +157,6 @@ func toInt(v any) int64 {
 	return 0
 }
 
-// toFloat is toInt for a float width.
 func toFloat(v any) float64 {
 	switch x := v.(type) {
 	case float64:

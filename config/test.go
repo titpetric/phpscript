@@ -64,15 +64,7 @@ type TestSuite struct {
 	Declared map[string]any
 }
 
-// LoadTestSuite reads a phpscript.yml already held as bytes over base. The
-// caller does the reading because it owns the filesystem: the build compiles a
-// fixture tree into the test binary and an fs.FS reaches it, while a run of
-// the command reads the same file off disk.
-//
-// forbidden decides whether this suite may set the run-wide keys. A
-// configuration found in the invocation root or a parent belongs to the run.
-// It sets these keys. A configuration discovered below governs a folder and
-// sets none.
+// LoadTestSuite reads a phpscript.yml already held as bytes over base. The caller does the reading because it owns the filesystem: the build compiles a fixture tree into the test binary and an fs.FS reaches it, while a run of the command reads the same file off disk.
 func LoadTestSuite(dir, filename string, data []byte, base Config, forbidden bool) (*TestSuite, error) {
 	// The listen address plus a nested site belong to the operator here as well. A
 	// suite is a folder of fixtures; neither key means anything to a run of them.
@@ -102,7 +94,6 @@ func LoadTestSuite(dir, filename string, data []byte, base Config, forbidden boo
 }
 
 // Check rejects a test block whose values name nothing the run can act on.
-// A hook file is not checked here; the run reports a missing one on execution.
 func (t Test) Check(filename string) error {
 	if t.Cache != "" && t.Cache != "worker" && t.Cache != "off" {
 		return fmt.Errorf("%s: test.cache must be worker or off, not %q", filename, t.Cache)

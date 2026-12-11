@@ -7,9 +7,6 @@ import (
 	"github.com/titpetric/phpscript/model"
 )
 
-// TestObject covers constructing an instance and reading a property back.
-// NewObject takes the class and leaves Props unallocated; the first SetProp
-// builds the map.
 func TestObject(t *testing.T) {
 	t.Parallel()
 	t.Run("construct", func(t *testing.T) {
@@ -39,8 +36,6 @@ func TestObject(t *testing.T) {
 		}
 	})
 
-	// The name a constructed object records. The runtime writes the receiving
-	// variable there. A value printed back names its assignment site.
 	t.Run("set id", func(t *testing.T) {
 		obj := model.NewObject(nil)
 		if obj.ID != "" {
@@ -58,12 +53,6 @@ func TestObject(t *testing.T) {
 		}
 	})
 
-	// The order PHP reads properties back in: the declared fields in declaration
-	// order, then the fields the script added, in the order added. json_encode,
-	// print_r, the (array) cast and foreach all read this.
-	//
-	// A property written straight into Props bypasses the record and sorts after
-	// the rest. A missed SetProp degrades to a stable order, the same on every run.
 	t.Run("names", func(t *testing.T) {
 		class := &model.Class{Fields: []model.Field{{Name: "total"}, {Name: "currency"}}}
 		obj := model.NewObject(class)
@@ -82,9 +71,6 @@ func TestObject(t *testing.T) {
 		}
 	})
 
-	// unset on a property. A declared field assigned again lands back in its
-	// declared position. SetProp appends a dynamic field, and the order survives
-	// the round trip as PHP's does.
 	t.Run("delete prop", func(t *testing.T) {
 		class := &model.Class{Fields: []model.Field{{Name: "total"}}}
 		obj := model.NewObject(class)
@@ -111,7 +97,6 @@ func TestObject(t *testing.T) {
 		}
 	})
 
-	// Walking properties in Names order and stopping on false.
 	t.Run("range", func(t *testing.T) {
 		obj := model.NewObject(&model.Class{Fields: []model.Field{{Name: "a"}, {Name: "b"}, {Name: "c"}}})
 		obj.SetProp("a", 1)

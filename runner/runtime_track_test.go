@@ -7,8 +7,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestTrack covers the report of an install: a name it defines, a name it
-// registers on top, a constant, a class, a function apart.
 func TestTrack(t *testing.T) {
 	t.Parallel()
 	r := mustNew(t, nil, rt.Options{})
@@ -30,7 +28,6 @@ func TestTrack(t *testing.T) {
 	}
 }
 
-// TestNamespacesListed covers the opt-in registry listing by spelling.
 func TestNamespacesListed(t *testing.T) {
 	rt.RegisterNamespace(`\Test\Listed\Area`, func(*rt.Runtime) {})
 	if !slices.Contains(rt.Namespaces(), `Test\Listed\Area`) {

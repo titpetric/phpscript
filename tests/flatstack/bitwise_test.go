@@ -10,10 +10,6 @@ import (
 	"github.com/titpetric/phpscript/stdlib"
 )
 
-// TestFlatstackBitwiseOperators proves the bitwise operators compile to
-// bytecode. The run never reaches the interpreter fallback. A fixture cannot
-// tell the two versions apart when they agree. Every case asserts Supports
-// first.
 func TestFlatstackBitwiseOperators(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -69,8 +65,6 @@ func TestFlatstackBitwiseOperators(t *testing.T) {
 			}
 			var output strings.Builder
 			runtime := testutil.FlatRuntime(t, &output, flatstack.Options{})
-			// ArithmeticError is a stdlib class registration. Without the
-			// registration, the catch clause has no name to match.
 			stdlib.Register(runtime)
 			if err := runtime.Run(program); err != nil {
 				t.Fatalf("run: %v", err)

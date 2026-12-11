@@ -113,7 +113,6 @@ func (rt *Runtime) Fork(w io.Writer) *Runtime {
 	return child
 }
 
-// copyEntries copies a host symbol table, sharing the entries.
 func copyEntries(dst, src map[string]*funcEntry) {
 	for name, entry := range src {
 		dst[name] = entry

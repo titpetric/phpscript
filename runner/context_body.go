@@ -21,12 +21,10 @@ import (
 // maxMultipartMemory bounds in-memory multipart parts at the net/http default, 32 MiB.
 const maxMultipartMemory = 32 << 20
 
-// isMultipart reports a multipart form body, which ParseForm alone does not decode.
 func isMultipart(r *http.Request) bool {
 	return mediaType(r) == "multipart/form-data"
 }
 
-// isURLEncoded reports a urlencoded body, one of two shapes filling $_POST.
 func isURLEncoded(r *http.Request) bool {
 	return mediaType(r) == "application/x-www-form-urlencoded"
 }
@@ -39,7 +37,6 @@ func mediaType(r *http.Request) string {
 	return parsed
 }
 
-// parseBody decodes the body into $_POST and $_FILES, buffering php://input.
 func (c *Context) parseBody(r *http.Request, opts Options) {
 	capBody(r, opts.PostMaxSize)
 
@@ -94,7 +91,6 @@ func (c *Context) parseBody(r *http.Request, opts Options) {
 	c.PostVars = c.decodeBody(r, opts)
 }
 
-// decodeBody builds $_POST from form fields, sorting multipart names for fixed order.
 func (c Context) decodeBody(r *http.Request, opts Options) *model.Array {
 	limits := opts.inputLimits()
 	if isURLEncoded(r) {
@@ -117,7 +113,6 @@ func (c Context) decodeBody(r *http.Request, opts Options) *model.Array {
 	return shared.ParsePairs(limits, pairs)
 }
 
-// capBody caps an unannounced-length body at post_max_size.
 func capBody(r *http.Request, limit Size) {
 	if limit <= 0 || r.Body == nil || r.ContentLength >= 0 {
 		return
@@ -125,8 +120,7 @@ func capBody(r *http.Request, limit Size) {
 	r.Body = http.MaxBytesReader(nil, r.Body, limit.Bytes())
 }
 
-// RawBody returns the request body bytes buffered for php://input, if any. A
-// multipart body answers empty, as PHP's php://input does.
+// RawBody returns the request body bytes buffered for php://input, if any. A multipart body answers empty, as PHP's php://input does.
 func (c Context) RawBody() []byte {
 	if c.rawBody == nil {
 		return nil
@@ -136,8 +130,7 @@ func (c Context) RawBody() []byte {
 	return *c.rawBody
 }
 
-// SetRawBody stores the bytes php://input answers with, for a host that
-// builds its Context by hand and has no *http.Request behind it.
+// SetRawBody stores the bytes php://input answers with, for a host that builds its Context by hand and has no *http.Request behind it.
 func (c Context) SetRawBody(body []byte) {
 	if c.rawBody != nil {
 		*c.rawBody = body

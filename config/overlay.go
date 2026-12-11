@@ -6,7 +6,6 @@ import (
 )
 
 // Overlay reads filename over base and returns the keys the file itself named.
-// A missing file is an error; the read does not fall back to base.
 func Overlay(base Config, filename string, forbidden []string, owned string) (Config, map[string]any, error) {
 	data, err := os.ReadFile(filename)
 	if err != nil {
@@ -15,10 +14,7 @@ func Overlay(base Config, filename string, forbidden []string, owned string) (Co
 	return OverlayBytes(base, filename, data, forbidden, owned)
 }
 
-// OverlayBytes is Overlay over source already read. A caller holding the file
-// as bytes supplies the filesystem: the build compiles the fixture tree into
-// the test binary; a virtual host root is an absolute path no fs.FS spells.
-// filename serves only error messages.
+// OverlayBytes is Overlay over source already read. A caller holding the file as bytes supplies the filesystem: the build compiles the fixture tree into the test binary; a virtual host root is an absolute path no fs.FS spells.
 func OverlayBytes(base Config, filename string, data []byte, forbidden []string, owned string) (Config, map[string]any, error) {
 	var declared map[string]any
 	if err := Unmarshal(data, &declared); err != nil {
@@ -63,8 +59,7 @@ func OverlayBytes(base Config, filename string, data []byte, forbidden []string,
 	return result, declared, nil
 }
 
-// Declares reports whether a parsed file named the given key path. Validation
-// needs it to distinguish a named setting from one inherited.
+// Declares reports whether a parsed file named the given key path. Validation needs it to distinguish a named setting from one inherited.
 func Declares(declared map[string]any, keys ...string) bool {
 	for i, key := range keys {
 		value, ok := declared[key]

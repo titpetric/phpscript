@@ -6,9 +6,6 @@ import (
 	pkg "github.com/titpetric/phpscript/internal/apidoc"
 )
 
-// TestSignatures covers the rendered lines of the generated reference: a
-// function, a class constructor and a method. A class or a Class::method name
-// takes no function keyword.
 func TestSignatures(t *testing.T) {
 	t.Parallel()
 	t.Run("function", func(t *testing.T) {
@@ -59,8 +56,6 @@ func TestSignatures(t *testing.T) {
 			})
 		}
 	})
-	// PHP's __construct declares no return type. The class it builds is the
-	// heading above the stub.
 	t.Run("class", func(t *testing.T) {
 		for _, tt := range []struct {
 			name  string
@@ -94,9 +89,6 @@ func TestSignatures(t *testing.T) {
 			})
 		}
 	})
-	// The name is the PHP spelling in snake_case, because method dispatch is
-	// case-insensitive with underscores accepted and the stub documents the
-	// spelling a script types.
 	t.Run("method", func(t *testing.T) {
 		for _, tt := range []struct {
 			name   string

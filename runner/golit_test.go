@@ -7,7 +7,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// items wraps the values of one composite literal as entries.
 func items(vals ...any) []model.ArrayItem {
 	out := make([]model.ArrayItem, len(vals))
 	for i, v := range vals {
@@ -16,9 +15,6 @@ func items(vals ...any) []model.ArrayItem {
 	return out
 }
 
-// TestGoLit covers the go runtime's composite literals: []any and
-// map[string]any by inference, the typed slice and map by spelling, and the
-// nested forms that convert each entry.
 func TestGoLit(t *testing.T) {
 	t.Parallel()
 	r := mustNew(t, nil, rt.Options{})

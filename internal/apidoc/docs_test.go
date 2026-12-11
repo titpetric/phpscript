@@ -11,9 +11,6 @@ import (
 	"github.com/titpetric/phpscript/runner"
 )
 
-// TestDocs covers the index shape a shipped binary answers out of. The index
-// keys a class by the PHP name a script types; a member by the Go import path
-// and type name the class binds.
 func TestDocs(t *testing.T) {
 	t.Parallel()
 	t.Run("index", func(t *testing.T) {
@@ -30,15 +27,12 @@ func TestDocs(t *testing.T) {
 			t.Errorf("method comment = %q", got)
 		}
 	})
-	// The content of one declaration: its comment and the PHP spelling of each
-	// parameter, which reflection must invent.
 	t.Run("symbol docs", func(t *testing.T) {
 		s := pkg.SymbolDocs{Comment: []string{"get sends a GET request."}, Params: []string{"url"}}
 		if len(s.Comment) != 1 || len(s.Params) != 1 {
 			t.Errorf("SymbolDocs = %+v, want one comment line and one parameter", s)
 		}
 	})
-	// The two member tables one bound Go type holds.
 	t.Run("type docs", func(t *testing.T) {
 		d := pkg.TypeDocs{
 			Fields:  map[string][]string{"ID": {"ID is the connection."}},
@@ -50,10 +44,6 @@ func TestDocs(t *testing.T) {
 	})
 }
 
-// TestEmbedded covers the index this binary embeds. The pipeline generates it
-// from the Go source; the binary embeds it, since a shipped binary holds no
-// source tree. A scan of one recovers two things: a doc comment and the PHP
-// spelling of a parameter name.
 func TestEmbedded(t *testing.T) {
 	t.Parallel()
 	docs := pkg.Embedded()
@@ -67,23 +57,17 @@ func TestEmbedded(t *testing.T) {
 	if client == nil || len(client.Comment) == 0 {
 		t.Fatalf("the embedded index documents no HTTP\\Client; regenerate %s", pkg.IndexPath)
 	}
-	entry := docs.Types["github.com/titpetric/phpscript/stdlib/ps/http.Client"]
+	entry := docs.Types["github.com/titpetric/phpscript/stdlib/ps.Client"]
 	if entry == nil {
-		t.Fatalf("the embedded index documents no member of stdlib/ps/http.Client")
+		t.Fatalf("the embedded index documents no member of stdlib/ps.Client")
 	}
 	if got := entry.Methods["Get"]; got == nil || strings.Join(got.Params, ",") != "url" {
 		t.Errorf("Get parameters = %+v, want the declared name url", got)
 	}
 }
 
-// TestScanDocs covers the generator across a scratch tree: the class comment,
-// the property comment and the method comment all reach the index. The
-// parameter names come from the declaration and not from the Go types.
 func TestScanDocs(t *testing.T) {
 	t.Parallel()
-	// The tree mirrors this package's own directory, because the scan maps a
-	// directory below the module root onto the import path a reflected type
-	// reports. That path keys every field comment.
 	dir := t.TempDir()
 	pkgDir := filepath.Join(dir, "internal", "apidoc_test")
 	if err := os.MkdirAll(pkgDir, 0o755); err != nil {
@@ -145,9 +129,6 @@ func (h *scannedHolder) Query(statement string) string { return statement }
 	}
 }
 
-// TestDocs_Apply covers the entries the index fills in and those it leaves alone.
-// The structure is reflection's answer about this build and the index holds the
-// prose; a member the index does not name keeps the name reflection invented.
 func TestDocs_Apply(t *testing.T) {
 	t.Parallel()
 	t.Run("fills the index", func(t *testing.T) {
@@ -181,9 +162,6 @@ func TestDocs_Apply(t *testing.T) {
 			t.Errorf("method = %q, want %q", got, want)
 		}
 	})
-	// The guard on renaming by position. A signature changed without
-	// regenerating the index leaves a count that disagrees, and renaming then
-	// moves a name onto another argument.
 	t.Run("keeps reflected names on mismatch", func(t *testing.T) {
 		classes := []pkg.Class{{Name: "Holder", Params: []pkg.Param{{Name: "string", Type: "string"}, {Name: "int", Type: "int"}}}}
 		d := &pkg.Docs{Classes: map[string]*pkg.SymbolDocs{"Holder": {Params: []string{"name"}}}}
@@ -194,17 +172,12 @@ func TestDocs_Apply(t *testing.T) {
 	})
 }
 
-// scannedHolder is the class TestScanDocs registers, declared here so the
-// runtime binds a real Go type while the scan reads the source above.
 type scannedHolder struct {
-	// ID is the name the holder opened under.
 	ID string
 
 	hidden string
 }
 
-// Query runs a statement.
 func (h *scannedHolder) Query(statement string) string { return statement }
 
-// newScannedHolder builds a holder.
 func newScannedHolder(name string) *scannedHolder { return &scannedHolder{ID: name} }

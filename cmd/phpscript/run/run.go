@@ -18,14 +18,13 @@ import (
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/runner/coverage"
 	"github.com/titpetric/phpscript/stdlib"
-	"github.com/titpetric/phpscript/stdlib/ps/mail"
+	mail "github.com/titpetric/phpscript/stdlib/ps"
 )
 
 // Name is the command title.
 const Name = "Run php script"
 
-// NewCommand returns the run command on a copy of cfg. A later change to the
-// configuration does not reach the run.
+// NewCommand returns the run command on a copy of cfg.
 func NewCommand(cfg *config.Config, globals *flags.Options) *cli.Command {
 	appConfig := config.Value(cfg)
 
@@ -38,9 +37,7 @@ func NewCommand(cfg *config.Config, globals *flags.Options) *cli.Command {
 	}
 }
 
-// Run runs the script once, and again for every SIGHUP: a reload cancels the
-// generation running so a served script runs its shutdown callbacks and stops
-// listening, then re-reads the file. SIGINT and SIGTERM end it for good.
+// Run runs the script once, and again for every SIGHUP.
 func Run(ctx context.Context, args []string, config config.Config, globals *flags.Options) error {
 	if len(args) == 0 {
 		return errors.New("usage: phpscript <file.php>")
@@ -75,7 +72,6 @@ func Run(ctx context.Context, args []string, config config.Config, globals *flag
 	}
 }
 
-// reloadScope returns a generation context and the reload test a SIGHUP sets.
 func reloadScope(ctx context.Context) (context.Context, func() bool, func()) {
 	generation, cancel := context.WithCancel(ctx)
 
@@ -102,7 +98,6 @@ func reloadScope(ctx context.Context) (context.Context, func() bool, func()) {
 	return generation, seen.Load, stop
 }
 
-// runOnce runs one generation from a fresh runtime, dropped on return.
 func runOnce(ctx context.Context, script, root string, argv []string, config config.Config, globals *flags.Options) error {
 	options := config.Runner
 	if err := options.Check(); err != nil {
@@ -163,7 +158,6 @@ func runOnce(ctx context.Context, script, root string, argv []string, config con
 	return runErr
 }
 
-// writeCoverage writes the profile and --cover report to stderr, outside the script's control.
 func writeCoverage(collector *coverage.Collector, globals *flags.Options, root string) error {
 	if collector == nil {
 		return nil
@@ -193,7 +187,6 @@ func writeCoverage(collector *coverage.Collector, globals *flags.Options, root s
 	return nil
 }
 
-// resolveEntrypoint returns the script path and root, the dir outside the workdir.
 func resolveEntrypoint(arg string) (script, root string, err error) {
 	absolute, err := filepath.Abs(arg)
 	if err != nil {

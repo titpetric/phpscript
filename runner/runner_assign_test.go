@@ -7,8 +7,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestAssign covers the lvalue shapes an assignment reaches, the value each
-// form answers, and the compound operators.
 func TestAssign(t *testing.T) {
 	t.Parallel()
 
@@ -66,8 +64,6 @@ echo "|", $x, $y, $z, $w, "|", $order["k"], "|", $m[0], $i;
 		if err := r.Run(program); err != nil {
 			t.Fatalf("run: %v", err)
 		}
-		// KV and not VK, and `$m[$i++] = $i` stores the stepped $i under the key
-		// the store read first.
 		if want := "KV|123leaf|3|11"; out.String() != want {
 			t.Errorf("output = %q, want %q", out.String(), want)
 		}

@@ -7,8 +7,7 @@ import (
 	"github.com/titpetric/phpscript/model"
 )
 
-// ParseRoutes returns the @route declarations found in src. A path-only
-// annotation expands to both GET and POST, matching the HTTP router.
+// ParseRoutes returns the @route declarations found in src. A path-only annotation expands to both GET and POST, matching the HTTP router.
 func ParseRoutes(src []byte) []model.RouteAnnotation {
 	var routes []model.RouteAnnotation
 	for i, line := range strings.Split(string(src), "\n") {
@@ -37,9 +36,7 @@ func ParseRoutes(src []byte) []model.RouteAnnotation {
 	return routes
 }
 
-// HasStartup reports whether src holds an @startup comment, marking a file
-// the server executes once before it listens. `phpscript list` uses it to show
-// startup files alongside routed ones.
+// HasStartup reports whether src holds an @startup comment, marking a file the server executes once before it listens. `phpscript list` uses it to show startup files alongside routed ones.
 func HasStartup(src []byte) bool {
 	for line := range strings.SplitSeq(string(src), "\n") {
 		text, ok := comment(line)

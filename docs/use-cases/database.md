@@ -257,7 +257,7 @@ $db->close();
 
 ## Dates and times
 
-A date column is the sole place a Go value crosses into PHP without a written conversion: the driver scans it into a `time.Time`. The [stdlib/ps/time](../design.md#dates-and-times) binding returns the same value to a script. One rule follows:
+A date column is the sole place a Go value crosses into PHP without a written conversion: the driver scans it into a `time.Time`. The [time binding](../design.md#dates-and-times) returns the same value to a script. One rule follows:
 
 **store the offset.** Prefer the column type that stores one. Write RFC 3339 (`2026-08-26T14:48:00+02:00`) wherever the column is text. `json_encode` already emits RFC 3339 for a `Time`. One spelling covers database columns, JSON payloads and Go bindings. The layout has a name: `$t->format(TIME_RFC3339)`.
 
@@ -358,8 +358,6 @@ foreach ($users as $row) {
 
 ## References
 
-- [Go `stdlib/ps/database.Database`](https://pkg.go.dev/github.com/titpetric/phpscript@main/stdlib/ps/database#Database)
-- [Go `stdlib/ps/database.DatabaseMigrate`](https://pkg.go.dev/github.com/titpetric/phpscript@main/stdlib/ps/database#DatabaseMigrate)
 - [tests/fixtures/database_migrate.phpt](../../tests/fixtures/database_migrate.phpt)
 - [tests/fixtures/database_readonly.phpt](../../tests/fixtures/database_readonly.phpt)
 - [tests/fixtures/platform_database.phpt](../../tests/fixtures/platform_database.phpt)

@@ -10,8 +10,7 @@ import (
 	"github.com/titpetric/phpscript/modelutil"
 )
 
-// Compare is PHP 8's <=>, which sort() and rsort() order by, answering -1, 0 or
-// 1. Its rules in order:
+// Compare is PHP 8's <=>, which sort() and rsort() order by, answering -1, 0 or 1. Its rules in order:
 //
 //	arrays          the shorter is smaller, an array beats any scalar
 //	array vs bool   the array's emptiness is the truth value; both read as bool
@@ -77,7 +76,6 @@ func Compare(x, y any) int {
 	return strings.Compare(String(x), String(y))
 }
 
-// comparableArray returns an *Array when v is an array or Go collection.
 func comparableArray(v any) (*model.Array, bool) {
 	switch x := v.(type) {
 	case *model.Array:
@@ -93,7 +91,6 @@ func comparableArray(v any) (*model.Array, bool) {
 	return nil, false
 }
 
-// compareArrays orders two arrays by length, then by the left array's keys.
 func compareArrays(x, y *model.Array) int {
 	if x.Len() != y.Len() {
 		return compareBools(x.Len() > y.Len(), y.Len() > x.Len())
@@ -111,7 +108,6 @@ func compareArrays(x, y *model.Array) int {
 	return result
 }
 
-// isObject answers side when v is an instance and its negation otherwise.
 func isObject(v any, side int) int {
 	if _, ok := v.(*model.Object); ok {
 		return side
@@ -119,7 +115,6 @@ func isObject(v any, side int) int {
 	return -side
 }
 
-// compareObjects orders two instances by class then property, answering 1 for two classes.
 func compareObjects(x, y *model.Object) int {
 	if x == y {
 		return 0
@@ -146,7 +141,6 @@ func compareObjects(x, y *model.Object) int {
 	return result
 }
 
-// isBoolish reports whether v is nil or a bool, which drags a comparison into the bool domain.
 func isBoolish(v any) bool {
 	if v == nil {
 		return true
@@ -155,7 +149,6 @@ func isBoolish(v any) bool {
 	return ok
 }
 
-// toBool is PHP's truthiness: empty strings, 0 and 0.0 are false.
 func toBool(v any) bool {
 	switch x := v.(type) {
 	case nil:
@@ -202,7 +195,6 @@ func (n phpNum) float() float64 {
 	return n.f
 }
 
-// phpNumeric returns v as a number, counting a numeric string too.
 func phpNumeric(v any) (phpNum, bool) {
 	switch x := v.(type) {
 	case int:
@@ -222,7 +214,6 @@ func phpNumeric(v any) (phpNum, bool) {
 	return phpNum{}, false
 }
 
-// numericString reads s as PHP's is_numeric_string does, rejecting hex floats, Inf and NaN.
 func numericString(s string) (phpNum, bool) {
 	text := strings.Trim(s, " \t\n\r\v\f")
 	isInt, ok := scanNumeric(text)
@@ -245,7 +236,6 @@ func numericString(s string) (phpNum, bool) {
 	return phpNum{f: f, text: text}, true
 }
 
-// scanNumeric reports whether s is a PHP numeric literal and a plain integer.
 func scanNumeric(s string) (isInt, ok bool) {
 	i := 0
 	if i < len(s) && (s[i] == '+' || s[i] == '-') {
@@ -284,7 +274,6 @@ func scanNumeric(s string) (isInt, ok bool) {
 
 func isDigit(c byte) bool { return c >= '0' && c <= '9' }
 
-// compareNumbers compares two values from the numeric domain, keeping int64 precision for ids.
 func compareNumbers(x, y phpNum) int {
 	if x.isInt && y.isInt {
 		return compareBools(x.i > y.i, y.i > x.i)

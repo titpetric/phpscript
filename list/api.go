@@ -10,9 +10,7 @@ import (
 	"github.com/titpetric/phpscript/parser"
 )
 
-// API scans path arguments and returns a row per method of every class and
-// interface the files declare. The API includes interfaces: an `implements`
-// contract is part of the API a reader needs.
+// API scans path arguments and returns a row per method of every class and interface the files declare. The API includes interfaces: an `implements`
 func API(paths []string) ([]MethodRow, error) {
 	files, err := ExpandFiles(paths)
 	if err != nil {
@@ -29,9 +27,7 @@ func API(paths []string) ([]MethodRow, error) {
 	return rows, nil
 }
 
-// APIFile returns the API rows of a PHP source file. A file the parser
-// refuses contributes no rows: the token scan that the inventory falls back to
-// can name a class but cannot recover its methods, parameters or docblocks.
+// APIFile returns the API rows of a PHP source file. A file the parser refuses contributes no rows: the token scan that the inventory falls back to can name a class but cannot recover its methods, parameters or docblocks.
 func APIFile(path string) ([]MethodRow, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -48,7 +44,6 @@ func APIFile(path string) ([]MethodRow, error) {
 	return rows, nil
 }
 
-// collectAPIMethods appends methods in source order; the caller sorts for the template.
 func collectAPIMethods(stmts []model.Stmt, spans map[model.Stmt]model.SourceSpan, lines []string, out *[]MethodRow) {
 	for _, s := range stmts {
 		switch n := s.(type) {
@@ -97,7 +92,6 @@ func appendMethods(class string, methods []*model.FuncDecl, spans map[model.Stmt
 	}
 }
 
-// methodSignature renders name, params and return type, omitting visibility.
 func methodSignature(m *model.FuncDecl) string {
 	var b strings.Builder
 	if m.Static {
@@ -146,7 +140,6 @@ func paramSignature(p model.Param) string {
 	return b.String()
 }
 
-// defaultSignature renders a default it can spell, and nothing for any other shape.
 func defaultSignature(e model.Expr) string {
 	switch n := modelutil.UnwrapParenthesized(e).(type) {
 	case *model.Lit:
@@ -203,7 +196,6 @@ func defaultSignature(e model.Expr) string {
 	return ""
 }
 
-// docAbove returns the docblock above line, markers stripped, stopping at a blank line.
 func docAbove(lines []string, line int) string {
 	// line is 1-based and lines is 0-based: the declaration is lines[line-1]
 	// and lines[line-2] holds the line above.
@@ -251,7 +243,6 @@ func APIMarkdown(rows []MethodRow) string {
 	return markdownTable([]string{"Class", "Member", "Signature", "Doc"}, cells)
 }
 
-// tableText escapes pipes and newlines that would end a markdown table cell.
 func tableText(s string) string {
 	s = strings.ReplaceAll(s, "|", `\|`)
 	s = strings.ReplaceAll(s, "\n", " ")

@@ -8,8 +8,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestRuntime_Output covers the output stack: nesting a redirection, ending
-// it, the depth ob_get_level() reads, and the writer each echo reaches.
 func TestRuntime_Output(t *testing.T) {
 	t.Parallel()
 

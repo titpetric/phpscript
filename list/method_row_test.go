@@ -7,7 +7,6 @@ import (
 	"github.com/titpetric/phpscript/list"
 )
 
-// TestMethodRowJSON covers the field names the API listing writes.
 func TestMethodRowJSON(t *testing.T) {
 	t.Parallel()
 	body, err := json.Marshal(list.MethodRow{Class: "Task", Member: "all", Signature: "all()", Doc: "Every task."})

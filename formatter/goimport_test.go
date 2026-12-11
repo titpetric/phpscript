@@ -7,9 +7,6 @@ import (
 	"github.com/titpetric/phpscript/formatter"
 )
 
-// A file that imports a go package round-trips: the statement prints as the
-// path it named. Every member prints as the dotted spelling, where the parser
-// resolved both to the area that binds the package.
 func TestGoImportKeepsItsSpelling(t *testing.T) {
 	t.Parallel()
 	in := "<?php\n\nimport \"net/http\";\nimport \"encoding/json\";\n\n$req = http.NewRequest(\"GET\", $url);\n$body = json.Marshal($req);\necho http.StatusOK;\n$rows = make([]http.Request, 2);\n$one = new http.Request;\n"
@@ -23,8 +20,6 @@ func TestGoImportKeepsItsSpelling(t *testing.T) {
 	}
 }
 
-// The go runtime's composite literals keep the source spelling: the bracketed
-// slice, the braced map, plus the typed forms beside these.
 func TestGoCompositeLiteralsKeepTheirSpelling(t *testing.T) {
 	t.Parallel()
 	in := "<?php\n\nimport \"fmt\";\n\n$list = [1, 2, 3];\n$user = {\"name\": \"ada\"};\n$names = []string{\"ada\"};\n$ages = map[string]int{\"ada\": 36};\n$empty = [];\n$none = {};\n"
@@ -38,8 +33,6 @@ func TestGoCompositeLiteralsKeepTheirSpelling(t *testing.T) {
 	}
 }
 
-// TestGoRuntimeFileFormats covers a file the php parser refuses: one import
-// per line, a braced map, a typed literal, all printed back as written.
 func TestGoRuntimeFileFormats(t *testing.T) {
 	t.Parallel()
 	in := "<?php\n\nimport \"net/http\";\nimport \"fmt\";\n\n$m = {\n\t\"a\": 1,\n\t\"b\": 2,\n\t\"c\": 3,\n};\n$rows = [][]string{[\"a\"]};\necho http.StatusOK;\n"
@@ -53,8 +46,6 @@ func TestGoRuntimeFileFormats(t *testing.T) {
 	}
 }
 
-// TestGoInferredLiteralPrintsItsInnerType covers the dims-only literal: the
-// formatter writes the elided element type back.
 func TestGoInferredLiteralPrintsItsInnerType(t *testing.T) {
 	t.Parallel()
 	in := "<?php\n\nimport \"fmt\";\n\n$grid = [][]{{\"a\"}};\n"
@@ -71,8 +62,6 @@ func TestGoInferredLiteralPrintsItsInnerType(t *testing.T) {
 	}
 }
 
-// The go runtime's `&` and `*` print as written, on a read and on an
-// assignment through the pointer.
 func TestGoPointerOperatorsKeepTheirSpelling(t *testing.T) {
 	t.Parallel()
 	in := "<?php\n\nimport \"fmt\";\n\n$p = &$a;\n$v = *$p;\n*$p = 2;\n"
@@ -86,7 +75,6 @@ func TestGoPointerOperatorsKeepTheirSpelling(t *testing.T) {
 	}
 }
 
-// A folded go conversion prints the call back: the value alone would read as php's width.
 func TestGoConversionPrintsItsType(t *testing.T) {
 	t.Parallel()
 	in := "<?php\n\nimport \"fmt\";\n\nvar_dump(-int8(-128));\nvar_dump(uint8(-1));\nvar_dump(float32(0.5));\n"
@@ -100,8 +88,6 @@ func TestGoConversionPrintsItsType(t *testing.T) {
 	}
 }
 
-// A file that writes the area name itself prints the import's spelling, the
-// way php's own `use` shortens a name the file imported.
 func TestGoImportShortensTheAreaName(t *testing.T) {
 	t.Parallel()
 	in := "<?php\n\nimport \"strings\";\n\necho Runtime\\Go\\Strings\\ToUpper(\"a\");\n"

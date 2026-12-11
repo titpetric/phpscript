@@ -136,7 +136,7 @@ preg_match_all("/(\d)/", "a1b2", $matches);
 echo implode(",", $matches[1]);      // 1,2
 ```
 
-It works because the compiler arranges it at compile time, outside the value model. `byRefArgs` in [model/byref.go](../../../model/byref.go) lists the argument positions that are outputs, per function name. Both engines read it from there. An engine emits a call to one of those positions. That argument is a plain variable. A setter then replaces the variable's value:
+It works because the compiler arranges it at compile time, outside the value model. `byRefArgs` lists the argument positions that are outputs, per function name. Both engines read it from there. An engine emits a call to one of those positions. That argument is a plain variable. A setter then replaces the variable's value:
 
 ```text
 preg_match_all($p, $s, $matches)   ->   preg_match_all($p, $s, __ref("matches"))

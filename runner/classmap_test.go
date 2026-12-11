@@ -9,7 +9,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// classMapTree holds a map entry for Acme\Thing and a file no entry names.
 func classMapTree() fstest.MapFS {
 	return fstest.MapFS{
 		"ext/autoload.json": {Data: []byte(`{"roots":["app"],"classes":{"acme\\thing":"app/Thing.php"}}`)},
@@ -24,7 +23,6 @@ class Other { public function name() { return "root"; } }
 	}
 }
 
-// runClassMap runs src on a runtime over files and answers its output.
 func runClassMap(t *testing.T, files fstest.MapFS, src string) string {
 	t.Helper()
 	var out strings.Builder
@@ -42,9 +40,6 @@ func runClassMap(t *testing.T, files fstest.MapFS, src string) string {
 	return out.String()
 }
 
-// TestClassMap covers a map read ahead of the runtime, its generated document,
-// a hit, discovery below a root, a fork sharing the map, and the refusal and
-// the skip a malformed map gets.
 func TestClassMap(t *testing.T) {
 	t.Run("load", func(t *testing.T) {
 		if cm, err := rt.LoadClassMap(classMapTree(), rt.ClassMapName); err != nil || cm == nil {

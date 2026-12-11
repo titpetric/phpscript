@@ -9,10 +9,6 @@ import (
 	"github.com/titpetric/phpscript/runner/expr"
 )
 
-// TestExprCache covers the read side of the per-node cache and the
-// write-through compile a caller gates a flatstack run on. The key is node
-// identity, not structural equality; a refused program reports the refusal
-// every call, since the cache stores no verdict.
 func TestExprCache(t *testing.T) {
 	t.Parallel()
 
@@ -60,8 +56,6 @@ func TestExprCache(t *testing.T) {
 			t.Fatalf("second EnsureFlat: %v", err)
 		}
 
-		// A break outside a loop is a form the compiler refuses, which is the
-		// verdict flatstack.Supports reports as "run this on the interpreter".
 		refused := &model.Program{Stmts: []model.Stmt{&model.Break{Line: 1}}}
 		if first := cache.EnsureFlat(refused); first == nil {
 			t.Fatal("EnsureFlat accepted a break outside a loop")
@@ -72,14 +66,6 @@ func TestExprCache(t *testing.T) {
 	})
 }
 
-// The benchmarks below pin the cost of the expression engine: compilation
-// and Eval per node shape. They are the before/after evidence for any engine
-// change; docs/allocation-performance.md describes how to take a run and
-// holds the measured history, including the expr-lang engine these
-// replaced.
-
-// benchExprRuntime builds a runtime with a small function table: names that
-// collide with common builtins plus a plain binding.
 func benchExprRuntime(t testing.TB) *rt.Runtime {
 	r := mustNew(t, io.Discard, rt.Options{})
 	for _, name := range []string{"count", "filter", "map", "len", "sum", "implode"} {
@@ -106,8 +92,6 @@ func benchNestedExpr() model.Expr {
 	}
 }
 
-// BenchmarkExprCompileDirect measures compiling a compound expression: one
-// AST walk building the closure chain.
 func BenchmarkExprCompileDirect(b *testing.B) {
 	e := benchNestedExpr()
 
@@ -120,8 +104,6 @@ func BenchmarkExprCompileDirect(b *testing.B) {
 	}
 }
 
-// benchEval evaluates e once to fill every cache layer, then measures the
-// steady state: the acquireEnv call, slot binding, and the closure run.
 func benchEval(b *testing.B, e model.Expr) {
 	b.Helper()
 	r := benchExprRuntime(b)
@@ -179,9 +161,6 @@ func BenchmarkEvalNested(b *testing.B) {
 	benchEval(b, benchNestedExpr())
 }
 
-// BenchmarkEvalInterp prices a double-quoted literal that embeds expressions.
-// The parts are those "user=$s k=$arr[k]!" parses to; the number is the
-// per-evaluation cost of the literal, not of the parse, which happens once.
 func BenchmarkEvalInterp(b *testing.B) {
 	benchEval(b, &model.Interp{Parts: []model.Expr{
 		&model.Lit{Value: "user="},

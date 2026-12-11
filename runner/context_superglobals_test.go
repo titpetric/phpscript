@@ -9,13 +9,8 @@ import (
 	"github.com/titpetric/phpscript/runner"
 )
 
-// TestRequestSuperglobalMerge pins what $_REQUEST holds and the order the
-// merge takes: query, form and cookie fields as PHP merges them. The route's
-// path values overwrite each of the three, the documented deviation.
 func TestRequestSuperglobalMerge(t *testing.T) {
 	t.Parallel()
-	// The handler builds the context, while the body is still readable; after
-	// the handler returns the server has closed it.
 	mux := http.NewServeMux()
 	var ctx runner.Context
 	mux.HandleFunc("POST /users/{id}", func(_ http.ResponseWriter, r *http.Request) {
@@ -34,8 +29,6 @@ func TestRequestSuperglobalMerge(t *testing.T) {
 	}
 }
 
-// TestRequestSuperglobalIsACopy pins that $_REQUEST is a separate array, as in
-// PHP: writing through the copy must not reach $_GET. The reverse holds.
 func TestRequestSuperglobalIsACopy(t *testing.T) {
 	t.Parallel()
 	r := httptest.NewRequest("GET", "/?a=1", nil)
@@ -76,7 +69,6 @@ echo route_job_name();
 	}
 }
 
-// TestServerSuperglobalStrings pins that other keys reach a script as strings.
 func TestServerSuperglobalStrings(t *testing.T) {
 	t.Parallel()
 	r := httptest.NewRequest("POST", "/submit?a=1", strings.NewReader("name=bob"))
@@ -97,8 +89,6 @@ echo $_SERVER["REMOTE_PORT"], "|", $_SERVER["CONTENT_LENGTH"], "|", $_SERVER["RE
 	}
 }
 
-// A hand-assembled Context has no request to decode and Register promotes its
-// flat maps as they stand: the fixture harness, a CLI run, an embedder.
 func TestRegisterFallsBackToFlatMaps(t *testing.T) {
 	t.Parallel()
 	c := runner.NewContext()

@@ -37,7 +37,6 @@ echo "public";
 `)},
 	"ignored.txt": {Data: []byte(`// @route GET /ignored`)},
 
-	// Four ways an endpoint can end an error, for the error page tests.
 	"api/quiet.php": {Data: []byte(`<?php
 // @route GET /api/quiet
 http_response_code(404);
@@ -137,10 +136,8 @@ func TestRouteSkipsExcludedDirectory(t *testing.T) {
 	}
 }
 
-// chiRouter returns the router the route and startup tests mount on.
 func chiRouter() *chi.Mux { return chi.NewRouter() }
 
-// TestRouteMountsOnPlatformRouter pins the second registrar, where the same annotations reach a platform router.
 func TestRouteMountsOnPlatformRouter(t *testing.T) {
 	t.Parallel()
 	router := chiRouter()
@@ -155,12 +152,6 @@ func TestRouteMountsOnPlatformRouter(t *testing.T) {
 	}
 }
 
-// TestRouteErrorPagesAreOfferedOnlyAnUnansweredError pins what a host's error
-// page may replace. An endpoint that put a payload in the body, or
-// declared what it answers with, has answered, and its answer stands; an
-// endpoint that set a status and wrote no body has left a hole a page may
-// fill. None of it depends on the endpoint's prefix: the routes here are under
-// /api and the prefix decides nothing.
 func TestRouteErrorPagesAreOfferedOnlyAnUnansweredError(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -173,7 +164,6 @@ func TestRouteErrorPagesAreOfferedOnlyAnUnansweredError(t *testing.T) {
 		{path: "/api/payload", offered: false, status: http.StatusNotFound, body: `{"error":"no such user"}`},
 		{path: "/api/declared", offered: false, status: http.StatusNotFound, body: ""},
 		{path: "/api/broken", offered: true, status: http.StatusInternalServerError, body: "the page"},
-		// A 200 is not an error and is never offered.
 		{path: "/users/42", offered: false, status: http.StatusOK, body: "42"},
 	}
 
@@ -205,10 +195,6 @@ func TestRouteErrorPagesAreOfferedOnlyAnUnansweredError(t *testing.T) {
 	}
 }
 
-// TestRouteWithoutErrorPagesReportsOnlyTheStatus pins what a failed endpoint
-// answers when a host registered no page: the status and its standard text.
-// What went wrong is in the log and on the trace, not in a body the client
-// reads back.
 func TestRouteWithoutErrorPagesReportsOnlyTheStatus(t *testing.T) {
 	t.Parallel()
 	mux := newTestMux(t)
@@ -223,9 +209,6 @@ func TestRouteWithoutErrorPagesReportsOnlyTheStatus(t *testing.T) {
 	}
 }
 
-// TestRouteErrorPageDeclinesLeavesTheStatus pins that a host page which does
-// not render, the ordinary case of a request outside its remit, leaves the
-// endpoint's own response unchanged.
 func TestRouteErrorPageDeclinesLeavesTheStatus(t *testing.T) {
 	t.Parallel()
 	mux := newTestMux(t, annotations.WithErrorPages(

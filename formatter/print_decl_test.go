@@ -96,7 +96,6 @@ readonly final class Both {
 		"final class Sealed {",
 		"abstract class Base {",
 		"readonly class Frozen {",
-		// The printer puts modifiers in PHP's canonical order.
 		"final readonly class Both {",
 	} {
 		if !strings.Contains(out, want) {
@@ -129,11 +128,6 @@ final class Suite extends TestCase implements \Countable, Local {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// A parent imported from another namespace prints as the file imported
-	// it. Expanding it would leave the use statement above with nothing
-	// referring to it, rewriting code the author wrote one way into another. A
-	// name lacking an import still prints fully qualified, as \Countable shows
-	// here.
 	want := `final class Suite extends TestCase implements \Countable, Local {`
 	if !strings.Contains(out, want) {
 		t.Fatalf("missing %q in:\n%s", want, out)
@@ -154,10 +148,6 @@ final class Suite extends TestCase implements \Countable, Local {
 	}
 }
 
-// php has no slice type. A file that imported the go runtime may declare a
-// slice type. The formatter rewrites files in place. A type it cannot print is
-// a type it deletes: the declaration keeps the spelling it read, on a
-// parameter, a return type, a property.
 func TestGoSliceTypeHintIsKept(t *testing.T) {
 	t.Parallel()
 	in := `<?php
@@ -183,7 +173,6 @@ class Totals {
 	}
 }
 
-// parseClassDecl returns the single class declaration in src.
 func parseClassDecl(t *testing.T, src string) *model.ClassDecl {
 	t.Helper()
 	prog, err := parser.Parse(src)

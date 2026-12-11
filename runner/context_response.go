@@ -9,12 +9,6 @@ import (
 )
 
 // AcceptsHTML reports whether an Accept header explicitly names HTML.
-//
-// Explicit HTML only. "*/*" is the header curl and fetch() send; it matches
-// every type, and reading it as a request for HTML would put a website's error
-// page in front of every program that talks to the server. Only text/html and
-// application/xhtml+xml count, written out and not weighted to zero. A "text/*"
-// wildcard and an absent header do not count either.
 func AcceptsHTML(accept string) bool {
 	for _, entry := range strings.Split(accept, ",") {
 		mediaType, params, err := mime.ParseMediaType(strings.TrimSpace(entry))
@@ -36,9 +30,7 @@ func AcceptsHTML(accept string) bool {
 	return false
 }
 
-// WantsErrorPage reports whether a request is a browser navigation, the only
-// request kind a site's HTML error page answers. A HEAD request never
-// qualifies. Sec-Fetch-Dest decides; an absent header falls to Accept.
+// WantsErrorPage reports whether a request is a browser navigation, the only request kind a site's HTML error page answers. A HEAD request never qualifies. Sec-Fetch-Dest decides; an absent header falls to Accept.
 func WantsErrorPage(r *http.Request) bool {
 	if r.Method == http.MethodHead {
 		return false
@@ -54,12 +46,7 @@ func WantsErrorPage(r *http.Request) bool {
 // statusCoder is the part of a PHP exception that holds a code, GetCode.
 type statusCoder interface{ GetCode() int }
 
-// StatusFor resolves the HTTP status a finished script ends on, given whatever
-// error it returned. Zero means no code won; the host's default stands.
-//
-// Only an exception code in the 4xx or 5xx range counts as a status; anything
-// else is an application code and the request failed with a 500. exit() and
-// die() are not failures: the script answers with the status it staged.
+// StatusFor resolves the HTTP status a finished script ends on, given whatever error it returned. Zero means no code won; the host's default stands.
 func (c Context) StatusFor(err error) int {
 	if err == nil {
 		return c.ResponseStatus()
@@ -81,9 +68,7 @@ func (c Context) Answered(body []byte) bool {
 	return len(body) > 0 || c.response.Get("Content-Type") != ""
 }
 
-// WriteResponse flushes one response: the staged headers, the status and the
-// body. A status of zero writes none, leaving net/http its 200. A status
-// outside 100 to 999 writes none as well; net/http panics on it.
+// WriteResponse flushes one response: the staged headers, the status and the body. A status of zero writes none, leaving net/http its 200. A status outside 100 to 999 writes none as well; net/http panics on it.
 func (c Context) WriteResponse(w http.ResponseWriter, status int, body []byte) {
 	for name, values := range c.response {
 		w.Header()[name] = values
@@ -101,9 +86,7 @@ func (c Context) SetDefaultHeader(name, value string) {
 	}
 }
 
-// Header implements PHP header($header[, $replace[, $code]]): it parses a
-// "Name: value" line and stages it on the response header set. replace controls
-// whether an existing header of the same name is overwritten (default true).
+// Header implements PHP header($header[, $replace[, $code]]): it parses a "Name: value" line and stages it on the response header set. replace controls whether an existing header of the same name is overwritten (default true).
 func (c Context) Header(header string, opts ...any) {
 	name, value, ok := strings.Cut(header, ":")
 	if !ok {
@@ -138,7 +121,6 @@ func (c Context) Header(header string, opts ...any) {
 	}
 }
 
-// parseStatusLine reads the status number from an "HTTP/1.0 404 Not Found" line.
 func parseStatusLine(header string) (int, bool) {
 	if !strings.HasPrefix(header, "HTTP/") {
 		return 0, false
@@ -155,13 +137,6 @@ func parseStatusLine(header string) (int, bool) {
 }
 
 // HTTPResponseCode implements PHP http_response_code([$response_code]).
-//
-// Called with no argument, it reports the status this response will send. With
-// an argument it stages that status and reports the status it replaced.
-//
-// PHP answers false while nothing has set a status, and true for the first one
-// set. On a web SAPI neither happens: a request starts out answering 200, and
-// only the command line, or a host naming no SAPI, starts with none.
 func (c Context) HTTPResponseCode(sapi string, opts ...any) any {
 	previous := c.ResponseStatus()
 	if previous == 0 && sapi != "" && sapi != "cli" {
@@ -199,8 +174,7 @@ func (c Context) AddResponseHeader(name, value string) {
 	c.response.Add(name, value)
 }
 
-// ResponseStatus returns the status staged by header(), or zero when the host
-// should keep its default status. A Location header defaults to 302 like PHP.
+// ResponseStatus returns the status staged by header(), or zero when the host should keep its default status. A Location header defaults to 302 like PHP.
 func (c Context) ResponseStatus() int {
 	if c.status == nil {
 		return 0

@@ -24,7 +24,6 @@ import (
 // Two of php's own operands never reach here: goArith reports false and the
 // caller keeps php's own arithmetic, overflow to float included.
 
-// goArith applies an arithmetic operator at a typed width when operands have one.
 func goArith(op string, a, b any) (any, bool, error) {
 	w, typed, err := goOperandWidth(op, a, b)
 	if !typed || err != nil {
@@ -40,7 +39,6 @@ func goArith(op string, a, b any) (any, bool, error) {
 	}
 }
 
-// goBitwise applies a bitwise operator at a typed width, a long shift zero.
 func goBitwise(op string, a, b any) (any, bool, error) {
 	w, typed, err := goOperandWidth(op, a, b)
 	if !typed || err != nil {
@@ -71,7 +69,6 @@ func goBitwise(op string, a, b any) (any, bool, error) {
 	return nil, false, nil
 }
 
-// goOperandWidth returns the operation's width, reporting whether either value has a Go width.
 func goOperandWidth(op string, a, b any) (model.GoWidth, bool, error) {
 	left, leftTyped := model.GoWidthOf(a)
 	right, rightTyped := model.GoWidthOf(b)
@@ -89,7 +86,6 @@ func goOperandWidth(op string, a, b any) (model.GoWidth, bool, error) {
 	}
 }
 
-// goOperandInt returns the bits an operand computes over, converting an untyped php number.
 func goOperandInt(v any) int64 {
 	if bits, ok := modelutil.GoInt(v); ok {
 		return bits
@@ -97,7 +93,6 @@ func goOperandInt(v any) int64 {
 	return phpval.Int(v)
 }
 
-// goOperandFloat is goOperandInt for a float width.
 func goOperandFloat(v any) float64 {
 	if f, ok := v.(float32); ok {
 		return float64(f)
@@ -105,7 +100,6 @@ func goOperandFloat(v any) float64 {
 	return phpval.Float(v)
 }
 
-// goSignedArith computes at a signed width, narrowing the int64 carrier to wrap.
 func goSignedArith(op string, w model.GoWidth, a, b any) (any, bool, error) {
 	x, y := goOperandInt(a), goOperandInt(b)
 	switch op {
@@ -133,7 +127,6 @@ func goSignedArith(op string, w model.GoWidth, a, b any) (any, bool, error) {
 	return nil, false, nil
 }
 
-// goUnsignedArith computes at an unsigned width, wrapping every operation at it.
 func goUnsignedArith(op string, w model.GoWidth, a, b any) (any, bool, error) {
 	x, y := uint64(goOperandInt(a)), uint64(goOperandInt(b))
 	switch op {
@@ -159,7 +152,6 @@ func goUnsignedArith(op string, w model.GoWidth, a, b any) (any, bool, error) {
 	return nil, false, nil
 }
 
-// goFloatArith computes in float64 and narrows back for float32 answers.
 func goFloatArith(op string, w model.GoWidth, a, b any) (any, bool, error) {
 	x, y := goOperandFloat(a), goOperandFloat(b)
 	switch op {
@@ -188,7 +180,6 @@ func goFloatArith(op string, w model.GoWidth, a, b any) (any, bool, error) {
 	return nil, false, nil
 }
 
-// shiftLeft shifts within the int64 carrier; 64 or more leaves zero.
 func shiftLeft(x, count int64) int64 {
 	if count >= 64 {
 		return 0
@@ -196,7 +187,6 @@ func shiftLeft(x, count int64) int64 {
 	return x << uint(count)
 }
 
-// shiftRight shifts in zeroes when unsigned, or keeps the sign when signed.
 func shiftRight(w model.GoWidth, x, count int64) int64 {
 	if count >= 64 {
 		if w.Signed && x < 0 {
@@ -210,7 +200,6 @@ func shiftRight(w model.GoWidth, x, count int64) int64 {
 	return int64(uint64(x) >> uint(count))
 }
 
-// goNegate negates at the operand's width, wrapping as go does.
 func goNegate(v any) (any, bool) {
 	w, typed := model.GoWidthOf(v)
 	if !typed {
@@ -222,7 +211,6 @@ func goNegate(v any) (any, bool) {
 	return w.Narrow(-goOperandInt(v)), true
 }
 
-// goBitNot inverts the bits at the operand's width, reporting false for a float.
 func goBitNot(v any) (any, bool) {
 	w, typed := model.GoWidthOf(v)
 	if !typed || w.Float {

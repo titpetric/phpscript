@@ -4,9 +4,6 @@ import (
 	"testing"
 )
 
-// TestFunctionCall covers the frame a callee starts from: positional arguments
-// arrive by name, a skipped parameter takes its default, and a variadic tail
-// collects into a single array.
 func TestFunctionCall(t *testing.T) {
 	t.Parallel()
 

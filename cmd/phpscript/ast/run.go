@@ -17,9 +17,6 @@ import (
 const Name = "Print php script AST"
 
 // NewCommand creates an ast command.
-//
-// Every command constructor takes the configuration, the global options; one
-// signature covers them all. This command reads neither.
 func NewCommand(_ *config.Config, _ *flags.Options) *cli.Command {
 	return &cli.Command{
 		Name:  "ast",

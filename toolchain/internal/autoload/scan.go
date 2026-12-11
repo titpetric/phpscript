@@ -15,9 +15,7 @@ func Scan(root string) (map[string]string, error) {
 	return ScanRoots(root, []string{root})
 }
 
-// ScanRoots maps each lower-cased class name below each root to its file,
-// relative to base. The scan reads roots in order. The first declaration of a
-// name wins. A local root can shadow a vendored one.
+// ScanRoots maps each lower-cased class name below each root to its file, relative to base. The scan reads roots in order. The first declaration of a name wins. A local root can shadow a vendored one.
 func ScanRoots(base string, roots []string) (map[string]string, error) {
 	classes := map[string]string{}
 	for _, root := range roots {
@@ -53,7 +51,6 @@ func ScanRoots(base string, roots []string) (map[string]string, error) {
 	return classes, nil
 }
 
-// declarations returns the fully-qualified class and interface names in src.
 func declarations(src string) []string {
 	program, err := parser.Parse(src)
 	if err != nil {
@@ -107,7 +104,6 @@ func qualify(namespace, name string) string {
 	return namespace + "\\" + name
 }
 
-// tokenDeclarations reads class and interface names from a file the parser refuses.
 func tokenDeclarations(src string) []string {
 	var names []string
 	namespace := ""

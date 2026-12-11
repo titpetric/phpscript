@@ -8,9 +8,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestFlatStackCall covers the bytecode engine's function-call path: a
-// function-table hit dispatches through the cached entry, and a name the table
-// does not hold reports the call as undefined.
 func TestFlatStackCall(t *testing.T) {
 	t.Parallel()
 

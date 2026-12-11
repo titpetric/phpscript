@@ -69,7 +69,6 @@ func (c *compiler) ensureContainer(expr model.Expr, path string) error {
 	}
 }
 
-// storeTop writes the stack value to a destructuring target, naming kind on rejection.
 func (c *compiler) storeTop(target model.Expr, kind, path string) error {
 	switch target := target.(type) {
 	case *model.Var:
@@ -179,7 +178,6 @@ func (c *compiler) assignment(target model.Expr, operator string, value model.Ex
 	return nil
 }
 
-// coalesceAssignment compiles `$a ??= b`, keeping a target value that is not null.
 func (c *compiler) coalesceAssignment(target model.Expr, operator string, co *model.Coalesce, keep bool, path string) error {
 	switch node := modelutil.UnwrapParenthesized(target).(type) {
 	case *model.Index:
@@ -207,7 +205,6 @@ func (c *compiler) coalesceAssignment(target model.Expr, operator string, co *mo
 	return nil
 }
 
-// coalesceIndex compiles `$a[k] ??= b` with the container and key run once.
 func (c *compiler) coalesceIndex(target *model.Index, co *model.Coalesce, keep bool, path string) error {
 	baseSlot, keySlot := c.indexSlots()
 	if err := c.resolveIndex(target, baseSlot, keySlot, path); err != nil {
@@ -232,7 +229,6 @@ func (c *compiler) coalesceIndex(target *model.Index, co *model.Coalesce, keep b
 	return nil
 }
 
-// coalesceProp compiles `$o->p ??= b`, running the receiver once.
 func (c *compiler) coalesceProp(target *model.PropAccess, co *model.Coalesce, keep bool, path string) error {
 	recvSlot := c.slot(fmt.Sprintf("\x00assign-recv-%d", len(c.program.code)))
 	if err := c.expr(target.Base, path+".target.base"); err != nil {
@@ -256,7 +252,6 @@ func (c *compiler) coalesceProp(target *model.PropAccess, co *model.Coalesce, ke
 	return nil
 }
 
-// assignExprValue compiles an assignment used as a value, pushing the value it wrote.
 func (c *compiler) assignExprValue(node *model.AssignExpr, path string) error {
 	if node.Op == "" || node.Op == "=" {
 		return c.assignment(node.Target, node.Op, node.Value, true, path)
@@ -312,13 +307,11 @@ func (c *compiler) assignExprValue(node *model.AssignExpr, path string) error {
 	return c.assignment(node.Target, node.Op, node.Value, true, path)
 }
 
-// indexSlots names the two hidden slots an index target resolves into.
 func (c *compiler) indexSlots() (int, int) {
 	at := len(c.program.code)
 	return c.slot(fmt.Sprintf("\x00assign-base-%d", at)), c.slot(fmt.Sprintf("\x00assign-key-%d", at))
 }
 
-// resolveIndex runs the container and key of target once into their slots.
 func (c *compiler) resolveIndex(target *model.Index, baseSlot, keySlot int, path string) error {
 	if err := c.ensureContainer(target.Base, path+".target.base"); err != nil {
 		return err

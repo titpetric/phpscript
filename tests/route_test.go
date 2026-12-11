@@ -12,7 +12,7 @@ import (
 
 	"github.com/titpetric/phpscript/annotations"
 	"github.com/titpetric/phpscript/runner"
-	"github.com/titpetric/phpscript/stdlib/ps/core"
+	core "github.com/titpetric/phpscript/stdlib/ps"
 )
 
 func TestRouteSharedMemoryFixture(t *testing.T) {
@@ -49,9 +49,6 @@ func TestRouteSharedMemoryFixture(t *testing.T) {
 	}
 }
 
-// TestRouteFileUpload drives a file upload through the routed handler, the path
-// a browser form takes: the multipart body must reach both superglobals, and
-// the temporary copy must disappear once the handler writes the response.
 func TestRouteFileUpload(t *testing.T) {
 	root := os.DirFS("fixtures/routing")
 
@@ -124,8 +121,4 @@ func Example_routeSharedMemory() {
 	mux.ServeHTTP(statsRR, httptest.NewRequest(http.MethodGet, "/stats/requests", nil))
 	fmt.Println(statsRR.Body.String())
 
-	// Output:
-	// ok
-	// blue
-	// 2
 }

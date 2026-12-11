@@ -92,14 +92,12 @@ type constructorGroup struct {
 	ctor  any
 }
 
-// Generate renders the implemented-apis markdown for the runtime rt, reading
-// doc comments and parameter names from the Go source rooted at srcRoot.
+// Generate renders the implemented-apis markdown for the runtime rt.
 func Generate(rt *runner.Runtime, srcRoot string) (string, error) {
 	return GenerateAreas(rt, srcRoot, Owners{})
 }
 
 // GenerateAreas is Generate with owners naming each name's binding area.
-// An empty Owners groups by Go package.
 func GenerateAreas(rt *runner.Runtime, srcRoot string, owners Owners) (string, error) {
 	src, err := scan(srcRoot)
 	if err != nil {
@@ -115,7 +113,6 @@ func Reflect(rt *runner.Runtime) ([]Func, []Class) {
 	return build(rt, emptySources())
 }
 
-// build assembles the registered surface from rt and whatever src holds.
 func build(rt *runner.Runtime, src *sources) ([]Func, []Class) {
 	classTypes := registeredClassTypes(rt, src)
 
@@ -129,7 +126,6 @@ func build(rt *runner.Runtime, src *sources) ([]Func, []Class) {
 	return funcs, buildClasses(rt, src, classTypes)
 }
 
-// buildFunc merges the scanned entry for name with reflection, which decides Returns.
 func buildFunc(name string, fn any, src *sources, classTypes map[reflect.Type]string) Func {
 	out := Func{Name: name, Returns: "void"}
 	entry := src.funcs[name]
@@ -158,7 +154,6 @@ func buildFunc(name string, fn any, src *sources, classTypes map[reflect.Type]st
 	return out
 }
 
-// buildClasses groups registered class names that share one Go constructor.
 func buildClasses(rt *runner.Runtime, src *sources, classTypes map[reflect.Type]string) []Class {
 	groups := constructorGroups(rt)
 	classes := make([]Class, 0, len(groups))
@@ -170,7 +165,6 @@ func buildClasses(rt *runner.Runtime, src *sources, classTypes map[reflect.Type]
 	return classes
 }
 
-// buildClass builds a class entry using the registration's documented name, or the shortest.
 func buildClass(names []string, ctor any, src *sources, classTypes map[reflect.Type]string) Class {
 	primary := primaryClassName(names, src)
 
@@ -239,7 +233,6 @@ func primaryClassName(names []string, src *sources) string {
 	return primary
 }
 
-// registeredClassTypes maps a constructor's type to a PHP class name, first name winning.
 func registeredClassTypes(rt *runner.Runtime, src *sources) map[reflect.Type]string {
 	classTypes := map[reflect.Type]string{}
 	for _, group := range constructorGroups(rt) {
@@ -294,7 +287,6 @@ func constructorResultType(ctor any) (reflect.Type, bool) {
 	return nil, false
 }
 
-// ctorDecl resolves ctor to the scanned declaration, or nil for a function literal.
 func ctorDecl(ctor any, src *sources) (string, *ast.FuncDecl) {
 	fn := goruntime.FuncForPC(reflect.ValueOf(ctor).Pointer())
 	if fn == nil {
@@ -314,7 +306,6 @@ func ctorDecl(ctor any, src *sources) (string, *ast.FuncDecl) {
 	return "", nil
 }
 
-// reflectMethods lists t's PHP-callable methods in snake_case, skipping infraMethods.
 func reflectMethods(t reflect.Type, src *sources, classTypes map[reflect.Type]string) []Method {
 	typeName := t.Name()
 	if t.Kind() == reflect.Pointer {
@@ -353,7 +344,6 @@ var infraMethods = map[string]bool{
 	"MarshalJSON": true, "UnmarshalJSON": true,
 }
 
-// returnType folds results into a single PHP type, dropping error and duplicates.
 func returnType(results []string) string {
 	kept := make([]string, 0, len(results))
 	seen := map[string]bool{}
@@ -373,7 +363,6 @@ func returnType(results []string) string {
 	return strings.Join(kept, "|")
 }
 
-// camelToSnake converts a Go method name to PHP spelling: SetID to set_id.
 func camelToSnake(name string) string {
 	var b strings.Builder
 	runes := []rune(name)

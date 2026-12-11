@@ -35,16 +35,13 @@ func TestCoverDir(t *testing.T) {
 
 func TestBuiltWithCover(t *testing.T) {
 	t.Parallel()
-	// go test builds the test binary without -cover unless the command line
-	// names it; either answer is valid, and the call must not panic.
 	_ = pkg.BuiltWithCover()
 }
 
 func TestCoverRelaunchWithoutCoverBuild(t *testing.T) {
 	if pkg.BuiltWithCover() {
-		// The relaunch execs this binary, which would rerun the suite.
 		t.Skip("the test binary is a cover build")
 	}
 	t.Setenv("GOCOVERDIR", "")
-	pkg.CoverRelaunch() // a plain test binary returns
+	pkg.CoverRelaunch()
 }

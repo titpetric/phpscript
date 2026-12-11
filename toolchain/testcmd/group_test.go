@@ -9,7 +9,6 @@ import (
 	pkg "github.com/titpetric/phpscript/toolchain/testcmd"
 )
 
-// TestRunGroupsFixturesByFolder covers the folder buckets a -o report prints.
 func TestRunGroupsFixturesByFolder(t *testing.T) {
 	dir := writeTree(t, map[string]string{
 		"arrays/a.phpt":  passingFixture,

@@ -35,7 +35,6 @@ type memStorage struct {
 
 func (s *memStorage) Set(_ context.Context, key, value string) { s.data[key] = value }
 
-// Get returns the Record for key, errors arriving as PHP throws.
 func (s *memStorage) Get(_ context.Context, key string) (Record, error) {
 	v, ok := s.data[key]
 	if !ok {
@@ -44,7 +43,6 @@ func (s *memStorage) Get(_ context.Context, key string) (Record, error) {
 	return Record{Key: key, Value: v}, nil
 }
 
-// All returns every Record key-sorted, for determinism on the PHP side.
 func (s *memStorage) All(_ context.Context) ([]Record, error) {
 	keys := s.sortedKeys()
 	out := make([]Record, 0, len(keys))
@@ -58,7 +56,6 @@ func (s *memStorage) Len() int64 { return int64(len(s.data)) }
 
 func (s *memStorage) Tenant() string { return s.tenant }
 
-// Keep returns the records the predicate accepts, taking the callback in Go terms.
 func (s *memStorage) Keep(keep func(key, value string) bool) []Record {
 	out := make([]Record, 0, len(s.data))
 	for _, key := range s.sortedKeys() {
@@ -69,7 +66,6 @@ func (s *memStorage) Keep(keep func(key, value string) bool) []Record {
 	return out
 }
 
-// Walk visits each record using the uniform callable shape, whose error ends it.
 func (s *memStorage) Walk(visit func(...any) (any, error)) error {
 	for _, key := range s.sortedKeys() {
 		if _, err := visit(key, s.data[key]); err != nil {
@@ -93,9 +89,7 @@ type ctxKey string
 
 const tenantKey ctxKey = "tenant"
 
-// NewStorage is the constructor registered for `new Storage`. Its first
-// parameter is a context.Context, filled in automatically by the runner.
-// PHP calls `new Storage` without arguments.
+// NewStorage is the constructor registered for `new Storage`. Its first parameter is a context.Context, filled in automatically by the runner.
 func NewStorage(ctx context.Context) (Storage, error) {
 	if ctx == nil {
 		return nil, errors.New("storage: nil context")

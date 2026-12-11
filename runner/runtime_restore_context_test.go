@@ -9,7 +9,6 @@ import (
 	"github.com/titpetric/phpscript/runner"
 )
 
-// TestRuntime_RestoreContext covers the request context a restore cancels.
 func TestRuntime_RestoreContext(t *testing.T) {
 	t.Parallel()
 	rt := testutil.Runtime(t, io.Discard, runner.Options{})

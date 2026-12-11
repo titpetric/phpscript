@@ -25,7 +25,6 @@ type walk struct {
 	depth map[reflect.Type]int
 }
 
-// visit records kind with a local name when the package owns it, then walks its reach.
 func (w *walk) visit(kind reflect.Type, depth int) {
 	if kind == nil || depth > discoverDepth {
 		return

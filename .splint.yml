@@ -2,6 +2,11 @@ stats:
   imports:
     fixed: 14
 
+comments:
+  exported: godoc
+  unexported: delete
+  test-files: none
+
 # A go binding registers a standard library symbol. tests/fixtures/stdlib/go covers it.
 pairing:
   allow:

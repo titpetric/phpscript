@@ -45,7 +45,6 @@ func TestLoadMalformed(t *testing.T) {
 	}
 }
 
-// TestFile_LocalRoots covers the roots kept outside ext, in sum order.
 func TestFile_LocalRoots(t *testing.T) {
 	file := &pkg.File{Packages: []pkg.Package{
 		{Reference: "app", VCS: pkg.VCSLocal},

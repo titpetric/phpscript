@@ -18,8 +18,16 @@ tasks:
   test:detail:
     desc: "The Go suite instrumented across every package, writing cover/pkg.cov"
     cmds:
-      - mkdir -p cover
-      - gotestsum -- -count 1 -cover -coverpkg=./... -coverprofile=cover/pkg.cov ./...
+      - mkdir -p cover build
+      - >
+        start=$(date +%s%N);
+        timeout 30s gotestsum -- -count 1 -cover -coverpkg=./... -coverprofile=cover/pkg.cov ./...;
+        code=$?;
+        elapsed=$(( ($(date +%s%N) - start) / 1000000 ));
+        echo "go test ${elapsed}ms" >> build/ci-durations.txt;
+        if [ "$code" -eq 124 ]; then echo "go test exceeded 30s" >&2; exit 124; fi;
+        [ "$code" -eq 0 ] || exit "$code";
+        if [ "$elapsed" -gt 20000 ]; then echo "warning: go test took ${elapsed}ms, over 20s" >&2; fi
 
   sca:vuln:
     desc: "Fail on a vulnerability the module reaches"
@@ -117,7 +125,15 @@ tasks:
     env:
       include: .env.testing
     cmds:
-      - phpscript test --matrix -v ./tests/...
+      - >
+        mkdir -p build;
+        start=$(date +%s%N);
+        timeout 2s phpscript test --matrix -v ./tests/...;
+        code=$?;
+        elapsed=$(( ($(date +%s%N) - start) / 1000000 ));
+        echo "fixture suite ${elapsed}ms" >> build/ci-durations.txt;
+        if [ "$code" -eq 124 ]; then echo "fixture suite exceeded 2s" >&2; exit 124; fi;
+        exit "$code"
 
   test:phpscript:cover:
     desc: "Run the fixtures through a coverage build, writing cover/fixtures.cov"
@@ -213,6 +229,7 @@ tasks:
       - splint ./...
       - ruleslint
       - go run ./internal/cmd/bindlint .
+      - ./scripts/docpaths-gate.sh
       - ./scripts/vale-gate.sh
 
   gen:

@@ -50,7 +50,6 @@ func LoadClassMap(fsys fs.FS, name string) (*ClassMap, error) {
 	return &ClassMap{classes: doc.Classes, roots: doc.Roots}, nil
 }
 
-// classAutoload includes the file declaring class, and answers nil when neither the map nor the roots hold it.
 func (rt *Runtime) classAutoload(class string, scope *Scope) error {
 	cm := rt.classMap
 	if cm == nil {
@@ -68,14 +67,12 @@ func (rt *Runtime) classAutoload(class string, scope *Scope) error {
 	return err
 }
 
-// discover answers the file declaring name under the map's roots, indexing them on the first miss.
 func (cm *ClassMap) discover(rt *Runtime, name string) (string, bool) {
 	cm.once.Do(func() { cm.index = buildClassIndex(rt, cm) })
 	file, ok := cm.index[name]
 	return file, ok
 }
 
-// reset drops the index a tree edit made stale.
 func (cm *ClassMap) reset() {
 	if cm == nil {
 		return
@@ -84,7 +81,6 @@ func (cm *ClassMap) reset() {
 	cm.index = nil
 }
 
-// buildClassIndex reads declarations from the parsed cache and from the map's roots.
 func buildClassIndex(rt *Runtime, cm *ClassMap) map[string]string {
 	index := make(map[string]string)
 	programs, _ := rt.includeCache.snapshot()
@@ -129,7 +125,6 @@ func buildClassIndex(rt *Runtime, cm *ClassMap) map[string]string {
 	return index
 }
 
-// parseClassFile parses one root file, and answers nil when it does not parse.
 func parseClassFile(rt *Runtime, file string) *model.Program {
 	src, err := fs.ReadFile(rt.opts.RootFS, file)
 	if err != nil {
@@ -142,7 +137,6 @@ func parseClassFile(rt *Runtime, file string) *model.Program {
 	return program
 }
 
-// programClasses answers the fully-qualified class and interface names a program declares.
 func programClasses(program *model.Program) []string {
 	var names []string
 	collectClasses(program.Stmts, &names)

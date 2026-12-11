@@ -12,7 +12,6 @@ type Owners struct {
 	Funcs, Classes map[string]string
 }
 
-// annotateNamespaces files each function and class into the owner's area, or "other".
 func annotateNamespaces(funcs []Func, classes []Class, owners Owners) {
 	for i := range funcs {
 		funcs[i].Namespace = owners.Funcs[funcs[i].Name]
@@ -22,7 +21,6 @@ func annotateNamespaces(funcs []Func, classes []Class, owners Owners) {
 	}
 }
 
-// hasNamespaces reports whether the functions name the area that defines them.
 func hasNamespaces(funcs []Func) bool {
 	for _, f := range funcs {
 		if f.Namespace != "" {
@@ -32,7 +30,6 @@ func hasNamespaces(funcs []Func) bool {
 	return false
 }
 
-// areaGroup returns the first three segments of namespace, or "other" when empty.
 func areaGroup(namespace string) string {
 	if namespace == "" {
 		return "other"
@@ -44,7 +41,6 @@ func areaGroup(namespace string) string {
 	return strings.Join(parts, `\`)
 }
 
-// renderAreas writes functions grouped by area, subdividing each multi-function group.
 func renderAreas(b *strings.Builder, funcs []Func) {
 	groups := map[string]map[string][]Func{}
 	for _, f := range funcs {

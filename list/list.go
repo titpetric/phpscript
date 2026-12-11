@@ -215,7 +215,6 @@ func Markdown(rows []Row) string {
 	return markdownTable([]string{"Route", "Filename", "Classes"}, cells)
 }
 
-// markdownTable renders rows padded to each column's widest cell.
 func markdownTable(headings []string, rows [][]string) string {
 	widths := make([]int, len(headings))
 	for i, heading := range headings {

@@ -41,8 +41,7 @@ func ParseFileMode(s string) (FileMode, error) {
 	return FileMode(value), nil
 }
 
-// Mode converts to the Go representation, where three special bits live outside
-// the permission bits, in a separate field.
+// Mode converts to the Go representation, where three special bits live outside the permission bits, in a separate field.
 func (m FileMode) Mode() os.FileMode {
 	out := os.FileMode(m & 0o777)
 	if m&0o4000 != 0 {

@@ -6,10 +6,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestUploadedFile covers the shape a $_FILES entry exposes. Name is the base
-// name; FullPath is the path the client sent, used by a directory upload to
-// report where in its tree a file sat. Both are the client's word; TmpName is
-// the only path on this host.
 func TestUploadedFile(t *testing.T) {
 	t.Parallel()
 	file := &rt.UploadedFile{

@@ -50,7 +50,6 @@ type execState struct {
 	walker func(yield func(any))
 }
 
-// frameSlots returns locals and initialized for a fresh frame, reusing a stashed slab.
 func (st *execState) frameSlots(n int) ([]any, []bool) {
 	if k := len(st.spareLocals) - 1; k >= 0 {
 		locals, init := st.spareLocals[k], st.spareInits[k]
@@ -63,7 +62,6 @@ func (st *execState) frameSlots(n int) ([]any, []bool) {
 	return make([]any, n), make([]bool, n)
 }
 
-// stashFrame clears a popped frame's arrays to capacity and keeps them for reuse.
 func (st *execState) stashFrame(locals []any, init []bool) {
 	clear(locals[:cap(locals)])
 	clear(init[:cap(init)])
@@ -71,7 +69,6 @@ func (st *execState) stashFrame(locals []any, init []bool) {
 	st.spareInits = append(st.spareInits, init)
 }
 
-// release returns the state to the pool, clearing every slot to capacity.
 func (st *execState) release() {
 	st.program, st.host = nil, nil
 	st.stack = st.stack[:0]
@@ -103,7 +100,6 @@ var statePool = sync.Pool{
 	},
 }
 
-// armWalker installs the live-value walk over the state's slots, once per state.
 func (st *execState) armWalker() {
 	if st.walker != nil {
 		return
@@ -143,7 +139,6 @@ func (st *execState) pop() (any, error) {
 	return value, nil
 }
 
-// args returns count operands borrowed from the stack, valid only for the call.
 func (st *execState) args(count int) ([]any, error) {
 	if count < 0 || count > len(st.stack) {
 		return nil, fmt.Errorf("argument stack underflow")
@@ -243,7 +238,6 @@ func (st *execState) handle(runErr error) bool {
 	return true
 }
 
-// enterUserFrame pushes def's frame, binding its receiver, positionals and variadic tail.
 func (st *execState) enterUserFrame(def userFuncDef, receiver any, hasReceiver bool, arguments []any) {
 	st.callFrames = append(st.callFrames, callFrame{
 		returnPC:    st.pc,
@@ -282,7 +276,6 @@ func (st *execState) enterUserFrame(def userFuncDef, receiver any, hasReceiver b
 	st.pc = def.entryPC
 }
 
-// iterator returns the live foreach state numbered n, or nil.
 func (st *execState) iterator(n int) *iteratorState {
 	if n < len(st.iterators) {
 		return st.iterators[n]
@@ -290,7 +283,6 @@ func (st *execState) iterator(n int) *iteratorState {
 	return nil
 }
 
-// setIterator grows the slice to hold iterator n, numbered per function from zero.
 func (st *execState) setIterator(n int, it *iteratorState) {
 	for len(st.iterators) <= n {
 		st.iterators = append(st.iterators, nil)
@@ -308,7 +300,6 @@ type iteratorState struct {
 	key    any
 }
 
-// yieldIterators passes the walker each container a frame's foreach loops walk.
 func yieldIterators(iterators []*iteratorState, yield func(any)) {
 	for _, iterator := range iterators {
 		if iterator == nil {
@@ -413,7 +404,6 @@ type hostFrame interface {
 	TakeFrame() FrameLocals
 }
 
-// Snapshot builds the host-visible variable map from non-hidden locals and extras.
 func (st *execState) Snapshot() map[string]any {
 	vars := make(map[string]any, len(st.program.localNames)+len(st.extras))
 	for i, name := range st.program.localNames {
@@ -429,7 +419,6 @@ func (st *execState) Snapshot() map[string]any {
 	return vars
 }
 
-// lookupName reads a run-time named variable, checking slots before extras.
 func (st *execState) lookupName(name string) (any, bool) {
 	if slot, ok := st.program.nameSlots[name]; ok && st.initialized[slot] {
 		return st.locals[slot], true
@@ -438,7 +427,6 @@ func (st *execState) lookupName(name string) (any, bool) {
 	return value, ok
 }
 
-// WriteBack writes host-visible variables into their slots, respecting by-reference marks.
 func (st *execState) WriteBack(vars map[string]any) {
 	st.extras = applyNamedValues(st.program, st.locals, st.initialized, st.extras, vars, st.refWrites)
 }
@@ -460,7 +448,6 @@ func Run(host Host, program *Program) error {
 	return run(program, host, 0, nil, globals, nil)
 }
 
-// run executes the frame at entryPC for Run and for a closure call.
 func run(program *Program, host Host, entryPC int, seeds []localSeed, globals map[string]any, result *any) (err error) {
 	st := statePool.Get().(*execState)
 	st.armWalker()
@@ -1473,7 +1460,6 @@ func run(program *Program, host Host, entryPC int, seeds []localSeed, globals ma
 	return nil
 }
 
-// loadLocal reads a frame slot, then a host-introduced extra, then the host.
 func loadLocal(host Host, program *Program, locals []any, initialized []bool, extras map[string]any, slot int) any {
 	if initialized[slot] {
 		return locals[slot]
@@ -1484,7 +1470,6 @@ func loadLocal(host Host, program *Program, locals []any, initialized []bool, ex
 	return host.Lookup(program.localNames[slot])
 }
 
-// closureValue turns a compiled closure into a callable seeded with its captured snapshot.
 func closureValue(program *Program, host Host, def closureDef, captured []localSeed) func(...any) (any, error) {
 	return func(args ...any) (any, error) {
 		seeds := make([]localSeed, 0, len(captured)+len(def.paramSlots))
@@ -1510,7 +1495,6 @@ func closureValue(program *Program, host Host, def closureDef, captured []localS
 	}
 }
 
-// fastBinary computes a classified operator on int64 or concat operands, reporting false otherwise.
 func fastBinary(class int, left, right any) (any, bool) {
 	if class == binConcat {
 		if l, ok := left.(string); ok {
@@ -1572,7 +1556,6 @@ func fastBinary(class int, left, right any) (any, bool) {
 	return nil, false
 }
 
-// applyNamedValues writes host-visible variables back, leaving by-reference slots and creating extras.
 func applyNamedValues(program *Program, locals []any, initialized []bool, extras map[string]any, names map[string]any, refWrites []bool) map[string]any {
 	for name, value := range names {
 		if len(name) == 0 || name[0] == 0 {

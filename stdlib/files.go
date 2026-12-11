@@ -2,11 +2,7 @@ package stdlib
 
 import (
 	"github.com/titpetric/phpscript/runner"
-	"github.com/titpetric/phpscript/stdlib/ps/auth"
-	"github.com/titpetric/phpscript/stdlib/ps/files"
-	"github.com/titpetric/phpscript/stdlib/ps/gd"
-	"github.com/titpetric/phpscript/stdlib/ps/pexec"
-	"github.com/titpetric/phpscript/stdlib/ps/session"
+	"github.com/titpetric/phpscript/stdlib/ps"
 )
 
 // RegisterFS reroots the filesystem bindings at dir, which no path climbs out of.
@@ -27,14 +23,13 @@ var fsRoots = []struct {
 	exec     bool
 	register func(*runner.Runtime, string)
 }{
-	{`Runtime\PS\Files`, false, files.RegisterRoot},
-	{`Runtime\PS\GD`, false, gd.RegisterRoot},
-	{`Runtime\PS\Auth`, false, auth.RegisterRoot},
-	{`Runtime\PS\Session`, false, session.RegisterRoot},
-	{`Runtime\PS\Exec`, true, pexec.RegisterRoot},
+	{`Runtime\PS\Files`, false, ps.RegisterFilesRoot},
+	{`Runtime\PS\GD`, false, ps.RegisterGDRoot},
+	{`Runtime\PS\Auth`, false, ps.RegisterAuthRoot},
+	{`Runtime\PS\Session`, false, ps.RegisterSessionRoot},
+	{`Runtime\PS\Exec`, true, ps.RegisterPExecRoot},
 }
 
-// selected reports whether the runtime installed area; no selection means every area.
 func selected(rt *runner.Runtime, area string) bool {
 	return len(runner.SelectAreas([]runner.Area{{Name: area}}, rt.Areas())) == 1
 }

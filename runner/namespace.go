@@ -84,7 +84,6 @@ func (rt *Runtime) UseNamespace(name string) bool {
 	return true
 }
 
-// useImport installs the namespace one import names, dropping a trailing symbol.
 func (rt *Runtime) useImport(path string) {
 	if _, known := NamespaceInstaller(path); known {
 		rt.UseNamespace(path)
@@ -95,7 +94,6 @@ func (rt *Runtime) useImport(path string) {
 	}
 }
 
-// useGoImport installs the go namespace and the package an import statement names.
 func (rt *Runtime) useGoImport(imported model.UseImport) {
 	if imported.Package != "" {
 		rt.UseNamespace(NamespaceGo)
@@ -103,7 +101,6 @@ func (rt *Runtime) useGoImport(imported model.UseImport) {
 	rt.useImport(imported.Path)
 }
 
-// useImports installs the namespace bindings the statements import, for both engines.
 func (rt *Runtime) useImports(stmts []model.Stmt) {
 	for _, s := range stmts {
 		use, ok := s.(*model.Use)
@@ -116,7 +113,6 @@ func (rt *Runtime) useImports(stmts []model.Stmt) {
 	}
 }
 
-// foldName is the key a namespace registers and resolves under.
 func foldName(name string) string {
 	return strings.ToLower(strings.Trim(name, "\\"))
 }

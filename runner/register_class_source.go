@@ -26,7 +26,6 @@ func (rt *Runtime) RegisterClassSource(file, source string, classes ...string) {
 	rt.classSources = append(rt.classSources, classSource{file: file, source: source, first: classes[0], classes: names})
 }
 
-// declareClassSource declares the source holding class, reporting whether class exists after.
 func (rt *Runtime) declareClassSource(class string) bool {
 	key := strings.ToLower(strings.TrimPrefix(class, "\\"))
 	for _, src := range rt.classSources {

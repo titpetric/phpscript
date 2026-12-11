@@ -149,8 +149,7 @@ func TraceID(ctx context.Context) string {
 	return oida.TraceID(ctx)
 }
 
-// TraceHost returns the host a trace belongs to, and BackgroundHost for a
-// trace that arrived over no network.
+// TraceHost returns the host a trace belongs to, and BackgroundHost for a trace that arrived over no network.
 func TraceHost(trace Trace) string {
 	if trace.HTTP == nil || trace.HTTP.Host == "" {
 		return BackgroundHost

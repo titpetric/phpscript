@@ -8,10 +8,6 @@ import (
 	"github.com/titpetric/phpscript/runner/coverage"
 )
 
-// TestStatementTable covers the statement lookup through the exported
-// collector: a hit records a registered statement, a hit on an unregistered
-// statement records nothing, a repeated register keeps the entry already
-// there, and every entry survives the table outgrowing its first allocation.
 func TestStatementTable(t *testing.T) {
 	t.Parallel()
 
@@ -30,7 +26,6 @@ func TestStatementTable(t *testing.T) {
 			t.Fatalf("blocks = %+v, want the one registered statement counted once", blocks)
 		}
 
-		// A statement from a program the collector never registered answers nothing.
 		other, err := parser.Parse("<?php\necho 2;\n")
 		if err != nil {
 			t.Fatalf("parse: %v", err)
@@ -42,14 +37,12 @@ func TestStatementTable(t *testing.T) {
 			t.Errorf("blocks = %+v, want an unregistered hit ignored", blocks)
 		}
 
-		// A second register keeps the count the first one left.
 		c.Register("a.php", program)
 		if blocks := c.Blocks(); len(blocks) != 1 || blocks[0].Count != 1 {
 			t.Errorf("blocks = %+v after a second Register, want the count kept", blocks)
 		}
 	})
 
-	// A table that outgrew its first allocation keeps every entry.
 	t.Run("grow", func(t *testing.T) {
 		program, err := parser.Parse("<?php\n" + strings.Repeat("echo 1;\n", 1000))
 		if err != nil {

@@ -5,14 +5,6 @@ import (
 	"testing"
 )
 
-// Test_Issue060 covers a default-value path parameter.
-//
-// https://github.com/titpetric/phpscript/issues/60
-//
-// The annotation registered a chi parameter literally named "module=users",
-// which matched every request to the segment and exported no value: a route
-// that looks live, whose parameter never arrives. The annotation takes
-// no default value. The path is an authoring error; such a path never registers.
 func Test_Issue060(t *testing.T) {
 	t.Parallel()
 	routes := map[string]string{
@@ -28,8 +20,6 @@ func Test_Issue060(t *testing.T) {
 	}
 }
 
-// The linter reports the same path, where an author sees it
-// before a request ever reaches the route.
 func Test_Issue060Lint(t *testing.T) {
 	t.Parallel()
 	diags := lintRoutes(t, "<?php\n// @route GET /a/{module=users}\n")

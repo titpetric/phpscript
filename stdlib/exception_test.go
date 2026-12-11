@@ -8,12 +8,6 @@ import (
 	"github.com/titpetric/phpscript/stdlib"
 )
 
-// TestException covers the single Go type behind every PHP throwable. Class
-// records the name the script constructed. get_class() answers that name; a
-// catch clause filters on it. No subclass relation joins two instances:
-// phpscript has no inheritance. The constructor returns a pointer; the instance
-// a script holds is addressable. `$e->message = "..."` writes to it. The nil
-// error keeps `new Exception` from throwing where a script constructs one.
 func TestException(t *testing.T) {
 	t.Parallel()
 	exception, err := stdlib.NewException("boom", 7)
@@ -24,8 +18,6 @@ func TestException(t *testing.T) {
 		t.Fatalf("exception = %+v", exception)
 	}
 
-	// A script writing a field mutates the instance it holds and the accessors
-	// read the write back.
 	exception.Message = "changed"
 	exception.Code = 404
 	if exception.GetMessage() != "changed" || exception.GetCode() != 404 {
@@ -33,10 +25,6 @@ func TestException(t *testing.T) {
 	}
 }
 
-// TestException_ThrowableClass covers the name a catch clause filters on. An
-// exception naming no class is PHP's base Exception. A zero-struct value is
-// still catchable. The SPL and Error class names share the Go type with a
-// different name recorded; each answers its own.
 func TestException_ThrowableClass(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {
@@ -58,9 +46,6 @@ func TestException_ThrowableClass(t *testing.T) {
 	}
 }
 
-// TestException_GetCode covers the accessor behind getCode(). PHP's default
-// code is 0. An exception constructed without a code answers zero. A script
-// comparing that value needs no null check.
 func TestException_GetCode(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {
@@ -84,9 +69,6 @@ func TestException_GetCode(t *testing.T) {
 	}
 }
 
-// TestException_GetMessage covers the accessor behind getMessage(). It reads
-// the field. A message a script replaced comes back, and an exception
-// constructed without a message answers an empty string.
 func TestException_GetMessage(t *testing.T) {
 	t.Parallel()
 	exception, err := stdlib.NewException("", 0)
@@ -103,10 +85,6 @@ func TestException_GetMessage(t *testing.T) {
 	}
 }
 
-// TestException_Error covers the error interface. A thrown exception reaching a
-// Go caller is an ordinary error holding the message alone. A host wraps it with
-// %w, and errors.As finds it again. The class the script named is on the value,
-// never in the text.
 func TestException_Error(t *testing.T) {
 	t.Parallel()
 	exception := &stdlib.Exception{Message: "connection refused", Code: 7, Class: "RuntimeException"}

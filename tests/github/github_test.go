@@ -1,10 +1,3 @@
-// Package github_test holds one regression test per closed GitHub issue that
-// the .phpt fixture runner cannot reach.
-//
-// A fixture runs a script. An issue about route registration, a server flag or
-// a host binding needs the machinery around the script. A Go test here covers
-// it, named Test_IssueNNN after the issue it closes.
-// tests/fixtures/github/NNN.yml keeps the reported transcript.
 package github_test
 
 import (
@@ -22,10 +15,6 @@ import (
 	"github.com/titpetric/phpscript/lint"
 )
 
-// routers registers routes on the two routers the runtime supports and returns
-// each by name. Each entry of routes is a file name and its @route comment.
-// Every endpoint echoes $_REQUEST, and these tests read that. The requests hold
-// no query, form or cookie fields; only path values come back.
 func routers(t *testing.T, routes map[string]string) map[string]http.Handler {
 	t.Helper()
 	sources := fstest.MapFS{}
@@ -57,7 +46,6 @@ func get(t *testing.T, handler http.Handler, url string) (int, string) {
 	return rr.Code, string(body)
 }
 
-// lintRoutes returns the route diagnostics phpscript lint reports for src.
 func lintRoutes(t *testing.T, src string) []lint.Diagnostic {
 	t.Helper()
 	diags, err := lint.File("route.php", src)

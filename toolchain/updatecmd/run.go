@@ -84,7 +84,6 @@ func Run(ctx context.Context, opts Options, args []string) error {
 	return err
 }
 
-// selectPackages filters by reference or reference/sub-path when args is not empty.
 func selectPackages(packages []sumfile.Package, args []string) []sumfile.Package {
 	if len(args) == 0 {
 		return packages

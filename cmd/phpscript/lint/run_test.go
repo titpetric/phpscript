@@ -13,9 +13,6 @@ import (
 	"github.com/titpetric/phpscript/internal/flags"
 )
 
-// TestRun covers the exported entry point over the modes and layouts it
-// reports: markdown tables by folder, the flatstack column, the -o report, and
-// the failure count a failing file returns.
 func TestRun(t *testing.T) {
 	t.Run("prints markdown results and summary", func(t *testing.T) {
 		dir := t.TempDir()
@@ -47,9 +44,6 @@ func TestRun(t *testing.T) {
 		}
 	})
 
-	// The per-folder layout: each folder gets a separate table headed by the
-	// folder and closed by a summary line. The run's total follows the last
-	// table.
 	t.Run("groups results by folder", func(t *testing.T) {
 		dir := t.TempDir()
 		writeLintFile(t, dir, "pass.php", `<?php echo "ok";`)
@@ -101,9 +95,6 @@ func TestRun(t *testing.T) {
 		}
 	})
 
-	// The -o file against the markdown that a redirected stdout produces: the
-	// report is the same table plus a header. One run can print to a terminal
-	// and record the findings at once.
 	t.Run("writes markdown report", func(t *testing.T) {
 		dir := t.TempDir()
 		writeLintFile(t, dir, "warn.php", `<?php if ($value = true) {}`)
@@ -128,9 +119,6 @@ func TestRun(t *testing.T) {
 		}
 	})
 
-	// A folder holding one failing file fails the command. A parse error is a
-	// finding the run cannot report around. The table is still printed. The
-	// operator reads what failed.
 	t.Run("reports one failing file", func(t *testing.T) {
 		dir := t.TempDir()
 		writeLintFile(t, dir, "fail.php", `<?php class Foo {`)
@@ -153,10 +141,6 @@ func TestRun(t *testing.T) {
 	})
 }
 
-// TestNewCommand covers the two flags this command owns and the shared flag it
-// reads. --flatstack and -o are local; --include is global. The Run closure
-// copies it into the options at call time, because main fills the global
-// options from the configuration after constructing the command.
 func TestNewCommand(t *testing.T) {
 	command := pkg.NewCommand(nil, &flags.Options{})
 
@@ -194,9 +178,6 @@ func TestNewCommand(t *testing.T) {
 	}
 }
 
-// captureStdout runs fn with os.Stdout on a pipe and returns the written output.
-// Run picks os.Stdout. The file descriptor is the only place to read its
-// output from.
 func captureStdout(t *testing.T, fn func()) string {
 	t.Helper()
 
@@ -217,8 +198,6 @@ func captureStdout(t *testing.T, fn func()) string {
 	return buf.String()
 }
 
-// collapse squeezes the runs of padding a table adds and an assertion names
-// the cells of a row and not their column widths.
 func collapse(value string) string {
 	return strings.Join(strings.Fields(value), " ")
 }

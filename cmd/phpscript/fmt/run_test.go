@@ -13,11 +13,6 @@ import (
 	pkg "github.com/titpetric/phpscript/cmd/phpscript/fmt"
 )
 
-// TestNewCommand covers the single flag this command owns. -l is the pipeline
-// form: it reports the files a rewrite would touch and writes nothing. A job
-// can then fail on an unformatted tree without a change. The constructor takes the
-// configuration and the global options because one signature covers all nine
-// commands. This command reads neither; both arguments are nil here.
 func TestNewCommand(t *testing.T) {
 	t.Parallel()
 	command := pkg.NewCommand(nil, nil)
@@ -47,11 +42,6 @@ func TestNewCommand(t *testing.T) {
 	}
 }
 
-// TestRun covers both halves of the command over the same file: the default
-// rewrites it in place and names it on stdout; -l names the file and leaves
-// the bytes alone. The test writes spaces for indentation, without a trailing
-// newline, both of which the formatter normalises and the file needs
-// formatting by construction.
 func TestRun(t *testing.T) {
 	const unformatted = "<?php\nif (true) {\n  echo 1;\n}"
 
@@ -93,9 +83,6 @@ func TestRun(t *testing.T) {
 	}
 }
 
-// TestRunReportsSkippedFiles covers the file the formatter refuses, PHP
-// phpscript cannot parse: run names it on stderr and leaves its bytes alone,
-// while the rest of the run continues. A directory of PHP holds both kinds.
 func TestRunReportsSkippedFiles(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -128,13 +115,11 @@ func TestRunReportsSkippedFiles(t *testing.T) {
 	}
 }
 
-// captured is the stdout and stderr one run wrote.
 type captured struct {
 	stdout string
 	stderr string
 }
 
-// captureStdio runs fn with os.Stdout and os.Stderr on pipes and returns both.
 func captureStdio(t *testing.T, fn func()) captured {
 	t.Helper()
 

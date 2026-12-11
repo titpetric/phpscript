@@ -13,8 +13,6 @@ import (
 	"github.com/titpetric/phpscript/telemetry"
 )
 
-// telemetryRecorder is a runtime observer recording into a separate trace.
-// Tests assert on the interpreter's reports without a server.
 type telemetryRecorder struct {
 	states    []telemetry.State
 	filenames []string
@@ -29,8 +27,6 @@ func newTelemetryRecorder(t *testing.T) *telemetryRecorder {
 
 	traceOptions := telemetry.NewOptions("phpscript")
 
-	// oida records only when the caller sets Enabled; a test that reads
-	// its traces back sets it.
 	traceOptions.Enabled = true
 
 	tracer, err := telemetry.New(traceOptions)
@@ -117,8 +113,6 @@ func TestRuntimeObserverReceivesExecutionErrorSpan(t *testing.T) {
 	if len(recorder.spans) != 1 {
 		t.Fatalf("error spans = %+v", recorder.spans)
 	}
-	// The message is the recorded error, not part of the span name: names stay
-	// stable so one kind of failure reads as one kind of failure.
 	span := recorder.spans[0]
 	if span.Name != "php error" || span.ErrorText != "assign: target is not an array" || span.Filename != "/main.php" || span.Line != 1 {
 		t.Fatalf("error span = %+v", span)
@@ -128,8 +122,6 @@ func TestRuntimeObserverReceivesExecutionErrorSpan(t *testing.T) {
 func TestRuntimeContextCarriesActiveSourceLine(t *testing.T) {
 	t.Parallel()
 	traceOptions := telemetry.NewOptions("phpscript")
-	// oida records only when the caller sets Enabled; a test that reads
-	// its traces back sets it.
 	traceOptions.Enabled = true
 	tracer, err := telemetry.New(traceOptions)
 	if err != nil {
@@ -162,10 +154,6 @@ func TestRuntimeContextCarriesActiveSourceLine(t *testing.T) {
 	}
 }
 
-// TestRuntimeContextLineAfterNestedCall covers a binding called in the same
-// statement as a PHP call that ran before it. That shape is
-// `$this->conn->db()->get(...)`: the call returns into that statement; the
-// binding's span belongs to the calling line.
 func TestRuntimeContextLineAfterNestedCall(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -261,8 +249,6 @@ $store->read();
 	}
 }
 
-// TestRuntimeObserverMethodLineAfterNestedCall covers a PHP method whose
-// argument is another call: both spans belong to the statement making them.
 func TestRuntimeObserverMethodLineAfterNestedCall(t *testing.T) {
 	t.Parallel()
 	recorder := newTelemetryRecorder(t)
@@ -302,8 +288,6 @@ $pair->outer($pair->inner());
 	}
 }
 
-// TestRuntimeObserverErrorLineAfterNestedCall covers an error the statement
-// raises after a call in it returned: the error span names the statement.
 func TestRuntimeObserverErrorLineAfterNestedCall(t *testing.T) {
 	t.Parallel()
 	recorder := newTelemetryRecorder(t)
@@ -355,8 +339,6 @@ func TestRuntimeObserverReceivesEntrypointFilename(t *testing.T) {
 	}
 }
 
-// includeTree is the tree the include tests run: an entrypoint including two
-// files, one of which includes a template.
 var includeTree = fstest.MapFS{
 	"main.php":   {Data: []byte(`<?php include "one.php"; include "two.php";`)},
 	"one.php":    {Data: []byte(`<?php include "nested.tpl";`)},
@@ -364,9 +346,6 @@ var includeTree = fstest.MapFS{
 	"two.php":    {Data: []byte(`<?php $two = 2;`)},
 }
 
-// TestRuntimeObserverReceivesIncludedFileCount covers the count, published at
-// every level, and the span per include, which belongs to the debug level: the
-// default collapses those into a single span, covered below.
 func TestRuntimeObserverReceivesIncludedFileCount(t *testing.T) {
 	t.Parallel()
 	recorder := newTelemetryRecorder(t)
@@ -386,8 +365,6 @@ func TestRuntimeObserverReceivesIncludedFileCount(t *testing.T) {
 		t.Fatalf("included = %v, want %v", recorder.included, want)
 	}
 
-	// One span per include, measured from the include to its return. No
-	// opening and closing marker to pair up.
 	if want := []string{"include one.php", "include nested.tpl", "include two.php"}; !reflect.DeepEqual(recorder.traces, want) {
 		t.Fatalf("traces = %q, want %q", recorder.traces, want)
 	}
@@ -400,7 +377,6 @@ func TestRuntimeObserverReceivesIncludedFileCount(t *testing.T) {
 		}
 	}
 
-	// A .tpl include is template work; the PHP includes are interpreter work.
 	if got := recorder.spans[1].Kind; got != telemetry.KindTemplate {
 		t.Fatalf("template include kind = %q", got)
 	}
@@ -410,7 +386,6 @@ func TestRuntimeObserverReceivesIncludedFileCount(t *testing.T) {
 		}
 	}
 
-	// The runtime records the nested include below the one that ran it.
 	if parent, child := recorder.spans[0], recorder.spans[1]; child.ParentID != parent.ID {
 		t.Fatalf("nested include parent = %d, want %d", child.ParentID, parent.ID)
 	}
@@ -423,11 +398,6 @@ func TestRuntimeObserverReceivesIncludedFileCount(t *testing.T) {
 	}
 }
 
-// TestRuntimeObserverCollapsesIncludes covers the default level's report of a
-// request's includes: one span at the end naming the files, where the debug
-// level publishes a span per file. An application that autoloads a class per
-// file includes dozens of files; a name plus a microsecond each turns the
-// trace into a file listing.
 func TestRuntimeObserverCollapsesIncludes(t *testing.T) {
 	t.Parallel()
 	recorder := newTelemetryRecorder(t)
@@ -459,17 +429,11 @@ func TestRuntimeObserverCollapsesIncludes(t *testing.T) {
 		t.Errorf("files = %v, want %q", span.Attributes["files"], want)
 	}
 
-	// The count still arrives per include, as the attribute on the request
-	// span, which a reader sees without opening the inventory.
 	if want := []int{1, 2, 3}; !reflect.DeepEqual(recorder.included, want) {
 		t.Fatalf("included = %v, want %v", recorder.included, want)
 	}
 }
 
-// TestRuntimeObserverTraceLevelMarksFrames covers the mark the default level
-// puts on a frame, the mark that keeps a trace of an interpreter readable: the
-// recorder keeps the slow frames and drops the rest; the debug level asks it
-// to keep them all.
 func TestRuntimeObserverTraceLevelMarksFrames(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -506,10 +470,6 @@ func TestRuntimeObserverTraceLevelMarksFrames(t *testing.T) {
 	}
 }
 
-// TestRuntimeObserverTraceLevelOff covers the level that silences the
-// interpreter: no frame, no include, no inventory. A binding or script
-// measurement is not the interpreter's own work and still records. The error
-// of a run that failed records too.
 func TestRuntimeObserverTraceLevelOff(t *testing.T) {
 	t.Parallel()
 	recorder := newTelemetryRecorder(t)
@@ -534,8 +494,6 @@ func TestRuntimeObserverTraceLevelOff(t *testing.T) {
 		t.Error("the binding's span went with the interpreter's; the level is not the recorder's")
 	}
 
-	// The count is the request span's attribute and not an interpreter span;
-	// the level does not silence it.
 	if want := []int{1, 2}; !reflect.DeepEqual(recorder.included, want) {
 		t.Fatalf("included = %v, want %v", recorder.included, want)
 	}
@@ -596,9 +554,6 @@ class Database {
 	}
 }
 
-// TestRuntimeObserverStaticCallOpensNoSpan pins that a static call is not
-// measured: a library calls static helpers by the hundred; a span for each
-// buries the requests and the includes a reader opens the trace for.
 func TestRuntimeObserverStaticCallOpensNoSpan(t *testing.T) {
 	t.Parallel()
 	recorder := newTelemetryRecorder(t)
@@ -634,7 +589,6 @@ class Util {
 	}
 }
 
-// findSpan returns the first span of the trace with the given name.
 func findSpan(trace *telemetry.Trace, name string) *telemetry.Span {
 	for _, span := range trace.Clone().Spans {
 		if span.Name == name {
@@ -644,9 +598,6 @@ func findSpan(trace *telemetry.Trace, name string) *telemetry.Span {
 	return nil
 }
 
-// TestRuntime_Trace and TestRuntime_UpdateStatus cover the two publications a
-// host observes a run through. The runtime exports both for the phases that
-// happen outside PHP execution, where a serving host spends its time.
 func TestRuntime_Trace(t *testing.T) {
 	t.Parallel()
 	recorder := newTelemetryRecorder(t)
@@ -661,8 +612,6 @@ func TestRuntime_Trace(t *testing.T) {
 		t.Errorf("the observer recorded %v, want the message among them", recorder.traces)
 	}
 
-	// A runtime nothing observes answers a nil span, and every method on one
-	// does nothing and a host traces unconditionally.
 	if span := mustNew(t, io.Discard, rt.Options{}).Trace("unobserved"); span != nil {
 		t.Errorf("Trace answered %v with no observer, want nil", span)
 	}
@@ -683,17 +632,12 @@ func TestRuntime_UpdateStatus(t *testing.T) {
 		t.Errorf("the observer was told %v, want %v", got, telemetry.StateWriting)
 	}
 
-	// The same state twice is one phase and a host calling it per statement
-	// does not flood an observer with what it already knows.
 	r.UpdateStatus(telemetry.StateWriting)
 	if len(recorder.states) != before+1 {
 		t.Errorf("a repeated state was published again: %v", recorder.states)
 	}
 }
 
-// TestFilenameObserver and TestIncludeObserver cover the two optional halves of
-// the observer contract. Each is a separate interface so an observer that wants
-// neither implements neither, and the runtime asks before publishing.
 func TestFilenameObserver(t *testing.T) {
 	t.Parallel()
 	recorder := newTelemetryRecorder(t)
@@ -711,14 +655,11 @@ func TestFilenameObserver(t *testing.T) {
 		t.Error("the interface method did not reach the recorder")
 	}
 
-	// The runtime publishes the first entrypoint only: an include is not a new
-	// one, and the span named for the run's first file has to keep that name.
 	r.UpdateFilename("app/other.php")
 	if slices.Contains(recorder.filenames, "app/other.php") {
 		t.Errorf("a second entrypoint was published: %v", recorder.filenames)
 	}
 
-	// An observer implementing neither optional half is never called for one.
 	plain := &statusOnlyObserver{}
 	bare := mustNew(t, io.Discard, rt.Options{})
 	bare.Observe(plain)
@@ -744,8 +685,6 @@ func TestIncludeObserver(t *testing.T) {
 	}
 }
 
-// statusOnlyObserver implements the required half of the observer contract; it
-// skips both optional halves. The runtime must tolerate that shape.
 type statusOnlyObserver struct{}
 
 func (*statusOnlyObserver) UpdateStatus(context.Context, telemetry.State) {}

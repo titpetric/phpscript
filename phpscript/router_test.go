@@ -7,7 +7,6 @@ import (
 	"github.com/titpetric/phpscript/phpscript"
 )
 
-// TestRouter covers the interface a router satisfies.
 func TestRouter(t *testing.T) {
 	t.Parallel()
 	var router phpscript.Router = nethttp.NewServeMux()

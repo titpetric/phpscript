@@ -8,10 +8,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestRequestState covers the save and restore pair the mux defers around a
-// handler: BeginRequest records the connection, clears the abort choice and
-// marks the request live, and EndRequest puts every saved field back, nesting
-// included.
 func TestRequestState(t *testing.T) {
 	t.Parallel()
 	r := mustNew(t, io.Discard, rt.Options{})

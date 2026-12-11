@@ -10,8 +10,6 @@ import (
 	"github.com/titpetric/phpscript/stdlib/go/gobind"
 )
 
-// TestSet covers a set end to end on one runtime: a func binds as a function.
-// A value binds as a constant. A type a signature reaches binds as a class.
 func TestSet(t *testing.T) {
 	t.Parallel()
 	set := gobind.For("net/http").
@@ -30,7 +28,6 @@ func TestSet(t *testing.T) {
 	}
 }
 
-// TestSet_Bind covers the name a binding writes and the value behind it.
 func TestSet_Bind(t *testing.T) {
 	t.Parallel()
 	set := gobind.For("net/http").Bind("Get", http.Get)
@@ -41,8 +38,6 @@ func TestSet_Bind(t *testing.T) {
 	}
 }
 
-// TestSet_Type covers the seed a binding files for a type no signature
-// reaches: the seeded type registers as a class of the area.
 func TestSet_Type(t *testing.T) {
 	t.Parallel()
 	set := gobind.For("net/http").Type(http.Client{})
@@ -53,8 +48,6 @@ func TestSet_Type(t *testing.T) {
 	}
 }
 
-// TestSet_Register covers a second Register on one runtime, which an import
-// of the same package from two files reaches.
 func TestSet_Register(t *testing.T) {
 	t.Parallel()
 	set := gobind.For("net/http").Bind("Get", http.Get)

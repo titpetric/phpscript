@@ -15,7 +15,6 @@ var handlerFuncType = reflect.TypeOf(nethttp.HandlerFunc(nil))
 // handlerSigType is the unnamed signature HandleFunc takes.
 var handlerSigType = reflect.TypeOf((func(nethttp.ResponseWriter, *nethttp.Request))(nil))
 
-// isHandlerType reports whether want is a net/http handler a callable can fill.
 func isHandlerType(want reflect.Type) bool {
 	return want == handlerInterface || want == handlerFuncType || want == handlerSigType
 }
@@ -37,7 +36,6 @@ func (rt *Runtime) HandlerFunc(callable *Callable) nethttp.HandlerFunc {
 	}
 }
 
-// httpWorkers returns the handler pool, forking its workers on first use.
 func (rt *Runtime) httpWorkers() *Pool {
 	if rt.handlerPool == nil {
 		rt.handlerPool = NewPool(rt, 0, 0, nil)
@@ -53,7 +51,6 @@ type handlerJob struct {
 	err      error
 }
 
-// Run invokes the callable on the worker, its echo reaching the response.
 func (j *handlerJob) Run(rt *Runtime) {
 	rt.PushOutput(j.w)
 	defer rt.PopOutput()
@@ -69,19 +66,16 @@ type responseTracker struct {
 	wrote bool
 }
 
-// WriteHeader begins the response and records that it began.
 func (t *responseTracker) WriteHeader(status int) {
 	t.wrote = true
 	t.ResponseWriter.WriteHeader(status)
 }
 
-// Write begins the response and forwards the bytes.
 func (t *responseTracker) Write(p []byte) (int, error) {
 	t.wrote = true
 	return t.ResponseWriter.Write(p)
 }
 
-// WriteString keeps net/http's io.StringWriter reachable through the wrapper.
 func (t *responseTracker) WriteString(s string) (int, error) {
 	t.wrote = true
 	if sw, ok := t.ResponseWriter.(io.StringWriter); ok {
@@ -90,5 +84,4 @@ func (t *responseTracker) WriteString(s string) (int, error) {
 	return t.ResponseWriter.Write([]byte(s))
 }
 
-// Unwrap exposes the real writer to net/http's ResponseController.
 func (t *responseTracker) Unwrap() nethttp.ResponseWriter { return t.ResponseWriter }

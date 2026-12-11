@@ -12,8 +12,7 @@ import (
 // bits before it knows the width. See
 // docs/reference/extensions/go-runtime.md.
 
-// GoWiden reads a typed numeric as php reads a number: an integer width answers
-// an int64, a float width a float64, an unsigned above PHP_INT_MAX a float64.
+// GoWiden reads a typed numeric as php reads a number: an integer width answers an int64, a float width a float64, an unsigned above PHP_INT_MAX a float64.
 func GoWiden(v any) (any, bool) {
 	switch x := v.(type) {
 	case int8:
@@ -38,8 +37,7 @@ func GoWiden(v any) (any, bool) {
 	return nil, false
 }
 
-// GoInt reads a typed integer as the 64 bits it holds. An unsigned value past
-// PHP_INT_MAX keeps its bits, where GoWiden reaches the float php holds it in.
+// GoInt reads a typed integer as the 64 bits it holds. An unsigned value past PHP_INT_MAX keeps its bits, where GoWiden reaches the float php holds it in.
 func GoInt(v any) (int64, bool) {
 	switch x := v.(type) {
 	case int8:
@@ -62,9 +60,7 @@ func GoInt(v any) (int64, bool) {
 	return 0, false
 }
 
-// GoClipInt reads a typed integer as php's int, clipping an unsigned value
-// past PHP_INT_MAX at PHP_INT_MAX: go's conversion answers -1 for that input; the
-// float php holds it in reduces to 0.
+// GoClipInt reads a typed integer as php's int, clipping an unsigned value past PHP_INT_MAX at PHP_INT_MAX: go's conversion answers -1 for that input; the float php holds it in reduces to 0.
 func GoClipInt(v any) (int64, bool) {
 	w, typed := model.GoWidthOf(v)
 	if !typed || w.Float {
@@ -83,9 +79,7 @@ func GoUint(v any) (uint64, bool) {
 	return uint64(n), ok
 }
 
-// GoStep applies ++ or -- at a typed value's width and reports whether the
-// value had a width. The step wraps where go's does: int8(127) steps up to
-// int8(-128); php's int reaches a float at its limit.
+// GoStep applies ++ or -- at a typed value's width and reports whether the value had a width. The step wraps where go's does: int8(127) steps up to int8(-128); php's int reaches a float at its limit.
 func GoStep(v any, delta int64) (any, bool) {
 	w, typed := model.GoWidthOf(v)
 	if !typed {
@@ -97,7 +91,6 @@ func GoStep(v any, delta int64) (any, bool) {
 	return w.Narrow(toInt(v) + delta), true
 }
 
-// A value past PHP_INT_MAX reaches php as a float.
 func widenUnsigned(u uint64) any {
 	if u > math.MaxInt64 {
 		return float64(u)

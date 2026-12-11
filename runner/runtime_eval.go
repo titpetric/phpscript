@@ -14,8 +14,7 @@ import (
 // in, variable resolution, and the per-runtime helpers the environments
 // install. The engine itself is in runner/expr.
 
-// Eval compiles e to a closure chain, binds the referenced variables from
-// scope by slot, and runs it.
+// Eval compiles e to a closure chain, binds the referenced variables from scope by slot, and runs it.
 func (rt *Runtime) Eval(e model.Expr, scope *Scope) (any, error) {
 	// A literal holds its value; nothing needs compiling to repeat a parse
 	// the parser already finished.
@@ -108,7 +107,6 @@ func (rt *Runtime) Eval(e model.Expr, scope *Scope) (any, error) {
 	return expr.Run(ce.prog, &st.cenv)
 }
 
-// helperVar reads a variable or bare name from the live scope.
 func (rt *Runtime) helperVar(ref *scopeRef) func(string, bool) (any, error) {
 	return func(name string, isConst bool) (any, error) {
 		ident := varIdent(name)
@@ -119,7 +117,6 @@ func (rt *Runtime) helperVar(ref *scopeRef) func(string, bool) (any, error) {
 	}
 }
 
-// resolveVar reads a name from the scope, constants, then superglobals.
 func (rt *Runtime) resolveVar(name, ident string, scope *Scope) (any, error) {
 	if v, ok := scope.Get(name); ok {
 		return v, nil
@@ -139,7 +136,6 @@ func (rt *Runtime) resolveVar(name, ident string, scope *Scope) (any, error) {
 	return nil, nil
 }
 
-// resolveAuto answers a superglobal, binding the lazy view on its first read.
 func (rt *Runtime) resolveAuto(name string) (any, bool) {
 	if v, ok := rt.auto.Lookup(name); ok {
 		return v, true
@@ -184,7 +180,6 @@ func (rt *Runtime) setCompiledExpr(e model.Expr, ce *compiledExpr) {
 	rt.compiled[e] = ce
 }
 
-// acquireEnv returns a reusable evaluation environment bound to scope.
 func (rt *Runtime) acquireEnv(scope *Scope) *evalEnv {
 	rt.envMu.Lock()
 	var st *evalEnv
@@ -208,7 +203,6 @@ func (rt *Runtime) acquireEnv(scope *Scope) *evalEnv {
 	return st
 }
 
-// buildEnv installs the PHP-semantic helpers, which read the scope through st.ref.
 func (rt *Runtime) buildEnv(st *evalEnv) {
 	env := st.env
 	clear(env)
@@ -250,7 +244,6 @@ func (rt *Runtime) buildEnv(st *evalEnv) {
 	st.built = true
 }
 
-// installFunc adds a function-table lookup for name, resolving the entry per call.
 func (rt *Runtime) installFunc(st *evalEnv, name string) {
 	if _, ok := st.env[name]; ok {
 		return
@@ -272,7 +265,6 @@ func (rt *Runtime) installFunc(st *evalEnv, name string) {
 	}
 }
 
-// releaseEnv clears the per-expression state and returns the environment to the free list.
 func (rt *Runtime) releaseEnv(st *evalEnv) {
 	st.exprs = nil
 	st.ref.scope = nil
@@ -294,7 +286,6 @@ func (rt *Runtime) releaseEnv(st *evalEnv) {
 	rt.envMu.Unlock()
 }
 
-// helperSet writes name in the scope and answers the value it wrote.
 func (rt *Runtime) helperSet(ref *scopeRef) func(name string, val any) (any, error) {
 	return func(name string, val any) (any, error) {
 		ref.scope.Set(name, val)
@@ -332,7 +323,6 @@ func (rt *Runtime) evalConcat(n *model.Binary, scope *Scope) (any, error) {
 	return rt.joinParts(parts, scope)
 }
 
-// joinParts evaluates each part and joins their PHP string forms.
 func (rt *Runtime) joinParts(parts []model.Expr, scope *Scope) (any, error) {
 	var out strings.Builder
 	for _, part := range parts {
@@ -353,7 +343,6 @@ func flattenConcat(e model.Expr, out []model.Expr) []model.Expr {
 	return append(out, e)
 }
 
-// helperFunc dispatches a free-function call, falling back to the global name.
 func (rt *Runtime) helperFunc(ref *scopeRef) func(name, fallback string, args ...any) (any, error) {
 	return func(name, fallback string, args ...any) (any, error) {
 		scope := ref.scope
@@ -386,7 +375,6 @@ func ScopeBuiltins() []string {
 	return []string{"func_get_args"}
 }
 
-// scopeBuiltin resolves a per-environment builtin the function table does not hold.
 func scopeBuiltin(name string, scope *Scope) (any, bool) {
 	if strings.EqualFold(name, "func_get_args") {
 		return funcGetArgs(scope), true
@@ -394,12 +382,10 @@ func scopeBuiltin(name string, scope *Scope) (any, bool) {
 	return nil, false
 }
 
-// funcGetArgs returns the arguments of the frame scope belongs to.
 func funcGetArgs(scope *Scope) []any {
 	return scope.args
 }
 
-// helperRef returns a setter writing a by-reference parameter back to scope.
 func (rt *Runtime) helperRef(ref *scopeRef) func(name string) func(any) {
 	return func(name string) func(any) {
 		// A shim takes the setter and may call it after this expression
@@ -409,7 +395,6 @@ func (rt *Runtime) helperRef(ref *scopeRef) func(name string) func(any) {
 	}
 }
 
-// helperClassConst resolves Class::NAME, evaluating the constant once and caching it.
 func (rt *Runtime) helperClassConst(ref *scopeRef) func(class, name string) (any, error) {
 	return func(class, name string) (any, error) {
 		scope := ref.scope

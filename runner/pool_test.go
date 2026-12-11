@@ -11,11 +11,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestPool covers the two numbers NewPool takes, the pool's contract: the
-// worker count is the parallelism; the queue depth is the backpressure. A
-// caller can read both back off the pool it holds.
-//
-// Zero workers is half GOMAXPROCS, at least two; zero queue is DefaultQueue.
 func TestPool(t *testing.T) {
 	r := mustNew(t, io.Discard, rt.Options{})
 
@@ -38,9 +33,6 @@ func TestPool(t *testing.T) {
 	}
 }
 
-// TestPool_Submit covers running work on a worker and waiting for it. Every run
-// gets a forked runtime, not the pool's own; two submits never share one set of
-// frames.
 func TestPool_Submit(t *testing.T) {
 	t.Parallel()
 	parent := mustNew(t, io.Discard, rt.Options{})
@@ -62,7 +54,6 @@ func TestPool_Submit(t *testing.T) {
 		t.Error("the run was handed the runtime the pool was forked from")
 	}
 
-	// A context that has already ended drops the run without starting it.
 	ended, cancel := context.WithCancel(context.Background())
 	cancel()
 	before := ran.Load()
@@ -72,8 +63,6 @@ func TestPool_Submit(t *testing.T) {
 	}
 }
 
-// TestPool_Close covers the pool refusing work after Close. A second Close is
-// harmless; a host shutting down may reach Close from more than one place.
 func TestPool_Close(t *testing.T) {
 	t.Parallel()
 	pool := rt.NewPool(mustNew(t, io.Discard, rt.Options{}), 1, 4, nil)

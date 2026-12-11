@@ -17,17 +17,14 @@ import (
 // dispatch (PHP objects vs. forwarded Go values), and object construction.
 // Keeping them in Go means PHP semantics have one home.
 
-// helperConcat implements PHP's `.` string concatenation with stringy coercion.
 func helperConcat(a, b any) string {
 	return phpString(a) + phpString(b)
 }
 
-// helperPair builds one array entry; key may be nil for list-style append.
 func helperPair(key, val any) model.ArrayItemValue {
 	return model.ArrayItemValue{Key: key, Val: val}
 }
 
-// helperArray builds an ordered array and assigns unkeyed items the next integer index.
 func helperArray(items ...model.ArrayItemValue) *model.Array {
 	arr := model.NewArraySize(len(items))
 	for _, it := range items {
@@ -40,7 +37,6 @@ func helperArray(items ...model.ArrayItemValue) *model.Array {
 	return arr
 }
 
-// stringOffset reports whether idx names a string byte, and its offset.
 func stringOffset(idx any) (int64, bool) {
 	switch x := idx.(type) {
 	case int, int64, float64, bool:
@@ -63,7 +59,6 @@ func stringOffset(idx any) (int64, bool) {
 	return 0, false
 }
 
-// helperIndex reads base[idx] for arrays, maps and slices.
 func helperIndex(base, idx any) any {
 	switch b := base.(type) {
 	case *model.Array:
@@ -137,7 +132,6 @@ func helperIndex(base, idx any) any {
 	return nil
 }
 
-// helperGet reads a property, a matching method becoming a callable bound to base.
 func (rt *Runtime) helperGet(ref *scopeRef) func(base any, name string) any {
 	return func(base any, name string) any {
 		// A bound callable produced here can outlive its reading expression.
@@ -214,7 +208,6 @@ var exprHelpers = &expr.Helpers{
 	Slotted: isSlotIdent,
 }
 
-// isSlotIdent reports whether name is a per-evaluation slot like v_ or c_.
 func isSlotIdent(name string) bool {
 	if name == "this" {
 		return true
@@ -233,7 +226,6 @@ func isSlotIdent(name string) bool {
 	return false
 }
 
-// helperCall dispatches a PHP method to the interpreter, else a Go method.
 func (rt *Runtime) helperCall(ref *scopeRef) func(base any, methodValue any, args ...any) (any, error) {
 	return func(base any, methodValue any, args ...any) (any, error) {
 		scope := ref.scope
@@ -264,7 +256,6 @@ func lookupPHPMethod(class *model.Class, method string) (*model.FuncDecl, bool) 
 	return nil, false
 }
 
-// helperNew instantiates a class, applying field defaults and its constructor.
 func (rt *Runtime) helperNew(ref *scopeRef) func(classValue any, args ...any) (any, error) {
 	return func(classValue any, args ...any) (any, error) {
 		scope := ref.scope

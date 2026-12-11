@@ -1,0 +1,48 @@
+package ps_test
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/titpetric/phpscript/runner"
+)
+
+func TestPHPInputCLIReadsStdin(t *testing.T) {
+	t.Parallel()
+	opts := runner.Options{SAPI: "cli", Stdin: strings.NewReader("piped body")}
+	reqCtx := runner.NewContext()
+
+	out := runFSOptions(t, t.TempDir(), &reqCtx, opts, `<?php
+echo file_get_contents("php://input"), ";";
+echo file_get_contents("php://input") === "" ? "drained" : "rewound";`)
+
+	if want := "piped body;drained"; out != want {
+		t.Fatalf("got %q, want %q", out, want)
+	}
+}
+
+func TestStreamGetContentsOffsetOnAPipe(t *testing.T) {
+	t.Parallel()
+	opts := runner.Options{SAPI: "cli", Stdin: strings.NewReader("hello world")}
+
+	out := runFSOptions(t, t.TempDir(), nil, opts, `<?php
+echo stream_get_contents(fopen("php://input", "r"), -1, 2);`)
+
+	if want := "hello world"; out != want {
+		t.Fatalf("got %q, want %q", out, want)
+	}
+}
+
+func TestPHPInputCLIStream(t *testing.T) {
+	t.Parallel()
+	opts := runner.Options{SAPI: "cli", Stdin: strings.NewReader("line in")}
+
+	out := runFSOptions(t, t.TempDir(), nil, opts, `<?php
+$h = fopen("php://input", "r");
+echo stream_get_contents($h);
+fclose($h);`)
+
+	if want := "line in"; out != want {
+		t.Fatalf("got %q, want %q", out, want)
+	}
+}

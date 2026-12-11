@@ -8,10 +8,6 @@ import (
 	"github.com/titpetric/phpscript/config"
 )
 
-// TestConfig_Validate covers everything that would stop a server from
-// starting, without starting a server: the check opens no listener and builds no
-// trace store. A command runs it ahead of the server so a bad file fails the
-// invocation and not the first request.
 func TestConfig_Validate(t *testing.T) {
 	t.Parallel()
 	t.Run("a single application root", func(t *testing.T) {
@@ -22,10 +18,6 @@ func TestConfig_Validate(t *testing.T) {
 	})
 
 	t.Run("an empty root is the working directory", func(t *testing.T) {
-		// Check falls back to ".". A server started without a root
-		// validates the tree it runs in. This package directory holds
-		// no public, and the document root check reports it on a path relative
-		// to the working directory.
 		err := config.New().Check("config.yml", "")
 		if err == nil {
 			t.Fatal("a tree with no document root validated")
@@ -92,10 +84,6 @@ func TestConfig_Validate(t *testing.T) {
 	})
 }
 
-// TestConfig_ValidateRoot covers the single application root the same way the
-// cases above cover an entry of the virtual host list. Config.Check falls
-// through to it when the configuration lists no sites. fs.Sub does not stat.
-// A missing document root otherwise answers 404 on the first request.
 func TestConfig_ValidateRoot(t *testing.T) {
 	t.Parallel()
 	t.Run("a root holding its document root", func(t *testing.T) {
@@ -105,8 +93,6 @@ func TestConfig_ValidateRoot(t *testing.T) {
 	})
 
 	t.Run("public without a configured document root", func(t *testing.T) {
-		// A Config assembled in Go names no document root, and public is
-		// the literal that covers it.
 		if err := (config.Config{}).CheckRoot(writeSite(t, "autoindex: false\n")); err != nil {
 			t.Fatal(err)
 		}
@@ -141,9 +127,6 @@ func TestConfig_ValidateRoot(t *testing.T) {
 	})
 }
 
-// TestErrRootWithVirtualHosts covers the wording of the refusal. The
-// virtual host entries name their own roots. A root typed on the command
-// line has no entry to belong to, and the message quotes it back.
 func TestErrRootWithVirtualHosts(t *testing.T) {
 	t.Parallel()
 	err := config.ErrRootWithVirtualHosts("/srv/site")

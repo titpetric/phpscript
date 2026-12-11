@@ -58,7 +58,6 @@ import (
 	"strings"
 )
 
-// comment returns a comment line's text, reporting whether a line holds one.
 func comment(line string) (string, bool) {
 	text := strings.TrimSpace(line)
 	switch {
@@ -78,7 +77,6 @@ func comment(line string) (string, bool) {
 	return text, true
 }
 
-// tag splits a comment into annotation tag and fields, dropping a trailing colon.
 func tag(text string) (string, []string) {
 	fields := strings.Fields(text)
 	if len(fields) == 0 {

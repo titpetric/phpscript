@@ -12,8 +12,6 @@ import (
 	harness "github.com/titpetric/phpscript/tests"
 )
 
-// writeTree lays a temporary directory down on disk from path/contents pairs,
-// and answers its path. A path naming a subdirectory creates it.
 func writeTree(t *testing.T, files ...string) string {
 	t.Helper()
 
@@ -30,16 +28,11 @@ func writeTree(t *testing.T, files ...string) string {
 	return dir
 }
 
-// writeSuite is writeTree writing the phpscript.yml a suite root configures itself with.
 func writeSuite(t *testing.T, body string, files ...string) string {
 	t.Helper()
 	return writeTree(t, append([]string{harness.SuiteFile, body}, files...)...)
 }
 
-// TestSuite covers reading one phpscript.yml from a suite root and the state
-// it holds: the directory, the settings, the keys apart from inherited keys,
-// the provider and mail lookups, the prelude, the hooks, and the excluded
-// directories.
 func TestSuite(t *testing.T) {
 	t.Run("load", func(t *testing.T) {
 		dir := writeSuite(t, "test:\n  include: prelude.php\n  hooks:\n    setup: hooks/up.php\n    teardown: hooks/down.php\n")
@@ -291,9 +284,6 @@ func TestSuite(t *testing.T) {
 	})
 }
 
-// TestSuiteRunHooks covers the order the setup hooks run in and the reverse
-// order the teardown hooks run in, including how a failure stops or joins the
-// run.
 func TestSuiteRunHooks(t *testing.T) {
 	t.Run("setup", func(t *testing.T) {
 		suites := []*harness.Suite{
@@ -351,7 +341,6 @@ func TestSuiteRunHooks(t *testing.T) {
 	})
 }
 
-// loadHookSuite is a suite root whose hooks echo tag, for the ordering tests.
 func loadHookSuite(t *testing.T, tag, setup, teardown string) *harness.Suite {
 	t.Helper()
 

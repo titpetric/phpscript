@@ -26,20 +26,15 @@ func testSource(file string) []string {
 	return strings.Split(src, "\n")
 }
 
-// TestColumns covers the half the collector cannot answer: it records line
-// ranges. A profile lists columns spanning the statement text and not the
-// indentation around it.
 func TestColumns(t *testing.T) {
 	t.Parallel()
 	blocks := coverage.Columns(profileBlocks, testSource)
 	if len(blocks) != 3 {
 		t.Fatalf("blocks = %d, want 3", len(blocks))
 	}
-	// Sorted by file, then position, the order a profile lists them in.
 	if blocks[0].File != "app.php" || blocks[0].StartLine != 2 {
 		t.Errorf("first block = %+v, want app.php line 2", blocks[0])
 	}
-	// `  echo "a";` sits two spaces in and runs eleven characters.
 	if blocks[0].StartCol != 3 || blocks[0].EndCol != 12 {
 		t.Errorf("columns = %d..%d, want 3..12", blocks[0].StartCol, blocks[0].EndCol)
 	}
@@ -54,7 +49,6 @@ func TestColumns(t *testing.T) {
 	})
 }
 
-// TestWriteProfile pins the format go test writes and go tool cover reads.
 func TestWriteProfile(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
@@ -70,11 +64,9 @@ func TestWriteProfile(t *testing.T) {
 	}
 }
 
-// TestPercent covers the statement-weighted percentage go test reports.
 func TestPercent(t *testing.T) {
 	t.Parallel()
 	blocks := coverage.Columns(profileBlocks, testSource)
-	// Three of four statements ran: app.php line 2 and lib.php's pair.
 	if got := coverage.Percent(blocks); got != 75 {
 		t.Errorf("Percent = %v, want 75", got)
 	}

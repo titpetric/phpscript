@@ -28,11 +28,11 @@ The module root holds one package per responsibility. Each package is a pipeline
 
 `parser` and `runner` do not import each other, meeting in `model`. That split is why `model` is a separate package, with the types on neither side.
 
-`model` holds the types: a struct, its methods, plus a `Valid() error` stating the rule a filled value holds to. `modelutil` holds the functions over those types and declares no type: the readers over an `any` (`RangeValues`, `LenValues`, `IsCollection`, and `Keys`, `Values`, `Map`, `Typed[T]`, `Seq` above those), plus the conversions (`ToArray`, `CopyValue`, `GoWiden`), the walkers (`AssignsTo`, `RootName`, `UnwrapParenthesized`) and the whole-tree contract checks (`CheckInterfaces`, `ParseRoutePath`). A new function on a `model` type goes there, a new type in `model`. The one-way import keeps each file short: a reader opening `model/array.go` reads the array alone, not a walk of every shape a binding might return.
+`model` holds the types: a struct, its methods, plus a `Valid() error` stating the rule a filled value holds to. `modelutil` holds the functions over those types and declares no type: the readers over an `any`, the conversions, the walkers and the whole-tree contract checks. A new function on a `model` type goes there, a new type in `model`. The one-way import keeps each file short: an array file reads the array alone, not a walk of every shape a binding might return.
 
 ### The validation a type declares
 
-`Valid() error` is the structural check a type makes of itself, for callers that fill a value without reading the grammar: a decoded request, a generated registration, a hand-written table. `model/valid.go` holds them for the declaration types. `model/route.go` and `model/gowidth.go` hold one check apiece, for the type each declares.
+`Valid() error` is the structural check a type makes of itself, for callers that fill a value without reading the grammar: a decoded request, a generated registration, a hand-written table. The declaration types hold theirs in the model package, and the two types that own a check keep it beside their declaration.
 
 Each reports the first fault it finds and names the declaration. None reads a body, resolves a name in a program or reaches another declaration: the whole-tree checks are `modelutil`'s. `CheckInterfaces` shows the shape.
 
@@ -59,38 +59,41 @@ A tool that checks or generates this repository, with no script or host calling 
 
 ### Subcommands
 
-Every entry in `cmd/phpscript/` is a package named after the subcommand. Its `run.go` exports `NewCommand() *cli.Command` and holds a `Run` function. `main.go` imports every subcommand package and registers the command it returns. The subcommand package holds argument handling and output formatting only, while the behaviour belongs to a root package it calls. `phpscript lint` is a few dozen lines over `lint`.
+Every entry in `cmd/phpscript/` is a package named after the subcommand. It exports `NewCommand() *cli.Command` and holds a `Run` function. The root command imports every subcommand package and registers the command it returns. The subcommand package holds argument handling and output formatting only, while the behaviour belongs to a root package it calls. `phpscript lint` is a few dozen lines over `lint`.
 
 ## Standard library layout
 
 ```
 stdlib/                  the glue: Register, RegisterFS, the shared exception
-stdlib/ps/compat/<area>.go  PHP's own standard library, one file per area
-stdlib/<area>/           extensions with no PHP counterpart, one package per area
+stdlib/ps/               every Runtime\PS area, one package named ps
+stdlib/ps/bindings/      the hook point: registers the area table with the runtime
+stdlib/go/bindings/      Runtime\Go, one file per import path
 ```
 
-`stdlib.Register` installs the shims defined in `stdlib` itself, then runs every installer contributed by an imported binding package. A binding package registers in `init`, at the area its folder maps to:
+`stdlib.Register` installs the exception classes, then runs every installer an imported binding package registered. `stdlib/ps/bindings` is the hook point of the runtime API: its `init` walks `ps.Areas` and registers each entry as a default area and as an opt-in namespace.
 
 ```go
 func init() {
-	runner.RegisterArea(`Runtime\PS\Span`, Register)
-}
-
-// Register installs symbols into the runtime.
-func Register(rt *runner.Runtime) {
-	rt.RegisterFunc("start_span", telemetry.StartSpan)
+	for _, area := range ps.Areas {
+		runner.RegisterProfileArea(area.Name, area.Profile, area.Installer)
+		runner.RegisterNamespace(area.Name, area.Installer)
+	}
 }
 ```
 
-`stdlib/imports.go` blank-imports the standard set, the way a program imports a `database/sql` driver. A host needing another set builds a runtime without `stdlib` and passes its installers to `Register`.
+Each entry names the area, its profile and the installer that fills it. A host that imports `stdlib` gets every `Runtime\PS` area without naming one.
 
-The area name is a namespace path: `stdlib/ps/<folder>` is `Runtime\PS\<Folder>`, a file of `stdlib/ps/core` is `Runtime\PS\Core\<File>`, and `stdlib/px/<folder>` is `Runtime\PX\<Folder>`. The runtime installs all `Runtime\PS` areas before any `Runtime\PX` area. [Runtime areas](reference/extensions/runtime-areas.md) lists the mapping, the `runner.areas` configuration and the opt-in `Runtime\Go` areas under `stdlib/go/bindings`.
+`stdlib` blank-imports the binding packages, the way a program imports a `database/sql` driver. A host needing another set builds a runtime without `stdlib` and passes its installers to `Register`. `stdlib/go/bindings` follows the same shape, one file per go import path.
 
-A binding that reaches outside the runtime's sandbox - a process, where the filesystem root and `writable_paths` cannot follow - registers in a separate profile area instead, through `runner.RegisterProfileArea(`Runtime\PS\Exec`, runner.ProfileExec, Register)`. `stdlib/ps/pexec` is the example. `stdlib.Register` installs every area, and `stdlib.Mount(rt, stdlib.Secure|stdlib.Exec)` installs the areas the bitmask names. A host serving untrusted scripts mounts `stdlib.Default` (the secure surface) and spells every insecure area it grants at the call site. A name outside the mounted profile stays undefined. `function_exists` answers false. A call, a callable and `call_user_func` reach nothing, on both engines.
+An area is a namespace path. [Runtime areas](reference/extensions/runtime-areas.md) names the namespaces, their install order, the `runner.areas` configuration and the `Runtime\Go` bindings.
 
-Inside a package, a file takes its name from the area it covers: `stdlib/ps/compat/` holds `regex.go` and `buffers.go`, `stdlib/ps/core/` holds `strings.go`, `arrays.go` and `shared_memory.go`. The pattern for a multi-file subject is `<subject>_<aspect>.go`, sorted together by the subject. A package that covers one subject drops the prefix: `stdlib/ps/database/` holds `query.go` and `migrate.go`, not the `database_query.go` form, and `stdlib/ps/session/` holds `manager.go` and `storage_disk.go`.
+A binding that reaches outside the runtime's sandbox - a process, where the filesystem root and `writable_paths` cannot follow - names a separate profile in its table entry. `stdlib.Register` installs every area, and `stdlib.Mount(rt, stdlib.Secure|stdlib.Exec)` installs the areas the bitmask names. A host serving untrusted scripts mounts `stdlib.Default` (the secure surface) and spells every insecure area it grants at the call site. A name outside the mounted profile stays undefined. `function_exists` answers false. A call, a callable and `call_user_func` reach nothing, on both engines.
 
-In `stdlib/ps/core` each file also holds an `init()`, registering that area alone. The files are independent: adding, moving or dropping an area touches no other file. No file in the package depends on another. `internal/phpval` holds the coercion they all need, since a shared file alongside the package is the coupling the split removes.
+Inside `stdlib/ps`, a file takes its name from its subject, and a multi-file subject uses `<subject>_<aspect>.go`, sorted together by the subject. A subject that spans areas keeps its prefix rather than colliding.
+
+A Go symbol that would collide across areas takes its area prefix. The rename costs nothing a script can see, because a Go symbol is not part of a registered name.
+
+`stdlib/ps` holds no `init`. The bindings package is the one registration hook, so an installer is testable alone and adding an area is one table entry. `internal/phpval` holds the coercion every area needs.
 
 `stdlib/shared` is the sole exception, and not for sharing between stdlib packages. `stdlib` imports `runner`. The reverse import does not exist. A behaviour both perform belongs to neither package: the form decoder builds `$_GET` in the runner and answers `parse_str()` in a script, where both must agree. That package imports `model` and `internal/phpval` alone, which keeps it importable from both sides. A helper only stdlib needs belongs in `internal/phpval`, and one only the runner needs belongs in `runner`.
 
@@ -100,15 +103,15 @@ A registered name is the text a script types. The name is a compatibility surfac
 
 ### The rule
 
-**A name PHP already defines keeps PHP's spelling and behaviour.** `json_encode`, `preg_match`, `ob_get_clean`, `Exception`. These go in `stdlib/ps/compat` or in `stdlib` itself. Where the implementation cannot match PHP, the reference records the difference under PHP's name: `preg_*` compiles with RE2 or a backtracking engine depending on the pattern, and is still called `preg_match`.
+**A name PHP already defines keeps PHP's spelling and behaviour.** `json_encode`, `preg_match`, `ob_get_clean`, `Exception`. These go in `stdlib/ps`, in the area whose behaviour they match, or in `stdlib` itself. [Runtime areas](reference/extensions/runtime-areas.md) names the areas. Where the implementation cannot match PHP, the reference records the difference under PHP's name: `preg_*` compiles with RE2 or a backtracking engine depending on the pattern, and is still called `preg_match`.
 
 Taking PHP's name claims behaviour, settled by a `.phpt` fixture. Its expected output comes from running the same source through `php`, not through phpscript. Until that diff is empty the binding matches PHP only by intention. Where it cannot match, the fixture records the output a script sees. The `description` states why and puts the difference on the record. `docs/testing.md` has the procedure.
 
 A binding with no PHP counterpart to compare against leaves the fixture to define its behaviour. Write that fixture carefully. `Storage`, `Database` and `SharedMemory` have no specification except the fixtures that exercise them.
 
-A PHP-named call still gets a package when it needs one. `stdlib/ps/info` registers `phpinfo` because that call reports on the runtime and computes nothing, while the package ships a PHP script next to the binding. The package houses the code, while the name a script types does not change with it.
+A PHP-named call still gets its own table entry when it needs one. The Go file houses the code, while the name a script types does not change with it.
 
-**Everything else is a class named for the subject a script works with.** `Database`, `Session\Manager`, `SharedMemory`, `Mail`. The name states the subject a script uses. Implementation stays hidden. `Database` is the canonical client: a script's handle reaches a database through the Go package and driver behind that name. No project-wide prefix applies to a registered name. The Go package is an implementation detail and does not appear: `Session\Manager` comes from a package called `session` and `SharedMemory` from one called `core`, without either name spelling its package, and `Database` kept its name when it moved to `stdlib/ps/database`.
+**Everything else is a class named for the subject a script works with.** `Database`, `Session\Manager`, `SharedMemory`, `Mail`. The name states the subject a script uses. Implementation stays hidden. `Database` is the canonical client: a script's handle reaches a database through the Go package and driver behind that name. No project-wide prefix applies to a registered name. The Go package is an implementation detail and does not appear: no registered name spells the file that installs it. A binding that moves between files keeps the name a script types.
 
 A second segment names a family beneath a subject, only when one exists. `Session\Storage\Memory` and `Session\Storage\Disk` are implementations of one subject, and `Session\Storage` earns a segment. `Database\Migrate` is a distinct object from the same subject. A subject with a single class stays flat. `SharedMemory` takes one word, not `Memory\Shared`.
 
@@ -168,16 +171,22 @@ The standard library is much smaller than Go's or PHP's. There is no plan for fu
 
 An area not in this table is not in scope. Adding one is a decision about the scope of the runtime, and an issue settles it before anyone writes a package.
 
-## Getting from here to there
+## Where the code lives
 
-No registered name changes. The migration outstanding is on the Go side.
+No registered name changes when a binding moves. That is the rule the layout below relies on.
 
-**Move PHP's own library out of `stdlib/stdlib.go`.** The functions PHP defines split two ways on a behavioural line. `stdlib/ps/compat` holds the surface whose behaviour is the interpreter's: output buffering, `preg_*`, the date functions, each defined by the engine, not by its computation. `stdlib/ps/core` holds the surface that computes: `strlen`, `array_merge`, `json_encode`. Either way `stdlib` keeps only `Register`, `RegisterFS` and the exception type.
+**PHP's own library lives in `stdlib/ps`.** The functions PHP defines split two ways on a behavioural line. The `Runtime\PS\Compat` area holds the surface whose behaviour is the interpreter's: output buffering, `preg_*`, the date functions, each defined by the engine, not by its computation. The `Runtime\PS\Core` areas hold the surface that computes: `strlen`, `array_merge`, `json_encode`. Either way `stdlib` keeps only `Register`, `RegisterFS` and the exception type.
 
-The exception type stays because `Register` installs it before anything else, and `stdlib` blank-imports `core` and moving the registration there would make a cycle.
+The exception type stays because `Register` installs it before anything else, and moving the registration into the area table would make a cycle.
 
-Some of PHP's surface stays in `runner`. `func_get_args` returns the current frame's arguments, which only the runtime holds. `runner/runtime.go` installs it on the scope, never registering it as a shim. That is the test for staying: a function nobody can write against the public runtime API belongs in the runner. `compact` and `get_defined_vars` also read the calling scope, but they reach it via `runner.ScopeFromContext`. They are ordinary registrations that move with the rest.
+Some of PHP's surface stays in `runner`. `func_get_args` returns the current frame's arguments, which only the runtime holds. The runner installs it on the scope, never registering it as a shim. That is the test for staying: a function nobody can write against the public runtime API belongs in the runner. `compact` and `get_defined_vars` also read the calling scope, but they reach it via `runner.ScopeFromContext`. They are ordinary registrations that move with the rest.
 
-`stdlib/ps/core` is the catch-all: the areas of PHP's own library that compute, plus the phpscript extensions each too small to be worth a package, `SharedMemory`, `defer` and `register_shutdown_function`. An area that grows past that gets a package: `stdlib/ps/mail`, `stdlib/ps/span` and `stdlib/ps/http`, `Database` when it moved to `stdlib/ps/database`, and `Session\*` when it moved to `stdlib/ps/session`. Moving one costs nothing a script can see, because the Go package of a binding is not part of the name a script types.
+The core areas are the catch-all: the parts of PHP's own library that compute, plus the extensions each too small for their own entry. An area that outgrows the core keeps its own line in `ps.Areas`. A move between files costs nothing a script can see, because a Go file is not part of the name a script types.
 
 Renaming a registered class is the expensive change, hence the rule applies before a binding lands. If one is ever needed, the change registers the new name first and keeps the old as a second registration of the same constructor. Removal is a separate change, after the fixtures and the demos in phpscript-demos move.
+
+## Documentation
+
+A doc names a script-visible name or links the generated reference. It spells no source file, line number or Go symbol: a file is renamed, a package is reorganized, a class grows a method, and no linter reads prose against the tree. `scripts/docpaths-gate.sh` fails a document that names a source file in an inline code span or a relative link. A doc that discusses a name links [the implemented API inventory](reference/extensions/implemented-apis.md), [the Go imports inventory](reference/extensions/go-imports.md) or the page the generator writes.
+
+A behaviour claim belongs in a fixture, a Go test or a generated document. Prose repeats the claim only with a link to the artifact that holds it. A statement no test, linter or generator checks ages into a wrong one. Cut it or add the check first.

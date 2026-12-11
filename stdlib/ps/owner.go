@@ -1,0 +1,46 @@
+package ps
+
+import (
+	"fmt"
+	"os/user"
+	"strconv"
+)
+
+func lookupUser(owner any) (int, error) {
+	switch v := owner.(type) {
+	case int64:
+		return int(v), nil
+	case int:
+		return v, nil
+	case string:
+		// A numeric string is an id, not a name: PHP takes "0" as root.
+		if id, err := strconv.Atoi(v); err == nil {
+			return id, nil
+		}
+		u, err := user.Lookup(v)
+		if err != nil {
+			return 0, err
+		}
+		return strconv.Atoi(u.Uid)
+	}
+	return 0, fmt.Errorf("chown: unsupported user %T", owner)
+}
+
+func lookupGroup(group any) (int, error) {
+	switch v := group.(type) {
+	case int64:
+		return int(v), nil
+	case int:
+		return v, nil
+	case string:
+		if id, err := strconv.Atoi(v); err == nil {
+			return id, nil
+		}
+		g, err := user.LookupGroup(v)
+		if err != nil {
+			return 0, err
+		}
+		return strconv.Atoi(g.Gid)
+	}
+	return 0, fmt.Errorf("chgrp: unsupported group %T", group)
+}

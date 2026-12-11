@@ -27,8 +27,7 @@ import (
 // maxTimeLimit caps a script's limit, stopping the seconds-to-Duration multiply from wrapping.
 const maxTimeLimit = 100 * 365 * 24 * time.Hour
 
-// SetTimeLimit bounds how long the script may run, restarting the clock as a
-// second set_time_limit does. Zero removes the limit, maxTimeLimit caps it.
+// SetTimeLimit bounds how long the script may run, restarting the clock as a second set_time_limit does. Zero removes the limit, maxTimeLimit caps it.
 func (rt *Runtime) SetTimeLimit(limit time.Duration) {
 	if limit < 0 {
 		limit = 0
@@ -53,8 +52,7 @@ func (rt *Runtime) ConnectionAborted() bool {
 	return ended(rt.clientDone)
 }
 
-// ClientContext answers the connection this run serves: the request inside a
-// handler, the host's context outside one. Runtime.Context ends with the run.
+// ClientContext answers the connection this run serves: the request inside a handler, the host's context outside one. Runtime.Context ends with the run.
 func (rt *Runtime) ClientContext() context.Context {
 	if rt.client != nil {
 		return rt.client
@@ -62,14 +60,12 @@ func (rt *Runtime) ClientContext() context.Context {
 	return rt.Context()
 }
 
-// EnterRequest records the connection of one request for its duration, and
-// returns the function that restores the previous one.
+// EnterRequest records the connection of one request for its duration, and returns the function that restores the previous one.
 func (rt *Runtime) EnterRequest(ctx context.Context) func() {
 	saved := rt.BeginRequest(ctx)
 	return func() { rt.EndRequest(saved) }
 }
 
-// watchEnd returns the channel that closes when ctx ends, nil when it cannot.
 func watchEnd(ctx context.Context) <-chan struct{} {
 	if ctx == nil {
 		return nil
@@ -77,7 +73,6 @@ func watchEnd(ctx context.Context) <-chan struct{} {
 	return ctx.Done()
 }
 
-// ended reports a watched channel having closed, without blocking.
 func ended(done <-chan struct{}) bool {
 	if done == nil {
 		return false
@@ -90,7 +85,6 @@ func ended(done <-chan struct{}) bool {
 	}
 }
 
-// bindContext builds the session's binding context and leaves the replaced context uncancelled.
 func (rt *Runtime) bindContext() {
 	base := rt.host
 	if base == nil {
@@ -106,7 +100,6 @@ func (rt *Runtime) bindContext() {
 	rt.refreshDeadlineArmed()
 }
 
-// armTimer restarts the clock, setting the timeout flag before it cancels the context.
 func (rt *Runtime) armTimer() {
 	if rt.scriptTimer != nil {
 		rt.scriptTimer.Stop()
@@ -126,7 +119,6 @@ func (rt *Runtime) armTimer() {
 	rt.refreshDeadlineArmed()
 }
 
-// checkDeadline reports a timeout, an ended handler context or a departed client.
 func (rt *Runtime) checkDeadline() error {
 	if rt.timedOut.Load() {
 		return &TimeLimitError{Limit: rt.timeLimit}
@@ -142,15 +134,12 @@ func (rt *Runtime) checkDeadline() error {
 	return nil
 }
 
-// watchingDeadline reports whether anything can stop this run, reading a cached field.
 func (rt *Runtime) watchingDeadline() bool { return rt.deadlineArmed }
 
-// refreshDeadlineArmed recomputes the cached armed state after a timer or connection change.
 func (rt *Runtime) refreshDeadlineArmed() {
 	rt.deadlineArmed = rt.watching || rt.clientDone != nil || rt.scriptTimer != nil
 }
 
-// suspendDeadline turns the clock off for shutdown and returns a function restoring it.
 func (rt *Runtime) suspendDeadline() func() {
 	timedOut := rt.timedOut.Load()
 	watching, clientDone := rt.watching, rt.clientDone
@@ -166,7 +155,6 @@ func (rt *Runtime) suspendDeadline() func() {
 	}
 }
 
-// resetLimits returns the deadline and connection to a fresh runtime's state.
 func (rt *Runtime) resetLimits() {
 	// Only a program that armed something needs its context replaced. One that
 	// set no limit left the context untouched, and rebuilding it would cost an
@@ -192,7 +180,6 @@ func (rt *Runtime) resetLimits() {
 	rt.refreshDeadlineArmed()
 }
 
-// releaseDeadline stops the timers a limit installed so none outlives its program.
 func (rt *Runtime) releaseDeadline() {
 	if rt.scriptTimer != nil {
 		rt.scriptTimer.Stop()

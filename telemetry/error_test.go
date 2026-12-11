@@ -10,11 +10,6 @@ import (
 	pkg "github.com/titpetric/phpscript/telemetry"
 )
 
-// TestRecordable covers which errors fail a span. A query that found no rows
-// or a request the client hung up on is control flow. Failing a span for such
-// an error would fail the trace and the SLA computed from that trace. A
-// deadline that elapsed is a failure: the work did not finish. The test is
-// errors.Is; a sentinel wrapped by a caller reads the same as a bare one.
 func TestRecordable(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {

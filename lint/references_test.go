@@ -27,10 +27,6 @@ function load() { return 1; }
 		t.Fatalf("File returned an error: %v", err)
 	}
 
-	// A chained statement whose value is a handle, or a name whose type the
-	// source does not settle, draws one finding, whatever scope encloses the
-	// chain. A chain of three names draws one finding too. It does not draw a
-	// finding per link.
 	wantLines := []int{2, 4, 5, 6, 7, 8, 9, 10, 11}
 	if len(diags) != len(wantLines) {
 		t.Fatalf("got %d diagnostics, want %d: %+v", len(diags), len(wantLines), diags)
@@ -45,9 +41,6 @@ function load() { return 1; }
 	}
 }
 
-// The check leaves a chain that ends in a literal alone. A scalar is
-// immutable; neither name can reach the other. The parser splits an array
-// literal to one allocation per name, leaving no value to share. `$r['y'] = $r['m'] = '00'` is the shape this comes from.
 func TestFileAcceptsChainedLiterals(t *testing.T) {
 	t.Parallel()
 	src := `<?php
@@ -95,10 +88,6 @@ function compute($v) { return $v; }
 	}
 }
 
-// The reference markers parse and confer nothing (docs/design.md): `$a = &$b`
-// binds by value and `function &f()` returns by value, in free functions,
-// methods and closures alike. The foreach form, parameters and closure `use`
-// captures keep their meaning elsewhere and are not reported.
 func TestFileReportsReferences(t *testing.T) {
 	t.Parallel()
 	src := `<?php

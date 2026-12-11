@@ -44,7 +44,6 @@ type sources struct {
 	paths map[string]*typeInfo    // by import path and type name
 }
 
-// typeDoc returns the doc comment for name, preferring the stdlib package's declaration.
 func (src *sources) typeDoc(name string) *typeInfo {
 	infos := src.types[name]
 	if len(infos) == 0 {
@@ -64,7 +63,6 @@ var skipDirs = map[string]bool{
 	"scripts": true, "testdata": true, "tests": true, "vendor": true,
 }
 
-// emptySources returns a source set whose every lookup misses.
 func emptySources() *sources {
 	return &sources{
 		funcs: map[string]*sourceEntry{},
@@ -75,7 +73,6 @@ func emptySources() *sources {
 	}
 }
 
-// scan parses non-test Go files under root for registrations, declarations and type docs.
 func scan(root string) (*sources, error) {
 	src := emptySources()
 
@@ -168,7 +165,6 @@ func scan(root string) (*sources, error) {
 	return src, nil
 }
 
-// collect walks a body for RegisterFunc and RegisterConstructor calls with a literal name.
 func (src *sources) collect(pkg, area string, body *ast.BlockStmt, cmap ast.CommentMap) {
 	var stack []ast.Node
 	ast.Inspect(body, func(n ast.Node) bool {
@@ -214,7 +210,6 @@ func (src *sources) collect(pkg, area string, body *ast.BlockStmt, cmap ast.Comm
 	})
 }
 
-// resolveSignature fills a registration's params and results from a literal, identifier or selector.
 func (src *sources) resolveSignature(entry *sourceEntry, pkg, name string, expr ast.Expr) {
 	var ft *ast.FuncType
 	var doc []string
@@ -253,7 +248,6 @@ func (src *sources) resolveSignature(entry *sourceEntry, pkg, name string, expr 
 	}
 }
 
-// method returns the declaration of goName on typeName as an entry, or nil.
 func (src *sources) method(typeName, goName string) *sourceEntry {
 	for _, info := range src.decls[goName] {
 		if info.recvType != typeName {
@@ -266,7 +260,6 @@ func (src *sources) method(typeName, goName string) *sourceEntry {
 	return nil
 }
 
-// lookupDecl finds a declaration by name, preferring pkg and excluding any other.
 func (src *sources) lookupDecl(pkg, name string, samePkg bool) *declInfo {
 	var fallback *declInfo
 	for _, info := range src.decls[name] {
@@ -283,7 +276,6 @@ func (src *sources) lookupDecl(pkg, name string, samePkg bool) *declInfo {
 	return fallback
 }
 
-// lookupDeclIn resolves a qualified selector to a local function or a method.
 func (src *sources) lookupDeclIn(pkg, qualifier, name string) *declInfo {
 	var method *declInfo
 	for _, info := range src.decls[name] {

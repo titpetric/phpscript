@@ -11,9 +11,6 @@ func names(o *model.Object) string {
 	return strings.Join(o.Names(), ",")
 }
 
-// A property reads back in the slot it arrives in, as PHP does. json_encode,
-// print_r, var_dump, get_object_vars, the (array) cast and foreach all show it
-// to a script.
 func TestObjectKeepsInsertionOrder(t *testing.T) {
 	t.Parallel()
 	o := model.NewStdClass()
@@ -24,7 +21,6 @@ func TestObjectKeepsInsertionOrder(t *testing.T) {
 	if got := names(o); got != "c,a,b" {
 		t.Errorf("Names() = %q, want the order they were set", got)
 	}
-	// Assigning over a property already there does not move it.
 	o.SetProp("c", 30)
 	if got := names(o); got != "c,a,b" {
 		t.Errorf("Names() after reassigning = %q, want the order unchanged", got)
@@ -37,9 +33,6 @@ func TestObjectKeepsInsertionOrder(t *testing.T) {
 	}
 }
 
-// A declared field holds the slot its declaration gave it: it comes first
-// whatever order the properties arrive in, and returns to that slot
-// after an unset. A dynamic property has no slot and moves to the end.
 func TestObjectOrdersDeclaredFieldsFirst(t *testing.T) {
 	t.Parallel()
 	class := &model.Class{Name: "Row", Fields: []model.Field{{Name: "id"}, {Name: "name"}}}
@@ -69,9 +62,6 @@ func TestObjectOrdersDeclaredFieldsFirst(t *testing.T) {
 	}
 }
 
-// A property written straight into the map, bypassing SetProp, is still
-// reported. A call site that misses the accessor degrades to a stable order and
-// drops no data.
 func TestObjectReportsUnrecordedProperties(t *testing.T) {
 	t.Parallel()
 	o := model.NewStdClass()
@@ -93,8 +83,6 @@ func TestObjectReportsUnrecordedProperties(t *testing.T) {
 	}
 }
 
-// Deleting a property nothing set leaves the object alone, and Range
-// stops when its callback says to.
 func TestObjectDeleteMissingAndRangeStop(t *testing.T) {
 	t.Parallel()
 	o := model.NewStdClass()

@@ -7,7 +7,7 @@ import (
 
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/runner/coverage"
-	stdruntime "github.com/titpetric/phpscript/stdlib/ps/runtime"
+	stdruntime "github.com/titpetric/phpscript/stdlib/ps"
 )
 
 // Option configures how the scanner finds annotated PHP files and runs those
@@ -41,7 +41,6 @@ type config struct {
 // false answer or a nil func leaves the response to the endpoint.
 type ErrorPageFunc func(w http.ResponseWriter, r *http.Request, status int, notes string) bool
 
-// moduleName returns base with the configured module suffix appended.
 func (c config) moduleName(base string) string {
 	if c.moduleSuffix == "" {
 		return base
@@ -64,8 +63,7 @@ func WithRootDir(dir string) Option {
 	}
 }
 
-// WithOutput sets the output writer for a startup job. Routed endpoints write
-// to the HTTP response instead, and ignore this.
+// WithOutput sets the output writer for a startup job.
 func WithOutput(out io.Writer) Option {
 	return func(c *config) {
 		c.output = out
@@ -113,24 +111,21 @@ func WithExprCache(cache *runner.ExprCache) Option {
 	}
 }
 
-// WithIncludeCache sets a shared include cache, which belongs to one source
-// tree: include paths resolve under one filesystem root.
+// WithIncludeCache sets a shared include cache.
 func WithIncludeCache(cache *runner.IncludeCache) Option {
 	return func(c *config) {
 		c.includeCache = cache
 	}
 }
 
-// WithModuleSuffix distinguishes the platform modules of one source tree from
-// another's, as a server of two virtual hosts registers both.
+// WithModuleSuffix distinguishes the platform modules of one source tree.
 func WithModuleSuffix(suffix string) Option {
 	return func(c *config) {
 		c.moduleSuffix = strings.TrimSpace(suffix)
 	}
 }
 
-// WithErrorPages lets a host answer a routed endpoint's error response with a
-// host page. Startup and scheduled jobs answer to nobody and ignore it.
+// WithErrorPages lets a host answer a routed endpoint's error response.
 func WithErrorPages(fn ErrorPageFunc) Option {
 	return func(c *config) {
 		c.errorPages = fn

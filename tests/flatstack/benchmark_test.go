@@ -23,12 +23,10 @@ func mustFlatProgram(tb testing.TB, source string) *model.Program {
 	return program
 }
 
-// Benchmarks follow the flat-stack repository's compile-once/run-many and
-// parallel-load matrix. They gate on Supports.
 func BenchmarkFlatstackPrecompiledConcat(b *testing.B) {
 	program := mustFlatProgram(b, `<?php $a = "hello"; $b = "-world"; echo $a . $b; ?>`)
 	runtime := testutil.FlatRuntime(b, io.Discard, flatstack.Options{})
-	if err := runtime.Run(program); err != nil { // warm bytecode cache
+	if err := runtime.Run(program); err != nil {
 		b.Fatal(err)
 	}
 

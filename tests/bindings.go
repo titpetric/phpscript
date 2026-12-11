@@ -34,7 +34,6 @@ import (
 	"github.com/titpetric/phpscript/runner"
 )
 
-// toString renders a value as the PHP VM would in a string context.
 func toString(v any) string {
 	if s, ok := v.(string); ok {
 		return s
@@ -58,8 +57,7 @@ func (r BindingRecord) Label() string {
 // bindingWords is the fixed input every list-returning binding shares.
 var bindingWords = []string{"alpha", "beta", "gamma", "delta", "epsilon"}
 
-// RegisterBindings installs the example bindings. stdlib.Register takes it as
-// an extra installer, the same way a host adds its symbols.
+// RegisterBindings installs the example bindings. stdlib.Register takes it as an extra installer, the same way a host adds its symbols.
 func RegisterBindings(rt *runner.Runtime) {
 	for name, fn := range BindingFuncs() {
 		rt.RegisterFunc(name, fn)
@@ -71,8 +69,7 @@ func BindingFunc(name string) any {
 	return BindingFuncs()[name]
 }
 
-// BindingFuncs returns the example bindings keyed by the PHP name each
-// registers under.
+// BindingFuncs returns the example bindings keyed by the PHP name each registers under.
 func BindingFuncs() map[string]any {
 	funcs := map[string]any{}
 	rt := &collector{funcs: funcs}

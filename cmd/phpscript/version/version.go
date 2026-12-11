@@ -33,9 +33,6 @@ const Name = "Show version/build information"
 var Build Info
 
 // NewCommand creates a new version command.
-//
-// Every command constructor takes the configuration and the global options,
-// with one signature. This command reads neither.
 func NewCommand(_ *config.Config, _ *flags.Options) *cli.Command {
 	return &cli.Command{
 		Name:  "version",

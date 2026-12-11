@@ -1,0 +1,109 @@
+package ps
+
+import (
+	"math"
+
+	"github.com/titpetric/phpscript/internal/phpval"
+)
+
+func phpRange(start, end any, step ...any) []any {
+	var by any = int64(1)
+	if len(step) > 0 && step[0] != nil {
+		by = step[0]
+	}
+
+	if s, e, ok := rangeChars(start, end); ok {
+		return rangeCharSeq(s, e, by)
+	}
+	if rangeIsFloat(start) || rangeIsFloat(end) || rangeStepIsFloat(by) {
+		return rangeFloats(phpval.Float(start), phpval.Float(end), math.Abs(phpval.Float(by)))
+	}
+	return rangeInts(phpval.Int(start), phpval.Int(end), phpval.Int(by))
+}
+
+func rangeChars(start, end any) (byte, byte, bool) {
+	s, ok := start.(string)
+	if !ok || len(s) != 1 {
+		return 0, 0, false
+	}
+	e, ok := end.(string)
+	if !ok || len(e) != 1 {
+		return 0, 0, false
+	}
+	return s[0], e[0], true
+}
+
+func rangeCharSeq(s, e byte, step any) []any {
+	p := int(phpval.Int(step))
+	if p < 0 {
+		p = -p
+	}
+	if p == 0 {
+		p = 1
+	}
+	from, to := int(s), int(e)
+	span := to - from
+	if span < 0 {
+		span = -span
+	}
+	n := span/p + 1
+	out := make([]any, 0, n)
+	for i := 0; i < n; i++ {
+		if from <= to {
+			out = append(out, string([]byte{byte(from + i*p)}))
+			continue
+		}
+		out = append(out, string([]byte{byte(from - i*p)}))
+	}
+	return out
+}
+
+func rangeIsFloat(v any) bool {
+	_, ok := phpval.Number(v).(float64)
+	return ok
+}
+
+func rangeStepIsFloat(v any) bool {
+	f, ok := phpval.Number(v).(float64)
+	return ok && f != math.Trunc(f)
+}
+
+func rangeFloats(from, to, step float64) []any {
+	if step == 0 {
+		step = 1
+	}
+	span := math.Abs(to - from)
+	n := int(math.Floor(span/step)) + 1
+	out := make([]any, 0, n)
+	for i := 0; i < n; i++ {
+		if from <= to {
+			out = append(out, from+float64(i)*step)
+			continue
+		}
+		out = append(out, from-float64(i)*step)
+	}
+	return out
+}
+
+func rangeInts(from, to, step int64) []any {
+	if step < 0 {
+		step = -step
+	}
+	if step == 0 {
+		step = 1
+	}
+	span := to - from
+	if span < 0 {
+		span = -span
+	}
+	n := int(span/step) + 1
+	out := make([]any, 0, n)
+	for i := 0; i < n; i++ {
+		if from <= to {
+			out = append(out, from+int64(i)*step)
+			continue
+		}
+		out = append(out, from-int64(i)*step)
+	}
+	return out
+}

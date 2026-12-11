@@ -12,10 +12,6 @@ import (
 const InfrastructurePrefix = "PLATFORM_"
 
 // ScriptEnvironment returns the environment scripts read with getenv().
-//
-// A nil environment means the process environment, as in a CLI run. A host
-// that configured one passes it instead. Either way ScriptEnvironment drops the
-// infrastructure variables.
 func ScriptEnvironment(environment []string) map[string]string {
 	if environment == nil {
 		environment = os.Environ()

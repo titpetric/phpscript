@@ -9,19 +9,12 @@ import (
 	"github.com/titpetric/phpscript/runner/expr"
 )
 
-// concatHelpers is the helper table a string concatenation reads. It fills no
-// other table. A chain reaching another helper panics on a nil func. The test
-// names it.
 func concatHelpers() *expr.Helpers {
 	return &expr.Helpers{
 		Concat: func(a, b any) string { return fmt.Sprint(a) + fmt.Sprint(b) },
 	}
 }
 
-// TestProgram covers the two halves one compiled expression holds: the
-// closure chain Run calls, and the slot table the runner resolves its
-// variable list against. An expression reading no variable compiles to an
-// empty table and evaluating it reads no Vars slice.
 func TestProgram(t *testing.T) {
 	t.Parallel()
 
@@ -46,11 +39,6 @@ func TestProgram(t *testing.T) {
 		}
 	})
 
-	// The identifier spelling the table keys on. The compiler reuses the
-	// transpiler's prefixes: `v_` for a PHP variable, `c_` for a bare name.
-	// `$FOO` and `FOO` take separate slots. One identifier read twice shares the
-	// slot it got the first time and the runner resolves a name once per
-	// expression.
 	t.Run("slots", func(t *testing.T) {
 		expression := &model.Binary{
 			Op: ".",
@@ -79,9 +67,6 @@ func TestProgram(t *testing.T) {
 		}
 	})
 
-	// The size Run reads the Vars slice at: one entry per distinct identifier.
-	// Every slot read lands inside the slice. It matches the length of Vars,
-	// which is the list the runner fills.
 	t.Run("num slots", func(t *testing.T) {
 		for _, test := range []struct {
 			name string
@@ -125,10 +110,6 @@ func TestProgram(t *testing.T) {
 	})
 }
 
-// TestRun covers evaluation against the runner's environment, and the single
-// recover the chain holds. The guard is at the root, not at each helper call.
-// A panic anywhere down the chain surfaces as the error PanicError builds. A
-// host panic stays catchable as a PHP exception in both engines.
 func TestRun(t *testing.T) {
 	t.Parallel()
 	expression := &model.Binary{
@@ -155,8 +136,6 @@ func TestRun(t *testing.T) {
 		t.Errorf("Run() = %#v, want %q", value, "hello ada")
 	}
 
-	// Run reports a helper that panics mid-chain through PanicError, holding
-	// no value.
 	panicking := &expr.Helpers{
 		Concat:     func(a, b any) string { panic("nil map") },
 		PanicError: func(recovered any) error { return fmt.Errorf("host panic: %v", recovered) },

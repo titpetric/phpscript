@@ -35,7 +35,6 @@ func (o *Object) SetID(id string) {
 }
 
 // SetProp writes a property, recording the name on its first write.
-// Assigning to a property already set leaves its position alone, as PHP does.
 func (o *Object) SetProp(name string, v any) {
 	if o.Props == nil {
 		o.Props = map[string]any{}
@@ -52,9 +51,7 @@ func (o *Object) Prop(name string) (any, bool) {
 	return v, ok
 }
 
-// DeleteProp removes a property. A later write to a declared field returns it
-// to its declared position, because Names reads the declarations first; SetProp
-// appends a dynamic one, which lands at the end. Both are PHP's behaviour.
+// DeleteProp removes a property. A later write to a declared field returns it to its declared position, because Names reads the declarations first; SetProp appends a dynamic one, which lands at the end. Both are PHP's behaviour.
 func (o *Object) DeleteProp(name string) {
 	if _, ok := o.Props[name]; !ok {
 		return
@@ -73,13 +70,7 @@ func (o *Object) Len() int {
 	return len(o.Props)
 }
 
-// Names returns the property names in the order PHP reads them back: the
-// declared fields first, in declaration order, then the properties the script
-// added, in the order it added them.
-//
-// Any property written straight into Props, bypassing SetProp, is still reported.
-// It sorts after the recorded properties. It does not disappear. A missed call
-// site degrades to the order this type had before it recorded one.
+// Names returns the property names in the order PHP reads them back: the declared fields first, in declaration order, then the properties the script added, in the order it added them.
 func (o *Object) Names() []string {
 	out := make([]string, 0, len(o.Props))
 	if o.Class != nil {
@@ -104,7 +95,6 @@ func (o *Object) Names() []string {
 	return out
 }
 
-// appendUnrecorded adds the properties Names missed, sorted for a stable Props list.
 func (o *Object) appendUnrecorded(out []string) []string {
 	have := make(map[string]bool, len(out))
 	for _, name := range out {

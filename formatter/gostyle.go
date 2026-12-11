@@ -20,7 +20,6 @@ var keepSemicolon = map[string]bool{
 	"finally": true,
 }
 
-// keepsSemicolon reports whether a line's trailing semicolon is part of its syntax.
 func keepsSemicolon(line string) bool {
 	trimmed := strings.TrimSpace(line)
 	if strings.HasPrefix(trimmed, "} while") {
@@ -29,7 +28,6 @@ func keepsSemicolon(line string) bool {
 	return keepSemicolon[firstWord(trimmed)]
 }
 
-// isGoRuntimeSource reports whether a template file writes go runtime syntax.
 func isGoRuntimeSource(src string) bool {
 	for _, line := range strings.Split(src, "\n") {
 		line = strings.TrimSpace(line)
@@ -40,7 +38,6 @@ func isGoRuntimeSource(src string) bool {
 	return false
 }
 
-// line rewrites one line of go runtime source.
 func (s *styleScan) line(line string) string {
 	if line == "" {
 		return line
@@ -117,12 +114,10 @@ func (s *styleScan) line(line string) string {
 	return string(out)
 }
 
-// isMemberByte reports whether c continues a member name.
 func isMemberByte(c byte) bool {
 	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_'
 }
 
-// lowerMember spells a go name in lowerCamelCase, turning an initialism down whole.
 func lowerMember(name string) string {
 	run := 0
 	for run < len(name) && name[run] >= 'A' && name[run] <= 'Z' {
@@ -140,7 +135,6 @@ func lowerMember(name string) string {
 	return strings.ToLower(name[:run]) + name[run:]
 }
 
-// firstWord answers the first token of a trimmed line.
 func firstWord(line string) string {
 	line = strings.TrimSpace(line)
 	for i := 0; i < len(line); i++ {

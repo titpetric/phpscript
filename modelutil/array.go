@@ -4,11 +4,7 @@ import (
 	"github.com/titpetric/phpscript/model"
 )
 
-// ToArray returns v as an *model.Array, converting a native collection if
-// needed and passing an existing array through untouched. Use it at the point
-// where PHP semantics genuinely require an array (mutation, `$a[] = v`), not
-// to normalise arguments, since RangeValues reads every shape without
-// allocating.
+// ToArray returns v as an *model.Array, converting a native collection if needed and passing an existing array through untouched. Use it at the point where PHP semantics genuinely require an array (mutation, `$a[] = v`), not to normalise arguments, since RangeValues reads every shape without allocating.
 func ToArray(v any) *model.Array {
 	if arr, ok := v.(*model.Array); ok && arr != nil {
 		return arr

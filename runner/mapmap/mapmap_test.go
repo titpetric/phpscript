@@ -46,8 +46,6 @@ func TestWriteLeavesTheSourceAlone(t *testing.T) {
 	if src["REMOTE_ADDR"] != "10.0.0.1" {
 		t.Fatalf("the source was written: %v", src["REMOTE_ADDR"])
 	}
-	// A second MapMap over the same source does not see the first one's edit,
-	// and one source is safe to share between requests.
 	if got := mapmap.New(src).Read("REMOTE_ADDR"); got != "10.0.0.1" {
 		t.Fatalf("a second reader saw the edit: %v", got)
 	}
@@ -89,7 +87,6 @@ func TestDeleteHidesASourceKey(t *testing.T) {
 	if _, ok := collect(m)["A"]; ok {
 		t.Fatal("Range visited the deleted key")
 	}
-	// Writing it back brings it back, at the value written.
 	m.Write("A", "3")
 	if got := m.Read("A"); got != "3" {
 		t.Fatalf("Read after rewriting = %v, want 3", got)
@@ -125,8 +122,6 @@ func TestReleaseDropsTheEdits(t *testing.T) {
 	if m.Has("B") {
 		t.Fatal("a written key survived Release")
 	}
-	// Writing after a release starts from nothing, and not from what the
-	// previous request left behind.
 	m.Write("C", "4")
 	if m.Has("B") {
 		t.Fatal("a released edit came back")
@@ -148,9 +143,6 @@ func TestNilIsEmpty(t *testing.T) {
 	})
 }
 
-// TestRequestSourceReadsThroughAMapMap covers the request layer. A MapMap reads
-// each derived name through to the source. Len matches the names Range visits.
-// count() and foreach() on a superglobal report the same set.
 func TestRequestSourceReadsThroughAMapMap(t *testing.T) {
 	t.Parallel()
 	req := httptest.NewRequest("POST", "http://example.com/a/b?q=1", nil)
@@ -192,10 +184,6 @@ func TestRequestSourceReadsThroughAMapMap(t *testing.T) {
 	}
 }
 
-// rangeAll walks src twice: to the end, then cut short at the first entry. It
-// returns the names the complete walk visited. It checks the bool Range answers.
-// It also checks that a MapMap over the source tells a finished walk from a
-// stopped one.
 func rangeAll(t *testing.T, src mapmap.Source) map[string]any {
 	t.Helper()
 
@@ -218,10 +206,6 @@ func rangeAll(t *testing.T, src mapmap.Source) map[string]any {
 	return seen
 }
 
-// TestSource covers the contract for the read-only half of a MapMap. All three
-// implementations answer Get, Len and Range. A MapMap built over any
-// implementation reads through to the source. A source type replaces another; the
-// layer over the source stays put.
 func TestSource(t *testing.T) {
 	t.Parallel()
 	request := httptest.NewRequest("GET", "http://example.com/", nil)
@@ -256,9 +240,6 @@ func TestSource(t *testing.T) {
 	}
 }
 
-// TestMapSource_Get covers the read a CLI run answers through. The source is a
-// plain map of strings. A key the map does not hold answers absent, never an
-// empty string. isset() reads the second return.
 func TestMapSource_Get(t *testing.T) {
 	t.Parallel()
 	src := mapmap.MapSource{"REQUEST_METHOD": "GET", "EMPTY": ""}
@@ -266,8 +247,6 @@ func TestMapSource_Get(t *testing.T) {
 	if got, ok := src.Get("REQUEST_METHOD"); !ok || got != "GET" {
 		t.Errorf("Get(REQUEST_METHOD) = %v, %t, want GET, true", got, ok)
 	}
-	// An entry holding the empty string counts as present and the two returns
-	// disagree.
 	if got, ok := src.Get("EMPTY"); !ok || got != "" {
 		t.Errorf("Get(EMPTY) = %v, %t, want the empty string, true", got, ok)
 	}
@@ -276,7 +255,6 @@ func TestMapSource_Get(t *testing.T) {
 	}
 }
 
-// TestMapSource_Len covers count() on a CLI source, zero for an unfilled map.
 func TestMapSource_Len(t *testing.T) {
 	t.Parallel()
 	if got := (mapmap.MapSource{"A": "1", "B": "2"}).Len(); got != 2 {
@@ -287,9 +265,6 @@ func TestMapSource_Len(t *testing.T) {
 	}
 }
 
-// TestMapSource_Range covers the walk and the bool that cuts it short. Go map
-// order is not insertion order. The assertions take the names the walk visited,
-// never their sequence.
 func TestMapSource_Range(t *testing.T) {
 	t.Parallel()
 	src := mapmap.MapSource{"A": "1", "B": "2"}
@@ -300,9 +275,6 @@ func TestMapSource_Range(t *testing.T) {
 	}
 }
 
-// TestValueSource_Get covers the source for a superglobal holding nested data.
-// The values are already PHP values. `a[]=1&a[]=2` decodes to the array named
-// a[] and comes back as that array. A map of strings cannot hold one.
 func TestValueSource_Get(t *testing.T) {
 	t.Parallel()
 	nested := []any{int64(1), int64(2)}
@@ -321,8 +293,6 @@ func TestValueSource_Get(t *testing.T) {
 	}
 }
 
-// TestValueSource_Len covers count() on a source of PHP values: one entry per
-// name, at any depth of the value.
 func TestValueSource_Len(t *testing.T) {
 	t.Parallel()
 	src := mapmap.ValueSource{"a": []any{int64(1), int64(2)}, "q": "1"}
@@ -334,9 +304,6 @@ func TestValueSource_Len(t *testing.T) {
 	}
 }
 
-// TestValueSource_Range covers the walk over PHP values: every name once,
-// with the value the source stores, which the walk never flattens to a
-// string.
 func TestValueSource_Range(t *testing.T) {
 	t.Parallel()
 	nested := []any{int64(1)}
@@ -351,10 +318,6 @@ func TestValueSource_Range(t *testing.T) {
 	}
 }
 
-// TestRequestSource_Get covers the CGI names derived from the request; serving
-// one builds no map. A header arrives with its HTTP_ spelling. An omitted header
-// reads as absent. Extra beats a derived name. A source without a request behind
-// it answers nothing.
 func TestRequestSource_Get(t *testing.T) {
 	t.Parallel()
 	request := httptest.NewRequest("POST", "http://example.com/a/b?q=1", nil)
@@ -384,10 +347,6 @@ func TestRequestSource_Get(t *testing.T) {
 	}
 }
 
-// TestRequestSource_Len covers count() on a request: the derived names plus
-// the headers plus the extras, each counted once. Len answers the number of
-// names Range visits. The two agree by construction; a name counted twice shows
-// up in both.
 func TestRequestSource_Len(t *testing.T) {
 	t.Parallel()
 	request := httptest.NewRequest("GET", "http://example.com/?q=1", nil)
@@ -397,7 +356,6 @@ func TestRequestSource_Len(t *testing.T) {
 		Extra:   mapmap.ValueSource{"REQUEST_TIME": "1700000000"},
 	}
 
-	// Five derived names, one header, one extra.
 	if got := src.Len(); got != 7 {
 		t.Errorf("Len() = %d, want 7", got)
 	}
@@ -406,11 +364,6 @@ func TestRequestSource_Len(t *testing.T) {
 	}
 }
 
-// TestRequestSource_Range covers the order the names arrive in and the
-// de-duplication between the halves: the derived names first, then the
-// headers, then the extras that are not among either. The walk passes a name
-// Extra holds where it would otherwise derive a name. It arrives once, with the
-// value Extra holds.
 func TestRequestSource_Range(t *testing.T) {
 	t.Parallel()
 	request := httptest.NewRequest("GET", "http://example.com/?q=1", nil)
@@ -439,16 +392,11 @@ func TestRequestSource_Range(t *testing.T) {
 		t.Errorf("REQUEST_METHOD visited %d times, want 1", counted)
 	}
 
-	// A source with no request behind it visits nothing and reports a
-	// finished walk and a MapMap over it reads as empty.
 	if !(&mapmap.RequestSource{}).Range(func(string, any) bool { return false }) {
 		t.Error("Range on a source with no request answered false")
 	}
 }
 
-// TestLazy covers the deferral a superglobal costs nothing until a script
-// names it: build runs on the first Get, Len or Range, at most once. It does not
-// run for a request that reads none of them.
 func TestLazy(t *testing.T) {
 	t.Parallel()
 	built := 0
@@ -473,8 +421,6 @@ func TestLazy(t *testing.T) {
 		t.Errorf("Lazy built the source %d times across three reads, want 1", built)
 	}
 
-	// A nil build reads as an empty source and a caller that has nothing to
-	// defer passes nothing and the reads still answer.
 	empty := mapmap.Lazy(nil)
 	if _, ok := empty.Get("A"); ok || empty.Len() != 0 {
 		t.Error("a Lazy source with no build function is not empty")

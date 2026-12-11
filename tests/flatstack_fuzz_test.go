@@ -11,9 +11,6 @@ import (
 	"github.com/titpetric/phpscript/runner"
 )
 
-// FuzzFlatstackImportSwapFallback differentially checks native flat bytecode
-// against runner with bounded arithmetic programs. The historical name remains
-// stable so existing fuzz corpora and CI commands keep working.
 func FuzzFlatstackImportSwapFallback(f *testing.F) {
 	f.Add(int64(20), int64(22), uint8(0))
 	f.Add(int64(-5), int64(9), uint8(1))

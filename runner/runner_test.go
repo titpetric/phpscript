@@ -9,10 +9,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestRuntime_RecordError covers the failure a script has no throw to catch:
-// one that happened around the script, outside any statement. A request body
-// refused for its size is the case it covers. The runtime records the error
-// and returns that error. The host sees it; PHP execution is not unwound.
 func TestRuntime_RecordError(t *testing.T) {
 	t.Parallel()
 	r := mustNew(t, io.Discard, rt.Options{})
@@ -29,13 +25,11 @@ func TestRuntime_RecordError(t *testing.T) {
 		t.Fatalf("the handler received %v, want the one error", seen)
 	}
 
-	// A nil error is nothing to report and it does not reach the handler.
 	r.RecordError(nil)
 	if len(seen) != 1 {
 		t.Errorf("the handler received %d errors, want the nil to have been dropped", len(seen))
 	}
 
-	// A script sees nothing of it: the program runs to its end.
 	var out strings.Builder
 	r.ResetSession(&out, nil)
 	program, err := r.Load(`<?php echo "ran";`)

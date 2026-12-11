@@ -115,7 +115,6 @@ func (c *compiler) constant(value any) int {
 	return index
 }
 
-// methodName emits the method a first-class callable names, literal or value.
 func (c *compiler) methodName(name string, expr model.Expr, path string) error {
 	if expr == nil {
 		c.emit(instruction{op: opPushConst, a: c.constant(name)})
@@ -143,7 +142,6 @@ func (c *compiler) block(statements []model.Stmt, path string) error {
 	return nil
 }
 
-// stmtCounted compiles one statement behind a coverage hook.
 func (c *compiler) stmtCounted(stmt model.Stmt, path string) error {
 	if c.cover && coverableStmt(stmt) {
 		slot := len(c.program.coverSites)
@@ -154,7 +152,6 @@ func (c *compiler) stmtCounted(stmt model.Stmt, path string) error {
 	return c.stmt(stmt, path)
 }
 
-// coverableStmt reports whether a statement executes; a declaration does not.
 func coverableStmt(s model.Stmt) bool {
 	switch s.(type) {
 	case *model.FuncDecl, *model.ClassDecl, *model.InterfaceDecl, *model.Use:
@@ -299,7 +296,6 @@ func (c *compiler) stmt(stmt model.Stmt, path string) error {
 	return nil
 }
 
-// collectClasses registers the program's classes, refusing a broken interface contract.
 func (c *compiler) collectClasses(prog *model.Program) error {
 	if err := modelutil.CheckInterfaceContracts(prog); err != nil {
 		return err
@@ -362,7 +358,6 @@ func (c *compiler) classMethod(className string, node *model.FuncDecl, path stri
 	return nil
 }
 
-// paramSlots appends the positional slots and returns the variadic collector's slot, or -1 if the signature takes none.
 func (c *compiler) paramSlots(node *model.FuncDecl, slots *[]int, path string) (int, error) {
 	variadicSlot := -1
 	for i, param := range node.Params {
@@ -378,7 +373,6 @@ func (c *compiler) paramSlots(node *model.FuncDecl, slots *[]int, path string) (
 	return variadicSlot, nil
 }
 
-// paramDefaults emits the prologue binding each unset parameter to its default expression.
 func (c *compiler) paramDefaults(node *model.FuncDecl, path string) error {
 	for i, param := range node.Params {
 		if param.Default == nil || param.Variadic {
@@ -408,7 +402,6 @@ func (c *compiler) include(node *model.Include, path string) error {
 	return nil
 }
 
-// tryStmt lays out body, catches and finally, running finally for an unmatched error.
 func (c *compiler) tryStmt(node *model.Try, path string) error {
 	if len(node.Catches) == 0 {
 		return unsupported(path, "try without catch")
@@ -583,7 +576,6 @@ func (c *compiler) forStmt(node *model.For, path string) error {
 	return nil
 }
 
-// doWhileStmt lowers `do { ... } while (cond);` so the body runs once.
 func (c *compiler) doWhileStmt(node *model.DoWhile, path string) error {
 	startPC := len(c.program.code)
 	c.loops = append(c.loops, loopContext{continueTarget: -2})
@@ -608,7 +600,6 @@ func (c *compiler) doWhileStmt(node *model.DoWhile, path string) error {
 	return nil
 }
 
-// compactCall translates compact() into the named array, leaving an unset name out.
 func (c *compiler) compactCall(node *model.Call, path string) error {
 	if len(node.Args) == 0 {
 		return unsupported(path, "compact() with no names")
@@ -646,7 +637,6 @@ func (c *compiler) compactCall(node *model.Call, path string) error {
 	return nil
 }
 
-// unsetStmt lowers `unset(...)`, delegating a target that holds no instruction to the interpreter.
 func (c *compiler) unsetStmt(node *model.Unset, path string) error {
 	for i, target := range node.Targets {
 		targetPath := fmt.Sprintf("%s.target[%d]", path, i)
@@ -1079,7 +1069,6 @@ func (c *compiler) expr(expr model.Expr, path string) error {
 	return nil
 }
 
-// closure compiles an anonymous function to the Go signature `func(...any) (any, error)`.
 func (c *compiler) closure(node *model.Closure, path string) error {
 	def := closureDef{thisSlot: -1}
 	for i, param := range node.Params {
@@ -1176,7 +1165,6 @@ func (c *compiler) incDec(node *model.Unary, path string) error {
 	return nil
 }
 
-// interp compiles an interpolated string as a concatenation under PHP's string conversion.
 func (c *compiler) interp(node *model.Interp, path string) error {
 	if len(node.Parts) == 0 {
 		c.emit(instruction{op: opPushConst, a: c.constant("")})
@@ -1253,7 +1241,6 @@ func (c *compiler) binary(node *model.Binary, path string) error {
 	return nil
 }
 
-// staticVar lowers `static $x`, refusing a use outside a named function or method.
 func (c *compiler) staticVar(node *model.StaticVar, path string) error {
 	if c.statics == nil || c.inClosure {
 		return unsupported(path, "statement *model.StaticVar outside a named function")
@@ -1278,13 +1265,11 @@ func (c *compiler) staticVar(node *model.StaticVar, path string) error {
 	return nil
 }
 
-// staticSlot reports the constant-pool index of name's declaring static node, false when absent.
 func (c *compiler) staticSlot(name string) (int, bool) {
 	nodeConst, ok := c.statics[name]
 	return nodeConst, ok
 }
 
-// resolveClass maps `self` and `static` to the enclosing class and refuses `parent`.
 func (c *compiler) resolveClass(name string) (string, error) {
 	switch name {
 	case "self", "static":
@@ -1301,7 +1286,6 @@ func unsupported(path, format string, args ...any) error {
 	return fmt.Errorf("flatstack: %s: unsupported %s", path, fmt.Sprintf(format, args...))
 }
 
-// importsNetHTTP reports whether the program imports net/http.
 func importsNetHTTP(ast *model.Program) bool {
 	if ast == nil {
 		return false
@@ -1320,7 +1304,6 @@ func importsNetHTTP(ast *model.Program) bool {
 	return false
 }
 
-// httpHandlerCall reports whether a free call names a net/http call that takes a handler.
 func httpHandlerCall(name string) bool {
 	const area = `Runtime\Go\Net\HTTP\`
 	if !strings.HasPrefix(name, area) {
@@ -1329,7 +1312,6 @@ func httpHandlerCall(name string) bool {
 	return httpHandlerMethod(strings.TrimPrefix(name, area))
 }
 
-// httpHandlerMethod reports whether name is a net/http spelling that takes a handler.
 func httpHandlerMethod(name string) bool {
 	switch strings.ToLower(name) {
 	case "handle", "handlefunc", "serve", "servetls", "listenandserve":
@@ -1338,7 +1320,6 @@ func httpHandlerMethod(name string) bool {
 	return false
 }
 
-// callNames reports whether the call names fn, case-insensitively, including its fallback.
 func callNames(node *model.Call, fn string) bool {
 	return strings.EqualFold(strings.TrimPrefix(node.Name, "\\"), fn) ||
 		strings.EqualFold(strings.TrimPrefix(node.Fallback, "\\"), fn)

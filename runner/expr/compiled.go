@@ -23,9 +23,7 @@ type Compiled struct {
 	Exprs map[string]model.Expr
 }
 
-// CompileExpr compiles a model.Expr directly to a closure chain. It covers
-// the whole expression vocabulary the runtime evaluates; a shape outside
-// the vocabulary is an error, spelled the way the transpiler spells one.
+// CompileExpr compiles a model.Expr directly to a closure chain. It covers the whole expression vocabulary the runtime evaluates; a shape outside the vocabulary is an error, spelled the way the transpiler spells one.
 func CompileExpr(e model.Expr, h *Helpers) (*Compiled, error) {
 	dc := &directCompiler{h: h, slots: map[string]int{}}
 	body, err := dc.compile(e)
@@ -70,7 +68,6 @@ type directCompiler struct {
 	exprs     map[string]model.Expr
 }
 
-// markCall registers e as a marked sub-expression and compiles it to an __eval call on its id.
 func (dc *directCompiler) markCall(e model.Expr) closure {
 	if dc.exprs == nil {
 		dc.exprs = map[string]model.Expr{}
@@ -80,7 +77,6 @@ func (dc *directCompiler) markCall(e model.Expr) closure {
 	return baseCall("__eval", []closure{constClosure(id)})
 }
 
-// bindVar returns a name's slot, registering the binding on first sight.
 func (dc *directCompiler) bindVar(name string, isConst bool) int {
 	ident := "v_" + name
 	if isConst {
@@ -116,7 +112,6 @@ func slotRead(slot int) closure {
 	}
 }
 
-// baseCall evaluates args and calls a base-env entry, borrowing the arena.
 func baseCall(name string, args []closure) closure {
 	if scratchName(name) {
 		return scratchCall(name, args)
@@ -138,7 +133,6 @@ func baseCall(name string, args []closure) closure {
 	}
 }
 
-// scratchName reports whether a helper's argument slice provably ends with the call.
 func scratchName(name string) bool {
 	switch name {
 	case "__get", "__set", "__var", "__classconst", "__staticprop",
@@ -148,7 +142,6 @@ func scratchName(name string) bool {
 	return false
 }
 
-// scratchCall is baseCall over the environment's arena, popping the arguments on return.
 func scratchCall(name string, args []closure) closure {
 	return func(env *Env) (any, error) {
 		fn, ok := env.Base[name].(func(...any) (any, error))

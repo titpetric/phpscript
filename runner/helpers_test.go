@@ -8,7 +8,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// mustNew returns a runtime, failing the test on a class map New refuses.
 func mustNew(t testing.TB, w io.Writer, opts rt.Options) *rt.Runtime {
 	t.Helper()
 	r, err := rt.New(w, opts)
@@ -18,7 +17,6 @@ func mustNew(t testing.TB, w io.Writer, opts rt.Options) *rt.Runtime {
 	return r
 }
 
-// mustFlatNew returns a flat bytecode runtime, failing the test on a class map New refuses.
 func mustFlatNew(t testing.TB, w io.Writer, opts rt.Options) *rt.Runtime {
 	t.Helper()
 	r, err := rt.NewFlatStack(w, opts)
@@ -28,12 +26,8 @@ func mustFlatNew(t testing.TB, w io.Writer, opts rt.Options) *rt.Runtime {
 	return r
 }
 
-// lit wraps a value as an expression literal.
 func lit(v any) model.Expr { return &model.Lit{Value: v} }
 
-// TestHelpers covers the expression helpers: `.` renders both operands the
-// way PHP renders them in a string context, `array()` builds an ordered
-// array, and `base[idx]` reads every container a script can index.
 func TestHelpers(t *testing.T) {
 	t.Parallel()
 	r := mustNew(t, nil, rt.Options{})
@@ -113,8 +107,6 @@ func TestHelpers(t *testing.T) {
 			{"a missing key", array, "absent", nil},
 			{"a string offset", "hello", int64(1), "e"},
 			{"a negative string offset", "hello", int64(-1), "o"},
-			// An offset past the last byte answers null, as a missing array key
-			// does: `isset`, `empty` and `??` all read this value.
 			{"a string offset past the end", "hello", int64(10), nil},
 			{"a string offset before the start", "hello", int64(-10), nil},
 			{"a non-numeric string offset", "hello", "name", nil},

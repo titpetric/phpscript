@@ -59,12 +59,10 @@ type Helpers struct {
 	Slotted func(name string) bool
 }
 
-// constClosure returns v itself: the compiler boxes a literal once.
 func constClosure(v any) closure {
 	return func(*Env) (any, error) { return v, nil }
 }
 
-// wrapRoot adds one recover per program, turning a host panic into an error.
 func wrapRoot(h *Helpers, body closure) closure {
 	return func(env *Env) (out any, err error) {
 		defer func() {

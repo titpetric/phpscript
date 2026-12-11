@@ -41,12 +41,7 @@ func (f Field) Valid() error {
 	return fmt.Errorf("property $%s declares visibility %q, want public, protected or private", f.Name, f.Visibility)
 }
 
-// Valid reports a function declaring a name, a parameter list php can call,
-// plus a body that matches its promise.
-//
-// An abstract declaration holds no body; a concrete declaration holds its
-// body. The variadic parameter comes last, since a parameter after it takes
-// nothing.
+// Valid reports a function declaring a name, a parameter list php can call, plus a body that matches its promise.
 func (d *FuncDecl) Valid() error {
 	if d == nil {
 		return errors.New("function: nil declaration")
@@ -77,11 +72,7 @@ func (d *FuncDecl) Valid() error {
 	return nil
 }
 
-// Valid reports a class declaring a name, plus a member list without a
-// repeated name across properties, statics, constants and methods.
-//
-// It reads Implements as names alone; modelutil.CheckInterfaces resolves them
-// against the interfaces a program declares.
+// Valid reports a class declaring a name, plus a member list without a repeated name across properties, statics, constants and methods.
 func (d *ClassDecl) Valid() error {
 	if d == nil {
 		return errors.New("class: nil declaration")
@@ -115,7 +106,6 @@ func (d *ClassDecl) Valid() error {
 	return nil
 }
 
-// Reports the first repeated or malformed name of one member group.
 func validFields(class, kind string, fields []Field) error {
 	seen := make(map[string]bool, len(fields))
 	for _, field := range fields {
@@ -147,7 +137,6 @@ func (c *Class) Valid() error {
 }
 
 // Valid reports a callable in exactly one of its two forms.
-// A Func that sets neither field names something callable where nothing runs.
 func (f Func) Valid() error {
 	switch {
 	case f.Decl == nil && f.Go == nil:
@@ -160,8 +149,7 @@ func (f Func) Valid() error {
 	return nil
 }
 
-// Valid reports an instance pointing at a class: that class is the path to the
-// instance's methods and property order.
+// Valid reports an instance pointing at a class: that class is the path to the instance's methods and property order.
 func (o *Object) Valid() error {
 	if o == nil {
 		return errors.New("object: nil")

@@ -53,8 +53,7 @@ func (s Size) Bytes() int64 { return int64(s) }
 // Exceeds reports whether n is over the limit. A zero Size sets no limit, and nothing exceeds it.
 func (s Size) Exceeds(n int64) bool { return s > 0 && n > int64(s) }
 
-// String writes the size back in the spelling it reads in: megabytes for a
-// whole number of them, bytes otherwise.
+// String writes the size back in the spelling it reads in: megabytes for a whole number of them, bytes otherwise.
 func (s Size) String() string {
 	if s != 0 && s%megabyte == 0 {
 		return strconv.FormatInt(int64(s)/megabyte, 10) + "M"
@@ -62,8 +61,7 @@ func (s Size) String() string {
 	return strconv.FormatInt(int64(s), 10)
 }
 
-// UnmarshalYAML reads a size from a configuration file, spelled either as a
-// bare number or as a quoted or unquoted "8M".
+// UnmarshalYAML reads a size from a configuration file, spelled either as a bare number or as a quoted or unquoted "8M".
 func (s *Size) UnmarshalYAML(data []byte) error {
 	text := strings.Trim(strings.TrimSpace(string(data)), `"'`)
 	size, err := ParseSize(text)

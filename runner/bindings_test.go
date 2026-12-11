@@ -6,15 +6,8 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// profileTestArea is a bit no binding package registers. A test
-// registering one installer under that area does not reach a runtime any other
-// test mounts. The registry is process-wide and append-only: no call removes an
-// entry. The area keeps it contained.
 const profileTestArea rt.Profile = 1 << 62
 
-// TestBindings covers the decision an area bit makes and the two masks a host
-// reaches the registry through. A nil installer never lands, an unnamed
-// binding lands in ProfileSecure, and Bindings covers every area.
 func TestBindings(t *testing.T) {
 	t.Run("profile binding", func(t *testing.T) {
 		before := len(rt.BindingsFor(profileTestArea))
@@ -40,8 +33,6 @@ func TestBindings(t *testing.T) {
 		if got := len(rt.BindingsFor(rt.ProfileSecure)); got != secure+1 {
 			t.Fatalf("BindingsFor(ProfileSecure) returned %d installers, want %d", got, secure+1)
 		}
-		// Secure is one area and no mask over every one and BindingsFor withholds
-		// the installer from every profile that does not name it.
 		if got := len(rt.BindingsFor(^rt.ProfileSecure)); got != outside {
 			t.Errorf("the installer reached a profile without ProfileSecure: %d installers, want %d", got, outside)
 		}

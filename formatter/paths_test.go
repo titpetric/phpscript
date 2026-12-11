@@ -9,8 +9,6 @@ import (
 	"github.com/titpetric/phpscript/formatter"
 )
 
-// write puts src in a temporary directory and returns the path. Each case
-// formats a separate file; no case sees another one's rewrite.
 func write(t *testing.T, name, src string) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), name)
@@ -20,12 +18,6 @@ func write(t *testing.T, name, src string) string {
 	return path
 }
 
-// TestFile covers the rewrite and its report. The formatter writes an
-// unformatted file back and calls it changed. A formatted file stays untouched,
-// reported unchanged. A caller running this across a tree counts the second
-// result to decide whether anything moved. A refused file stays byte for byte
-// unchanged and answers a *SkipError naming it, while a path that is not there
-// answers the read error unchanged.
 func TestFile(t *testing.T) {
 	t.Parallel()
 
@@ -53,9 +45,6 @@ func TestFile(t *testing.T) {
 			t.Errorf("the file holds %q, want %q", formatted, want)
 		}
 
-		// A second pass over the same file changes nothing and a formatter run
-		// in a pipeline reports a clean tree on the run after the one that
-		// fixed it.
 		changed, err = formatter.File(path)
 		if err != nil {
 			t.Fatalf("File: %v", err)

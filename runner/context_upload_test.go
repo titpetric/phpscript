@@ -8,9 +8,6 @@ import (
 	"github.com/titpetric/phpscript/runner"
 )
 
-// TestFromRequestMultipart covers the body shape ParseForm does not decode. A
-// multipart POST must reach $_POST as an urlencoded one does; its file parts
-// must arrive in $_FILES.
 func TestFromRequestMultipart(t *testing.T) {
 	t.Parallel()
 	r := multipartRequest(t,
@@ -49,17 +46,12 @@ func TestFromRequestMultipart(t *testing.T) {
 		t.Fatalf("IsUpload(%q) = false", upload.TmpName)
 	}
 
-	// The temporary copy belongs to the request, and the host handler ends it.
 	ctx.Cleanup()
 	if _, err := os.Stat(upload.TmpName); !os.IsNotExist(err) {
 		t.Fatalf("tmp_name after Cleanup: err = %v, want not-exist", err)
 	}
 }
 
-// TestFilesSuperglobal checks the array shape a script indexes into, which is
-// PHP's keys and not the Go struct behind them. full_path holds the name the
-// client sent whole; name holds its base alone. A client cannot choose a
-// directory for the server.
 func TestFilesSuperglobal(t *testing.T) {
 	t.Parallel()
 	r := multipartRequest(t, nil,
@@ -79,9 +71,6 @@ echo $f["name"] . "|" . $f["full_path"] . "|" . $f["type"] . "|" . $f["size"] . 
 	}
 }
 
-// TestFilesSuperglobalRepeatedField covers a plain field sent twice. PHP has
-// nowhere to put the first file in a scalar entry and the last one wins, the
-// same way a repeated $_POST value does.
 func TestFilesSuperglobalRepeatedField(t *testing.T) {
 	t.Parallel()
 	r := multipartRequest(t, nil,
@@ -95,14 +84,11 @@ func TestFilesSuperglobalRepeatedField(t *testing.T) {
 	if want := "second.png|4"; out != want {
 		t.Fatalf("got %q, want %q", out, want)
 	}
-	// Both parts are still stored and Cleanup removes both.
 	if got := len(ctx.FileMap()["avatar"]); got != 2 {
 		t.Fatalf("uploads for avatar = %d, want 2", got)
 	}
 }
 
-// TestFilesSuperglobalList covers a repeated field: PHP spells it "name[]" and
-// writes the entry as parallel arrays in place of scalars.
 func TestFilesSuperglobalList(t *testing.T) {
 	t.Parallel()
 	r := multipartRequest(t, nil,
@@ -123,9 +109,6 @@ echo $f["name"][0] . "|" . $f["name"][1] . "|" . $f["size"][0] . "|" . $f["size"
 	}
 }
 
-// TestUploadMaxFilesize covers a single file part over the limit. PHP keeps the
-// rest of the form and marks that one entry UPLOAD_ERR_INI_SIZE. A script can
-// then tell the user which file it refuses.
 func TestUploadMaxFilesize(t *testing.T) {
 	t.Parallel()
 	r := multipartRequest(t,
@@ -144,8 +127,6 @@ func TestUploadMaxFilesize(t *testing.T) {
 	if small.Error != runner.UploadErrOK || small.TmpName == "" {
 		t.Fatalf("small upload = %+v, want it stored", small)
 	}
-	// PHP describes a refused part by the names the client sent alone: no
-	// type, no size, no temporary file.
 	big := ctx.FileMap()["big"][0]
 	if big.Error != runner.UploadErrIniSize {
 		t.Fatalf("big upload error = %d, want %d", big.Error, runner.UploadErrIniSize)

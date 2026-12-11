@@ -7,9 +7,6 @@ import (
 	"github.com/titpetric/phpscript/runner/coverage"
 )
 
-// TestRow_Percent covers the adjusted percentage: a symbol without a runnable
-// statement has nothing left uncovered; 0/0 reads as covered, not as a zero
-// dragging every average down.
 func TestRow_Percent(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
@@ -26,8 +23,6 @@ func TestRow_Percent(t *testing.T) {
 	}
 }
 
-// TestFileRows covers the per-file report, including a registered file holding
-// no runnable statement.
 func TestFileRows(t *testing.T) {
 	t.Parallel()
 	blocks := coverage.Columns(profileBlocks, testSource)
@@ -46,9 +41,6 @@ func TestFileRows(t *testing.T) {
 	}
 }
 
-// TestFuncRows covers the per-function report: it charges a block to the
-// innermost declaration containing it, top-level code to {main}, and an
-// uncalled function is the zero row the report exists to show.
 func TestFuncRows(t *testing.T) {
 	t.Parallel()
 	blocks := coverage.Columns(profileBlocks, testSource)
@@ -65,8 +57,6 @@ func TestFuncRows(t *testing.T) {
 	if row, ok := got["f"]; !ok || row.Percent() != 100 {
 		t.Errorf("f = %+v, want 100%%", row)
 	}
-	// g holds no counted block and its adjusted 0/0 reads as covered and
-	// contributes nothing to the total.
 	if row, ok := got["g"]; !ok || row.Total != 0 || row.Percent() != 100 {
 		t.Errorf("g = %+v, want an empty row", row)
 	}
@@ -75,8 +65,6 @@ func TestFuncRows(t *testing.T) {
 	}
 }
 
-// TestWriteReport pins the shape `summary coverfunc` parses: three
-// whitespace-separated columns, a total row it skips by name.
 func TestWriteReport(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
@@ -101,7 +89,6 @@ func TestWriteReport(t *testing.T) {
 	}
 }
 
-// TestSortRows pins the order a report lists its rows in.
 func TestSortRows(t *testing.T) {
 	t.Parallel()
 	rows := []coverage.Row{
@@ -121,7 +108,6 @@ func TestSortRows(t *testing.T) {
 	}
 }
 
-// TestSortProfile pins the order a profile lists its blocks in.
 func TestSortProfile(t *testing.T) {
 	t.Parallel()
 	blocks := []coverage.ProfileBlock{

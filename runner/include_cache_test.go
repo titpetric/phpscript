@@ -8,9 +8,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestIncludeCache covers storing a parsed program at the cleaned path, the
-// capacity bound that keeps a long-running process from growing one entry per
-// path, and the heap a precompile pass reports adding.
 func TestIncludeCache(t *testing.T) {
 	t.Parallel()
 
@@ -51,8 +48,6 @@ func TestIncludeCache(t *testing.T) {
 			t.Errorf("Len() = %d at a capacity of two, want 2", got)
 		}
 
-		// A capacity of zero or less reads as the default: the cache takes at
-		// most DefaultMaxCacheSize entries and evicts past it.
 		for _, capacity := range []int{0, -1} {
 			bounded := rt.NewIncludeCacheWithCapacity(capacity)
 			for i := 0; i < rt.DefaultMaxCacheSize+1; i++ {

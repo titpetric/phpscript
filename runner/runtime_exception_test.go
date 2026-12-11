@@ -6,11 +6,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestRuntimeException covers the exception the runtime raises for a condition
-// a script catches. Three readers read the message: a Go caller reads Error, a
-// script calls getMessage, and ThrowableClass names the class a catch clause
-// filters on. Naming RuntimeException puts it in reach of `catch (Exception
-// $e)`; `catch (Error $e)` does not take it.
 func TestRuntimeException(t *testing.T) {
 	t.Parallel()
 	err := rt.NewRuntimeException("out of memory", 12)

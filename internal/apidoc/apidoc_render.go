@@ -37,7 +37,6 @@ and docs/reference/extensions/runtime-areas.md the areas.
 
 `
 
-// render produces the implemented-apis markdown.
 func render(funcs []Func, classes []Class) string {
 	var b strings.Builder
 	if hasNamespaces(funcs) {
@@ -63,7 +62,6 @@ func render(funcs []Func, classes []Class) string {
 	return strings.TrimRight(b.String(), "\n") + "\n"
 }
 
-// packageNames returns the sorted set of Go packages that register functions.
 func packageNames(funcs []Func) []string {
 	seen := map[string]bool{}
 	names := []string{}
@@ -95,7 +93,6 @@ func selectPackage(funcs []Func, pkg string) []Func {
 	return out
 }
 
-// renderPackage writes one package's functions, subdivided by area.
 func renderPackage(b *strings.Builder, funcs []Func) {
 	areas := map[string][]Func{}
 	names := []string{}
@@ -133,7 +130,6 @@ func renderFuncs(b *strings.Builder, funcs []Func) {
 	}
 }
 
-// renderClass writes one class as a PHP stub, constructor first then reflected methods.
 func renderClass(b *strings.Builder, c Class) {
 	fmt.Fprintf(b, "### `%s`\n\n", c.Name)
 	if c.Package != "" {
@@ -158,7 +154,6 @@ func renderClass(b *strings.Builder, c Class) {
 	}
 }
 
-// writeComment writes a doc comment as line comments, or a docblock when multiline.
 func writeComment(b *strings.Builder, lines []string, indent string) {
 	switch len(lines) {
 	case 0:
@@ -173,8 +168,7 @@ func writeComment(b *strings.Builder, lines []string, indent string) {
 	}
 }
 
-// Signature renders the function as a script would declare the function. A
-// Class::method name takes no function keyword.
+// Signature renders the function as a script would declare the function.
 func (f Func) Signature() string {
 	if strings.Contains(f.Name, "::") {
 		return fmt.Sprintf("%s(%s): %s", f.Name, paramList(f.Params), f.Returns)
@@ -197,7 +191,6 @@ func (f Field) Signature() string {
 	return fmt.Sprintf("public %s $%s", f.Type, f.Name)
 }
 
-// paramList renders parameters in signature order.
 func paramList(params []Param) string {
 	parts := make([]string, 0, len(params))
 	for _, p := range params {
@@ -206,7 +199,6 @@ func paramList(params []Param) string {
 	return strings.Join(parts, ", ")
 }
 
-// renderParam renders one parameter, making a by-reference variadic optional with a null default.
 func renderParam(p Param) string {
 	if p.ByRef {
 		if p.Variadic {

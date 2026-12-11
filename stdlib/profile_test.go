@@ -7,9 +7,6 @@ import (
 	"github.com/titpetric/phpscript/stdlib"
 )
 
-// TestParseProfile covers the --stdlib values. An unknown name is an error.
-// No fallback applies. A fallback over all areas would narrow no area while
-// reading as a narrowed runtime.
 func TestParseProfile(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
@@ -43,9 +40,6 @@ func TestParseProfile(t *testing.T) {
 	}
 }
 
-// TestSetProfileNarrowsRegister makes --stdlib one flag for the whole process.
-// Register reads the process profile, and narrowing it reaches every runtime
-// built afterwards, and needs no call site to pass anything.
 func TestSetProfileNarrowsRegister(t *testing.T) {
 	t.Cleanup(func() { stdlib.SetProfile(stdlib.All) })
 
@@ -60,8 +54,6 @@ func TestSetProfileNarrowsRegister(t *testing.T) {
 	}
 }
 
-// TestDefaultProfileIsSecure pins the constant the configuration story rests
-// on: the default profile for an untrusted host names no insecure area.
 func TestDefaultProfileIsSecure(t *testing.T) {
 	t.Parallel()
 	if stdlib.Default != stdlib.Secure {

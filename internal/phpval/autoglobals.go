@@ -21,7 +21,6 @@ type AutoGlobals struct {
 	Session any
 }
 
-// field returns the storage for name, nil when name is not a superglobal.
 func (g *AutoGlobals) field(name string) *any {
 	if len(name) < 4 || name[0] != '_' {
 		return nil
@@ -62,8 +61,7 @@ func (g *AutoGlobals) Claims(name string) bool {
 	return g.field(name) != nil
 }
 
-// Lookup answers a read. The bool reports a bound superglobal: an unset one
-// answers false so the caller keeps its fallback order (globals, constants).
+// Lookup answers a read. The bool reports a bound superglobal: an unset one answers false so the caller keeps its fallback order (globals, constants).
 func (g *AutoGlobals) Lookup(name string) (any, bool) {
 	f := g.field(name)
 	if f == nil || *f == nil {

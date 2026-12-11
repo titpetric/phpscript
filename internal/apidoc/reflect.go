@@ -11,7 +11,6 @@ var (
 	errorType   = reflect.TypeOf((*error)(nil)).Elem()
 )
 
-// reflectParams derives PHP parameters from a Go func type, naming each by type.
 func reflectParams(t reflect.Type) []Param {
 	params := []Param{}
 	for i := 0; i < t.NumIn(); i++ {
@@ -39,7 +38,6 @@ func reflectParams(t reflect.Type) []Param {
 	return nameParams(params)
 }
 
-// nameParams fills empty parameter names from the type.
 func nameParams(params []Param) []Param {
 	for i := range params {
 		if params[i].Name == "" {
@@ -49,7 +47,6 @@ func nameParams(params []Param) []Param {
 	return dedupeParams(params)
 }
 
-// dedupeParams suffixes repeated names; a duplicate reads $unused1 and $unused2.
 func dedupeParams(params []Param) []Param {
 	counts := map[string]int{}
 	for _, p := range params {
@@ -66,7 +63,6 @@ func dedupeParams(params []Param) []Param {
 	return params
 }
 
-// typeParamName is the placeholder name for an unnamed parameter.
 func typeParamName(p Param) string {
 	if p.ByRef {
 		return "ref"
@@ -91,7 +87,6 @@ func typeParamName(p Param) string {
 	return "value"
 }
 
-// reflectReturn folds results into one PHP type; an error throws and more than one result becomes an array.
 func reflectReturn(t reflect.Type, classTypes map[reflect.Type]string) string {
 	kept := []string{}
 	for i := 0; i < t.NumOut(); i++ {
@@ -120,13 +115,11 @@ func hasRegisteredReturn(t reflect.Type, classTypes map[reflect.Type]string) boo
 	return false
 }
 
-// isRefSetterType matches func(any), the runner's by-reference setter.
 func isRefSetterType(t reflect.Type) bool {
 	return t.NumIn() == 1 && t.NumOut() == 0 && !t.IsVariadic() &&
 		t.In(0).Kind() == reflect.Interface && t.In(0).NumMethod() == 0
 }
 
-// phpTypeReflect maps a Go type to the PHP type name a script sees.
 func phpTypeReflect(t reflect.Type) string {
 	if t.Name() == "Array" || t.Name() == "Value" {
 		if t.PkgPath() == "github.com/titpetric/phpscript/model" {

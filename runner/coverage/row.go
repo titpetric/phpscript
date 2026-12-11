@@ -18,8 +18,7 @@ type Row struct {
 	Total   int
 }
 
-// Percent returns the row's statement-weighted coverage. A symbol lacking a
-// runnable statement returns 100, which leaves the average accurate.
+// Percent returns the row's statement-weighted coverage. A symbol lacking a runnable statement returns 100, which leaves the average accurate.
 func (r Row) Percent() float64 {
 	if r.Total == 0 {
 		return 100
@@ -27,11 +26,7 @@ func (r Row) Percent() float64 {
 	return float64(r.Covered) / float64(r.Total) * 100
 }
 
-// FuncRows charges each profile block to the innermost declaration span
-// containing its start line. A block inside no declaration is the file's
-// top-level code, reported as {main}, the name PHP uses for that scope, at the
-// first such line. files names every registered file; one holding nothing
-// runnable still reports a row.
+// FuncRows charges each profile block to the innermost declaration span containing its start line. A block inside no declaration is the file's top-level code, reported as {main}, the name PHP uses for that scope, at the first such line. files names every registered file; one holding nothing runnable still reports a row.
 func FuncRows(blocks []ProfileBlock, funcs []FuncSpan, files []string) []Row {
 	type key struct {
 		file string
@@ -93,8 +88,7 @@ func FuncRows(blocks []ProfileBlock, funcs []FuncSpan, files []string) []Row {
 	return out
 }
 
-// FileRows reports one row per registered source file. A file lacking a
-// runnable statement stays in the report at its adjusted percentage.
+// FileRows reports one row per registered source file. A file lacking a runnable statement stays in the report at its adjusted percentage.
 func FileRows(blocks []ProfileBlock, files []string) []Row {
 	rows := map[string]*Row{}
 	row := func(file string) *Row {
@@ -136,9 +130,7 @@ func SortRows(rows []Row) {
 	})
 }
 
-// WriteReport prints rows the way go tool cover -func does: location, symbol
-// and percent columns, plus a statement-weighted total line that downstream
-// consumers recognize by name and skip.
+// WriteReport prints rows the way go tool cover -func does: location, symbol and percent columns, plus a statement-weighted total line that downstream consumers recognize by name and skip.
 func WriteReport(w io.Writer, rows []Row) error {
 	tw := tabwriter.NewWriter(w, 0, 8, 1, '\t', 0)
 	var covered, total int

@@ -10,16 +10,12 @@ import (
 	"github.com/titpetric/phpscript/stdlib"
 )
 
-// TestBitwiseSemantics pins the operand coercions and the shift edges. Every
-// expectation comes from the php binary's output for the same expression,
-// including the ones PHP only reaches after a "non-numeric value" warning.
 func TestBitwiseSemantics(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
 		expr string
 		want string
 	}{
-		// The engine casts both operands to int.
 		{`"12abc" & 3`, "0"},
 		{`"12abc" | 3`, "15"},
 		{`true | 0`, "1"},
@@ -30,8 +26,6 @@ func TestBitwiseSemantics(t *testing.T) {
 		{`null & 5`, "0"},
 		{`"3" & 1`, "1"},
 
-		// Two strings combine byte by byte and return a string. `&` and
-		// `^` stop at the shorter operand, `|` keeps the longer one.
 		{`"3" & "1"`, "1"},
 		{`"a" | "b"`, "c"},
 		{`"abc" & "ab"`, "ab"},
@@ -39,7 +33,6 @@ func TestBitwiseSemantics(t *testing.T) {
 		{`strlen("abc" ^ "ab")`, "2"},
 		{`"Hello" ^ "    "`, "hELL"},
 
-		// ~n is -(n+1) on an int and a byte flip on a string.
 		{`~5`, "-6"},
 		{`~-6`, "5"},
 		{`~0`, "-1"},
@@ -47,8 +40,6 @@ func TestBitwiseSemantics(t *testing.T) {
 		{`~ ~"abc"`, "abc"},
 		{`strlen(~"abc")`, "3"},
 
-		// Shifts are int64 operations: an over-wide count is 0, or -1 for a
-		// negative right operand, and a left shift wraps.
 		{`1 << 63`, "-9223372036854775808"},
 		{`1 << 64`, "0"},
 		{`-1 >> 63`, "-1"},
@@ -67,10 +58,6 @@ func TestBitwiseSemantics(t *testing.T) {
 	}
 }
 
-// TestBitwiseNegativeShiftIsCatchable pins the single bitwise input that has no
-// answer. PHP raises ArithmeticError here. A compound assignment must fail
-// the same way, or `$x >>= -1` would assign a value the expression form
-// refuses.
 func TestBitwiseNegativeShiftIsCatchable(t *testing.T) {
 	t.Parallel()
 	for _, src := range []string{
@@ -84,7 +71,6 @@ func TestBitwiseNegativeShiftIsCatchable(t *testing.T) {
 	}
 }
 
-// evalPHP runs one snippet on the interpreter and returns its echoed output.
 func evalPHP(t *testing.T, src string) string {
 	t.Helper()
 	prog, err := parser.Parse(src)

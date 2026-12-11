@@ -93,7 +93,6 @@ func (p *printer) printStmt(s model.Stmt) {
 	}
 }
 
-// use renders a use statement, kept so the file states its dependencies.
 func (p *printer) use(n *model.Use) string {
 	// A go import holds its path, one per statement. See goimport.go.
 	if len(n.Imports) == 1 && n.Imports[0].Package != "" {
@@ -136,7 +135,6 @@ func (p *printer) assign(n *model.Assign) string {
 	return p.assignText(n.Target, n.Op, n.Value)
 }
 
-// assignText prints a compound assignment, spelling the lowered `??=` form.
 func (p *printer) assignText(target model.Expr, op string, value model.Expr) string {
 	if c, ok := value.(*model.Coalesce); ok && c.Assign && op == "=" {
 		return p.expr(target) + " ??= " + p.expr(c.Right)
@@ -168,7 +166,6 @@ func (p *printer) printIf(n *model.If, elseif bool) {
 	p.line("}")
 }
 
-// thenEnd returns the else line when present, otherwise the statement's end.
 func (p *printer) thenEnd(n *model.If) int {
 	if n.ElseLine > 0 {
 		return n.ElseLine
@@ -247,7 +244,6 @@ func (p *printer) simpleStmt(s model.Stmt) string {
 	}
 }
 
-// catchClause renders a catch's type filter and bound variable, either or both.
 func catchClause(c model.Catch) string {
 	parts := make([]string, 0, 2)
 	if c.Type != "" {
@@ -259,7 +255,6 @@ func catchClause(c model.Catch) string {
 	return strings.Join(parts, " ")
 }
 
-// tryEnd returns the first catch line, or the finally line.
 func tryEnd(n *model.Try) int {
 	if len(n.Catches) > 0 {
 		return n.Catches[0].Line

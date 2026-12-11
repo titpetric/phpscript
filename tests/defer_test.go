@@ -12,7 +12,7 @@ import (
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
-	"github.com/titpetric/phpscript/stdlib/ps/core"
+	core "github.com/titpetric/phpscript/stdlib/ps"
 )
 
 func runPHP(t *testing.T, rt *runner.Runtime, source string) {
@@ -26,9 +26,6 @@ func runPHP(t *testing.T, rt *runner.Runtime, source string) {
 	}
 }
 
-// TestDeferRunsAtFrameReturnInLIFOOrder covers the defer stack on both
-// engines: a function's defers run at its return in reverse order, and the
-// file-level defer runs after the body.
 func TestDeferRunsAtFrameReturnInLIFOOrder(t *testing.T) {
 	source := `<?php
 function work() {
@@ -83,8 +80,6 @@ func (r *closeRecorder) Close() {
 	r.out.WriteString("-closed")
 }
 
-// TestDeferAcceptsNativeBoundMethodReference covers a defer holding a Go
-// method value taken off a bound object on both engines.
 func TestDeferAcceptsNativeBoundMethodReference(t *testing.T) {
 	source := `<?php
 function work() {
@@ -134,8 +129,6 @@ echo "-after";`
 	})
 }
 
-// TestDeferUsesIncludeFileBoundary covers the boundary an include draws: a
-// child's defers run when the child returns, the parent's at its own return.
 func TestDeferUsesIncludeFileBoundary(t *testing.T) {
 	child := `<?php
 echo "child";
@@ -282,8 +275,6 @@ register_shutdown_function(function() { echo "-" . __FILE__ . "-close"; });
 	}
 }
 
-// TestDeferRunsWhenExceptionUnwindsFrame covers the defers a throwing frame
-// runs before the exception reaches its catch, on both engines.
 func TestDeferRunsWhenExceptionUnwindsFrame(t *testing.T) {
 	source := `<?php
 function work() {

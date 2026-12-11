@@ -7,10 +7,6 @@ import (
 	"github.com/titpetric/phpscript/list"
 )
 
-// TestGroupByDirKeepsDiscoveryOrder holds the bucketing contract: a folder
-// groups by the first path that named it. Later paths of the same folder
-// join that group even when another folder came between. A bare filename lands
-// under ".".
 func TestGroupByDirKeepsDiscoveryOrder(t *testing.T) {
 	t.Parallel()
 	groups := list.GroupByDir([]string{

@@ -51,7 +51,6 @@ func Source(src string) (string, error) {
 	return strings.ReplaceAll(out, "\r", "\n"), nil
 }
 
-// hasInlinePHPBlock reports whether a line holds both tags of a PHP block.
 func hasInlinePHPBlock(src string) bool {
 	for _, line := range strings.Split(src, "\n") {
 		open := strings.Contains(line, "<?php") || strings.Contains(line, "<?=")
@@ -62,7 +61,6 @@ func hasInlinePHPBlock(src string) bool {
 	return false
 }
 
-// parseSource reads src as php, or as go when php refuses it.
 func parseSource(src string) (*model.Program, bool, error) {
 	prog, err := parser.Parse(src)
 	if err == nil {
@@ -76,7 +74,6 @@ func parseSource(src string) (*model.Program, bool, error) {
 	return nil, false, err
 }
 
-// usesGoRuntime reports whether prog imports the go runtime namespace.
 func usesGoRuntime(prog *model.Program) bool {
 	for _, s := range prog.Stmts {
 		use, ok := s.(*model.Use)
@@ -92,7 +89,6 @@ func usesGoRuntime(prog *model.Program) bool {
 	return false
 }
 
-// splitShebang separates a leading interpreter line, reporting false when absent.
 func splitShebang(src string) (shebang, rest string, ok bool) {
 	if !strings.HasPrefix(src, "#!") {
 		return "", src, false
@@ -110,7 +106,6 @@ func Print(prog *model.Program, opts Options) string {
 	return out
 }
 
-// printProgram renders prog and reports the nodes it could not render.
 func printProgram(prog *model.Program, opts Options) (string, []string) {
 	startsInPHP := prog.Namespace != "" || len(opts.Comments) > 0 || len(prog.Stmts) == 0
 	if len(prog.Stmts) > 0 {
@@ -167,7 +162,6 @@ func printProgram(prog *model.Program, opts Options) (string, []string) {
 	return out, p.unsupported
 }
 
-// splitDeclarePreamble separates the leading declare statements PHP requires first.
 func splitDeclarePreamble(stmts []model.Stmt) (preamble, rest []model.Stmt) {
 	for i, s := range stmts {
 		d, ok := s.(*model.Declare)
@@ -178,7 +172,6 @@ func splitDeclarePreamble(stmts []model.Stmt) (preamble, rest []model.Stmt) {
 	return stmts, nil
 }
 
-// collectImports maps every imported name to its alias, the last segment when unaliased.
 func collectImports(stmts []model.Stmt) map[string]string {
 	out := map[string]string{}
 	for _, s := range stmts {
@@ -198,7 +191,6 @@ func collectImports(stmts []model.Stmt) map[string]string {
 	return out
 }
 
-// splitImportPreamble separates the leading includes from imports, preserving each group's order.
 func splitImportPreamble(stmts []model.Stmt) (includes, uses, rest []model.Stmt) {
 	from := len(stmts)
 	for i, s := range stmts {

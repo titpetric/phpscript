@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/titpetric/phpscript/stdlib/ps/mail"
+	mail "github.com/titpetric/phpscript/stdlib/ps"
 )
 
 // flatMailKeys are the settings that mark a legacy unnamed mail block.
@@ -19,8 +19,7 @@ var flatMailKeys = []string{"host", "port", "username", "password", "from", "ins
 // inherits none from the operator; docs/configuration.md records this.
 type Mail map[string]mail.Config
 
-// Check reports a configured server mail cannot leave through, walking the
-// names in sorted order, never in map order.
+// Check reports a configured server mail cannot leave through.
 func (m Mail) Check(filename string) error {
 	names := make([]string, 0, len(m))
 	for name := range m {
@@ -36,13 +35,7 @@ func (m Mail) Check(filename string) error {
 	return nil
 }
 
-// CheckMailDeclaration rejects a flat mail block before the typed decode
-// reaches it. It says where to move the block.
-//
-// It reads the generic map because that is the only place the difference is
-// still visible: the decoder can only report that a string is not a struct,
-// naming no key or fix. The walk takes keys and names in a fixed order, and
-// the same file fails on the same line.
+// CheckMailDeclaration rejects a flat mail block before the typed decode.
 func CheckMailDeclaration(filename string, declared map[string]any) error {
 	servers, ok := declared["mail"].(map[string]any)
 	if !ok {

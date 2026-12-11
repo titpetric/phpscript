@@ -9,9 +9,6 @@ import (
 	"github.com/titpetric/phpscript/runner"
 )
 
-// TestRequestDecodesOnlyWhatIsRead covers the promise the views make: building
-// a Context reads nothing out of the request, and the first read that needs an
-// input decodes it.
 func TestRequestDecodesOnlyWhatIsRead(t *testing.T) {
 	t.Parallel()
 	body := "name=bob&tags[]=a&tags[]=b"
@@ -21,7 +18,6 @@ func TestRequestDecodesOnlyWhatIsRead(t *testing.T) {
 
 	ctx := runner.FromRequest(req)
 
-	// Building the context decodes no input yet.
 	if len(ctx.Get) != 0 || len(ctx.Post) != 0 || len(ctx.Cookie) != 0 {
 		t.Fatalf("building the context decoded something: get=%v post=%v cookie=%v",
 			ctx.Get, ctx.Post, ctx.Cookie)
@@ -30,7 +26,6 @@ func TestRequestDecodesOnlyWhatIsRead(t *testing.T) {
 		t.Fatal("php://input is empty")
 	}
 
-	// Each accessor decodes its input alone.
 	fresh := runner.FromRequest(httptest.NewRequest("GET", "http://example.com/?q=search", nil))
 	if got := fresh.GetMap()["q"]; got != "search" {
 		t.Fatalf("$_GET[q] = %q, want search", got)

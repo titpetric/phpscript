@@ -7,10 +7,6 @@ import (
 	"github.com/titpetric/phpscript/modelutil"
 )
 
-// TestGoWiden covers reading a typed value as a php number. Every integer
-// width answers php's int, a float width answers php's float, and an unsigned
-// value above PHP_INT_MAX answers a float, which is the only php number that
-// holds it.
 func TestGoWiden(t *testing.T) {
 	t.Parallel()
 	for value, want := range map[any]any{
@@ -38,9 +34,6 @@ func TestGoWiden(t *testing.T) {
 	}
 }
 
-// TestGoInt covers the bits an operation works on. An unsigned value past
-// PHP_INT_MAX keeps its bits here, where GoWiden reaches the float php holds
-// it in, and narrowing it back reads the low byte it still has.
 func TestGoInt(t *testing.T) {
 	t.Parallel()
 	bits, ok := modelutil.GoInt(uint64(math.MaxUint64))
@@ -62,10 +55,6 @@ func TestGoInt(t *testing.T) {
 	}
 }
 
-// TestGoClipInt covers the integer php reads a typed value as. An unsigned
-// value past PHP_INT_MAX clips there, where the bits read -1 and the float php
-// holds the value in reduces to 0. A float width answers no integer at all,
-// the float domain holding the value php reads.
 func TestGoClipInt(t *testing.T) {
 	t.Parallel()
 	for value, want := range map[any]int64{
@@ -91,9 +80,6 @@ func TestGoClipInt(t *testing.T) {
 	}
 }
 
-// TestGoStep covers ++ and -- at a width. The step wraps where go's does: the
-// largest int8 steps up to the smallest, and the smallest unsigned value steps
-// down to the largest, without widening to a php float at either end.
 func TestGoStep(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {

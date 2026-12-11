@@ -11,13 +11,11 @@ import (
 	"github.com/titpetric/phpscript/telemetry"
 )
 
-// errorPageNames lists the files that may answer for status, in lookup order.
 func errorPageNames(status int) [4]string {
 	code := strconv.Itoa(status)
 	return [4]string{code + ".php", code + ".html", "error.php", "error.html"}
 }
 
-// errorPage returns the file that answers for status, and whether one exists.
 func (h *handler) errorPage(status int) (string, bool) {
 	for _, name := range errorPageNames(status) {
 		info, err := fs.Stat(h.public, name)
@@ -28,17 +26,14 @@ func (h *handler) errorPage(status int) (string, bool) {
 	return "", false
 }
 
-// serveErrorPage renders the site's page for status, answering false for a non-browser request.
 func (h *handler) serveErrorPage(w http.ResponseWriter, r *http.Request, status int, notes string) bool {
 	return h.errorPageFor(w, r, status, notes, false)
 }
 
-// serveUnrouted renders the site's page for an unrouted request with its body intact.
 func (h *handler) serveUnrouted(w http.ResponseWriter, r *http.Request, status int) bool {
 	return h.errorPageFor(w, r, status, "", true)
 }
 
-// errorPageFor is the body of both; keepBody names whether a body remains.
 func (h *handler) errorPageFor(w http.ResponseWriter, r *http.Request, status int, notes string, keepBody bool) bool {
 	if !runner.WantsErrorPage(r) {
 		return false
@@ -88,7 +83,6 @@ func (h *handler) errorPageFor(w http.ResponseWriter, r *http.Request, status in
 	return true
 }
 
-// serveErrorFile writes the named static page with status, reporting whether it read one.
 func (h *handler) serveErrorFile(w http.ResponseWriter, name string, status int) bool {
 	body, err := fs.ReadFile(h.public, name)
 	if err != nil {
@@ -100,7 +94,6 @@ func (h *handler) serveErrorFile(w http.ResponseWriter, name string, status int)
 	return true
 }
 
-// redirectVars fills Apache's $_SERVER REDIRECT_* keys from the original request r.
 func redirectVars(request runner.Context, r *http.Request, status int, notes string) {
 	request.Server["REDIRECT_STATUS"] = strconv.Itoa(status)
 	request.Server["REDIRECT_URL"] = r.URL.Path

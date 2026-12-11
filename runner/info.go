@@ -27,7 +27,6 @@ type namedInfoSection struct {
 	section InfoSection
 }
 
-// infoReport renders the registered sections, with a heading and rows for each.
 func (rt *Runtime) infoReport() string {
 	var out strings.Builder
 	for _, registered := range rt.infoSections {
@@ -43,12 +42,10 @@ func (rt *Runtime) infoReport() string {
 	return out.String()
 }
 
-// mib renders a byte count in MiB, php's memory unit.
 func mib(bytes int64) string {
 	return fmt.Sprintf("%.2f MiB", float64(bytes)/(1024*1024))
 }
 
-// registerCompiledTreeInfo adds the compiled source tree to phpinfo() under OPcache.
 func (rt *Runtime) registerCompiledTreeInfo() {
 	rt.RegisterInfo("OPcache", func(rt *Runtime) []InfoField {
 		programs, expressions, heap := rt.CompiledTree()

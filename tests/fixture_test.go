@@ -21,14 +21,12 @@ import (
 	harness "github.com/titpetric/phpscript/tests"
 )
 
-// fixtureArea is one area's fixtures in discovery order, with its suite.
 type fixtureArea struct {
 	Name     string
 	Fixtures []*harness.Fixture
 	Suite    *harness.Suite
 }
 
-// loadAreas discovers the fixtures under fixtures/ and binds each area's suite.
 func loadAreas(t *testing.T) []fixtureArea {
 	t.Helper()
 
@@ -65,7 +63,6 @@ func loadAreas(t *testing.T) []fixtureArea {
 	return areas
 }
 
-// setupAreas runs every area's setup hook and tears it down when the test ends.
 func setupAreas(t *testing.T, areas []fixtureArea) {
 	t.Helper()
 
@@ -86,9 +83,6 @@ func setupAreas(t *testing.T, areas []fixtureArea) {
 	})
 }
 
-// TestFixtures discovers every fixtures/<area>/*.phpt file, runs it, then
-// asserts the program output (or the expected error). It also prints a summary
-// table, grouped the way the fixture tree is.
 func TestFixtures(t *testing.T) {
 	areas := loadAreas(t)
 	if len(areas) == 0 {
@@ -117,7 +111,6 @@ func TestFixtures(t *testing.T) {
 		})
 	}
 
-	// Summary table.
 	t.Log("Fixture summary:")
 	for _, r := range results {
 		status := "PASS"
@@ -130,11 +123,6 @@ func TestFixtures(t *testing.T) {
 
 var bindingBenchmarkSink int
 
-// BenchmarkGoBindingHTTP compares the same constructor and API calls made by a
-// native Go HTTP handler and by a per-request PHP runtime. Source parsing sits
-// outside the timed region; each iteration reuses one prebuilt request.
-// The timed region covers recorder allocation, runtime setup, reflective
-// binding dispatch, execution and response writing, where each applies.
 func BenchmarkGoBindingHTTP(b *testing.B) {
 	prog, err := parser.Parse(`<?php
 $storage = new Storage;
@@ -215,9 +203,6 @@ echo $storage->tenant() . ":" . $record->value;
 	}
 }
 
-// TestFixtureMetadata covers the frontmatter blocks a fixture describes its
-// request and response with. Every request map keys on the superglobal name PHP
-// expects; the response block holds only the values a run compares against.
 func TestFixtureMetadata(t *testing.T) {
 	t.Run("request", func(t *testing.T) {
 		fx, err := harness.ParseFixture([]byte("name: request\ndescription: request block\nrequest:\n  get:\n    page: \"2\"\n  post:\n    name: alice\n  cookie:\n    sid: abc\n  env:\n    APP: test\n  headers:\n    X-Trace: t1\n  stdin: \"in\"\n  body: \"raw\"\n  args: [\"one\"]\n---\n<?php\n---\n"), "request.phpt")
@@ -253,9 +238,6 @@ func TestFixtureMetadata(t *testing.T) {
 	})
 }
 
-// TestFixtureRoot covers the directory a fixture's includes resolve against:
-// the filesystem a fixture binds, the application root holding its prelude, and
-// the directory derived from its path or `root:`.
 func TestFixtureRoot(t *testing.T) {
 	t.Run("rootfs", func(t *testing.T) {
 		fx, err := harness.ParseFixture([]byte("name: rootfs\ndescription: include root\n---\n<?php\nrequire \"helper.php\";\necho helper();\n---\nhelped"), "rootfs.phpt")
@@ -289,8 +271,6 @@ func TestFixtureRoot(t *testing.T) {
 			t.Fatalf("fixture failed: %s", res.FailureReason)
 		}
 
-		// The run skips an include the application lacks: the setting
-		// says what to load when the tree holds it.
 		fx.SetAppRoot(dir, "prelude.php", "absent.php")
 		if res := harness.RunFixture(t.Context(), fx); !res.Passed {
 			t.Fatalf("fixture failed with a prelude file that is not there: %s", res.FailureReason)
@@ -315,9 +295,6 @@ func TestFixtureRoot(t *testing.T) {
 	})
 }
 
-// TestFixtureCoverage covers the collector the runtime runner reports
-// statements to. Only that runner holds one: flatstack has no coverage
-// support, and the php runner is a second process.
 func TestFixtureCoverage(t *testing.T) {
 	fx := &harness.Fixture{Name: "cover", Path: "cover.phpt"}
 	if got := fx.Coverage(); got != nil {
@@ -331,7 +308,6 @@ func TestFixtureCoverage(t *testing.T) {
 	}
 }
 
-// fixtureNames lists the fixture names in discovery order.
 func fixtureNames(fixtures []*harness.Fixture) []string {
 	names := make([]string, 0, len(fixtures))
 	for _, fx := range fixtures {

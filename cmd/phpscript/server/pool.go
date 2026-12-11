@@ -7,7 +7,6 @@ import (
 	"github.com/titpetric/phpscript/stdlib"
 )
 
-// buildRuntime constructs one pooled runtime, with the standard library installed once.
 func (h *handler) buildRuntime() (*runner.Runtime, error) {
 	newRuntime := runner.New
 	if h.flatstack {

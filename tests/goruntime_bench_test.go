@@ -15,14 +15,12 @@ import (
 	"github.com/titpetric/phpscript/stdlib"
 )
 
-// goServerDriver mounts the class and passes the router to the host, the way run() does before it listens.
 const goServerDriver = `<?php
 import "net/http";
 
 bench_mux((new Server)->mount());
 `
 
-// goServerRoutes are the routes testdata/phpscript-go-runtime-server/server.php serves, with a body check.
 var goServerRoutes = []struct {
 	name   string
 	method string
@@ -36,7 +34,6 @@ var goServerRoutes = []struct {
 	{name: "index", method: http.MethodGet, target: "/", want: "GET  /hello        a greeting"},
 }
 
-// BenchmarkGoRuntimeServerRoute answers one request per iteration on the go runtime test server's router.
 func BenchmarkGoRuntimeServerRoute(b *testing.B) {
 	handler := newGoServerHandler(b)
 
@@ -66,7 +63,6 @@ func BenchmarkGoRuntimeServerRoute(b *testing.B) {
 	}
 }
 
-// newGoServerHandler declares the go runtime server's class and mounts its router on a host binding.
 func newGoServerHandler(b *testing.B) http.Handler {
 	b.Helper()
 
@@ -83,8 +79,6 @@ func newGoServerHandler(b *testing.B) http.Handler {
 		b.Fatal(err)
 	}
 
-	// The imports install the areas the class reads, and the class itself. The
-	// trailing statements build the server and call run(), which never returns.
 	mounted := &model.Program{Namespace: program.Namespace}
 	for _, stmt := range program.Stmts {
 		switch stmt.(type) {

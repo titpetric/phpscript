@@ -5,14 +5,6 @@ import (
 	"testing"
 )
 
-// Test_Issue062 covers a path parameter matching the remaining segments.
-//
-// https://github.com/titpetric/phpscript/issues/62
-//
-// {tail...} registered but never matched, since nothing turned it into chi's
-// wildcard; the bare /* matched without a name to export the tail under.
-// {tail...} is the only spelling; chi takes * and publishes the value under
-// "*", which the exporter maps back to the declared name.
 func Test_Issue062(t *testing.T) {
 	t.Parallel()
 	routes := map[string]string{
@@ -20,7 +12,6 @@ func Test_Issue062(t *testing.T) {
 	}
 	for name, serve := range routers(t, routes) {
 		t.Run(name, func(t *testing.T) {
-			// json_encode does not escape a forward slash here; php does.
 			for _, test := range []struct{ url, want string }{
 				{"/c/one/two", `{"tail":"one/two"}`},
 				{"/c/one", `{"tail":"one"}`},

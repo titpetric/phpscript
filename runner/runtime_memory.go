@@ -33,8 +33,7 @@ func (rt *Runtime) CompiledTree() (programs, expressions int, heap int64) {
 // Precompiled reports whether this runtime precompiles.
 func (rt *Runtime) Precompiled() bool { return rt.opts.Precompile }
 
-// AccountRequest folds host-owned request values into the baseline the memory
-// walk starts from, as an estimate only.
+// AccountRequest folds host-owned request values into the baseline the memory walk starts from, as an estimate only.
 func (rt *Runtime) AccountRequest(values ...any) {
 	visited := newVisitedSet()
 	for _, v := range values {
@@ -42,11 +41,7 @@ func (rt *Runtime) AccountRequest(values ...any) {
 	}
 }
 
-// MemoryWalk recomputes live usage from the roots: the interpreter frame
-// stack, globals, class statics, and any running flat VM's live values.
-// A visited set keyed on container identity counts a value reachable through
-// more than one variable once and terminates cycles. The result refreshes the
-// cached usage and the peak.
+// MemoryWalk recomputes live usage from the roots: the interpreter frame stack, globals, class statics, and any running flat VM's live values.
 func (rt *Runtime) MemoryWalk() int64 {
 	visited := newVisitedSet()
 	total := runtimeBaseline + rt.memBase
@@ -89,7 +84,6 @@ func (rt *Runtime) MemoryWalk() int64 {
 	return total
 }
 
-// lastMemoryUsage returns the cached result of the last walk, never walking again.
 func (rt *Runtime) lastMemoryUsage() int64 {
 	if rt.memUsage < runtimeBaseline {
 		return runtimeBaseline
@@ -97,7 +91,6 @@ func (rt *Runtime) lastMemoryUsage() int64 {
 	return rt.memUsage
 }
 
-// checkMemory reports a RuntimeException past MemoryLimit, nil when it holds zero.
 func (rt *Runtime) checkMemory() error {
 	if rt.opts.MemoryLimit <= 0 {
 		return nil

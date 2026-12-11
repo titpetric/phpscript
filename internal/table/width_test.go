@@ -6,9 +6,6 @@ import (
 	pkg "github.com/titpetric/phpscript/internal/table"
 )
 
-// TestWidth covers the measurement every column size rests on: plain text
-// measures its rune count; a colour code measures nothing; a box drawing rune
-// measures one cell.
 func TestWidth(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
@@ -26,8 +23,6 @@ func TestWidth(t *testing.T) {
 	}
 }
 
-// TestStrip covers the plain reading of a coloured cell. A redirected table,
-// or a test comparing against literal text, both read the plain form.
 func TestStrip(t *testing.T) {
 	t.Parallel()
 	coloured := pkg.ColorAmber + "SKIP" + pkg.ColorReset
@@ -39,8 +34,6 @@ func TestStrip(t *testing.T) {
 	}
 }
 
-// TestTruncate covers the cut a cell wider than its column takes: the result
-// measures the column width. A string already that narrow comes back whole.
 func TestTruncate(t *testing.T) {
 	t.Parallel()
 	if got, want := pkg.Truncate("abcdef", 3), "abc"; got != want {

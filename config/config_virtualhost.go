@@ -46,9 +46,7 @@ func (v VirtualHost) Normalize() VirtualHost {
 	return v
 }
 
-// Domains returns every name this entry answers for, in the order Domain lists
-// them, lowercased and without a trailing dot. A Host header then compares
-// equal to a configured name.
+// Domains returns every name this entry answers for, in the order Domain lists them, lowercased and without a trailing dot. A Host header then compares equal to a configured name.
 func (v VirtualHost) Domains() []string {
 	fields := strings.Fields(v.Domain)
 	domains := make([]string, 0, len(fields))
@@ -79,7 +77,6 @@ func (v VirtualHost) Load(base Config) (Config, error) {
 	return result, err
 }
 
-// load is Load, also returning the keys the site's file named.
 func (v VirtualHost) load(base Config) (Config, map[string]any, error) {
 	filename := filepath.Join(v.Root, VirtualHostConfigFile)
 	name := v.Name()
@@ -113,9 +110,6 @@ func (v VirtualHost) load(base Config) (Config, map[string]any, error) {
 }
 
 // CheckVirtualHosts checks the whole list before the server builds any site.
-// A bad entry fails startup. It does not wait for a request. The check loads every
-// entry, because the document root and the telemetry block needed by two
-// checks come from the site's phpscript.yml, not from the entry.
 func (c Config) CheckVirtualHosts() error {
 	if len(c.VirtualHost) == 0 {
 		return nil
@@ -190,9 +184,7 @@ func (c Config) CheckVirtualHosts() error {
 	return nil
 }
 
-// CheckRoot checks a single application root the way CheckVirtualHosts
-// checks an entry. fs.Sub does not stat. A missing document root is
-// otherwise a 404 response on the first request.
+// CheckRoot checks a single application root the way CheckVirtualHosts checks an entry. fs.Sub does not stat. A missing document root is otherwise a 404 response on the first request.
 func (c Config) CheckRoot(root string) error {
 	if err := statDir(root); err != nil {
 		return fmt.Errorf("root: %w", err)
@@ -208,7 +200,6 @@ func (c Config) CheckRoot(root string) error {
 	return nil
 }
 
-// statDir reports whether path exists and is a directory.
 func statDir(path string) error {
 	info, err := os.Stat(path)
 	if err != nil {

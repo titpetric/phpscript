@@ -10,7 +10,6 @@ import (
 	pkg "github.com/titpetric/phpscript/toolchain/testcmd"
 )
 
-// captureRun runs the command with stdout captured and returns the output with the run error.
 func captureRun(t *testing.T, args []string, opts pkg.Options) (string, error) {
 	t.Helper()
 	old := os.Stdout
@@ -27,7 +26,6 @@ func captureRun(t *testing.T, args []string, opts pkg.Options) (string, error) {
 	return buf.String(), errRun
 }
 
-// TestRunFolderSummary covers the one row per folder a run prints without -v.
 func TestRunFolderSummary(t *testing.T) {
 	writeTree(t, map[string]string{
 		"arrays/a.phpt": passingFixture,

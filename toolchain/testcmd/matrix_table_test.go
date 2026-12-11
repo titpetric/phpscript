@@ -9,8 +9,6 @@ import (
 	pkg "github.com/titpetric/phpscript/toolchain/testcmd"
 )
 
-// TestRunMatrixWritesMarkdownReport covers the matrix table a -o run writes:
-// one heading per folder and one runner column per built-in runtime.
 func TestRunMatrixWritesMarkdownReport(t *testing.T) {
 	dir := writeTree(t, map[string]string{"arrays/a.phpt": passingFixture})
 	report := filepath.Join(dir, "matrix.md")

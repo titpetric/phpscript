@@ -8,9 +8,6 @@ import (
 	"github.com/titpetric/phpscript/parser"
 )
 
-// goCall returns the call the last statement of src compiled to. A namespaced
-// file declares functions alone, and the statement then comes out of the last
-// declaration.
 func goCall(t *testing.T, src string) *model.Call {
 	t.Helper()
 	prog := mustParse(t, src)
@@ -29,25 +26,16 @@ func goCall(t *testing.T, src string) *model.Call {
 	return call
 }
 
-// TestGoRuntimeBinding covers the names the import binds and the names it
-// leaves alone. A bare go builtin binds in an importing file; no other name
-// does. The call keeps the source's spelling as its fallback, the name php
-// would have resolved, and the name the formatter prints.
 func TestGoRuntimeBinding(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct{ src, name, fallback string }{
 		{"<?php\nimport \"fmt\";\nmake(1);", `Runtime\Go\make`, "make"},
 		{"<?php\nimport \"fmt\";\nint64($n);", `Runtime\Go\int64`, "int64"},
-		// A bare name no import binds stays php's.
 		{"<?php\nmake(1);", "make", ""},
 		{"<?php\nimport \"fmt\";\nstrlen(1);", "strlen", ""},
 		{"<?php\nuse Runtime\\Router;\nmake(1);", "make", ""},
 		{"<?php\nnamespace App;\nfunction f() { make(1); }", `App\make`, "make"},
-		// The import wins over the enclosing namespace, as php reads an
-		// imported name.
 		{"<?php\nnamespace App;\nimport \"fmt\";\nfunction f() { make(1); }", `Runtime\Go\make`, "make"},
-		// go spells its builtins one way. A file that writes another asked php
-		// for the name. A qualified call took the other path.
 		{"<?php\nimport \"fmt\";\nMAKE(1);", "MAKE", ""},
 		{"<?php\nimport \"fmt\";\n\\make(1);", "make", ""},
 	} {
@@ -58,11 +46,6 @@ func TestGoRuntimeBinding(t *testing.T) {
 	}
 }
 
-// TestGoRuntimeFold covers the conversion of a literal. The parser applies the
-// conversion; no engine sees the conversion. A literal stands where the call
-// stood, under every width go has, holding the type the width names. A
-// conversion php must read the value for stays a call at run time. A call over
-// anything but one literal stays a call.
 func TestGoRuntimeFold(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {
@@ -93,8 +76,6 @@ func TestGoRuntimeFold(t *testing.T) {
 		}
 	}
 
-	// A string literal that folds to itself keeps the node, plus the quoting
-	// the source used.
 	lit := mustParse(t, "<?php\nimport \"fmt\";\n$x = string('x');").Stmts[1].(*model.Assign).Value.(*model.Lit)
 	if lit.Raw != "'x'" {
 		t.Errorf("the folded literal reads %q, want the source spelling", lit.Raw)
@@ -111,9 +92,6 @@ func TestGoRuntimeFold(t *testing.T) {
 	}
 }
 
-// TestGoRuntimeMakeType covers make's first argument, the sole place a type
-// stands where php puts an expression. The binding reads the spelling with a
-// class name qualified, and the formatter prints the spelling the source wrote.
 func TestGoRuntimeMakeType(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct{ src, value, raw string }{
@@ -122,11 +100,7 @@ func TestGoRuntimeMakeType(t *testing.T) {
 		{"<?php\nimport \"fmt\";\nmake([]User, 1);", "[]User", "[]User"},
 		{"<?php\nnamespace App;\nimport \"fmt\";\nfunction f() { make([]User, 1); }", `[]App\User`, "[]User"},
 		{"<?php\nimport \"fmt\";\nmake([]\\Other\\User, 1);", `[]Other\User`, `[]Other\User`},
-		// A class the file imported qualifies like any other name. The source
-		// keeps the short spelling it wrote.
 		{"<?php\nimport \"fmt\";\nuse Other\\User;\nmake([]User, 1);", `[]Other\User`, "[]User"},
-		// The type is a string a script may write by hand, which is the same
-		// call and takes the same path to the binding.
 		{`<?php` + "\nimport \"fmt\";\nmake(\"[]string\", 1);", "[]string", `"[]string"`},
 	} {
 		call := goCall(t, test.src)
@@ -144,8 +118,6 @@ func TestGoRuntimeMakeType(t *testing.T) {
 		}
 	}
 
-	// Length and capacity are expressions. The call takes the two as any other
-	// call takes its arguments.
 	call := goCall(t, "<?php\nimport \"fmt\";\nmake([]int, count($a), 2 * $n);")
 	if len(call.Args) != 3 {
 		t.Errorf("make([]int, count($a), 2 * $n) took %d arguments, want 3", len(call.Args))
@@ -158,10 +130,6 @@ func TestGoRuntimeMakeType(t *testing.T) {
 	}
 }
 
-// TestGoRuntimeSliceHint covers the `[]T` type hint, which php has no spelling
-// for and phpscript reads in a file that imported the go runtime: on a
-// parameter, on a return type and on a property. No engine downstream reads a
-// type; the parser keeps the spelling for the formatter to print back.
 func TestGoRuntimeSliceHint(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct{ src, params, returns string }{
@@ -169,8 +137,6 @@ func TestGoRuntimeSliceHint(t *testing.T) {
 		{"function f([][]string $a): []Row {}", "[][]string", "[]Row"},
 		{"function f(?[]int $a) {}", "?[]int", ""},
 		{"function f([]\\Other\\Row $a) {}", `[]\Other\Row`, ""},
-		// A bracket in a type position opens a type. An array literal does not
-		// open there. A hint php does spell still reads as it did.
 		{"function f(array $a): string {}", "array", "string"},
 	} {
 		fn := mustParse(t, "<?php\nimport \"fmt\";\n"+test.src).Stmts[1].(*model.FuncDecl)
@@ -179,22 +145,16 @@ func TestGoRuntimeSliceHint(t *testing.T) {
 		}
 	}
 
-	// A property declares one as well. The class table ends a type hint: the
-	// runtime reads none of them.
 	class := mustParse(t, "<?php\nimport \"fmt\";\nclass Totals { public []int64 $counts; }").Stmts[1].(*model.ClassDecl)
 	if class.Fields[0].Type != "[]int64" {
 		t.Errorf("the property reads %q, want []int64", class.Fields[0].Type)
 	}
 
-	// The syntax comes with the import, as the bare names do: a file that
-	// imported none of it reads php's grammar, which has no slice type.
 	if _, err := parser.Parse("<?php\nfunction f([]int $a) {}"); err == nil {
 		t.Error("a slice hint parsed in a file that imported nothing")
 	}
 }
 
-// TestGoRuntimeSelectorHint covers the `pkg.Type` hint a file that imported
-// the go runtime writes on a parameter or a return type.
 func TestGoRuntimeSelectorHint(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct{ src, params, returns string }{
@@ -217,7 +177,6 @@ func TestGoRuntimeSelectorHint(t *testing.T) {
 	}
 }
 
-// goLitExpr parses `$x = <literal>` with the import and answers the literal.
 func goLitExpr(t *testing.T, src string) model.Expr {
 	t.Helper()
 	prog := mustParse(t, "<?php\nimport \"fmt\";\n$x = "+src+";")
@@ -231,8 +190,6 @@ func goLitExpr(t *testing.T, src string) model.Expr {
 	return nil
 }
 
-// TestGoLiteralParsing covers the go runtime's composite literals: `[...]` a
-// slice, `{...}` a map, the typed forms, and the refusal of array().
 func TestGoLiteralParsing(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {
@@ -283,8 +240,6 @@ func TestGoLiteralParsing(t *testing.T) {
 	}
 }
 
-// TestGoPointerParsing covers `&` and `*` in the go runtime: `&$a` is an
-// address; `*$p` is a dereference. The target of `*$p = 2` is an lvalue.
 func TestGoPointerParsing(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {
@@ -306,13 +261,10 @@ func TestGoPointerParsing(t *testing.T) {
 		t.Errorf("*$p = 2 assigns through a %T", target)
 	}
 
-	// go takes the address of storage alone: a call answers no address.
 	if _, err := parser.Parse("<?php\nimport \"fmt\";\n$p = &f();"); err == nil {
 		t.Error("&f() parsed, want an error")
 	}
 
-	// The operators arrive with the go runtime: a php file keeps `&` as the
-	// reference marker and `*` as multiplication.
 	ref := mustParse(t, "<?php\n$p = &$a;").Stmts[0].(*model.Assign).Value
 	if _, ok := ref.(*model.Ref); !ok {
 		t.Errorf("a php file read `&$a` as a %T, want a Ref", ref)
@@ -323,7 +275,6 @@ func TestGoPointerParsing(t *testing.T) {
 	}
 }
 
-// TestParseFileOptionsGoRuntime covers import selecting go with and without the mode.
 func TestParseFileOptionsGoRuntime(t *testing.T) {
 	for _, opts := range []parser.Options{{GoRuntime: true}, {}} {
 		prog, err := parser.ParseFileOptions("x.php", `<?php import "strings"; echo strings.ToUpper("go");`, opts)
@@ -337,7 +288,6 @@ func TestParseFileOptionsGoRuntime(t *testing.T) {
 	}
 }
 
-// TestParseGoCatch covers the two runtime clauses and the name refused.
 func TestParseGoCatch(t *testing.T) {
 	for _, src := range []string{
 		`<?php try { throw "x"; } catch (error $e) { echo $e; }`,
@@ -351,7 +301,6 @@ func TestParseGoCatch(t *testing.T) {
 	if _, err := parser.ParseFileOptions("x.php", `<?php try {} catch (Exception $e) {}`, parser.Options{GoRuntime: true}); err == nil {
 		t.Error("the go runtime parsed a catch clause naming Exception")
 	}
-	// A php runtime keeps the class clause, with or without the import.
 	for _, src := range []string{
 		`<?php try {} catch (Exception $e) {}`,
 		`<?php import "fmt"; try {} catch (Exception $e) {}`,
@@ -362,7 +311,6 @@ func TestParseGoCatch(t *testing.T) {
 	}
 }
 
-// TestParseGoStrictEquality covers the comparison operators the runtime refuses.
 func TestParseGoStrictEquality(t *testing.T) {
 	for _, op := range []string{"===", "!=="} {
 		src := `<?php $a = 1 == 1;`

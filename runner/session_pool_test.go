@@ -12,15 +12,11 @@ import (
 	"github.com/titpetric/phpscript/telemetry"
 )
 
-// isolationTree is the source root the pooled runtimes serve: one include
-// target, plus one directory for chdir to move into.
 var isolationTree = fstest.MapFS{
 	"inc.php":      {Data: []byte("<?php\nfunction inc_fn() { return \"inc\"; }\n")},
 	"sub/dir.keep": {Data: []byte("")},
 }
 
-// stateRecorder records the last lifecycle state published to the recorder. A
-// test can then see the state a pooled runtime announces between requests.
 type stateRecorder struct {
 	state telemetry.State
 }
@@ -31,8 +27,6 @@ func (r *stateRecorder) Trace(context.Context, string, ...telemetry.Kind) *telem
 	return nil
 }
 
-// runPooled runs one source string on rt the way a pooled request does: the
-// output pushed over the runtime for the length of the run.
 func runPooled(t *testing.T, rt *runner.Runtime, src string) (string, error) {
 	t.Helper()
 	var out bytes.Buffer
@@ -45,12 +39,6 @@ func runPooled(t *testing.T, rt *runner.Runtime, src string) (string, error) {
 	return out.String(), err
 }
 
-// TestSessionPoolIsolation runs two programs through a single pooled runtime
-// and asserts the second sees nothing of the first. The suite holds one case
-// per kind of state a script can set, each written so that a reset which stops
-// clearing that state fails the case. The pool holds one runtime. Each case asserts it
-// got the same runtime back, and the isolation under test is the reset's. The
-// reset alone does that work.
 func TestSessionPoolIsolation(t *testing.T) {
 	recorder := &stateRecorder{}
 	pool := runner.NewSessionPool(1, func() (*runner.Runtime, error) {
@@ -62,17 +50,13 @@ func TestSessionPoolIsolation(t *testing.T) {
 	})
 
 	cases := []struct {
-		name string
-		// first is the program that writes the state under test. firstErr
-		// says its error is the point; firstWant, when set, pins its output.
+		name      string
 		first     string
 		firstErr  bool
 		firstWant string
-		// second probes for the state and echoes its findings; between is a
-		// Go-level probe run after the reset and before the second program.
-		second  string
-		want    string
-		between func(t *testing.T, rt *runner.Runtime)
+		second    string
+		want      string
+		between   func(t *testing.T, rt *runner.Runtime)
 	}{
 		{
 			name:   "global",
@@ -181,9 +165,6 @@ func TestSessionPoolIsolation(t *testing.T) {
 			second:   `<?php echo "clean";`,
 			want:     "clean",
 			between: func(t *testing.T, rt *runner.Runtime) {
-				// The state a pooled runtime announces at the start of the
-				// next request is whatever SetContext publishes. The probe is
-				// the same call the handler makes.
 				rt.SetContext(context.Background())
 				if recorder.state == telemetry.StateError {
 					t.Error("the previous request's error state survived the reset")
@@ -248,9 +229,6 @@ func TestSessionPoolIsolation(t *testing.T) {
 	}
 }
 
-// TestSessionPoolBounds covers the free list's contract: an empty pool builds,
-// Put keeps a runtime for the next Get, and the list never holds more than its
-// size.
 func TestSessionPoolBounds(t *testing.T) {
 	var built int
 	pool := runner.NewSessionPool(1, func() (*runner.Runtime, error) {
@@ -270,7 +248,7 @@ func TestSessionPoolBounds(t *testing.T) {
 		t.Fatalf("two Gets on an empty pool built %d runtimes, want 2", built)
 	}
 	pool.Put(first)
-	pool.Put(second) // over the bound of one, dropped
+	pool.Put(second)
 	got, err := pool.Get()
 	if err != nil {
 		t.Fatal(err)

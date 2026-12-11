@@ -8,18 +8,12 @@ import (
 	"github.com/titpetric/phpscript/runner"
 )
 
-// propertyRecord is a Go value a binding returns to a script, the shape
-// PropertyExists answers for by reflection.
 type propertyRecord struct {
 	ID        int64
 	CreatedAt string
 	hidden    string
 }
 
-// TestPropertyExists covers the two kinds of object a script holds: the
-// interpreted one, whose class declaration outlives an unset, and the Go value
-// a binding returned, whose fields resolve the way a property read resolves
-// them.
 func TestPropertyExists(t *testing.T) {
 	t.Parallel()
 	rt := mustRuntime(t, io.Discard, runner.Options{})

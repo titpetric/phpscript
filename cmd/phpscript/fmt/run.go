@@ -17,9 +17,6 @@ import (
 const Name = "Format php scripts"
 
 // NewCommand creates a new fmt command.
-//
-// Configuration and global options form the input every command constructor
-// takes; one signature covers them all. This command reads neither.
 func NewCommand(_ *config.Config, _ *flags.Options) *cli.Command {
 	var list bool
 

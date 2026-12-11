@@ -28,7 +28,6 @@ func SetAreaMembers(source func() map[string][]string) {
 	}
 }
 
-// areaFunc resolves an area-qualified function name to the global name it names.
 func areaFunc(name string) (string, bool) {
 	if !underArea(name) {
 		return "", false
@@ -84,9 +83,7 @@ func SetAreaClasses(source func() map[string][]string) {
 	}
 }
 
-// AreaName is the name a class answers with inside the area that installs it:
-// \Runtime\PS\Database for Database and \Runtime\PS\Database\Migrate for
-// Database\Migrate. docs/reference/extensions/runtime-areas.md has the rule.
+// AreaName is the name a class answers with inside the area that installs it: \Runtime\PS\Database for Database and \Runtime\PS\Database\Migrate for Database\Migrate. docs/reference/extensions/runtime-areas.md has the rule.
 func AreaName(area, class string) string {
 	// Exact, not folded: Runtime\PX\Datetime would resolve to the class DateTime.
 	leaf := area
@@ -105,7 +102,6 @@ func AreaName(area, class string) string {
 // nameRoot is the namespace prefix of every area, repeated by a class name.
 const nameRoot = `Runtime\`
 
-// areaClass resolves an area-qualified class name to the name it registered under.
 func areaClass(name string) (string, bool) {
 	if !underArea(name) {
 		return "", false
@@ -134,7 +130,6 @@ func areaClass(name string) (string, bool) {
 	return class, ok
 }
 
-// underArea reports whether name starts with Runtime\PS\ or Runtime\PX\, without allocating.
 func underArea(name string) bool {
 	n := len(NamespacePS)
 	if len(name) > 0 && name[0] == '\\' {

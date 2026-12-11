@@ -38,7 +38,6 @@ func NewScope() *Scope {
 	return &Scope{vars: map[string]any{}}
 }
 
-// bindStatic links name to its persistent storage for the rest of this frame.
 func (s *Scope) bindStatic(name string, bag map[string]any) {
 	if s.statics == nil {
 		s.statics = map[string]map[string]any{}
@@ -81,10 +80,6 @@ func (s *Scope) Defer(callback any) {
 }
 
 // DefinedVars returns a snapshot of PHP-visible variables in this frame.
-// Interpreter bookkeeping slots use a double-underscore prefix and are not PHP
-// variables. The snapshot drops them. `this` goes as well: the call binds it,
-// but no body declares it. php leaves it out of get_defined_vars() for that
-// reason.
 func (s *Scope) DefinedVars() map[string]any {
 	vars := make(map[string]any, len(s.vars)+len(s.statics))
 	for name, value := range s.vars {
@@ -101,22 +96,19 @@ func (s *Scope) DefinedVars() map[string]any {
 	return vars
 }
 
-// contextWithScope returns a context holding one binding's frame, file and line.
 func (rt *Runtime) contextWithScope(ctx context.Context, scope *Scope) context.Context {
 	c := &bindingCtx{Context: ctx, scope: scope, env: rt.Env}
 	rt.fillSource(scope, c)
 	return c
 }
 
-// ScopeFromContext returns the active PHP execution frame attached to a
-// context auto-injected into a registered free function.
+// ScopeFromContext returns the active PHP execution frame attached to a context auto-injected into a registered free function.
 func ScopeFromContext(ctx context.Context) (*Scope, bool) {
 	scope, ok := ctx.Value(scopeContextKey{}).(*Scope)
 	return scope, ok
 }
 
-// EnvFromContext returns the request-scoped environment attached to contexts
-// auto-injected into registered Go callables.
+// EnvFromContext returns the request-scoped environment attached to contexts auto-injected into registered Go callables.
 func EnvFromContext(ctx context.Context) (map[string]string, bool) {
 	env, ok := ctx.Value(envContextKey{}).(map[string]string)
 	return env, ok

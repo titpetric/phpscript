@@ -16,8 +16,7 @@ var byRefArgs = map[string]map[int]bool{
 	"passthru": {1: true},
 }
 
-// ByRefArg reports whether the argument at index is an output parameter of the
-// named call. Either name may match; a namespaced call falls back to global.
+// ByRefArg reports whether the argument at index is an output parameter of the named call. Either name may match; a namespaced call falls back to global.
 func ByRefArg(name, fallback string, index int) bool {
 	if refs, ok := byRefArgs[name]; ok {
 		return refs[index]

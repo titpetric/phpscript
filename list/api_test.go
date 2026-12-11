@@ -37,9 +37,6 @@ class Workspace implements Finder {
 }
 `
 
-// TestAPIReportsMethods covers the shape the flag exists for: one row per
-// method, its declaration and the docblock above it, for classes and
-// interfaces alike.
 func TestAPIReportsMethods(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "Workspace.php")
@@ -74,8 +71,6 @@ func TestAPIReportsMethods(t *testing.T) {
 	}
 }
 
-// TestAPIMarkdownHeadings covers the table the command prints: its
-// columns of the issue, with an empty doc shown as <none>.
 func TestAPIMarkdownHeadings(t *testing.T) {
 	out := list.APIMarkdown([]list.MethodRow{
 		{Class: `Task\Workspace`, Member: "byFolder", Signature: "byFolder(string $folder): ?Model\\Workspace", Doc: "One workspace by folder, or null."},
@@ -87,8 +82,6 @@ func TestAPIMarkdownHeadings(t *testing.T) {
 	}
 }
 
-// TestAPISkipsRefusedFile covers the fallback boundary: a file the parser
-// refuses contributes no rows and the listing still succeeds.
 func TestAPISkipsRefusedFile(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "broken.php"), []byte("<?php class {"), 0o644); err != nil {

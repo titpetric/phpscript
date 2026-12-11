@@ -10,7 +10,6 @@ import (
 	"strings"
 )
 
-// gorootDocs reads a Go type's godoc and parameter names from GOROOT.
 func gorootDocs(pkg, typeName string) *TypeDocs {
 	dir := filepath.Join(gobuild.Default.GOROOT, "src", filepath.FromSlash(pkg))
 	entries, err := os.ReadDir(dir)
@@ -37,7 +36,6 @@ func gorootDocs(pkg, typeName string) *TypeDocs {
 	return out
 }
 
-// collectGoroot records the facts a parsed file holds about typeName.
 func (d *TypeDocs) collectGoroot(file *ast.File, typeName string) {
 	for _, decl := range file.Decls {
 		switch node := decl.(type) {
@@ -58,7 +56,6 @@ func (d *TypeDocs) collectGoroot(file *ast.File, typeName string) {
 	}
 }
 
-// collectGorootType records the field comments of the type declaration.
 func (d *TypeDocs) collectGorootType(decl *ast.GenDecl, typeName string) {
 	for _, spec := range decl.Specs {
 		ts, ok := spec.(*ast.TypeSpec)

@@ -26,12 +26,10 @@ import (
 // A second file of the same program writes its own `import` line or reaches
 // the area by its name.
 
-// atGoImport reports whether the statement ahead is a go import: the name beside a string.
 func (p *parser) atGoImport() bool {
 	return p.peek(1).kind == tString
 }
 
-// parseGoImport reads import "path" into a use of its area, refusing unknown paths.
 func (p *parser) parseGoImport() (model.Stmt, error) {
 	line := p.next().line // import
 	if !p.topLevel {
@@ -51,18 +49,15 @@ func (p *parser) parseGoImport() (model.Stmt, error) {
 	return &model.Use{Imports: []model.UseImport{{Path: area, Alias: alias, Package: path}}}, nil
 }
 
-// goPackage returns the area name resolves to, matched byte for byte.
 func (p *parser) goPackage(name string) (string, bool) {
 	area, ok := p.goPkgs[name]
 	return area, ok
 }
 
-// atGoMember reports whether a ".Name" member spelling starts at the cursor.
 func (p *parser) atGoMember() bool {
 	return p.isOp(".") && p.peek(1).kind == tIdent
 }
 
-// goMember folds name.member into its area path, answering the source spelling.
 func (p *parser) goMember(name string) (full, source string, ok bool) {
 	area, bound := p.goPackage(name)
 	if !bound || !p.atGoMember() {

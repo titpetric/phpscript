@@ -6,8 +6,6 @@ import (
 	"github.com/titpetric/phpscript/stdlib/go/gobind"
 )
 
-// TestLinked covers the gate on the packages a binding may bind: a package
-// this build links answers; a package it does not refuses, whatever go holds.
 func TestLinked(t *testing.T) {
 	t.Parallel()
 	for _, path := range []string{"net/http", "encoding/json", "database/sql", "strings", "slices", "fmt"} {

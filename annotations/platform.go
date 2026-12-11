@@ -18,7 +18,6 @@ type Router = platform.Router
 // writes the few hooks it needs.
 type Module = platform.UnimplementedModule
 
-// newModule returns the embedded module registered under name.
 func newModule(name string) *Module {
 	return platform.NewUnimplementedModule(name)
 }

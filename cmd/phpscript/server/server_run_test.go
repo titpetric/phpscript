@@ -39,11 +39,6 @@ echo "hello " . $_REQUEST["name"];
 	"secret.txt": {Data: []byte(`not public`)},
 }
 
-// TestNewCommand covers the state the constructor closes over. The
-// configuration arrives as a pointer; one signature covers all nine commands. The server reads the pointer. A nil pointer resolves to the zero
-// configuration before the Run closure captures the pointer. The command declares no flags: the listen address and
-// the document root come from the configuration file; the rest are the shared
-// flags.
 func TestNewCommand(t *testing.T) {
 	t.Parallel()
 	command := pkg.NewCommand(nil, &flags.Options{})
@@ -62,10 +57,6 @@ func TestNewCommand(t *testing.T) {
 	}
 }
 
-// TestModule covers the module serving one application root. The root is a
-// directory on disk; the document root is a subdirectory of it that HTTP
-// reaches. The handler serves a file inside the document root. A file outside
-// the document root stays out.
 func TestModule(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
@@ -107,10 +98,6 @@ func TestModule(t *testing.T) {
 	}
 }
 
-// TestModule_Mount covers the pattern the module claims. "/*" is the last
-// route a router resolves; a module mounted this way answers every path the
-// routes registered ahead of it left alone. The annotated routes of the same
-// application keep their own paths.
 func TestModule_Mount(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
@@ -248,9 +235,6 @@ func TestHandlerRecordsPHPSpan(t *testing.T) {
 	}
 }
 
-// TestHandlerRecordsExitAsFailureOnlyOnANonZeroCode pins the recorded state: a
-// page ending with exit() ran to completion; only a non-zero code is a failure.
-// The state feeds the reported SLA.
 func TestHandlerRecordsExitAsFailureOnlyOnANonZeroCode(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {
@@ -283,16 +267,11 @@ func TestHandlerRecordsExitAsFailureOnlyOnANonZeroCode(t *testing.T) {
 	}
 }
 
-// newTracedHandler serves one tree with the tracing middleware and front end
-// the platform would wire.
 func newTracedHandler(t *testing.T, root fstest.MapFS) (http.Handler, error) {
 	handler, _, err := newTracedServer(t, root)
 	return handler, err
 }
 
-// newTracedServer replaces the platform: it builds the recorder, wires the
-// middleware and the front end the platform would wire, and passes the observer
-// the tracer that recorder owns.
 func newTracedServer(t *testing.T, root fstest.MapFS) (http.Handler, *telemetry.Module, error) {
 	t.Helper()
 
@@ -335,8 +314,6 @@ func TestHandlerDoesNotExposeProjectFilesOrPublicAnnotations(t *testing.T) {
 	}
 }
 
-// TestPlatformOptionsComeFromTheServerBlock pins where the server takes the
-// options it passes the platform from.
 func TestPlatformOptionsComeFromTheServerBlock(t *testing.T) {
 	t.Parallel()
 	options, err := config.NewTestConfig().PlatformOptions()
@@ -348,7 +325,6 @@ func TestPlatformOptionsComeFromTheServerBlock(t *testing.T) {
 	}
 }
 
-// writeTree writes a MapFS to a fresh directory and returns its root.
 func writeTree(t *testing.T, root fstest.MapFS) string {
 	t.Helper()
 
@@ -365,7 +341,6 @@ func writeTree(t *testing.T, root fstest.MapFS) string {
 	return dir
 }
 
-// mount serves a module alone, on the catch-all path it claims.
 func mount(t *testing.T, module *pkg.Module) http.Handler {
 	t.Helper()
 

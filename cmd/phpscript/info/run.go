@@ -26,8 +26,7 @@ type Options struct {
 	Verbose bool
 }
 
-// NewCommand returns the `info` command. The shared -v lists every bound
-// function, class and method below the summary.
+// NewCommand returns the `info` command. The shared -v lists every bound function, class and method below the summary.
 func NewCommand(_ *config.Config, globals *flags.Options) *cli.Command {
 	return &cli.Command{
 		Name:  "info",

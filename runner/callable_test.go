@@ -9,8 +9,6 @@ import (
 	"github.com/titpetric/phpscript/stdlib"
 )
 
-// callableDeclarations declares one of each spelling AsCallable has an answer
-// for, and leaves the value in a constant so a Go test can read it back.
 const callableDeclarations = `<?php
 
 class Site {
@@ -35,7 +33,6 @@ define("FC_METHOD", $site->hello(...));
 define("FC_STATIC", Site::shout(...));
 `
 
-// callableRuntime runs the declarations and answers the runtime holding them.
 func callableRuntime(t testing.TB) *runner.Runtime {
 	t.Helper()
 	rt := mustRuntime(t, io.Discard, runner.Options{})
@@ -50,7 +47,6 @@ func callableRuntime(t testing.TB) *runner.Runtime {
 	return rt
 }
 
-// constant reads a value the declarations left behind.
 func constant(t testing.TB, rt *runner.Runtime, name string) any {
 	t.Helper()
 	value, ok := rt.Const(name)
@@ -60,13 +56,6 @@ func constant(t testing.TB, rt *runner.Runtime, name string) any {
 	return value
 }
 
-// TestAsCallableTakesEverySpellingButAnArray is the host-facing half of the
-// callable contract: AsCallable answers a value another runtime can run. It
-// needs a declaration to run and refuses anything else.
-//
-// The two array spellings are the documented refusal (docs/README.md): they stay
-// callable everywhere else. Class::method does not belong in that list. The
-// "no PHP function of that name" refusal describes no method a class declares.
 func TestAsCallableTakesEverySpellingButAnArray(t *testing.T) {
 	t.Parallel()
 	rt := callableRuntime(t)
@@ -82,8 +71,6 @@ func TestAsCallableTakesEverySpellingButAnArray(t *testing.T) {
 		{name: "function name", value: "plain", want: "plain a", named: "plain"},
 		{name: "Class::method", value: "Site::shout", want: "HELLO a", named: "Site::shout"},
 		{name: "an object with __invoke", value: constant(t, rt, "SITE"), want: "invoked a", named: "Site::__invoke"},
-		// The first-class spellings arrive as a *Callable already and the router
-		// takes the form php itself writes, and not only the string for it.
 		{name: "name(...)", value: constant(t, rt, "FC_FUNC"), want: "plain a", named: "plain"},
 		{name: "$obj->method(...)", value: constant(t, rt, "FC_METHOD"), want: "hei a", named: "Site::hello"},
 		{name: "Class::method(...)", value: constant(t, rt, "FC_STATIC"), want: "HELLO a", named: "Site::shout"},
@@ -142,15 +129,6 @@ func TestAsCallableTakesEverySpellingButAnArray(t *testing.T) {
 	}
 }
 
-// TestCallable_Invoke covers the cross-runtime call a request answered on a
-// separate worker makes: the value crosses, but the execution does not. Each
-// spelling runs on the runtime passed in.
-//
-// A closure, a bound method and Class::method hold their declaration and run
-// on a runtime without the source. A name crosses as a name. The runtime
-// running it resolves the name in its function table; a runtime declaring
-// nothing cannot answer for it. This is the half letting a host register a
-// binding by the name a script named.
 func TestCallable_Invoke(t *testing.T) {
 	t.Parallel()
 	origin := callableRuntime(t)
@@ -198,8 +176,6 @@ func TestCallable_Invoke(t *testing.T) {
 		t.Errorf("Invoke() = %v, want %q", result, "plain b")
 	}
 
-	// Call is the same execution on the runtime that built the value. The two
-	// answers agree when the runtime matches.
 	closure, err := origin.AsCallable(constant(t, origin, "CLOSURE"))
 	if err != nil {
 		t.Fatal(err)
@@ -217,9 +193,6 @@ func TestCallable_Invoke(t *testing.T) {
 	}
 }
 
-// TestAsCallableReportsWhatItCaptured covers Captures, which is the question a
-// host asks before running a callable somewhere else: every runtime running it
-// shares what came along.
 func TestAsCallableReportsWhatItCaptured(t *testing.T) {
 	t.Parallel()
 	rt := callableRuntime(t)
@@ -234,9 +207,6 @@ func TestAsCallableReportsWhatItCaptured(t *testing.T) {
 		{name: "an __invoke carries its receiver", value: constant(t, rt, "SITE"), want: true},
 		{name: "a declared function has nothing", value: "plain", want: false},
 		{name: "Class::method has no receiver to share", value: "Site::shout", want: false},
-		// The first-class spellings answer the same as the strings they are the
-		// written form of and routing closureMember through
-		// newStaticMethod settles: the static one shares nothing.
 		{name: "name(...) has nothing", value: constant(t, rt, "FC_FUNC"), want: false},
 		{name: "$obj->method(...) carries its receiver", value: constant(t, rt, "FC_METHOD"), want: true},
 		{name: "Class::method(...) has no receiver to share", value: constant(t, rt, "FC_STATIC"), want: false},

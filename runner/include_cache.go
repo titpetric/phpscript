@@ -89,7 +89,6 @@ func (c *IncludeCache) Len() int {
 	return len(c.programs)
 }
 
-// snapshot copies entries and version; a caller walks the copy without the lock.
 func (c *IncludeCache) snapshot() (map[string]*model.Program, uint64) {
 	if c == nil {
 		return nil, 0
@@ -99,7 +98,6 @@ func (c *IncludeCache) snapshot() (map[string]*model.Program, uint64) {
 	return maps.Clone(c.programs), c.version
 }
 
-// changedSince reports whether the cache took a write since version.
 func (c *IncludeCache) changedSince(version uint64) bool {
 	if c == nil {
 		return false

@@ -32,7 +32,7 @@ import (
 	"github.com/titpetric/phpscript/internal/table"
 	"github.com/titpetric/phpscript/model"
 	"github.com/titpetric/phpscript/runner"
-	"github.com/titpetric/phpscript/stdlib/ps/database"
+	database "github.com/titpetric/phpscript/stdlib/ps"
 	"github.com/titpetric/phpscript/toolchain"
 	"github.com/titpetric/phpscript/toolchain/installcmd"
 	"github.com/titpetric/phpscript/toolchain/testcmd"

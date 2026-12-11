@@ -6,9 +6,6 @@ import (
 	"github.com/titpetric/phpscript/cmd/phpscript/helpdocs"
 )
 
-// TestNewFlagSet covers the set the help renders from: the name states the
-// contents, the set starts empty, and the flag table reads an added flag
-// through four fields.
 func TestNewFlagSet(t *testing.T) {
 	t.Parallel()
 	var fs *helpdocs.FlagSet = helpdocs.NewFlagSet("test")
@@ -37,8 +34,6 @@ func TestNewFlagSet(t *testing.T) {
 	}
 }
 
-// TestNewFlagSetContinuesOnError covers the error handling of a set built for
-// the help: an unknown flag is an error returned, and not an exit.
 func TestNewFlagSetContinuesOnError(t *testing.T) {
 	t.Parallel()
 	fs := helpdocs.NewFlagSet("test")

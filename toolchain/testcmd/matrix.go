@@ -44,7 +44,6 @@ type matrixFixtureResult struct {
 	Durations map[tests.Runner]time.Duration
 }
 
-// label returns the text a table cell shows for the row.
 func (r matrixRow) label() string {
 	if r.Label != "" {
 		return r.Label
@@ -52,7 +51,6 @@ func (r matrixRow) label() string {
 	return r.DisplayPath
 }
 
-// Failed reports whether any runner failed the fixture.
 func (r matrixRow) Failed() bool {
 	for _, cell := range r.Cells {
 		if cell.Status == matrixFail {
@@ -62,7 +60,6 @@ func (r matrixRow) Failed() bool {
 	return false
 }
 
-// runMatrix runs every fixture through every runner and returns the failed-fixture count.
 func runMatrix(ctx context.Context, groups []fixtureGroup, opts Options, report io.Writer) int {
 	var sinks teeMatrixTable
 	if !opts.JSON && opts.Verbose {
@@ -203,7 +200,6 @@ func runMatrix(ctx context.Context, groups []fixtureGroup, opts Options, report 
 	return failedCount
 }
 
-// engineOrder arranges runner durations in report order, keeping a 0ms runner.
 func engineOrder(runners []tests.Runner, durations map[tests.Runner]time.Duration) []engineDuration {
 	engines := make([]engineDuration, 0, len(runners))
 	for _, runner := range runners {

@@ -29,7 +29,6 @@ func Changed(results []Result) []string {
 	return out
 }
 
-// walk formats each named file, ending on a read error.
 func walk(paths []string, write bool) ([]Result, error) {
 	files, err := list.ExpandFiles(paths)
 	if err != nil {
@@ -56,7 +55,6 @@ func File(path string) (bool, error) {
 	return format(path, true)
 }
 
-// format formats one file in place when write is true, reporting a change.
 func format(path string, write bool) (bool, error) {
 	in, err := os.ReadFile(path)
 	if err != nil {
@@ -81,7 +79,6 @@ func format(path string, write bool) (bool, error) {
 	return true, nil
 }
 
-// verify refuses output that fails to parse or fails a second format.
 func verify(out string) error {
 	if _, _, err := parseSource(out); err != nil {
 		return fmt.Errorf("formatted output does not parse: %w", err)

@@ -9,10 +9,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestOperators covers the comparison, arithmetic and bitwise operators as a
-// script sees them: the sign `<=>` answers, the loose operators, identity,
-// PHP's arithmetic and its division by zero, array union, and bitwise work on
-// integers and strings.
 func TestOperators(t *testing.T) {
 	t.Parallel()
 	r := mustNew(t, nil, rt.Options{})
@@ -284,7 +280,6 @@ func TestOperators(t *testing.T) {
 	})
 }
 
-// mustUnary evaluates one unary operator, failing the test on an error.
 func mustUnary(t *testing.T, unary func(*testing.T, string, any) (any, error), op string, value any) any {
 	t.Helper()
 	got, err := unary(t, op, value)

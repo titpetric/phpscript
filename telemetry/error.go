@@ -7,7 +7,6 @@ import (
 )
 
 // Recordable reports whether an error is worth failing a span over.
-// sql.ErrNoRows and context.Canceled are control flow and not failures.
 func Recordable(err error) bool {
 	switch {
 	case err == nil:

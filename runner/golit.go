@@ -13,7 +13,6 @@ import (
 // map[string]any, and the typed slice, map and nesting of them. A class name
 // in an element position holds any, the value a script stores an instance in.
 
-// helperGoLit builds a go composite literal from its evaluated entries.
 func helperGoLit(mapLit bool, keyType, valType string, items ...model.ArrayItemValue) (any, error) {
 	if mapLit {
 		return goLitMap(keyType, valType, items)
@@ -24,7 +23,6 @@ func helperGoLit(mapLit bool, keyType, valType string, items ...model.ArrayItemV
 	return goLitSlice(valType, items)
 }
 
-// goLitDimsOnly reports whether valType is `[]` nesting that names no base type.
 func goLitDimsOnly(valType string) bool {
 	if valType == "" {
 		return false
@@ -39,7 +37,6 @@ func goLitDimsOnly(valType string) bool {
 	return true
 }
 
-// goLitInfer builds the slice whose element type its values name.
 func goLitInfer(items []model.ArrayItemValue) (any, error) {
 	values := make([]any, len(items))
 	elem := anyGoType
@@ -63,7 +60,6 @@ func goLitInfer(items []model.ArrayItemValue) (any, error) {
 	return out.Interface(), nil
 }
 
-// goLitTyped converts an inferred []any into the slice its values name.
 func goLitTyped(v any) any {
 	list, ok := v.([]any)
 	if !ok {
@@ -80,7 +76,6 @@ func goLitTyped(v any) any {
 	return out
 }
 
-// goLitUnify answers the type two literals share, or any when they share none.
 func goLitUnify(a, b reflect.Type) reflect.Type {
 	if a == b {
 		return a
@@ -100,7 +95,6 @@ func goLitUnify(a, b reflect.Type) reflect.Type {
 	return anyGoType
 }
 
-// goLitInt reports whether t is an integer width.
 func goLitInt(t reflect.Type) bool {
 	switch t.Kind() {
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
@@ -110,12 +104,10 @@ func goLitInt(t reflect.Type) bool {
 	return false
 }
 
-// goLitNumber reports whether t is an integer or float width.
 func goLitNumber(t reflect.Type) bool {
 	return goLitInt(t) || t.Kind() == reflect.Float32 || t.Kind() == reflect.Float64
 }
 
-// goLitSlice builds the slice a list literal names.
 func goLitSlice(valType string, items []model.ArrayItemValue) (any, error) {
 	elemName, elemType := "", anyGoType
 	if strings.HasPrefix(valType, "[]") {
@@ -142,7 +134,6 @@ func goLitSlice(valType string, items []model.ArrayItemValue) (any, error) {
 	return out.Interface(), nil
 }
 
-// goLitMap builds the map a map literal names, inferring map[string]any.
 func goLitMap(keyType, valType string, items []model.ArrayItemValue) (any, error) {
 	keyName := keyType
 	if keyName == "" {
@@ -179,7 +170,6 @@ func goLitMap(keyType, valType string, items []model.ArrayItemValue) (any, error
 	return out.Interface(), nil
 }
 
-// goLitConvert applies a builtin go type's conversion to one literal entry.
 func goLitConvert(name string, v any) (any, error) {
 	if name == "" || name == "any" {
 		return v, nil
@@ -211,7 +201,6 @@ func goLitConvert(name string, v any) (any, error) {
 	return folded, nil
 }
 
-// goLitConvertSlice converts a literal entry into the slice type name names.
 func goLitConvertSlice(name string, v any) (any, error) {
 	elemName := strings.TrimPrefix(name, "[]")
 	elemType := goLitGoType(elemName)
@@ -233,7 +222,6 @@ func goLitConvertSlice(name string, v any) (any, error) {
 	return out.Interface(), nil
 }
 
-// goLitConvertMap converts a literal entry into the map type the names build.
 func goLitConvertMap(keyName, valName string, v any) (any, error) {
 	keyType, valType := goLitGoType(keyName), goLitGoType(valName)
 	if keyType == nil {
@@ -262,7 +250,6 @@ func goLitConvertMap(keyName, valName string, v any) (any, error) {
 	return out.Interface(), nil
 }
 
-// goLitMapNames splits a map[K]V spelling into its key and value types.
 func goLitMapNames(name string) (keyName, valName string, ok bool) {
 	rest, ok := strings.CutPrefix(name, "map[")
 	if !ok {
@@ -291,7 +278,6 @@ var (
 	float64GoType = reflect.TypeOf(float64(0))
 )
 
-// goLitGoType answers the go type a literal spelling names, nil for a class.
 func goLitGoType(name string) reflect.Type {
 	if rest, ok := strings.CutPrefix(name, "[]"); ok {
 		elem := goLitGoType(rest)
@@ -338,7 +324,6 @@ func goLitGoType(name string) reflect.Type {
 	return nil
 }
 
-// goLitReflect boxes v as t, a nil entry as t's zero value.
 func goLitReflect(t reflect.Type, v any) reflect.Value {
 	if v == nil {
 		return reflect.Zero(t)

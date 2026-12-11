@@ -7,9 +7,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestProfile covers the bit layout behind every area name: one bit per area,
-// and the mask a runtime records. A runtime nobody mounted answers every area;
-// a host that narrowed it answers the narrowed mask.
 func TestProfile(t *testing.T) {
 	t.Parallel()
 

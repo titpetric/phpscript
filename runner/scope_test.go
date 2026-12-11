@@ -9,9 +9,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestScope covers the flat variable table of one frame. PHP has no block
-// scoping. The enclosing function scope holds a variable introduced inside an
-// if or a foreach body. A frame holds one map.
 func TestScope(t *testing.T) {
 	t.Parallel()
 	t.Run("get set", func(t *testing.T) {
@@ -64,9 +61,6 @@ func TestScope(t *testing.T) {
 	})
 }
 
-// TestScopeFromContext covers the frame a registered Go free function reads
-// from the injected context. compact() and get_defined_vars() reach
-// caller-local variables from a binding through the context.
 func TestScopeFromContext(t *testing.T) {
 	t.Parallel()
 	if _, ok := rt.ScopeFromContext(context.Background()); ok {
@@ -91,10 +85,6 @@ func TestScopeFromContext(t *testing.T) {
 	}
 }
 
-// TestEnvFromContext covers the request-scoped environment a registered Go
-// callable reads from the injected context. A virtual host declares its
-// variables. getenv() inside a site reads that map. The operator's process
-// environment stays hidden.
 func TestEnvFromContext(t *testing.T) {
 	t.Parallel()
 	if _, ok := rt.EnvFromContext(context.Background()); ok {

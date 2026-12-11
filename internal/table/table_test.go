@@ -49,7 +49,6 @@ func TestTableRendersAnsi(t *testing.T) {
 		}
 	}
 
-	// Every row is the same width, which keeps the box square.
 	lines := strings.Split(strings.TrimSpace(pkg.Strip(got)), "\n")
 	for i, line := range lines[:5] {
 		if pkg.Width(line) != pkg.Width(lines[0]) {
@@ -58,8 +57,6 @@ func TestTableRendersAnsi(t *testing.T) {
 	}
 }
 
-// TestTableRowKeepsCellsIntact covers the two ways a value escapes its cell: a
-// newline would end the row, and in markdown a pipe would end the cell.
 func TestTableRowKeepsCellsIntact(t *testing.T) {
 	t.Parallel()
 	var buf bytes.Buffer
@@ -73,8 +70,6 @@ func TestTableRowKeepsCellsIntact(t *testing.T) {
 	}
 }
 
-// TestTableRowPadsShortRows keeps a caller from having to count columns when a
-// row leaves the last one empty.
 func TestTableRowPadsShortRows(t *testing.T) {
 	t.Parallel()
 	var buf bytes.Buffer
@@ -92,10 +87,6 @@ func TestTableRowPadsShortRows(t *testing.T) {
 	}
 }
 
-// TestAlign covers which side a column pads on. A label reads from the left; a
-// number reads from the right. Both alignments put the padding on opposite
-// sides of the cell. In markdown the alignment rides on the separator
-// row, where a trailing colon tells a renderer the column is right-aligned.
 func TestAlign(t *testing.T) {
 	t.Parallel()
 	for _, tt := range []struct {
@@ -123,8 +114,6 @@ func TestAlign(t *testing.T) {
 		})
 	}
 
-	// Left is the zero value and a Column that sets no Align reads as a
-	// label.
 	if pkg.Left != 0 {
 		t.Errorf("Left = %d, want the zero value so an unset Align is left", pkg.Left)
 	}
@@ -133,10 +122,6 @@ func TestAlign(t *testing.T) {
 	}
 }
 
-// TestCell covers the single value a cell holds and the color a terminal prints
-// it in. A caller sets the color once; the terminal table wraps the text in
-// that color, and markdown drops the color. The same rows render in both
-// formats, with the call site needing no branch.
 func TestCell(t *testing.T) {
 	t.Parallel()
 	if got := pkg.Text("plain"); got != (pkg.Cell{Text: "plain"}) {
@@ -165,8 +150,6 @@ func TestCell(t *testing.T) {
 		t.Errorf("markdown row =\n%s\nwant the text padded to the header width", markdown.String())
 	}
 
-	// An empty cell is never colored: a color around nothing would print an
-	// escape pair into a blank column.
 	var empty bytes.Buffer
 	emptyTable := pkg.New(&empty, false, pkg.Column{Title: "Status"})
 	emptyTable.Row(pkg.Colored(pkg.ColorRed, ""))

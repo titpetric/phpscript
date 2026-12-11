@@ -23,9 +23,7 @@ type SessionPool struct {
 	size  int
 }
 
-// NewSessionPool returns a pool of up to size runtimes built by build. Zero
-// size is GOMAXPROCS, the parallelism available for work that is all CPU, the
-// same default Pool takes for its worker count.
+// NewSessionPool returns a pool of up to size runtimes built by build. Zero size is GOMAXPROCS, the parallelism available for work that is all CPU, the same default Pool takes for its worker count.
 func NewSessionPool(size int, build func() (*Runtime, error)) *SessionPool {
 	if size <= 0 {
 		size = goruntime.GOMAXPROCS(0)
@@ -52,9 +50,6 @@ func (p *SessionPool) Get() (*Runtime, error) {
 }
 
 // Put resets rt and returns it to the list, dropping it when the list is full.
-//
-// The reset happens here and not at the next Get: an idle runtime holds nothing
-// of the request it answered.
 func (p *SessionPool) Put(rt *Runtime) {
 	// A frame still on the stack means a run this runtime started never
 	// returned, and no reset covers that state and this drops the runtime and

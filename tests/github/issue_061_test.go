@@ -5,15 +5,6 @@ import (
 	"testing"
 )
 
-// Test_Issue061 covers a regex-constrained path parameter.
-//
-// https://github.com/titpetric/phpscript/issues/61
-//
-// chi enforced {id:[0-9]+} and kept the value, and the exporter recognised
-// {name} and {name...} only, and the path value never reached $_REQUEST.
-//
-// ServeMux has no regex constraint. It takes the bare parameter and answers a
-// request chi refuses, and the two routers differ on the last case here.
 func Test_Issue061(t *testing.T) {
 	t.Parallel()
 	routes := map[string]string{

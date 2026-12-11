@@ -16,12 +16,7 @@ import (
 // names it, and the renderers below spell what the views hold. context.go and
 // context_body.go decode what they read.
 
-// Register seeds the request superglobals and puts the request itself on the
-// runtime context. After this, PHP reads $_GET, $_POST and $_REQUEST from this
-// Context, and the request-aware functions find it.
-//
-// stdlib/ps/http reaches this Context through RequestContext at call time.
-// Either order of registration works.
+// Register seeds the request superglobals and puts the request itself on the runtime context. After this, PHP reads $_GET, $_POST and $_REQUEST from this Context, and the request-aware functions find it.
 func (c Context) Register(rt *Runtime) {
 	// The request has crossed into the runtime: fold its host-side size into
 	// the memory baseline for the rest of this request's lifetime.
@@ -60,7 +55,6 @@ func (c Context) Register(rt *Runtime) {
 	}
 }
 
-// releaseMapMaps returns the edit layers of the named globals back to the pool.
 func releaseMapMaps(rt *Runtime, names ...string) {
 	for _, name := range names {
 		if previous, ok := rt.auto.Lookup(name); ok {
@@ -74,7 +68,6 @@ func releaseMapMaps(rt *Runtime, names ...string) {
 // superglobalNames lists the request variables Register seeds and releases per request.
 var superglobalNames = []string{"_GET", "_POST", "_COOKIE", "_SERVER", "_ENV", "_REQUEST", "_FILES"}
 
-// autoGlobal builds a superglobal's view on first read, and nothing for _SESSION.
 func (c Context) autoGlobal(name string) any {
 	switch name {
 	case "_GET":
@@ -100,7 +93,6 @@ func (c Context) autoGlobal(name string) any {
 	return nil
 }
 
-// lazyArray renders a superglobal that build assembles, and decodes nothing.
 func (c Context) lazyArray(build func() *model.Array) *mapmap.MapMap {
 	if c.decode == nil {
 		return mapmap.New(arraySource{build()})
@@ -108,7 +100,6 @@ func (c Context) lazyArray(build func() *model.Array) *mapmap.MapMap {
 	return mapmap.New(mapmap.Lazy(func() mapmap.Source { return arraySource{build()} }))
 }
 
-// lazyInput renders a decoded input as a view parsing on first read.
 func (c Context) lazyInput(decoded func() *model.Array, flat func() map[string]string) *mapmap.MapMap {
 	if c.decode == nil {
 		return mapmap.New(arraySource{superglobal(decoded(), flat())})
@@ -121,7 +112,6 @@ func (c Context) lazyInput(decoded func() *model.Array, flat func() map[string]s
 // arraySource reads a *model.Array as a mapmap source, copying nothing.
 type arraySource struct{ array *model.Array }
 
-// Get answers the entry under key.
 func (s arraySource) Get(key string) (any, bool) {
 	if s.array == nil {
 		return nil, false
@@ -129,7 +119,6 @@ func (s arraySource) Get(key string) (any, bool) {
 	return s.array.Get(normalizeKey(key))
 }
 
-// Len counts the entries.
 func (s arraySource) Len() int {
 	if s.array == nil {
 		return 0
@@ -137,7 +126,6 @@ func (s arraySource) Len() int {
 	return s.array.Len()
 }
 
-// Range visits the entries in the order decoded.
 func (s arraySource) Range(fn func(key string, value any) bool) bool {
 	if s.array == nil {
 		return true
@@ -151,9 +139,6 @@ func (s arraySource) Range(fn func(key string, value any) bool) bool {
 }
 
 // ServerMap renders $_SERVER as a view of the request, without building an array.
-//
-// A read goes to the source. ServerMap seeds the two times: PHP answers them as
-// numbers, and all other names as strings.
 func (c Context) ServerMap() *mapmap.MapMap {
 	src := c.ServerSource
 	if src == nil {
@@ -169,7 +154,6 @@ func (c Context) ServerMap() *mapmap.MapMap {
 	return m
 }
 
-// serverArrayInto renders $_SERVER and types REQUEST_TIME and REQUEST_TIME_FLOAT as numbers.
 func (c Context) serverArrayInto(arr *model.Array) *model.Array {
 	mapToArrayInto(arr, c.Server)
 	if seconds, err := strconv.ParseInt(c.Server["REQUEST_TIME"], 10, 64); err == nil {
@@ -181,7 +165,6 @@ func (c Context) serverArrayInto(arr *model.Array) *model.Array {
 	return arr
 }
 
-// requestArrayInto renders $_REQUEST as a copy of query, form, cookie and path values.
 func (c Context) requestArrayInto(arr *model.Array) *model.Array {
 	// Through the accessors, because $_REQUEST merges all four and reading
 	// it means a read of each: the fields hold nothing until a decode fills
@@ -200,7 +183,6 @@ func (c Context) requestArrayInto(arr *model.Array) *model.Array {
 	return arr
 }
 
-// superglobal returns the decoded record, falling back to the host's flat map.
 func superglobal(vars *model.Array, flat map[string]string) *model.Array {
 	if vars != nil {
 		return vars
@@ -208,7 +190,6 @@ func superglobal(vars *model.Array, flat map[string]string) *model.Array {
 	return mapToArray(flat)
 }
 
-// mapToArray converts a string map into a PHP array in alphabetical key order.
 func mapToArray(m map[string]string) *model.Array {
 	if len(m) == 0 {
 		return model.NewArray()
@@ -216,7 +197,6 @@ func mapToArray(m map[string]string) *model.Array {
 	return mapToArrayInto(model.NewArraySize(len(m)), m)
 }
 
-// mapToArrayInto fills a caller-owned array in alphabetical order and reuses its storage.
 func mapToArrayInto(arr *model.Array, m map[string]string) *model.Array {
 	if len(m) == 0 {
 		return arr

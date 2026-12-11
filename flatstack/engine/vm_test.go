@@ -7,20 +7,12 @@ import (
 	"github.com/titpetric/phpscript/parser"
 )
 
-// refTestHost is the part of the host contract these tests exercise: the
-// frame handle a real host holds, the snapshot-before-call and write-back-
-// after ordering of its slow path, plus the calls themselves. Every remaining
-// method falls to the embedded nil interface; a test program that reaches one
-// fails loudly, never silently.
 type refTestHost struct {
 	engine.Host
 	frame  engine.FrameLocals
 	locals map[string]any
 	echoed []any
-	// calls names the action of each entry, keyed by function name: it writes
-	// either the by-reference setter it holds, or a local through the
-	// snapshot, as a host binding that touches the scope does.
-	calls map[string]func(h *refTestHost, args []any)
+	calls  map[string]func(h *refTestHost, args []any)
 }
 
 func (h *refTestHost) SetGlobal(string, any) bool { return false }
@@ -29,9 +21,6 @@ func (h *refTestHost) BindFrame(frame engine.FrameLocals) { h.frame = frame }
 
 func (h *refTestHost) TakeFrame() engine.FrameLocals { return h.frame }
 
-// Call takes the slow path a scope-reading binding takes: snapshot before the
-// body runs, write the snapshot back after. The by-reference mark tests pin
-// that ordering.
 func (h *refTestHost) Call(name, fallback string, args []any) (any, error) {
 	h.locals = h.frame.Snapshot()
 	if fn, ok := h.calls[name]; ok {
@@ -80,9 +69,6 @@ func runRefProgram(t *testing.T, source string, calls map[string]func(*refTestHo
 	return host.echoed
 }
 
-// The locals snapshot the host holds predates the call and it still keeps
-// the value the out parameter replaces. Writing it back would undo the write
-// and leave a reused $m holding the first call's matches.
 func TestVMRefSetterSurvivesLocalsWriteBack(t *testing.T) {
 	t.Parallel()
 	echoed := runRefProgram(t, `<?php
@@ -91,8 +77,6 @@ func TestVMRefSetterSurvivesLocalsWriteBack(t *testing.T) {
 		echo $m;
 	`, map[string]func(*refTestHost, []any){
 		"preg_match_all": func(h *refTestHost, args []any) {
-			// Two calls in sequence and the second one writes a slot the
-			// snapshot already holds a value for.
 			if _, ok := h.locals["m"]; ok {
 				setRef("second")(h, args)
 				return
@@ -106,8 +90,6 @@ func TestVMRefSetterSurvivesLocalsWriteBack(t *testing.T) {
 	}
 }
 
-// An uninitialised target is the case that always worked: the snapshot does
-// not hold it; nothing overwrites it. It must keep working.
 func TestVMRefSetterWritesFreshLocal(t *testing.T) {
 	t.Parallel()
 	echoed := runRefProgram(t, `<?php
@@ -122,7 +104,6 @@ func TestVMRefSetterWritesFreshLocal(t *testing.T) {
 	}
 }
 
-// The marks cover one call; a later call's scope write still takes effect.
 func TestVMRefMarksDoNotOutliveTheCall(t *testing.T) {
 	t.Parallel()
 	echoed := runRefProgram(t, `<?php
@@ -139,9 +120,6 @@ func TestVMRefMarksDoNotOutliveTheCall(t *testing.T) {
 	}
 }
 
-// A by-reference call inside a user function marks that function's frame. The
-// caller's variable of the same name is a different slot in a different frame;
-// its write-back must still reach the caller.
 func TestVMRefMarksArePerFrame(t *testing.T) {
 	t.Parallel()
 	echoed := runRefProgram(t, `<?php
@@ -164,8 +142,6 @@ func TestVMRefMarksArePerFrame(t *testing.T) {
 	}
 }
 
-// memoryTestHost is a Host that also accounts memory. A type assertion finds
-// the capability and implementing four methods is the whole opt-in.
 type memoryTestHost struct {
 	semanticHost
 	interval int
@@ -185,8 +161,6 @@ func (h *memoryTestHost) PushLiveWalker(walk func(yield func(any))) {
 
 func (h *memoryTestHost) PopLiveWalker() { h.popped++ }
 
-// CheckMemory walks the live values while the run holds them, in the only
-// window where the walker is valid. The state goes back to the pool once Run returns.
 func (h *memoryTestHost) CheckMemory() error {
 	h.checks++
 	if h.walk != nil {
@@ -195,12 +169,6 @@ func (h *memoryTestHost) CheckMemory() error {
 	return nil
 }
 
-// TestMemoryHost covers the accounting hook the VM calls on a host that limits
-// memory. The VM reads the interval once per run. It sets how often
-// CheckMemory runs; the walker stays registered for the length of the run and
-// comes off on the way out and nothing walks the pooled state it closes over
-// past its release. The walk reaches the frame's initialised locals, where a
-// script's values are.
 func TestMemoryHost(t *testing.T) {
 	t.Parallel()
 	host := &memoryTestHost{interval: 8}
@@ -225,8 +193,6 @@ func TestMemoryHost(t *testing.T) {
 		t.Errorf("the walk visited %d values and none was the script's local", len(host.seen))
 	}
 
-	// A zero interval turns the checks off. The walker is still registered; a
-	// host that only answers usage queries keeps seeing VM state.
 	quiet := &memoryTestHost{}
 	runHost(t, quiet, `<?php $marker = "retained"; for ($i = 0; $i < 60; $i = $i + 1) { $marker = "retained"; }`)
 	if quiet.checks != 0 {
@@ -237,7 +203,6 @@ func TestMemoryHost(t *testing.T) {
 	}
 }
 
-// deadlineTestHost is a Host that also answers for the execution deadline.
 type deadlineTestHost struct {
 	semanticHost
 	checks int
@@ -248,7 +213,6 @@ func (h *deadlineTestHost) CheckDeadline() error {
 	return nil
 }
 
-// TestDeadlineHost covers the deadline hook, a constant in the engine: set_time_limit works mid-run.
 func TestDeadlineHost(t *testing.T) {
 	t.Parallel()
 	long := &deadlineTestHost{}
@@ -261,8 +225,6 @@ func TestDeadlineHost(t *testing.T) {
 		t.Errorf("echoed = %v, want the loop to have run to the end", long.echoed)
 	}
 
-	// A program shorter than the check interval is never asked; a small script
-	// pays nothing for the capability.
 	short := &deadlineTestHost{}
 	runHost(t, short, `<?php echo "hi";`)
 	if short.checks != 0 {

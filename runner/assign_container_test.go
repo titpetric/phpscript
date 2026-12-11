@@ -7,9 +7,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestContainerVivifiesEachLevelOnce covers the levels an index assignment
-// creates: a key or a receiver that runs script code runs once per level,
-// where php counts one, and the created array goes back where it belongs.
 func TestContainerVivifiesEachLevelOnce(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
@@ -34,7 +31,6 @@ echo $tree["l1"]["l2"], $tree["l1"]["l3"], "|", $bag->rows["k"], $bag->rows["j"]
 	if err := r.Run(program); err != nil {
 		t.Fatalf("run: %v", err)
 	}
-	// Six calls: two keys per $tree statement, one receiver per f() statement.
 	if want := "leafsecond|12|6"; out.String() != want {
 		t.Errorf("output = %q, want %q", out.String(), want)
 	}

@@ -8,8 +8,6 @@ import (
 	"github.com/titpetric/phpscript/stdlib/go/gobind"
 )
 
-// TestLinkedPackages covers the list itself: sorted for reading, free of the
-// trees no binding reaches, a copy the caller cannot write through.
 func TestLinkedPackages(t *testing.T) {
 	t.Parallel()
 	list := gobind.LinkedPackages()

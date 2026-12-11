@@ -7,9 +7,6 @@ import (
 	"github.com/titpetric/phpscript/internal/phpval"
 )
 
-// TestOverflowAddInt covers the overflow detection the float fallback reads. A
-// sum that leaves the int64 range reports false plus a zero; a caller never
-// sees a wrapped negative it must tell apart from a real one.
 func TestOverflowAddInt(t *testing.T) {
 	t.Parallel()
 	for _, tt := range []struct {
@@ -36,8 +33,6 @@ func TestOverflowAddInt(t *testing.T) {
 	}
 }
 
-// TestOverflowSubInt covers the borrow detection. Subtracting a negative is
-// the direction that overflows upward and the cases cover both signs of y.
 func TestOverflowSubInt(t *testing.T) {
 	t.Parallel()
 	for _, tt := range []struct {
@@ -64,9 +59,6 @@ func TestOverflowSubInt(t *testing.T) {
 	}
 }
 
-// TestOverflowMulInt covers the division check and the single case it misses:
-// MinInt64 * -1 divides back cleanly and still has no int64 form,
-// because the range holds no positive counterpart to MinInt64.
 func TestOverflowMulInt(t *testing.T) {
 	t.Parallel()
 	for _, tt := range []struct {
@@ -95,9 +87,6 @@ func TestOverflowMulInt(t *testing.T) {
 	}
 }
 
-// TestAddInt covers PHP's + for int operands. php 8.5 prints
-// float(9.223372036854776E+18) for PHP_INT_MAX + 1; a sum that leaves the range
-// changes type, and the Go wrap never reaches a script.
 func TestAddInt(t *testing.T) {
 	t.Parallel()
 	for _, tt := range []struct {
@@ -119,7 +108,6 @@ func TestAddInt(t *testing.T) {
 	}
 }
 
-// TestSubInt covers PHP's - on ints: PHP_INT_MIN - 1 prints a float.
 func TestSubInt(t *testing.T) {
 	t.Parallel()
 	for _, tt := range []struct {
@@ -140,9 +128,6 @@ func TestSubInt(t *testing.T) {
 	}
 }
 
-// TestMulInt covers PHP's * for int operands. php 8.5 prints
-// float(1.8446744073709552E+19) for PHP_INT_MAX * 2 and
-// float(9.223372036854776E+18) for PHP_INT_MIN * -1.
 func TestMulInt(t *testing.T) {
 	t.Parallel()
 	for _, tt := range []struct {
@@ -163,14 +148,6 @@ func TestMulInt(t *testing.T) {
 	}
 }
 
-// TestDivInt covers PHP's / for int operands, where the operator is true
-// division, not integer division: php 8.5 prints float(3.5) for the division
-// 7/2, and int(3) for the division 6/2; an even division keeps the int type, an uneven one
-// changes it.
-//
-// Division by zero returns int 0 here; no caller reads it: both engines
-// raise DivisionByZeroError, the class php 8.5 throws, before they reach the
-// arithmetic.
 func TestDivInt(t *testing.T) {
 	t.Parallel()
 	for _, tt := range []struct {
@@ -193,12 +170,6 @@ func TestDivInt(t *testing.T) {
 	}
 }
 
-// TestModInt covers PHP's %, which takes the sign of the left operand: php 8.5
-// prints int(-1) for the sum -7%3 and int(1) for the sum 7%-3. Go's % follows the same rule;
-// the operator passes through.
-//
-// Modulo by zero returns int 0 on the terms DivInt states: the operator
-// raises DivisionByZeroError, as php 8.5 does, before reaching this code.
 func TestModInt(t *testing.T) {
 	t.Parallel()
 	for _, tt := range []struct {

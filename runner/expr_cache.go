@@ -27,7 +27,6 @@ type compiledExpr struct {
 	closureSlots map[string]int
 }
 
-// newDirectCompiledExpr adapts a compiled expression to the lists Eval iterates.
 func newDirectCompiledExpr(dc *expr.Compiled) *compiledExpr {
 	n := len(dc.Vars)
 	buf := make([]string, 2*n)
@@ -147,9 +146,7 @@ func (c *ExprCache) Len() int {
 	return len(c.byExpr)
 }
 
-// EnsureFlat compiles p into the flat-program table when the table lacks it
-// and reports the compile verdict, the write-through form of the check
-// flatstack.Supports makes: a caller gating a run on the compiler pays one.
+// EnsureFlat compiles p into the flat-program table when the table lacks it and reports the compile verdict, the write-through form of the check flatstack.Supports makes: a caller gating a run on the compiler pays one.
 func (c *ExprCache) EnsureFlat(p *model.Program) error {
 	if _, ok := c.getFlat(p); ok {
 		return nil

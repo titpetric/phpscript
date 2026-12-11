@@ -12,8 +12,7 @@ import (
 // here reads the captured text. stdlib/ps/compat builds PHP's ob_* family on
 // top. It pushes the buffers a script reads back.
 
-// PushOutput redirects script output to w until the matching PopOutput. Pushes
-// nest: the innermost writer receives the output.
+// PushOutput redirects script output to w until the matching PopOutput. Pushes nest: the innermost writer receives the output.
 func (rt *Runtime) PushOutput(w io.Writer) {
 	if w == nil {
 		// Every push has to leave something to pop. Dropping the level instead
@@ -25,7 +24,6 @@ func (rt *Runtime) PushOutput(w io.Writer) {
 }
 
 // PopOutput ends the innermost redirection, reporting whether one is active.
-// Output resumes going to the enclosing writer.
 func (rt *Runtime) PopOutput() bool {
 	if len(rt.outStack) == 0 {
 		return false
@@ -37,7 +35,6 @@ func (rt *Runtime) PopOutput() bool {
 // OutputDepth reports how many redirections are active.
 func (rt *Runtime) OutputDepth() int { return len(rt.outStack) }
 
-// releaseOutput drops every redirection and keeps the array for the next request.
 func (rt *Runtime) releaseOutput() {
 	clear(rt.outStack)
 	rt.outStack = rt.outStack[:0]

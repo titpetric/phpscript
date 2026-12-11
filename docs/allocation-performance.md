@@ -8,7 +8,7 @@ This document states the guideline and its reasoning, with a checklist of every 
 
 ## The measured baseline
 
-All numbers from `tests/bindings_test.go` on an Intel N150, Go 1.27. The "call" benchmarks drive the real reflection return path (`runner.invokeAny` -> `runner.firstReturn`) and the floor the table reports is `reflect.Value.Call` itself. That floor applies only to signatures outside the `invokeFast` type switch (`runner/helpers.go`), which covers the shapes a runtime survey finds the stdlib registers most - `func(string) any`, `func(string) bool`, `func(string) int64` and including the trim/sprintf variadic families. A covered shape dispatches directly, paying no reflect allocations.
+All numbers from the binding benchmarks on an Intel N150, Go 1.27. The "call" benchmarks drive the real reflection return path (`runner.invokeAny` -> `runner.firstReturn`) and the floor the table reports is `reflect.Value.Call` itself. That floor applies only to signatures outside the `invokeFast` type switch, which covers the shapes a runtime survey finds the stdlib registers most - `func(string) any`, `func(string) bool`, `func(string) int64` and including the trim/sprintf variadic families. A covered shape dispatches directly, paying no reflect allocations.
 
 The switch matches a whole signature and **adding an error return moves a binding off the fast path** unless the switch lists the error-returning spelling too. That change is invisible at the call site. No test fails for it: `sprintf` declares `func(string, ...any) (string, error)` since it stopped handing its arguments to `fmt`. A spelling the switch does not list dispatches through `reflect.Value.Call`. A change to a registered function's arity is a change to its dispatch path, which `BenchmarkDispatchSprintf` against `BenchmarkDispatchBaseline` prices.
 
@@ -79,7 +79,7 @@ rt.RegisterFunc("explode", func(delim, s string) *model.Array {
 
 Every remaining case (projections, listings, query results, regex captures) is a read-only collection the script walks once.
 
-**5. Take arguments as `any`.** A collection reaches a binding in two shapes: the `*model.Array` the interpreter builds for an array literal, and the Go slice or map another binding returned. `coerceArg` (`runner/invoke.go`) converts neither shape into the other. Any parameter typed `*model.Array` answers a `TypeError` for the `[]string` a script passed from `array_keys`, while one typed `[]string` answers a `TypeError` for the array literal. Read arguments through `modelutil.RangeValues` / `modelutil.LenValues` / `modelutil.IsCollection` (`modelutil/collection.go`), which handle `*Array`, slices and maps with typed fast paths. `modelutil.Keys`, `modelutil.Values`, `modelutil.Map` and `modelutil.Typed[T]` are the same read collected into a slice or a map, for a binding whose body needs the whole collection in hand.
+**5. Take arguments as `any`.** A collection reaches a binding in two shapes: the `*model.Array` the interpreter builds for an array literal, and the Go slice or map another binding returned. `coerceArg` converts neither shape into the other. Any parameter typed `*model.Array` answers a `TypeError` for the `[]string` a script passed from `array_keys`, while one typed `[]string` answers a `TypeError` for the array literal. Read arguments through `modelutil.RangeValues` / `modelutil.LenValues` / `modelutil.IsCollection`, which handle `*Array`, slices and maps with typed fast paths. `modelutil.Keys`, `modelutil.Values`, `modelutil.Map` and `modelutil.Typed[T]` are the same read collected into a slice or a map, for a binding whose body needs the whole collection in hand.
 
 A narrowing inside the binding is the same mistake one line later. `value.(*model.Array)` answers for the array a literal wrote and takes the other path, silently, for the map another binding returned: `setcookie` read an options bag as the positional argument list, `password_hash` refused the call outright, `strtr` returned the subject unreplaced, and `get_object_vars` and `property_exists` answered for an interpreted object and for no Go value. A narrowing needs one of four reasons the code states: a type switch with a case for the native shape, a call that reads every shape anyway, a capability a Go-native value has not got (`Append`, `Set`, `Clear`, `Int64List`: a slice behind an interface cannot grow, and `arrayTarget` holds the four mutators to the single type that can), and an error that refuses the value loudly.
 
@@ -87,7 +87,7 @@ A narrowing inside the binding is the same mistake one line later. `value.(*mode
 
 **6. Presize everything.** `model.NewArraySize(n)`, `make([]any, 0, n)`, `make(map[string]any, n)`. A five-element `*model.Array` built by `Append` grows its key slice 1->2->4->8: four allocations before any data. Map size hints are hints, not capacity, but they still avoid the rehash-and-copy cycle.
 
-**7. Hoist per-call setup to package scope.** The binding closure must not construct anything built from constants (a `strings.Replacer`, a compiled `regexp`, a lookup table). The regex shims already cache compiled patterns (`regexpCache`), and `htmlspecialchars` runs one package-level `strings.Replacer` (`stdlib/ps/core/strings.go`), built once.
+**7. Hoist per-call setup to package scope.** The binding closure must not construct anything built from constants (a `strings.Replacer`, a compiled `regexp`, a lookup table). The regex shims already cache compiled patterns (`regexpCache`), and `htmlspecialchars` runs one package-level `strings.Replacer`, built once.
 
 ## Why the numbers look like this
 
@@ -197,7 +197,7 @@ The compile path took the same exit: `runner/expr/direct.go::CompileExpr` walks 
 
 ## How to measure
 
-`tests/bindings.go` defines one binding per return shape, and `tests/bindings_test.go` asserts the semantics and benchmarks the cost at three levels:
+The binding benchmarks define one binding per return shape, assert the semantics and measure the cost at three levels:
 
 ```sh
 go test ./tests/ -run TestBinding -count=1
@@ -210,7 +210,7 @@ When changing a shape, keep the old implementation as a second binding (`bind_ex
 
 ## TODO: binding audit
 
-Every registered function and class, its return shape, and whether that shape is optimal. Regenerate the function list with `go run ./scripts/list-apis`, and discover Go signatures with `go doc -short -u ./stdlib` (see also `go doc ./stdlib/ps/database.Database`).
+Every registered function and class, its return shape, and whether that shape is optimal. Regenerate the function list with `go run ./scripts/list-apis`, and discover Go signatures with `go doc -short -u ./stdlib`.
 
 Legend: **OK**: optimal, no change needed. **OK (by design)**: allocates, but the allocation buys required semantics. **TODO**: a real improvement is available.
 

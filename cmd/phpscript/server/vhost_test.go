@@ -10,9 +10,6 @@ import (
 	"github.com/titpetric/phpscript/internal/flags"
 )
 
-// TestVirtualHostRejectsARootOnTheCommandLine pins that the roots come from the
-// configuration once the file declares virtual hosts: an argument naming one
-// more root has no site to belong to.
 func TestVirtualHostRejectsARootOnTheCommandLine(t *testing.T) {
 	appConfig := config.NewTestConfig()
 	appConfig.VirtualHost = []config.VirtualHost{

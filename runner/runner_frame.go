@@ -11,7 +11,6 @@ import (
 // parameter binding they share and the deferred and shutdown callbacks that
 // unwind a frame and a program.
 
-// invokeFunc runs a user-defined function in a fresh scope.
 func (rt *Runtime) invokeFunc(decl *model.FuncDecl, args []any) (any, error) {
 	scope := rt.acquireScope()
 	defer rt.releaseScope(scope)
@@ -28,7 +27,6 @@ func (rt *Runtime) invokeFunc(decl *model.FuncDecl, args []any) (any, error) {
 	return val, combineErrors(runErr, rt.runDeferred(scope, 0))
 }
 
-// invokeMethod runs a method with $this bound to obj in a fresh scope.
 func (rt *Runtime) invokeMethod(obj *model.Object, decl *model.FuncDecl, args []any, caller *Scope) (any, error) {
 	scope := rt.acquireScope()
 	defer rt.releaseScope(scope)
@@ -79,7 +77,6 @@ type closureEnv struct {
 	statics map[*model.StaticVar]map[string]any
 }
 
-// captureClosureEnv snapshots scope for a closure declared in it.
 func captureClosureEnv(cl *model.Closure, scope *Scope) closureEnv {
 	env := closureEnv{statics: map[*model.StaticVar]map[string]any{}}
 	env.filename, _ = scope.Get("__FILE__")
@@ -102,7 +99,6 @@ func captureClosureEnv(cl *model.Closure, scope *Scope) closureEnv {
 	return env
 }
 
-// invokeClosure runs a closure in a fresh scope seeded with its captures.
 func (rt *Runtime) invokeClosure(cl *model.Closure, args []any, env closureEnv) (any, error) {
 	scope := rt.newScope()
 	rt.pushFrame(scope)
@@ -132,7 +128,6 @@ func (rt *Runtime) invokeClosure(cl *model.Closure, args []any, env closureEnv) 
 	return val, combineErrors(runErr, rt.runDeferred(scope, 0))
 }
 
-// runDeferred invokes callbacks registered since mark in last-in, first-out order, each once.
 func (rt *Runtime) runDeferred(scope *Scope, mark int) error {
 	var errs []error
 	for len(scope.deferred) > mark {
@@ -168,7 +163,6 @@ func (rt *Runtime) runShutdown() error {
 	return combineErrors(errs...)
 }
 
-// combineErrors returns a single error unchanged and joins more than one.
 func combineErrors(errs ...error) error {
 	nonNil := errs[:0]
 	for _, err := range errs {
@@ -186,7 +180,6 @@ func combineErrors(errs ...error) error {
 	}
 }
 
-// bindParams binds positional args to parameters, applying defaults and collecting a variadic tail.
 func (rt *Runtime) bindParams(decl *model.FuncDecl, args []any, scope *Scope) error {
 	for i, p := range decl.Params {
 		if p.Variadic {

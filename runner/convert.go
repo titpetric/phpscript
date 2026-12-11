@@ -14,7 +14,6 @@ import (
 // Value coercion mirrors PHP's loose typing where the runner needs a concrete
 // Go type (string output, truthiness for conditionals, integer indices).
 
-// phpString renders v for string contexts, deferring to phpval except exceptions.
 func phpString(v any) string {
 	switch x := v.(type) {
 	case string:
@@ -31,7 +30,6 @@ func phpString(v any) string {
 	return phpval.String(v)
 }
 
-// phpTruthy implements PHP's notion of truthiness for if/while/ternary.
 func phpTruthy(v any) bool {
 	switch x := v.(type) {
 	case nil:
@@ -69,7 +67,6 @@ func phpTruthy(v any) bool {
 	}
 }
 
-// toInt coerces a value to int64 for use as an array/slice index.
 func toInt(v any) int64 {
 	switch x := v.(type) {
 	case int:
@@ -96,7 +93,6 @@ func toInt(v any) int64 {
 	}
 }
 
-// namedScalarInt reads a named Go scalar as the integer PHP sees, or zero.
 func namedScalarInt(v any) int64 {
 	rv := reflect.ValueOf(v)
 	switch rv.Kind() {
@@ -110,7 +106,6 @@ func namedScalarInt(v any) int64 {
 	return 0
 }
 
-// numericPrefix returns s's longest leading PHP number and its float syntax.
 func numericPrefix(s string) (prefix string, isFloat bool) {
 	i := 0
 	for i < len(s) && (s[i] == ' ' || s[i] == '\t' || s[i] == '\n' || s[i] == '\r' || s[i] == '\v' || s[i] == '\f') {
@@ -157,7 +152,6 @@ func numericPrefix(s string) (prefix string, isFloat bool) {
 	return s[start:end], isFloat
 }
 
-// stringToInt coerces s to int64, truncating float syntax and saturating out-of-range values.
 func stringToInt(s string) int64 {
 	prefix, isFloat := numericPrefix(s)
 	if prefix == "" {
@@ -177,7 +171,6 @@ func stringToInt(s string) int64 {
 	return int64(f)
 }
 
-// helperCast implements PHP's (bool), (int), (float), (string) and (array) casts.
 func helperCast(typ string, v any) any {
 	switch typ {
 	case "bool", "boolean":
@@ -230,7 +223,6 @@ func helperCast(typ string, v any) any {
 	}
 }
 
-// helperToObject implements the (object) cast, returning an object unchanged without copying.
 func helperToObject(v any) any {
 	switch {
 	case v == nil:
@@ -252,7 +244,6 @@ func helperToObject(v any) any {
 	return obj
 }
 
-// isObjectValue reports an object or host struct, after the collection test.
 func isObjectValue(v any) bool {
 	if _, ok := v.(*model.Object); ok {
 		return true
@@ -268,7 +259,6 @@ func isObjectValue(v any) bool {
 	return false
 }
 
-// toFloat coerces a value to float64.
 func toFloat(v any) float64 {
 	switch x := v.(type) {
 	case int:
@@ -299,8 +289,6 @@ func toFloat(v any) float64 {
 	}
 }
 
-// normalizeKey converts an array key to PHP's int or string through phpval.Key.
 func normalizeKey(k any) any { return phpval.Key(k) }
 
-// keyString spells an array key as a model.Keyed string name.
 func keyString(k any) string { return phpval.String(phpval.Key(k)) }

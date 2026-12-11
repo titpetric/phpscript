@@ -9,7 +9,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// directTestWriter answers Write and WriteString, a test double for the typed bridge.
 type directTestWriter struct {
 	strings.Builder
 	stringWrites int
@@ -20,9 +19,6 @@ func (w *directTestWriter) WriteString(s string) (int, error) {
 	return w.Builder.WriteString(s)
 }
 
-// TestDirectGoMethod covers the typed bridge: it answers exactly as the
-// planned reflect call answers, for the value, the arity error and the
-// fall-through alike.
 func TestDirectGoMethod(t *testing.T) {
 	t.Parallel()
 
@@ -38,7 +34,6 @@ func TestDirectGoMethod(t *testing.T) {
 			t.Errorf("path_value = %q, want the path segment", out)
 		}
 
-		// A missing argument pads to the zero value, as the reflect path pads.
 		out, err = runGlobals(t, map[string]any{"request": request}, `<?php echo $request->path_value();`)
 		if err != nil {
 			t.Fatalf("path_value(): %v", err)
@@ -47,7 +42,6 @@ func TestDirectGoMethod(t *testing.T) {
 			t.Errorf("path_value() = %q, want the empty string", out)
 		}
 
-		// One argument too many is the same ArgumentCountError, named.
 		_, err = runGlobals(t, map[string]any{"request": request}, `<?php $request->path_value("id", "extra");`)
 		if err == nil {
 			t.Fatal("an extra argument raised nothing")
@@ -84,8 +78,6 @@ func TestDirectGoMethod(t *testing.T) {
 			t.Errorf("stringWrites = %d, want the write through io.StringWriter", writer.stringWrites)
 		}
 
-		// An argument the bridge does not cover takes the reflect path: an
-		// int64 converts to no []byte. The TypeError is that path's own.
 		_, err = runGlobals(t, map[string]any{"writer": writer}, `<?php $writer->write(7);`)
 		if err == nil {
 			t.Fatal("write(7) raised nothing")

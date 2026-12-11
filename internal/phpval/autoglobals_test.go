@@ -7,12 +7,8 @@ import (
 	"github.com/titpetric/phpscript/internal/phpval"
 )
 
-// superglobals is the closed set the language defines, in Range's order.
 var superglobals = []string{"_COOKIE", "_ENV", "_FILES", "_GET", "_POST", "_REQUEST", "_SERVER", "_SESSION"}
 
-// TestAutoGlobals_Set covers which names claim a fixed field. The language
-// closes the set. A name outside the set reports false; the caller stores
-// the variable as it stores any other.
 func TestAutoGlobals_Set(t *testing.T) {
 	t.Parallel()
 	for _, name := range superglobals {
@@ -32,9 +28,6 @@ func TestAutoGlobals_Set(t *testing.T) {
 	}
 }
 
-// TestAutoGlobals_Lookup covers the two false answers a read has. A name
-// outside the set is not a superglobal. A name in the set that nothing bound
-// is unset; both let the caller fall through to globals and constants.
 func TestAutoGlobals_Lookup(t *testing.T) {
 	t.Parallel()
 	var globals phpval.AutoGlobals
@@ -55,7 +48,6 @@ func TestAutoGlobals_Lookup(t *testing.T) {
 		t.Errorf("Lookup(_GET) = %#v, want the stored map", value)
 	}
 
-	// A bound superglobal does not bind its neighbours.
 	if _, ok := globals.Lookup("_POST"); ok {
 		t.Error("Lookup(_POST) = true, want only _GET bound")
 	}
@@ -64,10 +56,6 @@ func TestAutoGlobals_Lookup(t *testing.T) {
 	}
 }
 
-// TestAutoGlobals_Range covers the visit order and the skip. Range visits
-// every bound field once, in the order the struct declares the fields. It
-// skips an unset field. A request that bound three superglobals registers
-// three.
 func TestAutoGlobals_Range(t *testing.T) {
 	t.Parallel()
 	var globals phpval.AutoGlobals
@@ -104,9 +92,6 @@ func TestAutoGlobals_Range(t *testing.T) {
 	}
 }
 
-// TestAutoGlobals_RangeVisitsEveryField covers the full set: a request that
-// bound all eight visits all eight, in the declared field order. That order is
-// alphabetical and the expected list is the sorted one.
 func TestAutoGlobals_RangeVisitsEveryField(t *testing.T) {
 	t.Parallel()
 	var globals phpval.AutoGlobals
@@ -134,9 +119,6 @@ func TestAutoGlobals_RangeVisitsEveryField(t *testing.T) {
 	}
 }
 
-// TestAutoGlobals_Reset covers the per-request clear. Every field drops to
-// nil and the next request's Register rebinds from nothing and Lookup never
-// answers a value from the last request.
 func TestAutoGlobals_Reset(t *testing.T) {
 	t.Parallel()
 	var globals phpval.AutoGlobals
@@ -157,8 +139,6 @@ func TestAutoGlobals_Reset(t *testing.T) {
 		t.Errorf("Range after Reset visited %d names, want none", visited)
 	}
 
-	// The value is usable again: Reset writes a zero struct and never a nil
-	// receiver.
 	if !globals.Set("_GET", "again") {
 		t.Error("Set(_GET) after Reset = false")
 	}
@@ -167,10 +147,6 @@ func TestAutoGlobals_Reset(t *testing.T) {
 	}
 }
 
-// TestAutoGlobals_Claims covers the question a lazy binder asks: whether a
-// name belongs to the closed superglobal set at all, bound or not, which
-// Lookup cannot answer: an unset superglobal reads false there; a plain
-// variable does too.
 func TestAutoGlobals_Claims(t *testing.T) {
 	var globals phpval.AutoGlobals
 	for _, name := range []string{"_GET", "_POST", "_COOKIE", "_SERVER", "_ENV", "_REQUEST", "_FILES", "_SESSION"} {

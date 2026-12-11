@@ -92,8 +92,6 @@ func TestRun(t *testing.T) {
 	}
 }
 
-// TestRunLocalRoots covers a sum that already names a local root: the install
-// keeps it in the class map beside the fetched package.
 func TestRunLocalRoots(t *testing.T) {
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
 	body := packTGZ(t, map[string]string{
@@ -144,7 +142,6 @@ func TestRunLocalRoots(t *testing.T) {
 	}
 }
 
-// readReferences loads the testdata case, one reference per line.
 func readReferences(t *testing.T) []string {
 	t.Helper()
 	data, err := os.ReadFile("../../testdata/toolchain/references.txt")
@@ -163,8 +160,6 @@ func readReferences(t *testing.T) []string {
 	return refs
 }
 
-// TestRunGit covers both hosts and both reference shapes end to end. It
-// reaches the remotes only when the environment names them.
 func TestRunGit(t *testing.T) {
 	if os.Getenv("PHPScript_TEST_TOOLCHAIN") == "" {
 		t.Skip("set PHPScript_TEST_TOOLCHAIN=1 to reach the remotes")

@@ -13,11 +13,6 @@ import (
 	"github.com/titpetric/phpscript/internal/flags"
 )
 
-// TestNewCommand covers the constructor's captured state. The configuration
-// arrives as a pointer; one signature covers all nine commands. This one
-// reads the value; a nil pointer must resolve to the zero configuration
-// before the Run closure captures it. Flags come from the shared set: a run takes a
-// script path plus the shared flags.
 func TestNewCommand(t *testing.T) {
 	t.Parallel()
 	command := pkg.NewCommand(nil, &flags.Options{})
@@ -36,9 +31,6 @@ func TestNewCommand(t *testing.T) {
 	}
 }
 
-// TestRun covers one generation of the loop: Run reads the script, builds the
-// runtime around the program, and writes output to os.Stdout. The run returns
-// once the script ends. No SIGHUP arrived; no reload is pending.
 func TestRun(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "hello.php"), []byte("<?php echo \"from the script\\n\";\n"), 0o644); err != nil {

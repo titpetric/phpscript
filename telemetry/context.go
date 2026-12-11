@@ -29,10 +29,7 @@ func WithSpanLine(ctx context.Context, line int) context.Context {
 	return context.WithValue(ctx, spanLineKey{}, line)
 }
 
-// SourceValue answers the two span-source keys from location fields a foreign
-// context value type holds; a host folds the file and the line into a single
-// allocation beside its other keys. A false sends the caller down its parent
-// chain, matching WithSpanFilename and WithSpanLine declining an empty value.
+// SourceValue answers the two span-source keys from location fields a foreign context value type holds; a host folds the file and the line into a single allocation beside its other keys. A false sends the caller down its parent chain, matching WithSpanFilename and WithSpanLine declining an empty value.
 func SourceValue(key any, filename string, line int) (any, bool) {
 	switch key.(type) {
 	case spanFilenameKey:
@@ -47,15 +44,13 @@ func SourceValue(key any, filename string, line int) (any, bool) {
 	return nil, false
 }
 
-// SpanSource returns the source location ctx holds. Both results are zero
-// when no PHP frame published one.
+// SpanSource returns the source location ctx holds. Both results are zero when no PHP frame published one.
 func SpanSource(ctx context.Context) (string, int) {
 	filename, _ := ctx.Value(spanFilenameKey{}).(string)
 	line, _ := ctx.Value(spanLineKey{}).(int)
 	return filename, line
 }
 
-// withSource records ctx's source location on span, answering a nil span unchanged.
 func withSource(ctx context.Context, span *Span) *Span {
 	if span == nil {
 		return nil

@@ -7,14 +7,11 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// runGlobals runs src on a runtime holding the named Go values and answers
-// what it printed.
 func runGlobals(t *testing.T, globals map[string]any, src string) (string, error) {
 	t.Helper()
 	return runGlobalsWith(t, globals, nil, src)
 }
 
-// runGlobalsWith runs src after setup installs the runtime's bindings.
 func runGlobalsWith(t *testing.T, globals map[string]any, setup func(*rt.Runtime), src string) (string, error) {
 	t.Helper()
 	var out strings.Builder
@@ -33,8 +30,6 @@ func runGlobalsWith(t *testing.T, globals map[string]any, setup func(*rt.Runtime
 	return out.String(), err
 }
 
-// TestAssignGo covers the writes a script makes into a binding's native Go
-// values: map keys, slice elements, struct fields, and the `unset` form.
 func TestAssignGo(t *testing.T) {
 	t.Parallel()
 
@@ -83,8 +78,6 @@ func TestAssignGo(t *testing.T) {
 			t.Error("the map still holds the deleted key")
 		}
 
-		// A slice cannot hold a hole and the runtime renumbers the rest for
-		// the variable it reads from. The host's slice keeps its entries.
 		out, err := runGlobals(t, map[string]any{"names": []string{"a", "b", "c"}},
 			`<?php unset($names[1]); echo $names[0], $names[1];`)
 		if err != nil {
@@ -117,7 +110,6 @@ func TestAssignGo(t *testing.T) {
 			t.Errorf("the field holds %q, want the written value", rec.Value)
 		}
 
-		// The snake_case spelling resolves the idiomatic Go name.
 		if _, err := runGlobals(t, map[string]any{"rec": rec}, `<?php $rec->is_readonly = true;`); err != nil {
 			t.Fatalf("the folded spelling failed: %v", err)
 		}

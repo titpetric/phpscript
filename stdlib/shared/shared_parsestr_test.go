@@ -10,8 +10,6 @@ import (
 	"github.com/titpetric/phpscript/stdlib/shared"
 )
 
-// TestParseStr pins the decoder against php's own output: every want comes off
-// `parse_str($in, $o); var_export($o);` under php 8, then flattened.
 func TestParseStr(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -139,8 +137,6 @@ func TestParseStr(t *testing.T) {
 	}
 }
 
-// The parse drops a variable nested past the limit whole, and truncates
-// nothing. php warns and drops it too.
 func TestParseStrNestingLimit(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -166,7 +162,6 @@ func TestParseStrNestingLimit(t *testing.T) {
 	}
 }
 
-// The parse drops pairs past the limit and keeps earlier ones.
 func TestParseStrVarLimit(t *testing.T) {
 	t.Parallel()
 	var b strings.Builder
@@ -184,9 +179,6 @@ func TestParseStrVarLimit(t *testing.T) {
 	}
 }
 
-// flatten renders a decoded array as sorted, space-separated `path=value`; a
-// test states its expectation on a single line. Nested paths join with a dot; no
-// test uses a dot inside a key.
 func flatten(arr *model.Array) string {
 	var entries []string
 	var walk func(prefix string, a *model.Array)

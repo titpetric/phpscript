@@ -8,9 +8,6 @@ import (
 	"github.com/titpetric/phpscript/model"
 )
 
-// TestStrings covers the string context implode and str_replace read a
-// collection in. Each element converts the way `(string)$v` does. php 8.5 prints
-// "1,1,,2.5" for implode(",", ["1", true, null, 2.5]).
 func TestStrings(t *testing.T) {
 	t.Parallel()
 	for _, tt := range []struct {
@@ -46,9 +43,6 @@ func TestStrings(t *testing.T) {
 	}
 }
 
-// TestStringsRefusesObject covers the element without a string form. php 8.5
-// raises Error with the wording want pins below. Strings reports the same
-// wording; nothing invents a spelling for an object inside implode.
 func TestStringsRefusesObject(t *testing.T) {
 	t.Parallel()
 	object := model.NewObject(&model.Class{Name: "C"})
@@ -71,9 +65,6 @@ func TestStringsRefusesObject(t *testing.T) {
 	}
 }
 
-// TestValues covers the order a collection reads back in and the case that
-// copies no value. A []any is the storage the caller already holds; Values
-// passes the storage through. Callers that write to the result copy first.
 func TestValues(t *testing.T) {
 	t.Parallel()
 	for _, tt := range []struct {
@@ -100,8 +91,6 @@ func TestValues(t *testing.T) {
 		})
 	}
 
-	// Values returns a []any as the same backing array and a caller reading it
-	// sees the collection and no copy of it.
 	source := []any{int64(1), int64(2)}
 	returned := phpval.Values(source)
 	source[0] = int64(9)

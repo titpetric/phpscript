@@ -18,11 +18,6 @@ func mustParse(t *testing.T, src string) *model.Program {
 	return prog
 }
 
-// TestParseFile covers the filename's role. php resolves __FILE__,
-// __DIR__ and __LINE__ at compile time; this parser does the same: each
-// becomes a literal in the AST. No engine writes them into a scope per frame
-// or reads them back per statement. The name is the path a script sees,
-// spelled by the runtime, never by the host.
 func TestParseFile(t *testing.T) {
 	t.Parallel()
 	program, err := parser.ParseFile("app/pages/index.php", "<?php\necho __FILE__;\necho __DIR__;\necho __LINE__;")
@@ -47,7 +42,6 @@ func TestParseFile(t *testing.T) {
 		}
 	}
 
-	// Parse is ParseFile with no name; unnamed source keeps __FILE__ unresolved.
 	unnamed := mustParse(t, "<?php echo __FILE__;")
 	if _, resolved := unnamed.Stmts[0].(*model.Echo).Args[0].(*model.Lit); resolved {
 		t.Error("__FILE__ resolved to a literal for a source compiled without a name")
@@ -127,9 +121,6 @@ func TestParsePostfixChain(t *testing.T) {
 	}
 }
 
-// TestParseNodesAreDistinct guards the chunked node allocation: every AST node
-// must keep a distinct address, because runner.compileExpr caches compiled
-// expressions in a map keyed by model.Expr pointer identity.
 func TestParseNodesAreDistinct(t *testing.T) {
 	t.Parallel()
 	prog := mustParse(t, `<?php
@@ -298,8 +289,6 @@ func TestParseClassModifiers(t *testing.T) {
 	}
 }
 
-// A namespaced file may only declare symbols. A modifier the parser does not
-// recognise surfaces as a rejected file. The parser drops no keyword.
 func TestParseClassModifiersInNamespace(t *testing.T) {
 	t.Parallel()
 	prog := mustParse(t, "<?php\nnamespace App;\nfinal readonly class Thing {}\n")
@@ -327,8 +316,6 @@ func TestParseClassModifiersRejected(t *testing.T) {
 	}
 }
 
-// `readonly` is not a reserved word in PHP; it reads as a modifier only when
-// a class declaration follows it.
 func TestParseReadonlyAsCallable(t *testing.T) {
 	t.Parallel()
 	prog := mustParse(t, `<?php readonly(3);`)
@@ -338,8 +325,6 @@ func TestParseReadonlyAsCallable(t *testing.T) {
 	}
 }
 
-// The parser records `extends` and `implements` on the AST; neither confers
-// inheritance. Keeping the names is the parser's whole job here.
 func TestParseClassHeritage(t *testing.T) {
 	t.Parallel()
 	prog := mustParse(t, "<?php\nnamespace App;\n\nuse Vendor\\Framework\\TestCase;\n\nfinal class Suite extends TestCase implements \\Countable, Local {}\n")
@@ -383,9 +368,6 @@ func TestParseClassHeritageRejected(t *testing.T) {
 	}
 }
 
-// An interface body holds method signatures without a body, class constants,
-// and the `static` spelling of a signature. The parser resolves those names as
-// it resolves a class name, with a namespace and `use` alias both applying.
 func TestParseInterface(t *testing.T) {
 	t.Parallel()
 	src := "<?php\nnamespace App;\n\nuse Vendor\\Reader;\n\n" +
@@ -430,8 +412,6 @@ func TestParseInterface(t *testing.T) {
 	}
 }
 
-// PHP rejects a body, a property and `abstract` in an interface. The parser
-// rejects the same forms, because it can print back only the form it holds.
 func TestParseInterfaceRejected(t *testing.T) {
 	t.Parallel()
 	cases := map[string]string{
@@ -446,9 +426,6 @@ func TestParseInterfaceRejected(t *testing.T) {
 	}
 }
 
-// The restriction on a namespaced file is a decision. The message must state
-// the reason and the way out, and point at the offending statement, not at
-// whatever follows it.
 func TestParseNamespacedStatementRejected(t *testing.T) {
 	t.Parallel()
 	_, err := parser.Parse("<?php\nnamespace App;\n\nclass Thing {}\n\necho \"hi\";\n")
@@ -467,7 +444,6 @@ func TestParseNamespacedStatementRejected(t *testing.T) {
 	}
 }
 
-// `use` and `declare` are preamble, not code, even in a namespaced file.
 func TestParseNamespacedPreambleAllowed(t *testing.T) {
 	t.Parallel()
 	src := "<?php\ndeclare(strict_types=1);\n\nnamespace App;\n\nuse Vendor\\Thing;\n\nfunction f() {\n\techo \"hi\";\n}\n"
@@ -476,9 +452,6 @@ func TestParseNamespacedPreambleAllowed(t *testing.T) {
 	}
 }
 
-// exprShape renders an expression fully parenthesised. A precedence test
-// reads as the tree the parser built, not as a chain of type
-// assertions.
 func exprShape(e model.Expr) string {
 	switch n := e.(type) {
 	case *model.Binary:
@@ -499,10 +472,6 @@ func exprShape(e model.Expr) string {
 	}
 }
 
-// TestParseBitwisePrecedence pins where PHP 8's precedence table puts the
-// bitwise operators: `| ^ &` are looser than any comparison and tighter than
-// `&&`, and `<< >>` are tighter than `.` and looser than `+ -`. Every
-// expectation matches the php binary's evaluation of the same source.
 func TestParseBitwisePrecedence(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -542,10 +511,6 @@ func TestParseBitwisePrecedence(t *testing.T) {
 	}
 }
 
-// The parser reads the by-reference marker in front of a variable alone.
-// No rule swallows the binary `&` of `echo 6 & 3` and prints 6. The marker
-// appears in front of a variable and nowhere else, and nothing consumes an
-// operator silently.
 func TestParseAmpersandIsNotSwallowed(t *testing.T) {
 	t.Parallel()
 	prog := mustParse(t, `<?php echo 6 & 3;`)
@@ -567,8 +532,6 @@ func TestParseAmpersandIsNotSwallowed(t *testing.T) {
 	}
 }
 
-// A reference marker still parses where PHP allows one: in front of a
-// variable, the position every by-reference construct puts it in.
 func TestParseReferenceMarkerBeforeVariable(t *testing.T) {
 	t.Parallel()
 	for _, src := range []string{
@@ -583,9 +546,6 @@ func TestParseReferenceMarkerBeforeVariable(t *testing.T) {
 	}
 }
 
-// The parser cuts `$a = $b = array()` into a single assignment per name; each
-// name gets a distinct array, the same thing PHP's copy-on-assignment amounts
-// to for a literal. The names come out right to left, the order PHP runs them in.
 func TestParseSplitsChainedArrayLiteral(t *testing.T) {
 	t.Parallel()
 	prog := mustParse(t, "<?php\n$a = $b = $c = array(1);\n")
@@ -609,8 +569,6 @@ func TestParseSplitsChainedArrayLiteral(t *testing.T) {
 	}
 }
 
-// The split reaches every statement list, including a brace-less body, which
-// would otherwise keep the chain and its sharing.
 func TestParseSplitsChainedArrayLiteralInBodies(t *testing.T) {
 	t.Parallel()
 	for _, src := range []string{
@@ -627,10 +585,6 @@ func TestParseSplitsChainedArrayLiteralInBodies(t *testing.T) {
 	}
 }
 
-// The parser cuts a chain only when running the literal again shows nothing. A
-// call inside the literal would run twice, and `new` allocates an object,
-// which PHP shares between the names as well; both keep the chain, which
-// `phpscript lint` reports instead.
 func TestParseKeepsChainWithSideEffects(t *testing.T) {
 	t.Parallel()
 	for _, src := range []string{
@@ -668,9 +622,6 @@ func countAssigns(stmts []model.Stmt) int {
 	return n
 }
 
-// `new class { ... }` parses into a New holding the declaration written in
-// place of the name, with a synthesized name, so that everything downstream
-// resolves it as it resolves a written class.
 func TestParseAnonymousClass(t *testing.T) {
 	t.Parallel()
 	prog := mustParse(t, `<?php
@@ -701,15 +652,11 @@ $obj = new class implements Reader {
 	if len(n.Decl.Methods) != 1 || n.Decl.Methods[0].Name != "name" {
 		t.Errorf("Methods = %+v, want one named name", n.Decl.Methods)
 	}
-	// The declaration is not a statement and the program records it separately
-	// for whatever registers the file's classes.
 	if len(prog.AnonClasses) != 1 || prog.AnonClasses[0] != n.Decl {
 		t.Errorf("AnonClasses = %v, want the declaration New points at", prog.AnonClasses)
 	}
 }
 
-// Constructor arguments come before the heritage, as in PHP; each
-// declaration in a file gets a distinct name.
 func TestParseAnonymousClassArgsAndNaming(t *testing.T) {
 	t.Parallel()
 	prog := mustParse(t, `<?php
@@ -729,7 +676,6 @@ $b = new class { };
 	}
 }
 
-// A named class still parses the same way through the extracted body parser.
 func TestParseNamedClassUnchangedByAnonymousSupport(t *testing.T) {
 	t.Parallel()
 	prog := mustParse(t, `<?php
@@ -755,9 +701,6 @@ class Store implements Reader {
 
 func TestParseInstanceOfQualified(t *testing.T) {
 	t.Parallel()
-	// The right operand of instanceof gets the same name resolution as `new`:
-	// a use alias and the current namespace qualify a bare name, an absolute
-	// spelling and a runtime operand stay as written.
 	instanceOfRight := func(t *testing.T, e model.Expr) model.Expr {
 		t.Helper()
 		bin, ok := e.(*model.Binary)
@@ -867,7 +810,6 @@ $value = $closure(...);
 
 func TestParseFirstClassCallableRejectedForNew(t *testing.T) {
 	t.Parallel()
-	// php refuses it too: there is no callable in a construction to take.
 	if _, err := parser.Parse(`<?php $a = new Greeter(...);`); err == nil {
 		t.Fatal("new Greeter(...) parsed, want an error")
 	} else if !strings.Contains(err.Error(), "Closure for a new expression") {
@@ -877,8 +819,6 @@ func TestParseFirstClassCallableRejectedForNew(t *testing.T) {
 
 func TestParseEllipsisIsStillConcatenation(t *testing.T) {
 	t.Parallel()
-	// Three `.` operators are only the callable marker when they fill the whole
-	// argument list; a concatenation of three terms still parses as one.
 	prog := mustParse(t, `<?php $s = f($a . $b . $c);`)
 	call, ok := prog.Stmts[0].(*model.Assign).Value.(*model.Call)
 	if !ok || call.FirstClass || len(call.Args) != 1 {
@@ -889,9 +829,6 @@ func TestParseEllipsisIsStillConcatenation(t *testing.T) {
 	}
 }
 
-// benchSource is a file of the shape the parser meets in an application: a
-// class with methods, a function, control flow and interpolation, repeated
-// until it reaches a real source file's size.
 var benchSource = func() string {
 	const unit = `
 class Row%[1]d {
@@ -930,8 +867,6 @@ function collect%[1]d(array $rows) {
 	return b.String()
 }()
 
-// BenchmarkParse measures the whole parse, the stage that builds the token
-// slice and drops it. B/op is the number the token pool moves.
 func BenchmarkParse(b *testing.B) {
 	b.SetBytes(int64(len(benchSource)))
 	b.ReportAllocs()
@@ -942,9 +877,6 @@ func BenchmarkParse(b *testing.B) {
 	}
 }
 
-// TestParseDynamicProperty covers two spellings of a property named by a
-// value: `$obj->$name`, plus `$obj->{$expr}`. Both are PropAccess with
-// NameExpr set; the method spellings still parse as calls.
 func TestParseDynamicProperty(t *testing.T) {
 	t.Parallel()
 	prog := mustParse(t, `<?php

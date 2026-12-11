@@ -74,9 +74,3 @@ echo $shm->count("requests");
 ```
 
 The Go store synchronizes concurrent access and many request runtimes can safely share one instance. Despite its name, this is not operating-system shared memory: its contents are not shared between processes, and the host process drops them when it exits. Use a database or external cache when state must be durable or shared by more than one application process.
-
-## References
-
-- [Go `SharedMemory` API](https://pkg.go.dev/github.com/titpetric/phpscript@main/stdlib/ps/core#SharedMemory)
-- [Shared memory implementation](../../stdlib/ps/core/shared_memory.go)
-- [Cross-request test](../../stdlib/ps/core/shared_memory_test.go)

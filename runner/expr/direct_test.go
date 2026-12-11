@@ -8,10 +8,6 @@ import (
 	"github.com/titpetric/phpscript/runner/expr"
 )
 
-// TestDirectCompile covers the node dispatcher: a literal holds its value, a
-// ternary takes the branch its condition picks, an index resolves through the
-// Index helper. An expression shape outside the vocabulary is a compile error.
-// The vocabulary admits no silent nil.
 func TestDirectCompile(t *testing.T) {
 	t.Parallel()
 
@@ -63,10 +59,6 @@ func TestDirectCompile(t *testing.T) {
 		}
 	})
 
-	// Call compilation. A plain global call resolves its name in the base env
-	// and records it in Calls so Eval installs the function. A namespaced name,
-	// or a call with a global fallback, dispatches through __func, and the
-	// runtime's resolution ladder answers both spellings.
 	t.Run("call", func(t *testing.T) {
 		plain := &model.Call{Name: "greet", Args: []model.Expr{&model.Lit{Value: "ada"}}}
 		compiled, err := expr.CompileExpr(plain, &expr.Helpers{})

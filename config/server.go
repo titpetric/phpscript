@@ -23,8 +23,7 @@ type Server struct {
 	PidFile string `yaml:"pid_file"`
 }
 
-// Options returns the platform options this block describes, without a recorder
-// configured. Callers want Config.PlatformOptions, which adds one.
+// Options returns the platform options this block describes, without a recorder configured. Callers want Config.PlatformOptions, which adds one.
 func (s Server) Options() *PlatformOptions {
 	return &PlatformOptions{
 		ServerAddr: s.Addr,

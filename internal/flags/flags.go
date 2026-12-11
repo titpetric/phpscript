@@ -95,8 +95,7 @@ func (o *Options) Bind(fs *cli.FlagSet) {
 	fs.StringVar(&o.Stdlib, "stdlib", o.Stdlib, "Install only these binding areas, comma separated: "+stdlib.AreaNames+" (default all)")
 }
 
-// BindWith returns a Bind that declares the shared flags before the command's
-// own flags. Every command accepts the set, whether it defines flags or not.
+// BindWith returns a Bind that declares the shared flags before the command's own flags. Every command accepts the set, whether it defines flags or not.
 func (o *Options) BindWith(bind func(*cli.FlagSet)) func(*cli.FlagSet) {
 	return func(fs *cli.FlagSet) {
 		o.Bind(fs)
@@ -106,10 +105,7 @@ func (o *Options) BindWith(bind func(*cli.FlagSet)) func(*cli.FlagSet) {
 	}
 }
 
-// RunWith wraps a command's Run with the shared work. Check reads the flags,
-// the CPU profile runs for the command's length, and the heap profile lands
-// afterwards. A failure to start profiling fails the command; the operator
-// named a measurement and got none.
+// RunWith wraps a command's Run with the shared work. Check reads the flags, the CPU profile runs for the command's length, and the heap profile lands afterwards. A failure to start profiling fails the command; the operator named a measurement and got none.
 func (o *Options) RunWith(run func(context.Context, []string) error) func(context.Context, []string) error {
 	return func(ctx context.Context, args []string) error {
 		if err := o.Check(); err != nil {
@@ -132,11 +128,6 @@ func (o *Options) RunWith(run func(context.Context, []string) error) func(contex
 }
 
 // Pre reads -f and -w from the argument list and returns the rest.
-//
-// This runs before anything constructs the command. -f decides the
-// configuration a command takes, and -w decides the meaning of every later
-// relative path, the configuration file included. pflag runs later; it never sees
-// these flags. Bind's defaults are the values this found.
 func Pre(args []string) (*Options, []string, error) {
 	o := &Options{}
 	remaining := make([]string, 0, len(args))
@@ -208,11 +199,7 @@ var valued = map[string]bool{
 	"--stdlib": true, "-f": true, "-w": true,
 }
 
-// Split cuts the argument list after the script named for `run`. The words
-// after the script belong to it as $argv, never to phpscript as flags.
-//
-// The script is the first word that is not a flag, a flag's value or the run
-// command. Any other command keeps its arguments whole, with nothing cut.
+// Split cuts the argument list after the script named for `run`. The words after the script belong to it as $argv, never to phpscript as flags.
 func Split(args []string, isCommand func(string) bool) (head, script []string) {
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
@@ -236,12 +223,7 @@ func Split(args []string, isCommand func(string) bool) (head, script []string) {
 	return args, nil
 }
 
-// Hoist moves the command name to the front of the argument list. A global flag
-// may precede it.
-//
-// This walks the flags this package declares, no others: a command's own flags
-// belong after its name. A bare --cover does not consume the following word,
-// which NoOptDefVal makes legal.
+// Hoist moves the command name to the front of the argument list. A global flag may precede it.
 func Hoist(args []string, isCommand func(string) bool) []string {
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
@@ -268,8 +250,7 @@ func Hoist(args []string, isCommand func(string) bool) []string {
 	return args
 }
 
-// Chdir applies -w. It runs before anything reads the configuration. Naming a
-// tree once is enough; no path inside the configuration repeats that name.
+// Chdir applies -w. It runs before anything reads the configuration. Naming a tree once is enough; no path inside the configuration repeats that name.
 func (o *Options) Chdir() error {
 	if o.WorkDir == "" {
 		return nil
@@ -280,8 +261,7 @@ func (o *Options) Chdir() error {
 	return nil
 }
 
-// FromConfig fills the options a configuration file may also set, where the
-// command line named nothing. The flag wins: an operator typed it.
+// FromConfig fills the options a configuration file may also set, where the command line named nothing. The flag wins: an operator typed it.
 func (o *Options) FromConfig(appConfig config.Config) {
 	if o.Include == "" {
 		o.Include = appConfig.Runner.Include
@@ -334,9 +314,7 @@ func (o *Options) Report() bool {
 	return o.Cover == coverage.ModeFunc || o.Cover == coverage.ModeFile
 }
 
-// ResolveCoverFile expands TimePlaceholder and creates the directory that
-// holds the profile and --coverfile=cover/phpscript.{time}.cov works
-// in a tree that has no cover directory yet.
+// ResolveCoverFile expands TimePlaceholder and creates the directory that holds the profile and --coverfile=cover/phpscript.{time}.cov works in a tree that has no cover directory yet.
 func (o *Options) ResolveCoverFile(now time.Time) (string, error) {
 	name := o.CoverFile
 	if name == "" {
@@ -368,7 +346,6 @@ func (o *Options) WriteCoverProfile(blocks []coverage.ProfileBlock) (string, err
 	return name, nil
 }
 
-// startCPUProfile begins the --cpuprofile profile, if any, and returns its stop function.
 func (o *Options) startCPUProfile() (func(), error) {
 	if o.CPUProfile == "" {
 		return func() {}, nil
@@ -387,7 +364,6 @@ func (o *Options) startCPUProfile() (func(), error) {
 	}, nil
 }
 
-// writeMemProfile collects the heap first and writes the profile --memprofile names.
 func (o *Options) writeMemProfile() error {
 	if o.MemProfile == "" {
 		return nil

@@ -21,9 +21,9 @@ import (
 	"github.com/titpetric/phpscript/internal/flags"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/runner/coverage"
-	"github.com/titpetric/phpscript/stdlib/ps/files"
-	"github.com/titpetric/phpscript/stdlib/ps/mail"
-	stdruntime "github.com/titpetric/phpscript/stdlib/ps/runtime"
+	files "github.com/titpetric/phpscript/stdlib/ps"
+	mail "github.com/titpetric/phpscript/stdlib/ps"
+	stdruntime "github.com/titpetric/phpscript/stdlib/ps"
 	"github.com/titpetric/phpscript/telemetry"
 )
 
@@ -61,7 +61,6 @@ func NewModule(root, documentRoot string, options runner.Options, flatstack, aut
 	return newModule("phpserver", handler), nil
 }
 
-// newModule wraps a handler as a module mounting it on unclaimed paths.
 func newModule(name string, handler http.Handler) *Module {
 	return &Module{
 		ZeroModule: *newZeroModule(name),
@@ -145,7 +144,6 @@ func newHandler(root fs.FS, rootDir, documentRoot string, options runner.Options
 	return h, nil
 }
 
-// executes reports whether a .php entrypoint may run, false in a writable root.
 func (h *handler) executes(filename string) bool {
 	if len(h.writable) == 0 {
 		return true
@@ -209,7 +207,6 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	http.ServeFileFS(w, r, h.public, filename)
 }
 
-// serveNotFound answers with the site's error page or the plain 404 status.
 func (h *handler) serveNotFound(w http.ResponseWriter, r *http.Request) {
 	if h.serveUnrouted(w, r, http.StatusNotFound) {
 		return
@@ -217,7 +214,6 @@ func (h *handler) serveNotFound(w http.ResponseWriter, r *http.Request) {
 	http.NotFound(w, r)
 }
 
-// redirectToDirectory sends a relative redirect adding the trailing slash, query string included.
 func redirectToDirectory(w http.ResponseWriter, r *http.Request) {
 	target := path.Base(r.URL.Path) + "/"
 	if query := r.URL.RawQuery; query != "" {
@@ -227,7 +223,6 @@ func redirectToDirectory(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusMovedPermanently)
 }
 
-// serverVars adds the $_SERVER entries only the server knows, filename app-relative.
 func (h *handler) serverVars(request runner.Context, r *http.Request, filename string) {
 	request.Server["DOCUMENT_ROOT"] = path.Join(h.rootDir, h.documentRoot)
 	request.Server["SERVER_SOFTWARE"] = "phpscript"
@@ -249,7 +244,6 @@ func (h *handler) serverVars(request runner.Context, r *http.Request, filename s
 	request.Server["SERVER_NAME"] = strings.TrimSuffix(strings.ToLower(host), ".")
 }
 
-// run executes one entrypoint, returning the staged context, buffered body and error.
 func (h *handler) run(w http.ResponseWriter, r *http.Request, filename string, vars func(runner.Context)) (runner.Context, []byte, error) {
 	var out bytes.Buffer
 
@@ -332,7 +326,6 @@ func (h *handler) servePHP(w http.ResponseWriter, r *http.Request, filename stri
 	reqCtx.WriteResponse(w, status, body)
 }
 
-// serveStatus answers the status and its standard text, holding nothing of the error.
 func serveStatus(w http.ResponseWriter, status int) {
 	http.Error(w, http.StatusText(status), status)
 }
@@ -354,7 +347,6 @@ func Run(ctx context.Context, args []string, appConfig config.Config, globals *f
 	return nil
 }
 
-// newManager builds the manager Run starts, with nothing bound yet.
 func newManager(ctx context.Context, args []string, started config.Config, globals *flags.Options) (*Manager, error) {
 	options, err := started.PlatformOptions()
 	if err != nil {
@@ -396,7 +388,6 @@ func newManager(ctx context.Context, args []string, started config.Config, globa
 	return manager, nil
 }
 
-// reloadConfig reads the configuration from disk again, returning started without -f.
 func reloadConfig(started config.Config, globals *flags.Options) (config.Config, error) {
 	if globals.ConfigFile == "" {
 		return started, nil
@@ -404,7 +395,6 @@ func reloadConfig(started config.Config, globals *flags.Options) (config.Config,
 	return config.Load(globals.ConfigFile)
 }
 
-// setup registers each generation's services.
 func setup(ctx context.Context, svc *Service, appConfig config.Config, args []string, globals *flags.Options, cover *coverageModule) error {
 	// The platform records, phpscript observes: the interpreter reports onto
 	// the trace the recorder's middleware put in the request context, never
@@ -442,7 +432,6 @@ func setup(ctx context.Context, svc *Service, appConfig config.Config, args []st
 	return nil
 }
 
-// warnFrozen reports a reloaded setting the manager cannot apply without a restart.
 func warnFrozen(log Logger, started, reloaded config.Config) {
 	if log == nil {
 		return
@@ -467,7 +456,6 @@ func warnFrozen(log Logger, started, reloaded config.Config) {
 	}
 }
 
-// registerSite wires the single-tenant server, mounting modules onto the platform router.
 func registerSite(svc *Service, appConfig config.Config, observers []runner.Observer, root string, globals *flags.Options, cover *coverageModule) error {
 	documentRoot := documentRoot(appConfig)
 
@@ -524,7 +512,6 @@ func registerSite(svc *Service, appConfig config.Config, observers []runner.Obse
 	return nil
 }
 
-// documentRoot returns the directory served over HTTP, defaulting to public.
 func documentRoot(appConfig config.Config) string {
 	if appConfig.DocumentRoot == "" {
 		return DefaultDocumentRoot
@@ -532,7 +519,6 @@ func documentRoot(appConfig config.Config) string {
 	return appConfig.DocumentRoot
 }
 
-// annotationOptions returns the options every annotated file of one source tree runs under.
 func annotationOptions(appConfig config.Config, runnerOptions runner.Options, observers []runner.Observer, root, suffix string) []annotations.Option {
 	return []annotations.Option{
 		annotations.WithRootDir(root),
@@ -545,7 +531,6 @@ func annotationOptions(appConfig config.Config, runnerOptions runner.Options, ob
 	}
 }
 
-// routeOptions excludes the document root and writable paths from annotation scans.
 func routeOptions(options []annotations.Option, writablePaths []string, documentRoot string) []annotations.Option {
 	result := append(options[:len(options):len(options)], annotations.WithExcludedDirectory(documentRoot))
 	for _, p := range writablePaths {

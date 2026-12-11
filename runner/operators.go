@@ -15,12 +15,10 @@ import (
 // two cannot answer a different value for one expression. convert.go holds the
 // coercions the operators read (toInt, toFloat, phpString).
 
-// phpLooseEqual answers PHP's ==, used by switch/case and the flatstack host.
 func phpLooseEqual(a, b any) bool {
 	return phpCompare("==", a, b)
 }
 
-// phpCompare applies one PHP 8 comparison, where === and !== test identity alone.
 func phpCompare(op string, a, b any) bool {
 	switch op {
 	case "===":
@@ -52,7 +50,6 @@ func phpCompare(op string, a, b any) bool {
 	}
 }
 
-// phpSpaceship answers -1, 0 or 1 by phpval.Compare, a NaN answering 1.
 func phpSpaceship(a, b any) int64 {
 	if (isNaNValue(a) || isNaNValue(b)) && !inBoolDomain(a) && !inBoolDomain(b) {
 		return 1
@@ -66,13 +63,11 @@ func phpSpaceship(a, b any) int64 {
 	return 0
 }
 
-// isNaNValue reports a float64 NaN operand, the value fdiv(0, 0) returns.
 func isNaNValue(v any) bool {
 	f, ok := v.(float64)
 	return ok && math.IsNaN(f)
 }
 
-// inBoolDomain reports a nil or bool operand, which forces the bool domain.
 func inBoolDomain(v any) bool {
 	if v == nil {
 		return true
@@ -81,7 +76,6 @@ func inBoolDomain(v any) bool {
 	return ok
 }
 
-// phpIdentical answers PHP's === and folds int and int64 to a single type.
 func phpIdentical(a, b any) bool {
 	switch x := a.(type) {
 	case nil:
@@ -128,7 +122,6 @@ func phpIdentical(a, b any) bool {
 	return reflect.TypeOf(a) == reflect.TypeOf(b) && reflect.DeepEqual(a, b)
 }
 
-// identicalArrays reports the same key/value pairs in the same order, compared identically.
 func identicalArrays(x, y *model.Array) bool {
 	if x == y {
 		return true
@@ -150,7 +143,6 @@ func identicalArrays(x, y *model.Array) bool {
 	return true
 }
 
-// phpArith applies + - * / % with the same int coercion used by += and -=.
 func phpArith(op string, a, b any) (any, error) {
 	// `+` on two arrays is PHP's union, not addition: every entry of the left
 	// operand, plus the entries of the right whose keys it does not already
@@ -232,7 +224,6 @@ func phpArith(op string, a, b any) (any, error) {
 	}
 }
 
-// phpBitwise applies & | ^ << >>, casting to int except & | ^ between two strings.
 func phpBitwise(op string, a, b any) (any, error) {
 	switch op {
 	case "&", "|", "^":
@@ -270,7 +261,6 @@ func phpBitwise(op string, a, b any) (any, error) {
 	}
 }
 
-// bitwiseString applies & | ^ bytewise to two strings.
 func bitwiseString(op string, a, b string) string {
 	n := min(len(a), len(b))
 	if op == "|" {
@@ -297,7 +287,6 @@ func bitwiseString(op string, a, b string) string {
 	return string(out)
 }
 
-// phpNegate negates a float directly and everything else through phpArith.
 func phpNegate(v any) any {
 	if f, ok := v.(float64); ok {
 		return -f
@@ -311,7 +300,6 @@ func phpNegate(v any) any {
 	return result
 }
 
-// phpBitNot flips every byte of a string and casts anything else to int.
 func phpBitNot(v any) any {
 	if s, ok := v.(string); ok {
 		out := make([]byte, len(s))
@@ -328,7 +316,6 @@ func phpBitNot(v any) any {
 	return ^toInt(v)
 }
 
-// phpPow keeps ** an int unless an operand is float or exponent negative.
 func phpPow(a, b any) any {
 	if isFloat(a) || isFloat(b) {
 		return math.Pow(toFloat(a), toFloat(b))
@@ -357,13 +344,11 @@ func phpPow(a, b any) any {
 	return result
 }
 
-// isFloat reports whether the value is a PHP float operand.
 func isFloat(v any) bool {
 	_, ok := v.(float64)
 	return ok
 }
 
-// unionArrays implements array +, the left operand winning every key it holds.
 func unionArrays(left, right *model.Array) *model.Array {
 	out := model.NewArraySize(left.Len() + right.Len())
 	left.Range(func(key, val any) bool {

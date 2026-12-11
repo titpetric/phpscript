@@ -7,7 +7,6 @@ import (
 	"github.com/titpetric/phpscript/parser"
 )
 
-// tokTriple reads (id, text) from an array token or (-1, str) from a string.
 func tokTriple(t *testing.T, v any) (int, string) {
 	t.Helper()
 	if s, ok := v.(string); ok {
@@ -25,7 +24,6 @@ func tokTriple(t *testing.T, v any) (int, string) {
 
 func TestTokenGetAllShape(t *testing.T) {
 	t.Parallel()
-	// Mirrors how minitpl wraps an expression before tokenizing.
 	toks := parser.TokenGetAll(`<?php if ($this->_vars) { ?>`)
 
 	var got []struct {
@@ -40,8 +38,6 @@ func TestTokenGetAllShape(t *testing.T) {
 		}{id, text})
 	}
 
-	// Verify the tokenizer classifies key tokens the way minitpl's _split_exp
-	// expects.
 	var sawOpenTag, sawIf, sawVar, sawArrow bool
 	for _, g := range got {
 		switch {
@@ -61,8 +57,6 @@ func TestTokenGetAllShape(t *testing.T) {
 	}
 }
 
-// TestTokenTripleIsIsolated guards the chunked backing array: each triple must
-// report cap 3 so a PHP-side append cannot scribble over the next token.
 func TestTokenTripleIsIsolated(t *testing.T) {
 	t.Parallel()
 	toks := parser.TokenGetAll("<?php $a = 1;\n$b = 2;\n$c = 3;\n")
@@ -82,7 +76,6 @@ func TestTokenTripleIsIsolated(t *testing.T) {
 	}
 }
 
-// TestTokenLineNumbers checks that lines past the interned-int range still box via boxInt.
 func TestTokenLineNumbers(t *testing.T) {
 	t.Parallel()
 	src := "<?php\n" + strings.Repeat("$a;\n", 1500) + "$last;"
@@ -145,8 +138,6 @@ func TestTokenName(t *testing.T) {
 
 func TestTokenVariableWithDotMarker(t *testing.T) {
 	t.Parallel()
-	// minitpl replaces "." with "__1" before tokenizing so nested accessors stay
-	// part of one T_VARIABLE; verify that holds.
 	toks := parser.TokenGetAll(`<?php $foo__1bar`)
 	var found string
 	for _, v := range toks {
@@ -161,8 +152,6 @@ func TestTokenVariableWithDotMarker(t *testing.T) {
 	}
 }
 
-// benchTemplate is a minitpl-shaped template: inline HTML interleaved with
-// short PHP expressions, as the compiler tokenizes on every include.
 const benchTemplate = `<html>
 <head><title><?php echo $this->_vars['title']; ?></title></head>
 <body>
@@ -185,10 +174,6 @@ const benchTemplate = `<html>
 </html>
 `
 
-// TestTokenIDs covers the table that publishes the ids a host registers as PHP
-// constants. A script comparing a token to a name it did not read from
-// here would compare against nothing. This table and the table token_get_all
-// emits must be inverses. No two names may share an id.
 func TestTokenIDs(t *testing.T) {
 	t.Parallel()
 	ids := parser.TokenIDs()
@@ -196,9 +181,6 @@ func TestTokenIDs(t *testing.T) {
 		t.Fatal("TokenIDs() is empty")
 	}
 
-	// Every published name round-trips; each pair is an inverse.
-	// T_PAAMAYIM_NEKUDOTAYIM is PHP's own name for the double colon, and the
-	// name a script must compare against.
 	for _, name := range []string{"T_VARIABLE", "T_STRING", "T_INLINE_HTML", "T_PAAMAYIM_NEKUDOTAYIM"} {
 		id, known := ids[name]
 		if !known {
@@ -221,13 +203,10 @@ func TestTokenIDs(t *testing.T) {
 		}
 	}
 
-	// An id nothing names answers PHP's own placeholder.
 	if got := parser.TokenName(-1); got != "UNKNOWN" {
 		t.Errorf("TokenName(-1) = %q, want %q", got, "UNKNOWN")
 	}
 
-	// The table is a copy per call. A script that writes into the returned copy
-	// cannot move the ids the next caller reads.
 	ids["T_VARIABLE"] = -99
 	if parser.TokenIDs()["T_VARIABLE"] == -99 {
 		t.Error("a write into the returned map reached the table behind it")
@@ -245,8 +224,6 @@ func BenchmarkTokenGetAllTemplate(b *testing.B) {
 	}
 }
 
-// BenchmarkTokenGetAllExpr measures the hot minitpl path: one wrapped
-// expression tokenized per template tag.
 func BenchmarkTokenGetAllExpr(b *testing.B) {
 	const src = `<?php if ($this->_vars__1user__1name) { ?>`
 	b.ReportAllocs()

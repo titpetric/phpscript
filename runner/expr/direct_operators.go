@@ -13,7 +13,6 @@ import (
 // and the binary operators. The dispatcher that reaches them is in
 // direct.go.
 
-// compileInterp compiles an interpolated string to one closure writing into a builder.
 func (dc *directCompiler) compileInterp(n *model.Interp) (closure, error) {
 	if len(n.Parts) == 0 {
 		return constClosure(""), nil

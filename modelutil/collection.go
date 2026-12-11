@@ -6,16 +6,12 @@ import (
 	"github.com/titpetric/phpscript/model"
 )
 
-// RangeValues iterates a collection in order, calling fn for each key/value
-// pair until fn returns false. It accepts:
+// RangeValues iterates a collection in order, calling fn for each key/value pair until fn returns false. It accepts:
 //
 //	*model.Array    insertion order, hybrid int64/string keys (a list-mode
 //	                array walks its []any directly, with no map lookup)
 //	slice, array    int64 keys in index order
-//	map             key order is Go's (unordered), keys as declared
-//
-// Anything else, nil included, iterates zero times. PHP's foreach over a
-// non-array warns and continues, and fails nothing.
+//	map             key order is Go's (unordered), keys as declared.
 func RangeValues(v any, fn func(key, val any) bool) {
 	switch x := v.(type) {
 	case nil:
@@ -82,9 +78,7 @@ func RangeValues(v any, fn func(key, val any) bool) {
 	}
 }
 
-// LenValues reports a collection's entry count and whether v is a collection
-// at all. It backs count(): a non-collection reports (0, false) so callers can
-// apply PHP's "count of a scalar" behaviour themselves.
+// LenValues reports a collection's entry count and whether v is a collection at all. It backs count(): a non-collection reports (0, false) so callers can apply PHP's "count of a scalar" behaviour themselves.
 func LenValues(v any) (int, bool) {
 	switch x := v.(type) {
 	case nil:
@@ -121,9 +115,7 @@ func LenValues(v any) (int, bool) {
 	return 0, false
 }
 
-// IsCollection reports whether v is array-like from PHP's point of view: an
-// *model.Array or a native Go slice or map. Strings and structs are not, matching
-// is_array(). A []byte reads as a string, not a list; see phpval.Bytes.
+// IsCollection reports whether v is array-like from PHP's point of view: an *model.Array or a native Go slice or map. Strings and structs are not, matching is_array(). A []byte reads as a string, not a list; see phpval.Bytes.
 func IsCollection(v any) bool {
 	switch x := v.(type) {
 	case *model.Array, []any, []string, map[string]any, []map[string]any:

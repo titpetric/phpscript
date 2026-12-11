@@ -33,7 +33,6 @@ func TestBinary(t *testing.T) {
 	}
 }
 
-// TestDiscoverPrefixIsolation pins that a binary sees only tools named with its own prefix.
 func TestDiscoverPrefixIsolation(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -69,7 +68,6 @@ func TestDiscoverFirstOnPathWinsAndMemoizes(t *testing.T) {
 	if len(tools) != 1 || filepath.Dir(tools[0].Path) != first {
 		t.Fatalf("tools = %+v, want the first directory's gen", tools)
 	}
-	// Memoized: a tool added later stays unseen for the same PATH.
 	script(t, first, "phpscript-late", "echo late")
 	if got := names(toolchain.Discover("phpscript", path)); got != "gen" {
 		t.Errorf("after adding a tool, got %q, want the memoized gen", got)

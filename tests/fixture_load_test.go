@@ -9,10 +9,6 @@ import (
 	harness "github.com/titpetric/phpscript/tests"
 )
 
-// TestParseGolden covers the second fixture form: a _test.php body php can run
-// where it lies, and the _test.txt beside it. ParseGolden takes both as they
-// are, with CRLF normalised so a file checked out on Windows compares equal,
-// and the trailing newlines of the expected output dropped.
 func TestParseGolden(t *testing.T) {
 	fx := harness.ParseGolden(
 		[]byte("<?php\r\necho \"ok\";\r\n"),
@@ -34,17 +30,11 @@ func TestParseGolden(t *testing.T) {
 	}
 }
 
-// TestFindFixtures covers discovery on a real tree and over an fs.FS: both
-// fixture forms, in path order, leaving out a _test.php whose expected output
-// is missing. A path ending in /... walks the subdirectories; a plain path
-// reads only the named directory.
 func TestFindFixtures(t *testing.T) {
 	tree := writeTree(t,
 		"doc.phpt", "name: doc\ndescription: a document\n---\n<?php echo \"ok\";\n---\nok",
 		"body_test.php", "<?php echo \"ok\";\n",
 		"body_test.txt", "ok\n",
-		// A body whose expected output is missing stays an ordinary php file
-		// in the tree; the finder skips it.
 		"loose_test.php", "<?php echo \"loose\";\n",
 		"nested/deep.phpt", "name: deep\ndescription: a nested document\n---\n<?php echo \"ok\";\n---\nok",
 	)

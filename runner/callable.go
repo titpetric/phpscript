@@ -54,7 +54,6 @@ type Callable struct {
 	call func(...any) (any, error)
 }
 
-// on answers the call for the calling runtime, wrapping Invoke for another.
 func (c *Callable) on(rt *Runtime) func(...any) (any, error) {
 	if rt == nil || rt == c.rt {
 		return c.call
@@ -62,21 +61,18 @@ func (c *Callable) on(rt *Runtime) func(...any) (any, error) {
 	return func(args ...any) (any, error) { return c.Invoke(rt, args...) }
 }
 
-// newClosure materialises a closure literal as a value.
 func (rt *Runtime) newClosure(decl *model.Closure, env closureEnv) *Callable {
 	c := &Callable{closure: decl, env: env, rt: rt}
 	c.call = func(args ...any) (any, error) { return rt.invokeClosure(decl, args, env) }
 	return c
 }
 
-// newMethod binds a method declaration to its receiver, with the caller's scope.
 func (rt *Runtime) newMethod(obj *model.Object, decl *model.FuncDecl, scope *Scope) *Callable {
 	c := &Callable{fn: decl, obj: obj, rt: rt}
 	c.call = func(args ...any) (any, error) { return rt.invokeMethod(obj, decl, args, scope) }
 	return c
 }
 
-// newStaticMethod binds Class::method, building a fresh empty instance for each call.
 func (rt *Runtime) newStaticMethod(class *model.Class, decl *model.FuncDecl, scope *Scope) *Callable {
 	c := &Callable{fn: decl, class: class, rt: rt}
 	c.call = func(args ...any) (any, error) {
@@ -85,7 +81,6 @@ func (rt *Runtime) newStaticMethod(class *model.Class, decl *model.FuncDecl, sco
 	return c
 }
 
-// newNamedCallable holds a declared function by the name a host passes.
 func (rt *Runtime) newNamedCallable(name string) *Callable {
 	c := &Callable{name: name, rt: rt}
 	c.call = func(args ...any) (any, error) { return rt.InvokeNamed(name, args...) }
@@ -95,9 +90,7 @@ func (rt *Runtime) newNamedCallable(name string) *Callable {
 // Call invokes the callable on the runtime that built it.
 func (c *Callable) Call(args ...any) (any, error) { return c.call(args...) }
 
-// Invoke runs the callable on rt, in a scope holding args alone - and, for a
-// bound method, its receiver. The declaration crosses while the runtime that
-// built the value stays behind; a name resolves against rt's function table.
+// Invoke runs the callable on rt, in a scope holding args alone - and, for a bound method, its receiver. The declaration crosses while the runtime that built the value stays behind; a name resolves against rt's function table.
 func (c *Callable) Invoke(rt *Runtime, args ...any) (any, error) {
 	switch {
 	case c.closure != nil:
@@ -122,8 +115,7 @@ func (c *Callable) Invoke(rt *Runtime, args ...any) (any, error) {
 	return rt.InvokeNamed(c.name, args...)
 }
 
-// Captures reports whether the callable holds anything from its defining
-// scope: a `use (...)` clause, a `$this`, a receiver.
+// Captures reports whether the callable holds anything from its defining scope: a `use (...)` clause, a `$this`, a receiver.
 func (c *Callable) Captures() bool {
 	if c.closure != nil {
 		return len(c.closure.Uses) > 0 || c.env.this != nil || c.env.class != nil
@@ -131,7 +123,6 @@ func (c *Callable) Captures() bool {
 	return c.obj != nil
 }
 
-// declaringClass answers a method callable's class, from a receiver or static spelling.
 func (c *Callable) declaringClass() *model.Class {
 	if c.class != nil {
 		return c.class
@@ -142,8 +133,7 @@ func (c *Callable) declaringClass() *model.Class {
 	return nil
 }
 
-// Name answers the spelling of the callable, for an error message. A closure
-// answers "closure"; a method answers the way a script reads it.
+// Name answers the spelling of the callable, for an error message. A closure answers "closure"; a method answers the way a script reads it.
 func (c *Callable) Name() string {
 	switch {
 	case c.closure != nil:
@@ -157,16 +147,7 @@ func (c *Callable) Name() string {
 	return c.name
 }
 
-// AsCallable describes v as something a host can run on another runtime: a
-// closure, a method bound to its receiver, an object with __invoke, a declared
-// function by name, or Class::method. The captures come along. Every runtime
-// running the value shares those captures; a callable must read them, never
-// write them.
-//
-// This constructor refuses the two array spellings that everything else
-// accepts, which docs/README.md records as a decision. A Go func fails for a
-// different reason: it holds no declaration, another runtime has nothing
-// to run. A host holding one already holds the call.
+// AsCallable describes v as something a host can run on another runtime: a closure, a method bound to its receiver, an object with __invoke, a declared function by name, or Class::method. The captures come along. Every runtime running the value shares those captures; a callable must read them, never write them.
 func (rt *Runtime) AsCallable(v any) (*Callable, error) {
 	switch value := v.(type) {
 	case string:
@@ -203,7 +184,6 @@ func (rt *Runtime) AsCallable(v any) (*Callable, error) {
 // callableReason names the shapes a host can run elsewhere, for a bare refusal.
 const callableReason = "a callable is a closure, an object with __invoke, a bound method, Class::method, or the name of a declared function"
 
-// asStaticCallable resolves Class::method, naming the class or the method it cannot find.
 func (rt *Runtime) asStaticCallable(spelled, className, method string) (*Callable, error) {
 	class, ok := rt.lookupClass(className)
 	if !ok {
@@ -250,7 +230,6 @@ func (rt *Runtime) callableWithScope(scope *Scope, v any) (func(...any) (any, er
 	return nil, false
 }
 
-// callableFromString resolves "function" and "Class::method" spellings.
 func (rt *Runtime) callableFromString(name string, scope *Scope) (func(...any) (any, error), bool) {
 	if class, method, ok := splitStaticCallable(name); ok {
 		return rt.staticMethod(class, method, scope)
@@ -264,7 +243,6 @@ func (rt *Runtime) callableFromString(name string, scope *Scope) (func(...any) (
 	}, true
 }
 
-// callableFromArray resolves array($object, "method") and array("Class", "method").
 func (rt *Runtime) callableFromArray(arr *model.Array, scope *Scope) (func(...any) (any, error), bool) {
 	if arr.Len() != 2 {
 		return nil, false
@@ -299,7 +277,6 @@ func (rt *Runtime) callableFromArray(arr *model.Array, scope *Scope) (func(...an
 	return nil, false
 }
 
-// boundMethod binds a PHP method declaration to its receiver.
 func (rt *Runtime) boundMethod(obj *model.Object, method string, scope *Scope) (func(...any) (any, error), bool) {
 	if obj.Class == nil {
 		return nil, false
@@ -311,7 +288,6 @@ func (rt *Runtime) boundMethod(obj *model.Object, method string, scope *Scope) (
 	return rt.newMethod(obj, decl, scope).on(rt), true
 }
 
-// staticMethod resolves Class::method without a receiver, reporting callable-or-not only.
 func (rt *Runtime) staticMethod(className, method string, scope *Scope) (func(...any) (any, error), bool) {
 	class, ok := rt.lookupClass(className)
 	if !ok {
@@ -324,7 +300,6 @@ func (rt *Runtime) staticMethod(className, method string, scope *Scope) (func(..
 	return rt.newStaticMethod(class, decl, scope).on(rt), true
 }
 
-// splitStaticCallable splits "Class::method" and reports whether it matched.
 func splitStaticCallable(name string) (string, string, bool) {
 	for i := 0; i+1 < len(name); i++ {
 		if name[i] == ':' && name[i+1] == ':' {
@@ -334,7 +309,6 @@ func splitStaticCallable(name string) (string, string, bool) {
 	return "", "", false
 }
 
-// closureValue answers first-class callable syntax, returning the callable without calling it.
 func (rt *Runtime) closureValue(target any, fallback string, scope *Scope) (any, error) {
 	switch value := target.(type) {
 	case *Callable:
@@ -366,7 +340,6 @@ func (rt *Runtime) closureValue(target any, fallback string, scope *Scope) (any,
 	return nil, fmt.Errorf("value of type %s is not callable", phpDebugType(target))
 }
 
-// closureMember answers $obj->method(...) and Class::method(...) as a value.
 func (rt *Runtime) closureMember(target any, method string, scope *Scope) (any, error) {
 	switch receiver := target.(type) {
 	case *model.Object:
@@ -402,7 +375,6 @@ func (rt *Runtime) closureMember(target any, method string, scope *Scope) (any, 
 	return nil, fmt.Errorf("call to undefined method %s::%s()", phpClassName(target), method)
 }
 
-// boundGoCallable binds an exported Go method as a callable, probing first.
 func (rt *Runtime) boundGoCallable(target any, method string, scope *Scope) (func(...any) (any, error), bool) {
 	rv := reflect.ValueOf(target)
 	if !rv.IsValid() {

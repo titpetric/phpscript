@@ -10,12 +10,6 @@ import (
 	"github.com/titpetric/phpscript/model"
 )
 
-// legacyArray is the map-backed array the model array replaces. The differential
-// test below replays operation sequences against both implementations and
-// requires identical observable behaviour; the benchmarks measure what list
-// mode saves. Following docs/allocation-performance.md ("keep the old
-// implementation as a second binding so the benchmark measures the change and
-// asserts nothing").
 type legacyArray struct {
 	keys   []any
 	values map[any]any
@@ -82,7 +76,6 @@ func (a *legacyArray) Clear() {
 	a.nextID = 0
 }
 
-// entries collects an array's key/value pairs in iteration order.
 func entries(a *model.Array) [][2]any {
 	var out [][2]any
 	a.Range(func(k, v any) bool {
@@ -101,8 +94,6 @@ func legacyEntries(a *legacyArray) [][2]any {
 	return out
 }
 
-// TestArrayAppend covers appending to a PHP array: the next integer index,
-// bulk append, and the counter that reports where the next append lands.
 func TestArrayAppend(t *testing.T) {
 	t.Parallel()
 
@@ -138,12 +129,6 @@ func TestArrayAppend(t *testing.T) {
 		}
 	})
 
-	// The bulk append modelutil.ToArray converts a Go slice through: a list-mode
-	// array takes the whole slice in one copy and its next index lands past the
-	// last element.
-	//
-	// A map-mode array has no backing slice to extend and appends one at a time,
-	// which keeps the sentinel rule: the first integer key sets the index.
 	t.Run("append all", func(t *testing.T) {
 		src := []any{"a", "b", "c"}
 		a := model.NewArraySize(len(src))
@@ -175,8 +160,6 @@ func TestArrayAppend(t *testing.T) {
 		}
 	})
 
-	// TestArrayNextIndex covers the key the next Append lands on, which
-	// modelutil.ToArray reads to tell an append from a keyed write.
 	t.Run("next index", func(t *testing.T) {
 		a := model.NewArray()
 		if got := a.NextIndex(); got != math.MinInt64 {
@@ -193,14 +176,9 @@ func TestArrayAppend(t *testing.T) {
 	})
 }
 
-// TestArrayKeys covers PHP's key rules: insertion order, sparse and
-// out-of-order integer keys, the append index a key moves, and keys the
-// implementation treats as opaque.
 func TestArrayKeys(t *testing.T) {
 	t.Parallel()
 
-	// PHP's array("a", "b", "k" => "c", "d"), whose keys are 0, 1, "k", 2 in
-	// that order: the string key does not advance the append index.
 	t.Run("mixed literal", func(t *testing.T) {
 		a := model.NewArray()
 		a.Append("a")
@@ -226,8 +204,6 @@ func TestArrayKeys(t *testing.T) {
 		}
 	})
 
-	// PHP's array(5 => "a", "b"): the next append lands at 6; a later low key
-	// does not move.
 	t.Run("sparse int keys", func(t *testing.T) {
 		a := model.NewArray()
 		a.Set(int64(5), "a")
@@ -243,7 +219,6 @@ func TestArrayKeys(t *testing.T) {
 		}
 	})
 
-	// Writing key 1 before key 0 is not a list. Its iteration order is 1 then 0.
 	t.Run("out of order set", func(t *testing.T) {
 		a := model.NewArray()
 		a.Set(int64(1), "b")
@@ -258,10 +233,6 @@ func TestArrayKeys(t *testing.T) {
 		}
 	})
 
-	// PHP 8.3 semantics, as php 8.5 prints for `$a = [-3 => "x"]; $a[] = "y";`
-	// - keys -3 and -2. The first integer key sets the append index to key+1
-	// whatever its sign. Later keys only raise it. An array holding no integer
-	// key appends at 0.
 	t.Run("negative key", func(t *testing.T) {
 		a := model.NewArray()
 		a.Set(int64(-3), "x")
@@ -270,13 +241,11 @@ func TestArrayKeys(t *testing.T) {
 		if got := entries(a); !reflect.DeepEqual(got, want) {
 			t.Fatalf("Range() = %v, want %v", got, want)
 		}
-		// A lower key later does not pull the index back down.
 		a.Set(int64(-100), "z")
 		a.Append("w")
 		if got, want := a.NextIndex(), int64(0); got != want {
 			t.Fatalf("NextIndex() = %d, want %d (a lower key must not rewind it)", got, want)
 		}
-		// An array that never held an integer key still appends at 0.
 		b := model.NewArray()
 		b.Set("k", "v")
 		b.Append("first")
@@ -285,9 +254,6 @@ func TestArrayKeys(t *testing.T) {
 		}
 	})
 
-	// The Array itself does not normalise keys: "0", int(0) and int64(0) are
-	// three distinct keys. Normalisation is the runner's job, and only int64
-	// advances the append index.
 	t.Run("opaque keys", func(t *testing.T) {
 		a := model.NewArray()
 		a.Set(int(0), "int")
@@ -306,7 +272,6 @@ func TestArrayKeys(t *testing.T) {
 			}
 		}
 
-		// The same distinction has to hold in list mode, where only int64 hits.
 		b := model.NewArray()
 		b.Append("v")
 		if _, ok := b.Get(int(0)); ok {
@@ -331,13 +296,9 @@ func TestArrayKeys(t *testing.T) {
 	})
 }
 
-// TestArrayMutation covers the operations that change an existing array:
-// overwrite, clear, reset, delete, pop, and the dense int64 fast paths.
 func TestArrayMutation(t *testing.T) {
 	t.Parallel()
 
-	// An in-range int64 key overwrites in place, keeps the array in list mode,
-	// and does not change Len or the append index.
 	t.Run("overwrite", func(t *testing.T) {
 		a := model.NewArray()
 		a.Append("a")
@@ -351,14 +312,13 @@ func TestArrayMutation(t *testing.T) {
 		if a.NextIndex() != 3 {
 			t.Fatalf("NextIndex() = %d, want 3", a.NextIndex())
 		}
-		a.Set(int64(3), "d") // exactly at the end: still a list
+		a.Set(int64(3), "d")
 		want := [][2]any{{int64(0), "a"}, {int64(1), "B"}, {int64(2), "c"}, {int64(3), "d"}}
 		if got := entries(a); !reflect.DeepEqual(got, want) {
 			t.Fatalf("Range() = %v, want %v", got, want)
 		}
 	})
 
-	// array_splice/usort Clear an array and rebuild it with Append.
 	t.Run("clear", func(t *testing.T) {
 		a := model.NewArray()
 		a.Set("k", "v")
@@ -382,9 +342,6 @@ func TestArrayMutation(t *testing.T) {
 		}
 	})
 
-	// Reset empties the array but keeps its storage. A reused container (a
-	// per-request superglobal) refills without reallocating and holds no stale
-	// reference above its new length.
 	t.Run("reset", func(t *testing.T) {
 		arr := model.NewArray()
 		arr.Set("host", "a")
@@ -396,7 +353,6 @@ func TestArrayMutation(t *testing.T) {
 		if _, ok := arr.Get("host"); ok {
 			t.Fatal("reset array still answers for a cleared key")
 		}
-		// Refill and read back: same container, next request's shape.
 		arr.Set("host", "c")
 		if v, _ := arr.Get("host"); v != "c" {
 			t.Fatalf("refilled value = %v, want c", v)
@@ -405,7 +361,6 @@ func TestArrayMutation(t *testing.T) {
 			t.Fatalf("Len after refill = %d, want 1", arr.Len())
 		}
 
-		// List mode also resets and reuses. The append index restarts.
 		list := model.NewArray()
 		list.Append("x")
 		list.Append("y")
@@ -419,9 +374,6 @@ func TestArrayMutation(t *testing.T) {
 		}
 	})
 
-	// unset: the entries either side keep their order and Delete renumbers
-	// nothing, as PHP does. Dropping the last element leaves the append index
-	// past the end; dropping from the middle leaves the remaining keys sparse.
 	t.Run("delete", func(t *testing.T) {
 		arr := model.NewArray()
 		arr.Append("a")
@@ -438,8 +390,6 @@ func TestArrayMutation(t *testing.T) {
 			t.Errorf("Keys() = %v, want %v", got, want)
 		}
 
-		// The append index is not rewound: unset never renumbers and the next
-		// append lands past the removed key.
 		arr.Append("d")
 		if got, want := arr.Keys(), []any{int64(1), int64(3)}; !reflect.DeepEqual(got, want) {
 			t.Errorf("Keys() = %v after appending over a deleted tail, want %v", got, want)
@@ -453,9 +403,6 @@ func TestArrayMutation(t *testing.T) {
 		}
 	})
 
-	// array_pop, which is here and not in the shim because of the append index.
-	// PHP decrements it only when the removed key matches the next key it hands
-	// out: popping 9 from [5 => a, 9 => c] leaves the next append at 9.
 	t.Run("pop", func(t *testing.T) {
 		arr := model.NewArray()
 		arr.Set(int64(5), "a")
@@ -480,9 +427,6 @@ func TestArrayMutation(t *testing.T) {
 		}
 	})
 
-	// The fast path a sort or a numeric shim takes: Int64List answers a dense
-	// int64 list with a []int64 copy and refuses the rest. The copy lets a
-	// caller sort it without writing through the array.
 	t.Run("int64 list", func(t *testing.T) {
 		arr := model.NewArray()
 		arr.Append(int64(3))
@@ -520,10 +464,6 @@ func TestArrayMutation(t *testing.T) {
 		}
 	})
 
-	// The other half of that path: a sorted []int64 goes back as a dense list,
-	// replacing whatever the array held and whichever mode it holds. An empty
-	// replacement appends at 0; an array that holds no integer key has not had
-	// the index set.
 	t.Run("replace int64 list", func(t *testing.T) {
 		arr := model.NewArray()
 		arr.Set("stale", "value")
@@ -552,8 +492,6 @@ func TestArrayMutation(t *testing.T) {
 	})
 }
 
-// TestArrayReading covers iteration and the string-keyed view, including the
-// hazard a script adding a key from inside a foreach introduces.
 func TestArrayReading(t *testing.T) {
 	t.Parallel()
 
@@ -577,9 +515,6 @@ func TestArrayReading(t *testing.T) {
 		}
 	})
 
-	// The hazard list mode introduces: a script may add a string key from inside
-	// a foreach over the array. Promotion must not scramble the slice the
-	// in-flight Range is walking.
 	t.Run("promote during range", func(t *testing.T) {
 		a := model.NewArray()
 		a.Append("a")
@@ -635,17 +570,12 @@ func TestArrayReading(t *testing.T) {
 	})
 }
 
-// op is a single step of the differential test below.
 type op struct {
-	kind string // "append", "set", "clear"
+	kind string
 	key  any
 	val  any
 }
 
-// TestArrayMatchesLegacyImplementation replays operation sequences against the
-// list-mode Array and the map-backed implementation it replaces, and
-// requires identical keys, values, iteration order, Len and append index. Any
-// list-mode shortcut that gets PHP's key rules wrong shows up here.
 func TestArrayMatchesLegacyImplementation(t *testing.T) {
 	t.Parallel()
 	sequences := map[string][]op{
@@ -761,8 +691,6 @@ func TestArrayMatchesLegacyImplementation(t *testing.T) {
 	}
 }
 
-// keysEqual compares key slices, treating nil and empty as the same (list mode
-// materialises its keys and an empty array returns an empty non-nil slice).
 func keysEqual(a, b []any) bool {
 	if len(a) != len(b) {
 		return false
@@ -774,13 +702,6 @@ func keysEqual(a, b []any) bool {
 	}
 	return true
 }
-
-// Benchmarks. Run with:
-//
-//	go test ./model/ -run XXX -bench BenchmarkArray -benchmem
-//
-// The Legacy variants build the same array through the pre-list-mode
-// implementation and the delta is the change itself.
 
 func benchValues(n int) []string {
 	out := make([]string, n)
@@ -846,8 +767,6 @@ func BenchmarkArrayAppend50Sized(b *testing.B) { benchArrayAppend(b, 50, true) }
 
 func BenchmarkArrayAppend50SizedLegacy(b *testing.B) { benchLegacyAppend(b, 50, true) }
 
-// The Ints variants store values in 0..255, which the runtime boxes for free
-// (`staticuint64s`); they then time the array's own structural cost.
 func BenchmarkArrayAppend5Ints(b *testing.B) {
 	b.ReportAllocs()
 	for range b.N {
@@ -868,8 +787,6 @@ func BenchmarkArrayAppend5IntsLegacy(b *testing.B) {
 	}
 }
 
-// The string-keyed build is the case list mode must not make worse: the array
-// promotes on the first key and should cost the same as the map-backed one.
 func BenchmarkArrayStringKeys5(b *testing.B) {
 	keys := benchValues(5)
 	b.ReportAllocs()
@@ -892,7 +809,6 @@ func BenchmarkArrayStringKeys5Legacy(b *testing.B) {
 	}
 }
 
-// A five-element list with one string key: the mixed shape promotion pays for.
 func BenchmarkArrayMixedLiteral(b *testing.B) {
 	b.ReportAllocs()
 	for range b.N {

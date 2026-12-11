@@ -8,9 +8,6 @@ import (
 	"github.com/titpetric/phpscript/runner"
 )
 
-// TestAreas covers the area listing: the strings area is there with functions;
-// the overlay layers follow; the Go namespace is opt-in. A namespace argument
-// narrows the rows.
 func TestAreas(t *testing.T) {
 	rows := list.Areas(runner.Options{})
 	byName := map[string]list.AreaRow{}
@@ -39,7 +36,6 @@ func TestAreas(t *testing.T) {
 	}
 }
 
-// TestStdlibSymbolsCarryAnArea covers the area column of --bindings.
 func TestStdlibSymbolsCarryAnArea(t *testing.T) {
 	for _, s := range list.Stdlib(runner.Options{}) {
 		if s.Kind == "function" && s.Name == "strlen" && s.Area != `Runtime\PS\Core\Strings` {

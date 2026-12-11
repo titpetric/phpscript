@@ -63,7 +63,6 @@ func (t teeMatrixTable) writeSummary(passed, failed, total int, duration time.Du
 	}
 }
 
-// writeReportHeader opens a markdown report with its title, provenance line and coverage sentence.
 func writeReportHeader(w io.Writer, argv []string) {
 	command := strings.Join(append([]string{"phpscript"}, argv...), " ")
 
@@ -75,7 +74,6 @@ func writeReportHeader(w io.Writer, argv []string) {
 	fmt.Fprint(w, "last. See [testing.md](./testing.md) for the fixture format and how to add one.\n\n")
 }
 
-// openReport creates the -o markdown sink and header before the first fixture runs.
 func openReport(opts Options, args []string) (*os.File, error) {
 	if opts.Output == "" {
 		return nil, nil
@@ -88,7 +86,6 @@ func openReport(opts Options, args []string) (*os.File, error) {
 	return file, nil
 }
 
-// reportArgs reconstructs the test invocation for the provenance comment.
 func reportArgs(opts Options, args []string) []string {
 	argv := []string{"test"}
 	if opts.Include != "" {

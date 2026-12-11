@@ -7,7 +7,6 @@ import (
 	"github.com/titpetric/phpscript/model"
 )
 
-// phpInstanceOf evaluates instanceof as case-insensitive class-name equality against declared interfaces.
 func phpInstanceOf(value, class any) bool {
 	want := instanceOfName(class)
 	if want == "" {
@@ -29,7 +28,6 @@ func phpInstanceOf(value, class any) bool {
 	return false
 }
 
-// instanceOfName resolves the right operand to a class name.
 func instanceOfName(class any) string {
 	switch v := class.(type) {
 	case string:
@@ -41,7 +39,6 @@ func instanceOfName(class any) string {
 	}
 }
 
-// instanceOfClass returns a value's class name, "" for a scalar or array.
 func instanceOfClass(value any) string {
 	switch v := value.(type) {
 	case *model.Object:
@@ -64,7 +61,6 @@ func instanceOfClass(value any) string {
 	return goTypeName(value)
 }
 
-// phpClassName returns the class a script sees, falling back to the type name.
 func phpClassName(value any) string {
 	if class := instanceOfClass(value); class != "" {
 		return class
@@ -72,7 +68,6 @@ func phpClassName(value any) string {
 	return phpDebugType(value)
 }
 
-// goTypeName returns the declared Go type name behind a value, a pointer dereferenced.
 func goTypeName(value any) string {
 	t := reflect.TypeOf(value)
 	for t != nil && t.Kind() == reflect.Pointer {

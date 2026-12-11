@@ -9,10 +9,6 @@ import (
 	"github.com/titpetric/phpscript/runner"
 )
 
-// TestInfoSection covers when a registered section runs and where its rows
-// print. It runs at the call, not at registration. A section reports a count
-// the process reached since. Sections print beneath a separate heading in
-// registration order. A report reads the same way twice.
 func TestInfoSection(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
@@ -48,7 +44,6 @@ func TestInfoSection(t *testing.T) {
 	}
 }
 
-// infoOutput runs phpinfo() on rt and returns the printed output.
 func infoOutput(t *testing.T, rt *runner.Runtime, out *strings.Builder) string {
 	t.Helper()
 	if err := rt.PHPInfo(); err != nil {
@@ -67,8 +62,6 @@ func TestPHPInfoLeavesOutASectionWithNothingToSay(t *testing.T) {
 	if strings.Contains(report, "Quiet") {
 		t.Fatalf("a section reporting no rows printed its heading:\n%s", report)
 	}
-	// A runtime that loaded nothing has an empty cache and the built-in
-	// section is absent for the same reason.
 	if strings.Contains(report, "OPcache") {
 		t.Fatalf("an empty cache printed a section:\n%s", report)
 	}
@@ -97,7 +90,6 @@ func TestPHPInfoReportsTheCompiledTree(t *testing.T) {
 	if !strings.Contains(report, "Cached Files => 1") {
 		t.Fatalf("the cached file is not reported:\n%s", report)
 	}
-	// The section claims no size because the pass measured none.
 	if strings.Contains(report, "Cached Size") {
 		t.Fatalf("a size was reported with no precompile pass behind it:\n%s", report)
 	}

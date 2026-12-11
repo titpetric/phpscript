@@ -11,9 +11,6 @@ import (
 	"github.com/titpetric/phpscript/stdlib"
 )
 
-// runRedeclare runs src with the standard library installed and returns the
-// output and the error, since both matter here: the error is the point, and the
-// output says how far the program got before it.
 func runRedeclare(t *testing.T, src string, files fstest.MapFS) (string, error) {
 	t.Helper()
 	prog, err := parser.Parse(src)
@@ -23,14 +20,10 @@ func runRedeclare(t *testing.T, src string, files fstest.MapFS) (string, error) 
 	var out strings.Builder
 	rt := mustRuntime(t, &out, runner.Options{SAPI: "cli", RootFS: files})
 	stdlib.Register(rt)
-	// Run before reading the buffer: a return statement evaluates its
-	// operands left to right and returning both in one expression would
-	// report the buffer as it stands ahead of the program's first write.
 	runErr := rt.Run(prog)
 	return out.String(), runErr
 }
 
-// TestRedeclaringAFunctionFails pins both refusal shapes and their php messages.
 func TestRedeclaringAFunctionFails(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {
@@ -39,9 +32,6 @@ func TestRedeclaringAFunctionFails(t *testing.T) {
 		want string
 	}{
 		{
-			// A program parsed straight from a string has no
-			// entrypoint to name and the site falls back to a name,
-			// never pointing at an empty path.
 			name: "twice in one file",
 			src:  "<?php\nfunction a() { return 1; }\nfunction a() { return 2; }\n",
 			want: "Cannot redeclare function a() (previously declared in an earlier declaration)",
@@ -64,8 +54,6 @@ func TestRedeclaringAFunctionFails(t *testing.T) {
 			if !errors.As(err, &redeclared) {
 				t.Fatalf("error is %T, want *runner.RedeclareError", err)
 			}
-			// Exception, with the same name; the clause a script
-			// would write for it catches it.
 			if got := redeclared.ThrowableClass(); got != "Exception" {
 				t.Errorf("ThrowableClass() = %q, want %q", got, "Exception")
 			}
@@ -73,9 +61,6 @@ func TestRedeclaringAFunctionFails(t *testing.T) {
 	}
 }
 
-// TestRedeclaringThroughAnIncludeIsCatchable is the case that reaches a script
-// and not the host: an include hoists inside the script's own flow and the
-// try around it takes the error and the program continues.
 func TestRedeclaringThroughAnIncludeIsCatchable(t *testing.T) {
 	t.Parallel()
 	files := fstest.MapFS{
@@ -97,12 +82,6 @@ try {
 	}
 }
 
-// TestRedeclareNamesTheWholePathBelowTheRoot pins the spelling of the file in
-// the message. php prints host paths; a runtime whose scripts may come out of
-// an fs.FS has no host path to print and the path is the path the script named,
-// resolved against the root. It must not shorten to a basename: two
-// files called helpers.php in different folders is exactly the case the
-// message exists to tell apart.
 func TestRedeclareNamesTheWholePathBelowTheRoot(t *testing.T) {
 	t.Parallel()
 	files := fstest.MapFS{
@@ -120,9 +99,6 @@ include "a/b/c/deep.php";
 	}
 }
 
-// TestDeclaringTheSameFunctionAfterResetSucceeds pins the session boundary. The
-// fixture harness and any host that reuses a runtime run the same program more
-// than once. The second run must be a fresh slate.
 func TestDeclaringTheSameFunctionAfterResetSucceeds(t *testing.T) {
 	t.Parallel()
 	src := "<?php\nfunction reused() { return 7; }\necho reused();"
@@ -146,21 +122,12 @@ func TestDeclaringTheSameFunctionAfterResetSucceeds(t *testing.T) {
 	if first.String() != "7" || second.String() != "7" {
 		t.Errorf("output = %q then %q, want %q twice", first.String(), second.String(), "7")
 	}
-	// The reset takes the closure out of the function table too, not just
-	// out of the name set and function_exists does not answer for a function
-	// the new session has not declared yet.
 	rt.ResetSession(&second, nil)
 	if rt.FunctionExists("reused") {
 		t.Error("FunctionExists(reused) is true after a reset that did not declare it")
 	}
 }
 
-// TestRedeclareError_Error covers each message that error renders, which
-// are PHP's own text for the same condition minus the clauses a missing site
-// leaves empty. A declaration refused for a registered binding names no
-// earlier site, because there is no PHP declaration to point at. A program a
-// host assembled has no file. Error drops the location clauses, never writing
-// an empty one.
 func TestRedeclareError_Error(t *testing.T) {
 	t.Parallel()
 	at := runner.FuncSite{File: "app/index.php", Line: 12}
@@ -194,10 +161,6 @@ func TestRedeclareError_Error(t *testing.T) {
 	}
 }
 
-// TestRedeclareError_GetMessage and TestRedeclareError_GetCode cover the fields
-// a script reads off the caught value. The message is the error's own text. A
-// `catch` printing getMessage() prints the text a Go host received from Run.
-// The code is PHP's zero because there is no error number for this.
 func TestRedeclareError_GetMessage(t *testing.T) {
 	t.Parallel()
 	err := &runner.RedeclareError{

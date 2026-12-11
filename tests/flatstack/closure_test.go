@@ -10,10 +10,6 @@ import (
 	"github.com/titpetric/phpscript/stdlib"
 )
 
-// TestFlatstackCompilesClosures covers the anonymous-function forms the compiler
-// lowers. Every case asserts Supports before it checks the output. A fallback
-// to the interpreter would produce the same output and hide a compiler that
-// quietly stopped handling the form.
 func TestFlatstackCompilesClosures(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -32,15 +28,11 @@ func TestFlatstackCompilesClosures(t *testing.T) {
 			want:   "a,bb,ccc",
 		},
 		{
-			// Creating the closure value reads the capture. A later write to
-			// the captured variable never reaches it.
 			name:   "use captures a snapshot",
 			source: `<?php $m = 3; $f = function ($x) use ($m) { return $x * $m; }; $m = 10; echo implode(",", array_map($f, array(1, 2)));`,
 			want:   "3,6",
 		},
 		{
-			// The frame holds the captures and the parameters alone, and an
-			// enclosing variable the use list did not name is not in it.
 			name:   "an enclosing variable of the same name is not visible",
 			source: `<?php $x = "outer"; echo call_user_func(function ($x) { return $x; }, "inner");`,
 			want:   "inner",
@@ -76,24 +68,16 @@ func TestFlatstackCompilesClosures(t *testing.T) {
 			want:   "12",
 		},
 		{
-			// The jump past a closure created inside a try does not leave the
-			// handler the try armed. The try holding the call catches one that
-			// throws.
 			name:   "created and throwing inside a try",
 			source: `<?php try { $f = function () { throw new Exception("boom"); }; echo implode(",", array_map($f, array(1))); } catch (Exception $e) { echo "caught:", $e->getMessage(); }`,
 			want:   "caught:boom",
 		},
 		{
-			// usort() has the caller's variables bound while it runs its
-			// comparator. The comparator installs a binding for the calls it
-			// makes. It must leave the caller's binding in place on the way out.
 			name:   "a comparator does not overwrite the caller's variables",
 			source: `<?php $a = 1; $b = 2; $n = array(3, 1, 2); usort($n, function ($a, $b) { return $a - $b; }); echo $a, $b, implode(",", $n);`,
 			want:   "121,2,3",
 		},
 		{
-			// preg_match writes an output parameter through the frame holding
-			// the call, which for this one is the closure's own.
 			name:   "an output parameter inside a closure body",
 			source: `<?php $keep = "kept"; $hits = array_map(function ($s) { preg_match('/([0-9])/', $s, $m); return $m[1]; }, array("a1", "b2")); echo implode(",", $hits), $keep;`,
 			want:   "1,2kept",
@@ -122,10 +106,6 @@ func TestFlatstackCompilesClosures(t *testing.T) {
 	}
 }
 
-// TestFlatstackRejectsClosureForms pins the closure forms that keep going to the
-// interpreter. Each form needs something a compiled frame does not have: a
-// reference cell for the enclosing variable, an expression evaluated on the
-// missing-argument path, or the caller's scope itself.
 func TestFlatstackRejectsClosureForms(t *testing.T) {
 	t.Parallel()
 	tests := []struct {

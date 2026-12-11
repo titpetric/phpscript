@@ -21,7 +21,6 @@ var areaRuntimes = struct {
 	byArea map[string]*runner.Runtime
 }{byArea: map[string]*runner.Runtime{}}
 
-// programAreas lists areas prog's use and import statements install, nameless excluded.
 func programAreas(prog *model.Program) []string {
 	var areas []string
 	seen := map[string]bool{}
@@ -45,7 +44,6 @@ func programAreas(prog *model.Program) []string {
 	return areas
 }
 
-// areaRuntime answers the runtime an area installed over the default surface.
 func areaRuntime(area string) *runner.Runtime {
 	areaRuntimes.Lock()
 	defer areaRuntimes.Unlock()
@@ -59,7 +57,6 @@ func areaRuntime(area string) *runner.Runtime {
 	return rt
 }
 
-// areaFunc reports whether one of the areas binds the function name.
 func areaFunc(areas []string, name string) bool {
 	for _, area := range areas {
 		if areaRuntime(area).FunctionExists(name) {
@@ -69,7 +66,6 @@ func areaFunc(areas []string, name string) bool {
 	return false
 }
 
-// areaClass reports whether one of the areas installs the class.
 func areaClass(areas []string, name string) bool {
 	for _, area := range areas {
 		if known, _ := areaRuntime(area).ClassExists(name, false); known {

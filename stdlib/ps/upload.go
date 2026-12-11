@@ -1,0 +1,40 @@
+package ps
+
+import (
+	"os"
+
+	"github.com/titpetric/phpscript/runner"
+)
+
+func registerUploads(rt *runner.Runtime, r filesRoot) {
+	isUpload := func(filename string) bool {
+		request, ok := runner.RequestContext(rt.Context())
+		return ok && request.IsUpload(filename)
+	}
+
+	// is_uploaded_file reports whether $filename is a file the current request uploaded.
+	rt.RegisterFunc("is_uploaded_file", func(filename string) bool { return isUpload(filename) })
+	// move_uploaded_file moves uploaded file $from to $to; a $from this
+	// request did not upload returns false. It refuses a $to outside
+	// writable_paths.
+	rt.RegisterFunc("move_uploaded_file", func(from, to string) (bool, error) {
+		if !isUpload(from) {
+			return false, nil
+		}
+		// The temporary copy is outside the root by design and writable_paths
+		// constrains the destination alone: storing an upload is the write that
+		// a configuration pins down.
+		dst, err := r.resolveWrite("move_uploaded_file", to)
+		if err != nil {
+			return false, err
+		}
+		if err := moveFile(from, dst); err != nil {
+			return false, nil
+		}
+		// The stored file takes the configured mode: upload_file_mode, or 0644,
+		// the mode PHP's own umask lands on by default. The temporary copy is
+		// private to the process that wrote it.
+		_ = os.Chmod(dst, rt.UploadFileMode().Mode())
+		return true, nil
+	})
+}

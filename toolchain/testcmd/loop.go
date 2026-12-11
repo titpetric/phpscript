@@ -34,7 +34,6 @@ type fixtureRun struct {
 	fixtureMetrics
 }
 
-// label returns the text a table cell shows for the run.
 func (r *fixtureRun) label() string {
 	if r.Label != "" {
 		return r.Label
@@ -131,7 +130,6 @@ func runFixtureSamples(ctx context.Context, fx *tests.Fixture, r tests.Runner, o
 	return runs
 }
 
-// gcCycles returns completed GC cycles through runtime/metrics, no stop-the-world.
 func gcCycles() uint64 {
 	sample := [1]metrics.Sample{{Name: "/gc/cycles/total:gc-cycles"}}
 	metrics.Read(sample[:])

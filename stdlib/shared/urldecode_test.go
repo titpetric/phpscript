@@ -6,11 +6,6 @@ import (
 	"github.com/titpetric/phpscript/stdlib/shared"
 )
 
-// TestURLDecode covers urldecode(): the form encoding a browser posts. Every
-// want comes off `var_export(urldecode($in), true)` under php 8. The decoder
-// is lenient because php is. A truncated `%4` decodes to itself; `%zz` decodes
-// to itself too. net/url refuses the input and drops the whole pair, losing a field
-// the browser did send.
 func TestURLDecode(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {
@@ -40,9 +35,6 @@ func TestURLDecode(t *testing.T) {
 	}
 }
 
-// TestRawURLDecode covers rawurldecode(): RFC 3986, where `+` is a plus and
-// only `%20` is a space. That is the only difference from urldecode(). A path
-// segment holding a plus sign survives the decode.
 func TestRawURLDecode(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {
@@ -67,7 +59,6 @@ func TestRawURLDecode(t *testing.T) {
 		})
 	}
 
-	// The two agree on everything but the plus.
 	for _, in := range []string{"plain", "a%20b", "%41%42", "%zz", "100%"} {
 		if shared.URLDecode(in) != shared.RawURLDecode(in) {
 			t.Errorf("URLDecode(%q) = %q and RawURLDecode(%q) = %q differ on an input holding no plus",

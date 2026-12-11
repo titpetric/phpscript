@@ -7,9 +7,6 @@ import (
 	harness "github.com/titpetric/phpscript/tests"
 )
 
-// TestRecord covers the struct a Get answers with. Record exports both fields,
-// and runner.helperGet reads `$rec->key` by reflection on those fields; an
-// unexported field would be invisible to a script.
 func TestRecord(t *testing.T) {
 	record := harness.Record{Key: "color", Value: "blue"}
 	if record.Key != "color" || record.Value != "blue" {

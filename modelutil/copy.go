@@ -19,8 +19,7 @@ import (
 // loop variable. AssignsTo answers that, once per loop and not
 // once per iteration, and the flatstack compiler asks it once per program.
 
-// CopyValue returns a value with PHP's assignment semantics applied: a deep
-// copy of an array, anything else unchanged. An object is a handle in PHP too.
+// CopyValue returns a value with PHP's assignment semantics applied: a deep copy of an array, anything else unchanged. An object is a handle in PHP too.
 func CopyValue(v any) any {
 	array, ok := v.(*model.Array)
 	if !ok {
@@ -42,8 +41,7 @@ func CopyArray(a *model.Array) *model.Array {
 	return out
 }
 
-// AssignsTo reports whether any statement in body writes through target's root
-// name. A write to `$v["k"]` matches `$v`: it reaches inside the value.
+// AssignsTo reports whether any statement in body writes through target's root name. A write to `$v["k"]` matches `$v`: it reaches inside the value.
 func AssignsTo(target model.Expr, body []model.Stmt) bool {
 	root := RootName(target)
 	if root == "" {
@@ -55,7 +53,6 @@ func AssignsTo(target model.Expr, body []model.Stmt) bool {
 }
 
 // RootName returns the variable name at the root of an lvalue: `$v`, `$v["k"]`
-// and `$v->p->q` all root at "v". It returns "" for anything else.
 func RootName(e model.Expr) string {
 	for {
 		switch n := UnwrapParenthesized(e).(type) {
@@ -137,7 +134,6 @@ func stmtAssignsTo(s model.Stmt, root string) bool {
 	return false
 }
 
-// listAssignsTo reports whether a list() destructuring target names root.
 func listAssignsTo(target model.Expr, root string) bool {
 	list, ok := UnwrapParenthesized(target).(*model.ListExpr)
 	if !ok {
@@ -217,7 +213,6 @@ func exprAssignsTo(e model.Expr, root string) bool {
 	return false
 }
 
-// callWritesBack reports whether a call passes root to an output parameter.
 func callWritesBack(n *model.Call, root string) bool {
 	for _, arg := range n.Args {
 		if v, ok := UnwrapParenthesized(arg).(*model.Var); ok && !v.Const && v.Name == root {

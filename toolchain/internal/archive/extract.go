@@ -104,7 +104,6 @@ func safeName(name string) (string, error) {
 	return strings.TrimPrefix(clean, "./"), nil
 }
 
-// commonPrefix returns the single top directory every entry shares.
 func commonPrefix(entries []tarEntry) string {
 	prefix := ""
 	for _, entry := range entries {

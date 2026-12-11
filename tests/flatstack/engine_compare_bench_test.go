@@ -11,10 +11,6 @@ import (
 	"github.com/titpetric/phpscript/tests"
 )
 
-// benchmarkEngines runs one program on the interpreter and on flat bytecode as
-// engine= sub-benchmarks. The two columns line up under
-// `benchstat -col /engine`. Supports gates the program: both engines must run
-// it natively or the comparison measures fallback by accident.
 func benchmarkEngines(b *testing.B, source string, register func(*runner.Runtime)) {
 	program := mustFlatProgram(b, source)
 
@@ -24,7 +20,7 @@ func benchmarkEngines(b *testing.B, source string, register func(*runner.Runtime
 			if register != nil {
 				register(rt)
 			}
-			if err := rt.Run(program); err != nil { // warm caches
+			if err := rt.Run(program); err != nil {
 				b.Fatal(err)
 			}
 			b.ReportAllocs()
@@ -55,10 +51,6 @@ echo $sum;
 ?>`, nil)
 }
 
-// BenchmarkEngineExprHeavy is the engine-comparison companion to the
-// end-to-end BenchmarkScriptExprHeavy in tests: a loop body that is almost
-// entirely expression evaluation, and the two engines' expression paths
-// account for the whole number.
 func BenchmarkEngineExprHeavy(b *testing.B) {
 	benchmarkEngines(b, `<?php
 $total = 0;
@@ -74,8 +66,6 @@ echo $total, " ", $tag;
 `, nil)
 }
 
-// BenchmarkEngineUserFunc measures the per-call cost of a PHP function frame:
-// push, parameter bind, body, return-value pop.
 func BenchmarkEngineUserFunc(b *testing.B) {
 	benchmarkEngines(b, `<?php
 function twice($x) {

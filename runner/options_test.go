@@ -6,8 +6,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestOptions covers the runtime names, the go-runtime spelling and the
-// namespace each mode installs.
 func TestOptions(t *testing.T) {
 	t.Run("check", func(t *testing.T) {
 		for _, mode := range []string{"", rt.RuntimePHPScript, "PHPScript", "go", " GO "} {

@@ -11,17 +11,12 @@ import (
 	"github.com/titpetric/phpscript/stdlib"
 )
 
-// pexecNames is everything stdlib/ps/pexec registers: the Exec profile area in
-// full. A name added to that package belongs in this list and the secure
-// profile keeps excluding it.
 var pexecNames = []string{
 	"exec", "system", "passthru", "shell_exec",
 	"escapeshellarg", "escapeshellcmd",
 	"posix_getpid", "getmypid",
 }
 
-// mountScript parses and runs src on a runtime mounted at profile, on the
-// interpreter or the bytecode engine, returning the output and the run error.
 func mountScript(t *testing.T, profile stdlib.Profile, flat bool, src string) (string, error) {
 	t.Helper()
 	prog, err := parser.Parse(src)
@@ -38,8 +33,6 @@ func mountScript(t *testing.T, profile stdlib.Profile, flat bool, src string) (s
 	return out.String(), err
 }
 
-// listPexec is a script printing every pexec name the runtime defines, "none"
-// when it defines none.
 func listPexec() string {
 	return `<?php
 foreach (array("` + strings.Join(pexecNames, `", "`) + `") as $name) {
@@ -48,12 +41,6 @@ foreach (array("` + strings.Join(pexecNames, `", "`) + `") as $name) {
 echo "none";`
 }
 
-// TestMountSecureExcludesExec pins the secure profile's security property: it
-// defines no pexec name. No call route reaches one. A direct call,
-// call_user_func, or a variable function all resolve via one function table, on
-// both engines. strlen answers beside each refusal. The failure is the name's
-// absence; the runtime still works.
-// TestMountGoBindsHeader covers the request function the go runtime installs.
 func TestMountGoBindsHeader(t *testing.T) {
 	t.Parallel()
 	rt := testutil.Runtime(t, io.Discard, runner.Options{Runtime: "go"})
@@ -106,8 +93,6 @@ func TestMountSecureExcludesExec(t *testing.T) {
 	}
 }
 
-// TestMountExecEnablesExec pins the other half of the bitmask: a profile
-// naming Exec defines every pexec name. A command then runs.
 func TestMountExecEnablesExec(t *testing.T) {
 	t.Parallel()
 	out, err := mountScript(t, stdlib.Secure|stdlib.Exec, false, listPexec())
@@ -126,8 +111,6 @@ func TestMountExecEnablesExec(t *testing.T) {
 	}
 }
 
-// TestRegisterKeepsFullSurface pins the CLI, the fixture runner, and the demos'
-// expectation: Register covers every profile area, Exec included.
 func TestRegisterKeepsFullSurface(t *testing.T) {
 	t.Parallel()
 	if got, want := runScript(t, listPexec()), strings.Join(pexecNames, " ")+" none"; got != want {
@@ -135,10 +118,6 @@ func TestRegisterKeepsFullSurface(t *testing.T) {
 	}
 }
 
-// TestRegisterFSKeepsTheProfile covers the reroot. RegisterFS reinstalls the
-// areas it reroots, and rerooting pexec unconditionally handed back every name
-// the secure mount had just left out. Every mount site calls Mount and
-// RegisterFS in that order. The mask reached nothing.
 func TestRegisterFSKeepsTheProfile(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
@@ -168,9 +147,6 @@ func TestRegisterFSKeepsTheProfile(t *testing.T) {
 	}
 }
 
-// TestMountSelectedAreas covers the default runtime's configuration: a runtime
-// built with Options.Areas installs the areas below those namespaces alone.
-// One built without the option installs every area.
 func TestMountSelectedAreas(t *testing.T) {
 	narrow := testutil.Runtime(t, io.Discard, runner.Options{Areas: []string{`Runtime\PS\Core\Strings`}})
 	stdlib.Register(narrow)

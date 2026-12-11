@@ -9,10 +9,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestGoWidthOperators covers arithmetic, bitwise and unary operators at a
-// typed value's width. Two values of one width answer that width and wrap. A
-// typed value with a php number answers the typed width. Two different widths
-// answer a TypeError, as go refuses the pair outright.
 func TestGoWidthOperators(t *testing.T) {
 	t.Parallel()
 	r := mustNew(t, nil, rt.Options{})
@@ -61,7 +57,6 @@ func TestGoWidthOperators(t *testing.T) {
 			t.Errorf("an expression over two php numbers = %#v, %v, want 1.5", got, err)
 		}
 
-		// A zero divisor raises the class php raises, at every width.
 		for _, tc := range []struct {
 			op      string
 			a, b    any

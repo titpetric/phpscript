@@ -31,8 +31,7 @@ func RunFixture(ctx context.Context, f *Fixture) *TestResult {
 	return RunFixtureOn(ctx, f, RunnerRuntime)
 }
 
-// RunFixtureOn executes a single fixture with one runner. The same expected
-// output holds for every runner; the runner only decides how the source runs.
+// RunFixtureOn executes a single fixture with one runner. The same expected output holds for every runner; the runner only decides how the source runs.
 func RunFixtureOn(ctx context.Context, f *Fixture, r Runner) *TestResult {
 	start := time.Now()
 	res := &TestResult{

@@ -9,9 +9,6 @@ import (
 	harness "github.com/titpetric/phpscript/tests"
 )
 
-// TestWriteReport covers both report writers over one result set:
-// WriteJSONReport counts the total for a machine reader, and WriteHTMLReport
-// sums the passed and failed counts into the summary line.
 func TestWriteReport(t *testing.T) {
 	t.Run("json", func(t *testing.T) {
 		var out strings.Builder
@@ -55,8 +52,6 @@ func TestWriteReport(t *testing.T) {
 				t.Errorf("the report does not carry %q", want)
 			}
 		}
-		// html/template escapes the content of a failure message. A fixture whose
-		// expected output is markup cannot write tags into the report.
 		if strings.Contains(html, "<script>alpha") {
 			t.Error("the report carries an unescaped tag out of a failure message")
 		}

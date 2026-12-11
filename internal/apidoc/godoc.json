@@ -171,10 +171,7 @@
     },
     "JSON\\Decoder": {
       "comment": [
-        "JSON\\Decoder returns a decoder reading from $stream.",
-        "",
-        "UseNumber is on, as in json_decode(): a whole number comes back an int;",
-        "only a fractional number becomes a float, the way php answers."
+        "JSON\\Decoder returns a decoder reading from $stream."
       ],
       "params": [
         "stream"
@@ -314,9 +311,7 @@
     },
     "SharedMemory": {
       "comment": [
-        "SharedMemory returns the store the host bound into the runtime",
-        "context, or a fresh one. No command in this tree calls SharedMemoryContext,",
-        "and `new SharedMemory` then holds no value across requests."
+        "SharedMemory returns the store the host bound into the runtime"
       ]
     },
     "Time": {
@@ -387,146 +382,44 @@
         }
       }
     },
-    "github.com/titpetric/phpscript/stdlib/ps/auth.PasswordFile": {
+    "github.com/titpetric/phpscript/stdlib/ps.Client": {
       "methods": {
-        "Authenticate": {
-          "comment": [
-            "authenticate reports the user $key names when $secret is theirs.",
-            "",
-            "A missing user gets the same answer as a wrong password, separable by time",
-            "alone: a key the file does not hold costs no derivation. Rate limiting bounds",
-            "the value of that; see docs/reference/extensions/hashing.md."
-          ],
-          "params": [
-            "key",
-            "secret"
-          ]
-        },
-        "Exists": {
-          "comment": [
-            "exists reports whether a user database exists: the password file is present,",
-            "with at least one account among its lines. A file of comments and blank lines",
-            "alone answers false. A login page then says there are no accounts; a",
-            "form refusing every password names no cause."
-          ]
-        },
-        "Users": {
-          "comment": [
-            "users returns all records in the file, ordered by username.",
-            "",
-            "It holds no hash; a script may keep it. The code above sees a table of two",
-            "columns, and the third column stays in this package. A caller writes the rows",
-            "into its table and rebuilds that table when the file changes."
-          ]
-        }
-      }
-    },
-    "github.com/titpetric/phpscript/stdlib/ps/core.JSONDecoder": {
-      "methods": {
-        "Decode": {
-          "comment": [
-            "decode reads the next value from the stream, throwing at the end."
-          ]
-        },
-        "More": {
-          "comment": [
-            "more reports another value waiting in the stream, ending a decode loop."
-          ]
-        }
-      }
-    },
-    "github.com/titpetric/phpscript/stdlib/ps/core.JSONEncoder": {
-      "methods": {
-        "Encode": {
-          "comment": [
-            "encode writes $value to the stream as JSON, followed by a newline.",
-            "",
-            "The newline is Go's, not php's: an Encoder writes a stream of values; the",
-            "newline separates one from the next. A single value followed by a",
-            "newline is still valid JSON to any reader."
-          ],
-          "params": [
-            "value"
-          ]
-        },
-        "SetIndent": {
-          "comment": [
-            "set_indent is json.Encoder.SetIndent: $indent per level under $prefix. Two",
-            "empty strings go back to a single line per value."
-          ],
-          "params": [
-            "prefix",
-            "indent"
-          ]
-        }
-      }
-    },
-    "github.com/titpetric/phpscript/stdlib/ps/core.SharedMemory": {
-      "methods": {
-        "Clear": {
-          "comment": [
-            "clear resets all keys and counters."
-          ]
-        },
-        "Count": {
-          "comment": [
-            "count returns a counter as a formatted string."
-          ],
-          "params": [
-            "key"
-          ]
-        },
-        "Delete": {
-          "comment": [
-            "delete removes a key from storage."
-          ],
-          "params": [
-            "key"
-          ]
-        },
         "Get": {
           "comment": [
-            "get retrieves a string value by key, or returns empty string if missing."
+            "get sends a GET request to $url and returns the response."
           ],
           "params": [
-            "key"
+            "url"
           ]
         },
-        "Has": {
+        "Parallel": {
           "comment": [
-            "has checks if a key exists in data or counters."
+            "parallel sends every request in $requests at once and returns the responses"
           ],
           "params": [
-            "key"
+            "requests"
           ]
         },
-        "Incr": {
+        "Post": {
           "comment": [
-            "incr atomically increments and returns a counter."
+            "post sends a POST request to $url with $body and returns the response."
           ],
           "params": [
-            "key"
+            "url",
+            "body"
           ]
         },
-        "Set": {
+        "Send": {
           "comment": [
-            "set stores a string value."
+            "send sends $request and returns the response. A transport failure or a"
           ],
           "params": [
-            "key",
-            "value"
-          ]
-        },
-        "Usage": {
-          "comment": [
-            "usage reports the entry count, the counter count, and the bytes of the keys",
-            "and values behind them: the strings alone, not the map overhead, on the same",
-            "basis memory_get_usage() reports."
+            "request"
           ]
         }
       }
     },
-    "github.com/titpetric/phpscript/stdlib/ps/database.Database": {
+    "github.com/titpetric/phpscript/stdlib/ps.Database": {
       "fields": {
         "IsReadonly": [
           "IsReadonly restricts the client to statements that only read. The flag",
@@ -549,8 +442,7 @@
       "methods": {
         "Begin": {
           "comment": [
-            "begin starts a transaction and opens the span measuring the transaction. The span stays",
-            "open until Commit or Rollback ends it."
+            "begin starts a transaction and opens the span measuring the transaction. The span stays"
           ]
         },
         "Close": {
@@ -570,11 +462,7 @@
         },
         "Get": {
           "comment": [
-            "get returns the first result row, or false when the query matches no rows.",
-            "",
-            "A row is a native map: foreach walks the row, a column name indexes it.",
-            "unset() takes a column out. A map holds no column order; a script",
-            "that needs one names its columns in the SELECT and indexes them."
+            "get returns the first result row, or false when the query matches no rows."
           ],
           "params": [
             "query",
@@ -644,12 +532,11 @@
         }
       }
     },
-    "github.com/titpetric/phpscript/stdlib/ps/database.DatabaseMigrate": {
+    "github.com/titpetric/phpscript/stdlib/ps.DatabaseMigrate": {
       "methods": {
         "Load": {
           "comment": [
-            "load names the migrations to run, as a glob against the runtime source",
-            "filesystem with the work directory joined in. It opens no file; Run does."
+            "load names the migrations to run, as a glob against the runtime source"
           ],
           "params": [
             "pattern"
@@ -657,66 +544,133 @@
         },
         "Run": {
           "comment": [
-            "run applies the loaded migrations. It opens a single span, never one for each",
-            "file: migrations run at startup, where the useful facts are the schema's",
-            "duration and whether it failed. No row per statement."
+            "run applies the loaded migrations. It opens a single span, never one for each"
           ]
         }
       }
     },
-    "github.com/titpetric/phpscript/stdlib/ps/http.Client": {
+    "github.com/titpetric/phpscript/stdlib/ps.JSONDecoder": {
       "methods": {
-        "Get": {
+        "Decode": {
           "comment": [
-            "get sends a GET request to $url and returns the response."
-          ],
-          "params": [
-            "url"
+            "decode reads the next value from the stream, throwing at the end."
           ]
         },
-        "Parallel": {
+        "More": {
           "comment": [
-            "parallel sends every request in $requests at once and returns the responses",
-            "keyed the same way. The call takes as long as the slowest request.",
-            "$requests is an array of HTTP\\Request keyed by a name the script chooses,",
-            "each bounded by the client's timeout.",
-            "",
-            "One request failing does not fail the others and does not throw. That",
-            "response reports $response-\u003eok() as false and $response-\u003eerr() as the",
-            "reason. A script sees every outcome. A throw means the argument is no",
-            "array of requests."
+            "more reports another value waiting in the stream, ending a decode loop."
+          ]
+        }
+      }
+    },
+    "github.com/titpetric/phpscript/stdlib/ps.JSONEncoder": {
+      "methods": {
+        "Encode": {
+          "comment": [
+            "encode writes $value to the stream as JSON, followed by a newline."
           ],
           "params": [
-            "requests"
+            "value"
           ]
         },
-        "Post": {
+        "SetIndent": {
           "comment": [
-            "post sends a POST request to $url with $body and returns the response."
+            "set_indent is json.Encoder.SetIndent: $indent per level under $prefix."
           ],
           "params": [
-            "url",
-            "body"
+            "prefix",
+            "indent"
           ]
-        },
+        }
+      }
+    },
+    "github.com/titpetric/phpscript/stdlib/ps.Mail": {
+      "methods": {
         "Send": {
           "comment": [
-            "send sends $request and returns the response. A transport failure or a",
-            "timeout throws. An HTTP error status does not; check $response-\u003estatus()."
+            "send sends an email via the server this client names:"
           ],
           "params": [
-            "request"
+            "recipient",
+            "subject",
+            "body",
+            "html",
+            "reply_to"
           ]
         }
       }
     },
-    "github.com/titpetric/phpscript/stdlib/ps/http.Mux": {
+    "github.com/titpetric/phpscript/stdlib/ps.Manager": {
+      "fields": {
+        "SessionCookieName": [
+          "SessionCookieName is the mutable name this package reads and writes the session",
+          "cookie. PHP may change it with `$session-\u003eSessionCookieName = \"sid\"`."
+        ]
+      },
+      "methods": {
+        "DeleteByUser": {
+          "comment": [
+            "delete_by_user signs one user out of every client, answering how many sessions"
+          ],
+          "params": [
+            "user_id"
+          ]
+        },
+        "Destroy": {
+          "comment": [
+            "destroy ends the current session: it drops the data behind the cookie and"
+          ]
+        },
+        "Get": {
+          "comment": [
+            "get returns the user ID stored for the current session cookie."
+          ]
+        },
+        "Login": {
+          "comment": [
+            "login authenticates $key and $secret against the user database and starts a"
+          ],
+          "params": [
+            "key",
+            "secret"
+          ]
+        },
+        "SetAuth": {
+          "comment": [
+            "set_auth replaces the user database login() authenticates against."
+          ],
+          "params": [
+            "users"
+          ]
+        },
+        "SetStorage": {
+          "comment": [
+            "set_storage replaces the session storage, wrapping it for tracing as the constructor does."
+          ],
+          "params": [
+            "storage"
+          ]
+        },
+        "Start": {
+          "comment": [
+            "start creates a new session, stores userID, and stages its HTTP-only cookie."
+          ],
+          "params": [
+            "user_id"
+          ]
+        },
+        "Valid": {
+          "comment": [
+            "valid reports whether the request has a well-formed cookie whose session is"
+          ]
+        }
+      }
+    },
+    "github.com/titpetric/phpscript/stdlib/ps.Mux": {
       "methods": {
         "Group": {
           "comment": [
-            "group calls $fn with a mux that shares this one's routes and starts with its",
-            "middleware. What $fn passes to Use stays inside the group, keeping a module's",
-            "routes clear of the rest of the router."
+            "group calls $fn with a mux that shares this one's routes and starts with its"
           ],
           "params": [
             "fn"
@@ -724,15 +678,7 @@
         },
         "Handle": {
           "comment": [
-            "handle registers $handler for $pattern, which is ServeMux.HandleFunc's",
-            "pattern, with {name} segments the handler reads through $r-\u003epath_value($name).",
-            "",
-            "$handler is a callable: a closure, a method read from its receiver, spelled",
-            "`$this-\u003efnName`, or the name of a declared function. The mux calls it with the",
-            "response writer and the request. Its echo reaches the response. A throw",
-            "becomes a 500. A Go handler another binding returned, HTTP\\FileServer's among",
-            "them, registers unchanged and answers no PHP at all.",
-            "docs/use-cases/http-server.md is the contract."
+            "handle registers $handler for $pattern, which is ServeMux.HandleFunc's"
           ],
           "params": [
             "pattern",
@@ -766,7 +712,30 @@
         }
       }
     },
-    "github.com/titpetric/phpscript/stdlib/ps/http.Server": {
+    "github.com/titpetric/phpscript/stdlib/ps.PasswordFile": {
+      "methods": {
+        "Authenticate": {
+          "comment": [
+            "authenticate reports the user $key names when $secret is theirs."
+          ],
+          "params": [
+            "key",
+            "secret"
+          ]
+        },
+        "Exists": {
+          "comment": [
+            "exists reports whether a user database exists: the password file is present,"
+          ]
+        },
+        "Users": {
+          "comment": [
+            "users returns all records in the file, ordered by username."
+          ]
+        }
+      }
+    },
+    "github.com/titpetric/phpscript/stdlib/ps.Server": {
       "methods": {
         "Addr": {
           "comment": [
@@ -795,103 +764,70 @@
         }
       }
     },
-    "github.com/titpetric/phpscript/stdlib/ps/mail.Mail": {
+    "github.com/titpetric/phpscript/stdlib/ps.SharedMemory": {
       "methods": {
-        "Send": {
+        "Clear": {
           "comment": [
-            "send sends an email via the server this client names:",
-            "`$mail-\u003esend($to, $subject, $body, $html, $reply_to)`, with the last two",
-            "optional. It throws, sending nothing, when $reply_to is not a single address."
-          ],
-          "params": [
-            "recipient",
-            "subject",
-            "body",
-            "html",
-            "reply_to"
-          ]
-        }
-      }
-    },
-    "github.com/titpetric/phpscript/stdlib/ps/session.Manager": {
-      "fields": {
-        "SessionCookieName": [
-          "SessionCookieName is the mutable name this package reads and writes the session",
-          "cookie. PHP may change it with `$session-\u003eSessionCookieName = \"sid\"`."
-        ]
-      },
-      "methods": {
-        "DeleteByUser": {
-          "comment": [
-            "delete_by_user signs one user out of every client, answering how many sessions",
-            "it took. It clears this manager's own session when the sweep took that one."
-          ],
-          "params": [
-            "user_id"
+            "clear resets all keys and counters."
           ]
         },
-        "Destroy": {
+        "Count": {
           "comment": [
-            "destroy ends the current session: it drops the data behind the cookie and",
-            "expires the cookie on the way out.",
-            "",
-            "A missing session is no error. Logging out twice, and logging out of a",
-            "session a prune already took, are the same request to the client. Both end",
-            "without a session or cookie."
+            "count returns a counter as a formatted string."
+          ],
+          "params": [
+            "key"
+          ]
+        },
+        "Delete": {
+          "comment": [
+            "delete removes a key from storage."
+          ],
+          "params": [
+            "key"
           ]
         },
         "Get": {
           "comment": [
-            "get returns the user ID stored for the current session cookie."
+            "get retrieves a string value by key, or returns empty string if missing."
+          ],
+          "params": [
+            "key"
           ]
         },
-        "Login": {
+        "Has": {
           "comment": [
-            "login authenticates $key and $secret against the user database and starts a",
-            "session for the user it names. It reports whether the credential held; a",
-            "wrong password answers false, plus no error.",
-            "",
-            "The session holds the user's primary key. The username stays in the user",
-            "database; a caller that needs it reads the value there."
+            "has checks if a key exists in data or counters."
+          ],
+          "params": [
+            "key"
+          ]
+        },
+        "Incr": {
+          "comment": [
+            "incr atomically increments and returns a counter."
+          ],
+          "params": [
+            "key"
+          ]
+        },
+        "Set": {
+          "comment": [
+            "set stores a string value."
           ],
           "params": [
             "key",
-            "secret"
+            "value"
           ]
         },
-        "SetAuth": {
+        "Usage": {
           "comment": [
-            "set_auth replaces the user database login() authenticates against."
-          ],
-          "params": [
-            "users"
-          ]
-        },
-        "SetStorage": {
-          "comment": [
-            "set_storage replaces the session storage, wrapping it for tracing as the constructor does."
-          ],
-          "params": [
-            "storage"
-          ]
-        },
-        "Start": {
-          "comment": [
-            "start creates a new session, stores userID, and stages its HTTP-only cookie."
-          ],
-          "params": [
-            "user_id"
-          ]
-        },
-        "Valid": {
-          "comment": [
-            "valid reports whether the request has a well-formed cookie whose session is",
-            "present in storage. Missing and malformed cookies are invalid, not errors."
+            "usage reports the entry count, the counter count, and the bytes of the keys"
           ]
         }
       }
     },
-    "github.com/titpetric/phpscript/stdlib/ps/session.StorageDisk": {
+    "github.com/titpetric/phpscript/stdlib/ps.StorageDisk": {
       "methods": {
         "Delete": {
           "comment": [
@@ -903,9 +839,7 @@
         },
         "DeleteByUser": {
           "comment": [
-            "delete_by_user removes every session file holding userID and counts the files.",
-            "The walk reads each session: the payload is the only place the user appears.",
-            "A file's name holds only the session id."
+            "delete_by_user removes every session file holding userID and counts the // The walk reads each session: the payload is the only place the user appears."
           ],
           "params": [
             "user_id"
@@ -938,7 +872,7 @@
         }
       }
     },
-    "github.com/titpetric/phpscript/stdlib/ps/session.StorageMemory": {
+    "github.com/titpetric/phpscript/stdlib/ps.StorageMemory": {
       "methods": {
         "Delete": {
           "comment": [

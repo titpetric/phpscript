@@ -6,9 +6,6 @@ import (
 	"github.com/titpetric/phpscript/model"
 )
 
-// TestFunc covers the two shapes a callable value takes. A PHP declaration
-// sets Decl; a host function sets Go. The runtime reads whichever field
-// the value holds to decide how to invoke it.
 func TestFunc(t *testing.T) {
 	t.Parallel()
 	declared := model.Func{Decl: &model.FuncDecl{Name: "greet"}}

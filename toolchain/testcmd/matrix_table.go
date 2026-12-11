@@ -59,7 +59,6 @@ func newMatrixTable(w io.Writer, opts Options, markdown bool) matrixTable {
 	return matrix
 }
 
-// fit widens the last column and must run once per folder, after sizeColumns.
 func (t *terminalMatrix) fit(width int) {
 	if !t.verbose || width == 0 {
 		return
@@ -85,12 +84,10 @@ func newTerminalMatrix(w io.Writer, opts Options) *terminalMatrix {
 	}
 }
 
-// metrics reports whether the run named cost columns, keeping the report width stable.
 func (t *terminalMatrix) metrics() bool {
 	return t.loop || t.profile || t.lat
 }
 
-// sizeColumns rebuilds the header row and widths, naming the folder column.
 func (t *terminalMatrix) sizeColumns(dir string, labels []string) {
 	if dir == "" {
 		dir = "Fixture"
@@ -127,7 +124,6 @@ func (t *terminalMatrix) sizeColumns(dir string, labels []string) {
 	}
 }
 
-// metricValues renders the cost cells appended after the runner columns.
 func (t *terminalMatrix) metricValues(m fixtureMetrics) []string {
 	if !t.metrics() {
 		return nil
@@ -190,7 +186,6 @@ func (t *terminalMatrix) writeSummary(passed, failed, total int, duration time.D
 		table.ColorHeader, passed, failed, total, formatEngineSplit(engines, duration), table.ColorReset)
 }
 
-// detailWidth returns the runner columns merged to a single cell for failure detail.
 func (t *terminalMatrix) detailWidth() int {
 	width := 0
 	for _, w := range t.widths[1:] {
@@ -282,7 +277,6 @@ func (t *markdownMatrix) closeGroup(totals groupTotals) {
 	fmt.Fprintln(t.w)
 }
 
-// writeSummary closes the report with the per-folder totals.
 func (t *markdownMatrix) writeSummary(passed, failed, total int, duration time.Duration, engines []engineDuration) {
 	writeMarkdownSummary(t.w, t.totals, passed, failed, total, duration, t.metrics(), engines)
 }
@@ -317,7 +311,6 @@ func statusColor(status matrixStatus) string {
 	}
 }
 
-// wrapDetail splits a failure reason into lines that fit width, keeping its newlines.
 func wrapDetail(reason string, width int) []string {
 	var lines []string
 	for _, line := range strings.Split(reason, "\n") {

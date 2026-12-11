@@ -19,60 +19,46 @@ Each returns a `*regexp.Regexp`. Reflection makes every exported method of that 
 
 ## Step 1: the package
 
-An area a script calls gets a package under `stdlib/`. `stdlib/ps/regexp/regexp.go` is the whole implementation:
+An area a script calls gets an installer and a line in the area table. The `Regexp` area is an installer in `stdlib/ps`:
 
 ```go
-// Package regexp implements Regexp\Compile and Regexp\CompilePOSIX, Go's
-// regexp package reached as PHP classes. A script that wants RE2 itself rather
-// than the PCRE surface preg_* presents uses these; docs/bindings-regexp.md
-// walks the binding from here to its fixtures.
-//
-// The constructors return *regexp.Regexp itself rather than a facade. Every
-// exported method of that type is a regexp operation and publishing the whole
-// method set is the binding: $rx->find_string($s), $rx->split($s, -1),
-// $rx->replace_all_string($s, $repl). The type is named Regexp, which is the
-// class a script sees for the value and the name instanceof compares against.
-//
-// It is wired in by importing it; stdlib/imports.go does that.
-package regexp
-
-import (
-	stdregexp "regexp"
-
-	"github.com/titpetric/phpscript/runner"
-)
-
-// init contributes the regexp bindings to stdlib.Register.
-func init() {
-	runner.RegisterArea(`Runtime\PS\Regexp`, Register)
-}
-
-// Register installs the regexp compilation classes.
-func Register(rt *runner.Runtime) {
-	// Regexp\Compile compiles $expr as an RE2 expression and throws when it does not parse; the value it builds carries every method Go's regexp.Regexp has.
-	rt.RegisterConstructor("Regexp\\Compile", stdregexp.Compile)
-	// Regexp\CompilePOSIX compiles $expr as POSIX ERE, where a match is the leftmost-longest one rather than the leftmost one Perl syntax finds.
-	rt.RegisterConstructor("Regexp\\CompilePOSIX", stdregexp.CompilePOSIX)
+// RegisterRegexp installs the regexp compilation classes.
+func RegisterRegexp(rt *runner.Runtime) {
+	// Regexp\Compile compiles $expr as an RE2 expression and throws when it
+	// does not parse; the value it builds holds every method Go's
+	// regexp.Regexp has.
+	rt.RegisterConstructor("Regexp\\Compile", func(expr string) (*stdregexp.Regexp, error) {
+		return stdregexp.Compile(expr)
+	})
+	// Regexp\CompilePOSIX compiles $expr as POSIX ERE, where a match is the
+	// leftmost-longest one and not the leftmost one Perl syntax finds.
+	rt.RegisterConstructor("Regexp\\CompilePOSIX", func(expr string) (*stdregexp.Regexp, error) {
+		return stdregexp.CompilePOSIX(expr)
+	})
 }
 ```
 
-Four things in that file are the convention:
+The area table names it, and `stdlib/ps/bindings` is the hook point that registers the table:
+
+```go
+{Name: `Runtime\PS\Regexp`, Profile: runner.ProfileSecure, Installer: RegisterRegexp},
+```
+
+Four conventions apply:
 
 - A namespace is a backslash inside a Go string. `"Regexp\\Compile"` is the name a script types. Lookup ignores case and strips a leading `\`. Thus `new \Regexp\compile($e)` resolves the same registration.
-- The registration takes `regexp.Compile` as-is. Its signature is `func(string) (*Regexp, error)`, the shape the bridge wants: the bridge omits a return slot declared exactly `error` from what PHP sees, and throws a non-nil value in that slot.
+- The registration wraps `regexp.Compile` in a closure that names the argument. Its signature is `func(string) (*Regexp, error)`, the shape the bridge wants: the bridge omits a return slot declared exactly `error` from what PHP sees, and throws a non-nil value in that slot.
 - The doc comment above each registration feeds the generated reference. It starts with the name a script types and ends with punctuation. `internal/apidoc` reads the registration site. It ignores the Go function.
-- The import takes an alias. A file in `package regexp` may import `"regexp"` and the identifier resolves to the import, but `stdregexp` says which type a reader sees, as `stdlib/ps/http` writes `nethttp "net/http"`.
+- The import takes an alias, so a reader sees which type the standard-library import names.
 
 The binding omits `MustCompile` and `MustCompilePOSIX`: they panic where a script needs an error to catch. `regexp.Match`, `regexp.MatchString` and `regexp.QuoteMeta` are package functions, each needing its own `RegisterFunc`, and not part of this area.
 
 ## Step 2: wiring it in
 
-A binding package contributes itself through `init` and the import is the whole of the wiring. `stdlib/imports.go` blank-imports the standard set:
+A binding contributes its installer through the area table, and the import is the whole of the wiring. `stdlib` blank-imports the hook point:
 
 ```go
-	_ "github.com/titpetric/phpscript/stdlib/ps/pexec"
-	_ "github.com/titpetric/phpscript/stdlib/ps/regexp"
-	_ "github.com/titpetric/phpscript/stdlib/ps/session"
+	_ "github.com/titpetric/phpscript/stdlib/ps/bindings"
 ```
 
 `stdlib.Register` runs every contributed installer on each runtime it sets up, the interpreter's and the bytecode engine's alike. Flatstack needs no work: `new` compiles to `opConstruct` and `->method()` to `opCallMethod`. Both delegate to the same `helperNew` and `callGoMethod` the interpreter calls. A registration works on both engines or on neither.
@@ -307,7 +293,7 @@ phpscript test --matrix -v ./tests/fixtures/bindings/...
 
 ## Step 6: the Go test
 
-The fixtures state the behaviour, which the package test confirms for both engines. `stdlib/ps/regexp/regexp_test.go` runs each case against both engines and fails when the two disagree:
+The fixtures state the behaviour, which the package test confirms for both engines. It runs each case against both engines and fails when the two disagree:
 
 ```go
 func run(t *testing.T, src string) string {
@@ -356,6 +342,6 @@ The generated class entry lists the method set `*regexp.Regexp` published: every
 
 ## What publishing a raw Go type costs
 
-`stdlib/ps/http` does the opposite of this binding. Each of its types holds its `net/http` value in an unexported field, because registration is not a method allowlist and embedding `*http.Request` would publish the whole of `net/http` as methods on `HTTP\Request`.
+The `HTTP` area in `stdlib/ps` does the opposite of this binding. Each of its types holds its `net/http` value in an unexported field, because registration is not a method allowlist and embedding `*http.Request` would publish the whole of `net/http` as methods on `HTTP\Request`.
 
 This binding publishes `regexp.Regexp` raw because its 40 exported methods are regexp operations and nothing a script should not reach. Five of them do something other than match, and are reachable: `Longest()` reconfigures the compiled expression in place. `Copy()` duplicates the expression, and `MarshalText`/`UnmarshalText`/`AppendText` are the encoding interfaces. A type with exports beyond its subject gets a facade instead. Every export here is a regexp operation.

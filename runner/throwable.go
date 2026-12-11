@@ -26,7 +26,6 @@ type Throwable interface {
 	ThrowableClass() string
 }
 
-// throwableClassOf returns an error's PHP class, "" for a non-throwable.
 func throwableClassOf(err error) (string, bool) {
 	t, ok := err.(Throwable)
 	if !ok {

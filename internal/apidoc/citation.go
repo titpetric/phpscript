@@ -27,8 +27,7 @@ func (c Citation) Symbol() string {
 	return c.Package + "." + c.Name
 }
 
-// Short is the selector Go source writes, Go holding the package name and the
-// import path apart: encoding/json/v2 declares json.Marshaler.
+// Short is the selector Go source writes.
 func (c Citation) Short() string {
 	if c.Go == "" {
 		return c.Name
@@ -36,8 +35,7 @@ func (c Citation) Short() string {
 	return c.Go
 }
 
-// Link renders the citation as markdown. A standard library symbol links to
-// its reference page; the listing names the other symbols bare.
+// Link renders the citation as markdown.
 func (c Citation) Link() string {
 	if c.URL == "" {
 		return c.Symbol()
@@ -45,8 +43,7 @@ func (c Citation) Link() string {
 	return "[" + c.Symbol() + "](" + c.URL + ")"
 }
 
-// Clause is the name an implements clause prints: the PHP spelling whenever a
-// script can type it; otherwise the Go spelling.
+// Clause is the name an implements clause prints.
 func (c Citation) Clause() string {
 	if c.PHP != "" {
 		return c.PHP
@@ -54,7 +51,6 @@ func (c Citation) Clause() string {
 	return c.Short()
 }
 
-// cite names the Go type t, filling the stdlib reference page.
 func cite(t reflect.Type) Citation {
 	for t.Kind() == reflect.Pointer {
 		t = t.Elem()
@@ -71,7 +67,6 @@ func cite(t reflect.Type) Citation {
 	return c
 }
 
-// isStdlib reports whether an import path's first element holds no dot.
 func isStdlib(pkg string) bool {
 	if pkg == "" {
 		return false

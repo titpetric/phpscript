@@ -7,7 +7,6 @@ import (
 	"github.com/titpetric/phpscript/model"
 )
 
-// lintRedeclared reports a duplicate or host-shadowing function name, skipping guarded declarations.
 func lintRedeclared(file string, prog *model.Program, out *[]Diagnostic) {
 	guarded := map[string]bool{}
 	guards := &astWalker{prog: prog}

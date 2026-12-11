@@ -21,8 +21,7 @@ type Logger struct {
 	name string
 }
 
-// New returns a logger writing to the default slog logger, failing the span in
-// ctx on Error. The name prefixes every message and an empty name adds none.
+// New returns a logger writing to the default slog logger, failing the span in ctx on Error. The name prefixes every message and an empty name adds none.
 func New(ctx context.Context, name string) *Logger {
 	return &Logger{
 		ctx:  ctx,
@@ -30,8 +29,7 @@ func New(ctx context.Context, name string) *Logger {
 	}
 }
 
-// WithLogger returns a copy of the logger writing to log and not to the
-// default slog logger. A nil log restores the default.
+// WithLogger returns a copy of the logger writing to log and not to the default slog logger. A nil log restores the default.
 func (l *Logger) WithLogger(log *slog.Logger) *Logger {
 	if l == nil {
 		return nil
@@ -51,8 +49,7 @@ func (l *Logger) Info(msg string, args ...any) {
 	l.slog().InfoContext(l.ctx, l.label(msg), args...)
 }
 
-// Warn logs a message at warning level and records nothing on the span, for a
-// degradation the work survives.
+// Warn logs a message at warning level and records nothing on the span, for a degradation the work survives.
 func (l *Logger) Warn(msg string, args ...any) {
 	if l == nil {
 		return
@@ -61,8 +58,7 @@ func (l *Logger) Warn(msg string, args ...any) {
 	l.slog().WarnContext(l.ctx, l.label(msg), args...)
 }
 
-// Error logs a message at error level and records it on the logger's span,
-// failing that span and the trace as well. The span is not ended.
+// Error logs a message at error level and records it on the logger's span, failing that span and the trace as well. The span is not ended.
 func (l *Logger) Error(msg string, args ...any) {
 	if l == nil {
 		return
@@ -72,7 +68,6 @@ func (l *Logger) Error(msg string, args ...any) {
 	telemetry.SpanFromContext(l.ctx).RecordError(cause(msg, args))
 }
 
-// slog returns the logger, falling back to the default one on every call.
 func (l *Logger) slog() *slog.Logger {
 	if l.log != nil {
 		return l.log
@@ -80,7 +75,6 @@ func (l *Logger) slog() *slog.Logger {
 	return slog.Default()
 }
 
-// label returns the string the logger writes for msg.
 func (l *Logger) label(msg string) string {
 	if l.name == "" {
 		return msg
@@ -91,7 +85,6 @@ func (l *Logger) label(msg string) string {
 	return l.name + " " + msg
 }
 
-// cause wraps the first error among args under msg, or msg alone when args hold none.
 func cause(msg string, args []any) error {
 	for _, arg := range args {
 		if err, ok := arg.(error); ok {

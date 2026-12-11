@@ -12,8 +12,6 @@ import (
 	"github.com/titpetric/phpscript/runner"
 )
 
-// FuzzFlatstackCompilerInput follows the source flat-stack compiler fuzz
-// target. Parse and unsupported errors are valid; panics are not.
 func FuzzFlatstackCompilerInput(f *testing.F) {
 	seeds := []string{
 		`<?php $a = "value"; echo $a; ?>`,
@@ -38,14 +36,10 @@ func FuzzFlatstackCompilerInput(f *testing.F) {
 		if err != nil {
 			return
 		}
-		// Compilation is the target. Arbitrary input can now produce supported,
-		// intentionally infinite loops, and executing it would make fuzzing hang.
 		_ = flatstack.Supports(program)
 	})
 }
 
-// FuzzFlatstackDifferential compares supported bytecode with runner semantics.
-// Hex encoding keeps arbitrary bytes safe inside a PHP string literal.
 func FuzzFlatstackDifferential(f *testing.F) {
 	f.Add([]byte("hello"), []byte("world"))
 	f.Add([]byte{0, 1, 2, 255}, []byte("suffix"))
@@ -86,7 +80,6 @@ func FuzzFlatstackDifferential(f *testing.F) {
 	})
 }
 
-// FuzzFlatstackModelAST probes compiler boundaries source parsing cannot produce, including nil nodes.
 func FuzzFlatstackModelAST(f *testing.F) {
 	f.Add([]byte{0, 1, 2, 3, 4, 5})
 	f.Add([]byte{})

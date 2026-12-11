@@ -55,7 +55,6 @@ var goTypes = map[string]func(any) (any, bool){
 	"float32": goNarrow("float32"),
 }
 
-// goNarrow converts through the sized type name and keeps the width it names.
 func goNarrow(name string) func(any) (any, bool) {
 	w, ok := model.GoWidthNamed(name)
 	if !ok {
@@ -113,19 +112,16 @@ func GoFold(name string, v any) (any, bool) {
 	return convert(v)
 }
 
-// goBool is bool's conversion, applied to a value php already read for truth.
 func goBool(v any) (any, bool) {
 	b, ok := v.(bool)
 	return b, ok
 }
 
-// goString is string's conversion, applied to a value php already rendered.
 func goString(v any) (any, bool) {
 	s, ok := v.(string)
 	return s, ok
 }
 
-// goSigned converts an int64 at php's own width and declines all other types.
 func goSigned(bits int) func(any) (any, bool) {
 	return func(v any) (any, bool) {
 		n, ok := v.(int64)
@@ -137,7 +133,6 @@ func goSigned(bits int) func(any) (any, bool) {
 	}
 }
 
-// goFloat is the conversion of php's own float width, which `float64` names.
 func goFloat(bits int) func(any) (any, bool) {
 	return func(v any) (any, bool) {
 		f, ok := goFloat64(v)
@@ -151,7 +146,6 @@ func goFloat(bits int) func(any) (any, bool) {
 	}
 }
 
-// goFloat64 reads a php float or int as float64 and declines anything else.
 func goFloat64(v any) (float64, bool) {
 	switch x := v.(type) {
 	case float64:

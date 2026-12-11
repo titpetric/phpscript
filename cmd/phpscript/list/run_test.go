@@ -15,9 +15,6 @@ import (
 	"github.com/titpetric/phpscript/runner"
 )
 
-// TestRun covers the exported entry point across every listing it selects: the
-// default path table, the bindings and classes of this build, the parsed API,
-// their JSON forms, and the refusals that keep the modes apart.
 func TestRun(t *testing.T) {
 	t.Run("lists paths", func(t *testing.T) {
 		dir := t.TempDir()
@@ -37,7 +34,6 @@ func TestRun(t *testing.T) {
 		}
 	})
 
-	// --bindings: the registered surface of this build, without a tree.
 	t.Run("lists bindings", func(t *testing.T) {
 		out, err := runOut(t, nil, true, false, false, false)
 		if err != nil {
@@ -50,8 +46,6 @@ func TestRun(t *testing.T) {
 		}
 	})
 
-	// --bindings --json: the rows a generator renders into the go-imports page,
-	// using the field names it reads.
 	t.Run("lists bindings as json", func(t *testing.T) {
 		out, err := runOut(t, nil, true, false, false, true)
 		if err != nil {
@@ -87,9 +81,6 @@ func TestRun(t *testing.T) {
 		t.Error("the listing omits strlen")
 	})
 
-	// --classes: the registered classes as PHP class definitions, the shape
-	// `go doc` prints a Go type in. The arguments are class names and not
-	// paths, and asking about one answers about one.
 	t.Run("lists classes", func(t *testing.T) {
 		out, err := runOut(t, []string{`HTTP\Client`}, false, true, false, false)
 		if err != nil {
@@ -109,9 +100,6 @@ func TestRun(t *testing.T) {
 		}
 	})
 
-	// --classes --json: the class it renders the definition from, for a
-	// generator that links each member in place of a block of PHP. Both
-	// spellings of every symbol are present.
 	t.Run("lists classes as json", func(t *testing.T) {
 		out, err := runOut(t, []string{`HTTP\Mux`, "Exception"}, false, true, false, true)
 		if err != nil {
@@ -130,7 +118,7 @@ func TestRun(t *testing.T) {
 		if mux.Name != `HTTP\Mux` || exception.Name != "Exception" {
 			t.Fatalf("names = %q and %q, want the two asked about", mux.Name, exception.Name)
 		}
-		if want := "github.com/titpetric/phpscript/stdlib/ps/http"; mux.Binds != want {
+		if want := "github.com/titpetric/phpscript/stdlib/ps"; mux.Binds != want {
 			t.Errorf("Binds = %q, want %q", mux.Binds, want)
 		}
 		if want := "net/http.ServeMux"; mux.Uses.Symbol() != want {
@@ -147,8 +135,6 @@ func TestRun(t *testing.T) {
 				t.Errorf("method %q carries no Go name", m.Name)
 			}
 		}
-		// Throwable is the one interface of this module a script names. The
-		// citation holds both spellings.
 		if len(exception.Implements) != 1 {
 			t.Fatalf("Exception implements %d interfaces, want Throwable", len(exception.Implements))
 		}
@@ -160,9 +146,6 @@ func TestRun(t *testing.T) {
 		}
 	})
 
-	// --classes answers about the registered classes of this build. --api
-	// lists the methods of a scanned tree. A caller that named both named one
-	// by mistake.
 	t.Run("rejects classes with api", func(t *testing.T) {
 		out, err := runOut(t, nil, false, true, true, false)
 		if err == nil {
@@ -176,8 +159,6 @@ func TestRun(t *testing.T) {
 		}
 	})
 
-	// The markdown table matches the table a redirected run writes. The single
-	// assertion: os.Stdout receives it.
 	t.Run("reports to stdout", func(t *testing.T) {
 		dir := t.TempDir()
 		source := "<?php\n// @route GET /hello\nclass Greeter {}\n"
@@ -196,8 +177,6 @@ func TestRun(t *testing.T) {
 		}
 	})
 
-	// The two modes answer different questions. A caller that named both named
-	// one by mistake. The error names the dropped mode.
 	t.Run("rejects bindings with paths", func(t *testing.T) {
 		out, err := runOut(t, []string{"."}, true, false, false, false)
 		if err == nil {
@@ -211,7 +190,6 @@ func TestRun(t *testing.T) {
 		}
 	})
 
-	// --api: one table row per method, read from the parser.
 	t.Run("lists api", func(t *testing.T) {
 		dir := t.TempDir()
 		source := "<?php\nnamespace App;\nclass Greeter {\n\t/** Says hello. */\n\tfunction hello(string $name): string {\n\t\treturn $name;\n\t}\n}\n"
@@ -230,7 +208,6 @@ func TestRun(t *testing.T) {
 		}
 	})
 
-	// --api --json: the rows a template consumes.
 	t.Run("lists api as json", func(t *testing.T) {
 		dir := t.TempDir()
 		source := "<?php\nnamespace App;\nclass Greeter {\n\tfunction hello(): string {\n\t\treturn \"hi\";\n\t}\n}\n"
@@ -250,11 +227,6 @@ func TestRun(t *testing.T) {
 	})
 }
 
-// TestNewCommand covers the flag this command owns. --bindings switches the
-// subject from a tree to the binary, and stays off by default. Absent that flag,
-// `phpscript list` scans paths. The constructor takes the configuration and the global
-// options; one signature covers all nine commands. This command reads neither;
-// both arguments are nil here.
 func TestNewCommand(t *testing.T) {
 	t.Parallel()
 	command := pkg.NewCommand(nil, nil)
@@ -280,7 +252,6 @@ func TestNewCommand(t *testing.T) {
 	}
 }
 
-// TestRunRuntimeGo covers --runtime=go: the go names, no php functions.
 func TestRunRuntimeGo(t *testing.T) {
 	t.Parallel()
 	cfg := config.Config{Runner: runner.Options{Runtime: runner.RuntimeGo}}
@@ -308,9 +279,6 @@ func TestRunRuntimeGo(t *testing.T) {
 	}
 }
 
-// TestRunAreas covers --areas: the table names the areas, a namespace
-// argument narrows it, JSON holds the rows, and mixing it with another
-// listing fails.
 func TestRunAreas(t *testing.T) {
 	newCommand := func() (*helpdocs.FlagSet, func(context.Context, []string) error) {
 		command := pkg.NewCommand(&config.Config{}, nil)
@@ -354,8 +322,6 @@ func TestRunAreas(t *testing.T) {
 	}
 }
 
-// runOut runs the exported entry point with os.Stdout on a pipe and returns
-// the output it wrote.
 func runOut(t *testing.T, args []string, bindings, classes, api, asJSON bool) (string, error) {
 	t.Helper()
 

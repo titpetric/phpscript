@@ -8,11 +8,6 @@ import (
 	pkg "github.com/titpetric/phpscript/telemetry"
 )
 
-// TestInstrumentationUnderADisabledTracer covers the nil safety this package
-// claims. A tracer nothing enables starts no trace and Start, StartSpan
-// and Do all run on a context holding no span: every method on it does
-// nothing, and Do still calls fn and returns its error unchanged.
-// A binding can then instrument without testing whether telemetry is on.
 func TestInstrumentationUnderADisabledTracer(t *testing.T) {
 	t.Parallel()
 	tracer, err := pkg.New(pkg.NewOptions("phpscript"))
@@ -31,8 +26,6 @@ func TestInstrumentationUnderADisabledTracer(t *testing.T) {
 		t.Fatalf("StartTrace() returned trace %+v, want nil", trace)
 	}
 
-	// The location a PHP frame published is still in the context and this is
-	// the path a binding takes in a process where nobody turned recording on.
 	ctx = pkg.WithSpanLine(pkg.WithSpanFilename(ctx, "public/index.php"), 12)
 
 	if span := pkg.StartSpan(ctx, "SELECT users", pkg.KindDatabase); span != nil {
@@ -43,8 +36,6 @@ func TestInstrumentationUnderADisabledTracer(t *testing.T) {
 		t.Fatalf("Start() = %+v, want nil without a trace", span)
 	}
 
-	// Every method tolerates the nil receiver and a binding calls them
-	// unconditionally.
 	span.SetAttribute("rows", 3)
 	span.RecordError(errors.New("ignored"))
 	span.End()

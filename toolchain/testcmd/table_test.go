@@ -7,7 +7,6 @@ import (
 	pkg "github.com/titpetric/phpscript/toolchain/testcmd"
 )
 
-// TestRunVerbosePrintsTable covers the per-fixture table -v restores.
 func TestRunVerbosePrintsTable(t *testing.T) {
 	writeTree(t, map[string]string{"arrays/a.phpt": passingFixture})
 	out, err := captureRun(t, []string{"arrays"}, pkg.Options{Verbose: true})

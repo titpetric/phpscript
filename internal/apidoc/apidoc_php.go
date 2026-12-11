@@ -33,8 +33,7 @@ func (c Class) PHP() string {
 	return b.String()
 }
 
-// Describe is the class description: the godoc of the bound Go type, then the
-// citation of that type and the interfaces it satisfies.
+// Describe is the class description.
 func (c Class) Describe() []string {
 	lines := append([]string{}, c.Comment...)
 	cites := c.cited()
@@ -47,7 +46,6 @@ func (c Class) Describe() []string {
 	return append(lines, cites...)
 }
 
-// cited names the Go package and symbol behind a class and its interfaces.
 func (c Class) cited() []string {
 	lines := []string{}
 	if c.Binds == "" && c.Uses.Name == "" {
@@ -64,7 +62,6 @@ func (c Class) cited() []string {
 	return append(lines, "Implements "+strings.Join(parts, ", ")+".")
 }
 
-// usesSymbol names the symbol bare when the class binds its package, qualified otherwise.
 func (c Class) usesSymbol() string {
 	if c.Uses.URL == "" && c.Uses.Package == c.Binds {
 		return c.Uses.Name
@@ -72,7 +69,6 @@ func (c Class) usesSymbol() string {
 	return c.Uses.Link()
 }
 
-// implementsClause is the interface list the class header prints, empty when absent.
 func (c Class) implementsClause() string {
 	if len(c.Implements) == 0 {
 		return ""
@@ -91,7 +87,6 @@ func (c Class) Rename(name string) Class {
 	return c
 }
 
-// writeDocblock writes doc lines as a PHP docblock, none for an empty list.
 func writeDocblock(b *strings.Builder, lines []string, indent string) {
 	if len(lines) == 0 {
 		return

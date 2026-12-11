@@ -52,7 +52,6 @@ func Write(appRoot, extDir string, classes map[string]string, roots []string) er
 	return os.WriteFile(filepath.Join(extDir, "autoload.json"), marshal(classes, roots), 0o644)
 }
 
-// marshal renders the map and roots the Go runtime reads.
 func marshal(classes map[string]string, roots []string) []byte {
 	document := struct {
 		Roots   []string          `json:"roots"`

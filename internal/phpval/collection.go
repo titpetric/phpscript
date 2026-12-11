@@ -6,9 +6,6 @@ import (
 )
 
 // Strings returns a collection's values as strings in order.
-//
-// Every caller is a string context - implode and str_replace. An element
-// lacking a string form returns the error StringContext reports.
 func Strings(a any) ([]string, error) {
 	if parts, ok := a.([]string); ok {
 		return parts, nil
@@ -39,9 +36,7 @@ func Strings(a any) ([]string, error) {
 	return state.out, nil
 }
 
-// Values returns a collection's values in order. A []any comes back as it
-// stands: callers only read it. The shims that do not (array_splice) copy
-// first.
+// Values returns a collection's values in order. A []any comes back as it stands: callers only read it. The shims that do not (array_splice) copy first.
 func Values(a any) []any {
 	if vals, ok := a.([]any); ok {
 		return vals

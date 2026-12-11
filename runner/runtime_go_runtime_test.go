@@ -7,7 +7,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestRuntime_GoRuntime covers the runtime mode the accessor reports.
 func TestRuntime_GoRuntime(t *testing.T) {
 	if mustNew(t, io.Discard, rt.Options{}).GoRuntime() {
 		t.Error("the default runtime is go")

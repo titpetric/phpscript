@@ -8,7 +8,6 @@ import (
 	"github.com/titpetric/phpscript/runner"
 )
 
-// TestParseFileMode covers every octal mode spelling and the rejection of anything else.
 func TestParseFileMode(t *testing.T) {
 	t.Parallel()
 	valid := map[string]uint32{
@@ -38,8 +37,6 @@ func TestParseFileMode(t *testing.T) {
 	}
 }
 
-// TestFileModeMode pins the conversion to Go's representation, where those
-// three special bits move out of the number and into their flags.
 func TestFileModeMode(t *testing.T) {
 	t.Parallel()
 	if got := runner.FileMode(0o640).Mode(); got != os.FileMode(0o640) {
@@ -54,8 +51,6 @@ func TestFileModeMode(t *testing.T) {
 	}
 }
 
-// TestFileModeYAML covers reading the mode out of a configuration file, where
-// writing it as a bare number must not make it decimal.
 func TestFileModeYAML(t *testing.T) {
 	t.Parallel()
 	var opts runner.Options
@@ -81,9 +76,6 @@ func TestFileModeYAML(t *testing.T) {
 	}
 }
 
-// TestFileMode_UnmarshalYAML covers the decoder hook by itself. The quotes a
-// document may use are not part of the mode, and an unreadable mode leaves
-// the field alone. A bad document cannot make a stored upload 0000.
 func TestFileMode_UnmarshalYAML(t *testing.T) {
 	t.Parallel()
 	for _, text := range []string{`"0640"`, "0640", " 0640 ", `'0640'`, "640", "0o640"} {
@@ -106,10 +98,6 @@ func TestFileMode_UnmarshalYAML(t *testing.T) {
 	}
 }
 
-// TestFileMode_MarshalYAML covers the quoting MarshalYAML writes the mode
-// with. A YAML parser reads a mode written as a bare number as decimal and an
-// unquoted 0644 would come back as 1204 somewhere; the quotes keep a round
-// trip octal.
 func TestFileMode_MarshalYAML(t *testing.T) {
 	t.Parallel()
 	for _, mode := range []runner.FileMode{0, 0o600, 0o644, 0o1777, 0o4755} {
@@ -133,8 +121,6 @@ func TestFileMode_MarshalYAML(t *testing.T) {
 	}
 }
 
-// TestRuntimeUploadFileMode pins the default: an unset mode is 0644, not a
-// mode of 0000 that would make a stored upload unreadable.
 func TestRuntimeUploadFileMode(t *testing.T) {
 	t.Parallel()
 	rt := mustRuntime(t, nil, runner.Options{})

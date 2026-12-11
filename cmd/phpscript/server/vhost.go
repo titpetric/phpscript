@@ -12,8 +12,8 @@ import (
 	"github.com/titpetric/phpscript/config"
 	"github.com/titpetric/phpscript/internal/flags"
 	"github.com/titpetric/phpscript/runner"
-	"github.com/titpetric/phpscript/stdlib/ps/database"
-	"github.com/titpetric/phpscript/stdlib/ps/mail"
+	database "github.com/titpetric/phpscript/stdlib/ps"
+	mail "github.com/titpetric/phpscript/stdlib/ps"
 	"github.com/titpetric/phpscript/telemetry"
 )
 
@@ -22,7 +22,6 @@ type hostMux struct {
 	hosts map[string]http.Handler
 }
 
-// newHostMux returns a mux over sites, normalizing each configured domain key once.
 func newHostMux(sites map[string]http.Handler) *hostMux {
 	hosts := make(map[string]http.Handler, len(sites))
 	for domain, handler := range sites {
@@ -40,7 +39,6 @@ func (m *hostMux) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	handler.ServeHTTP(w, r)
 }
 
-// normalizeHost lower-cases host, dropping its port, trailing dot and IPv6 brackets.
 func normalizeHost(host string) string {
 	host = strings.TrimSpace(host)
 	if hostname, _, err := net.SplitHostPort(host); err == nil {
@@ -52,7 +50,6 @@ func normalizeHost(host string) string {
 	return strings.ToLower(strings.TrimSuffix(host, "."))
 }
 
-// registerVirtualHosts wires one site per configured domain behind a host mux.
 func registerVirtualHosts(ctx context.Context, svc *Service, appConfig config.Config, globals *flags.Options, cover *coverageModule) error {
 	handler, modules, err := buildVirtualHosts(ctx, appConfig, globals, cover)
 	if err != nil {
@@ -65,7 +62,6 @@ func registerVirtualHosts(ctx context.Context, svc *Service, appConfig config.Co
 	return nil
 }
 
-// buildVirtualHosts returns the host mux and site modules, refusing a broken configuration.
 func buildVirtualHosts(ctx context.Context, appConfig config.Config, globals *flags.Options, cover *coverageModule) (http.Handler, []LifecycleModule, error) {
 	if err := appConfig.CheckVirtualHosts(); err != nil {
 		return nil, nil, err
@@ -98,7 +94,6 @@ func buildVirtualHosts(ctx context.Context, appConfig config.Config, globals *fl
 	return newHostMux(sites), modules, nil
 }
 
-// newVirtualHost builds one site's router and lifecycle modules, isolated from the other sites.
 func newVirtualHost(ctx context.Context, host config.VirtualHost, siteConfig config.Config, globals *flags.Options, cover *coverageModule) (http.Handler, []LifecycleModule, error) {
 	router := newRouter()
 

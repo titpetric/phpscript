@@ -5,7 +5,6 @@ import (
 	"strings"
 )
 
-// reflectBinds cites a bound type, preferring the standard library type it wraps.
 func reflectBinds(t reflect.Type) Citation {
 	own := cite(t)
 	if own.Name == "" || own.URL != "" {
@@ -17,7 +16,6 @@ func reflectBinds(t reflect.Type) Citation {
 	return own
 }
 
-// wrappedStdlib finds the standard library type a struct wraps, by name or embedding.
 func wrappedStdlib(t reflect.Type, owner string) (reflect.Type, bool) {
 	for t.Kind() == reflect.Pointer {
 		t = t.Elem()
@@ -41,13 +39,11 @@ func wrappedStdlib(t reflect.Type, owner string) (reflect.Type, bool) {
 	return nil, false
 }
 
-// relatedNames reports whether one lowercased type name ends with the other.
 func relatedNames(owner, inner string) bool {
 	owner, inner = strings.ToLower(owner), strings.ToLower(inner)
 	return strings.HasSuffix(owner, inner) || strings.HasSuffix(inner, owner)
 }
 
-// goTypeKey returns the doc index key for a Go type, empty when unnamed.
 func goTypeKey(t reflect.Type) string {
 	for t.Kind() == reflect.Pointer {
 		t = t.Elem()

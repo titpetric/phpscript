@@ -9,10 +9,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestRequestScopesOnlyItsConnection separates the state a request owns from
-// the state it shares. The connection and the abort policy go back when the
-// handler leaves. The time limit belongs to the runtime; a handler can move
-// it. php's rule holds, where the request is the script.
 func TestRequestScopesOnlyItsConnection(t *testing.T) {
 	t.Parallel()
 	r := mustNew(t, io.Discard, rt.Options{})
@@ -49,12 +45,6 @@ func TestRequestScopesOnlyItsConnection(t *testing.T) {
 	}
 }
 
-// TestRuntime_ClientContext covers the two contexts a binding can wait on.
-// Inside a handler it waits on the request's; a call that should end when
-// the caller hangs up does. Outside, there is no request; the script's own
-// context serves, and the same binding still has something to wait on.
-// Leaving the handler restores the previous context. One request's disconnect
-// stays off the next.
 func TestRuntime_ClientContext(t *testing.T) {
 	t.Parallel()
 	r := mustNew(t, io.Discard, rt.Options{})
@@ -75,8 +65,6 @@ func TestRuntime_ClientContext(t *testing.T) {
 	if err := r.ClientContext().Err(); err == nil {
 		t.Error("the client context did not end with the connection")
 	}
-	// The disconnect leaves the script's own context alone and a serving
-	// script answers the next request after one caller hangs up.
 	if err := r.Context().Err(); err != nil {
 		t.Errorf("the disconnect ended the script's context: %v", err)
 	}
@@ -89,16 +77,12 @@ func TestRuntime_ClientContext(t *testing.T) {
 		t.Errorf("the request's disconnect was left on the client context: %v", err)
 	}
 
-	// The host ending is the connection ending for a script outside a handler,
-	// with no other server behind it.
 	hangUp()
 	if err := r.ClientContext().Err(); err == nil {
 		t.Error("the host ending did not reach the client context")
 	}
 }
 
-// TestScriptLimitCancelsTheBindingContext is the other side: the script's own
-// limit does end a parked context, as a serving script requires.
 func TestScriptLimitCancelsTheBindingContext(t *testing.T) {
 	t.Parallel()
 	r := mustNew(t, io.Discard, rt.Options{})
@@ -122,9 +106,6 @@ func TestScriptLimitCancelsTheBindingContext(t *testing.T) {
 	}
 }
 
-// TestReleaseDeadlineStopsTheTimers keeps a limit from outliving the program
-// that set it; otherwise an armed timer on a reused runtime applies a
-// program's deadline to the next program.
 func TestReleaseDeadlineStopsTheTimers(t *testing.T) {
 	t.Parallel()
 	r := mustNew(t, io.Discard, rt.Options{})

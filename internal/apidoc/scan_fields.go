@@ -5,7 +5,6 @@ import (
 	"strings"
 )
 
-// fieldComments returns each named field's leading doc, keyed by field name.
 func fieldComments(t ast.Expr) map[string][]string {
 	st, ok := t.(*ast.StructType)
 	if !ok || st.Fields == nil {
@@ -30,7 +29,6 @@ func fieldComments(t ast.Expr) map[string][]string {
 	return out
 }
 
-// importPath resolves a directory relative to the module root to its import path.
 func importPath(dir string) string {
 	if dir == "" || dir == "." {
 		return strings.TrimSuffix(modulePrefix, "/")

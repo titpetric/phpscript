@@ -56,7 +56,6 @@ type edit struct {
 	gone  bool
 }
 
-// find answers the position of key in the edits, or -1.
 func (m *MapMap) find(key string) int {
 	for i := range m.edits {
 		if m.edits[i].key == key {
@@ -162,9 +161,6 @@ func (m *MapMap) Len() int {
 }
 
 // Range visits the source in source order, then keys the layer alone holds.
-//
-// A key the layer overwrote arrives in the source's position with the written
-// value. Assigning to an existing key does not move the key.
 func (m *MapMap) Range(fn func(key, value any) bool) {
 	if m == nil {
 		return
@@ -198,8 +194,7 @@ func (m *MapMap) Range(fn func(key, value any) bool) {
 	}
 }
 
-// Release returns the layer to the pool. The MapMap reads as the source alone
-// afterwards. Call when the request it belongs to ends.
+// Release returns the layer to the pool. The MapMap reads as the source alone afterwards. Call when the request it belongs to ends.
 func (m *MapMap) Release() {
 	if m == nil {
 		return
@@ -219,8 +214,7 @@ func (s MapSource) Get(key string) (any, bool) {
 // Len counts the entries.
 func (s MapSource) Len() int { return len(s) }
 
-// Range visits every entry. Go map order is not insertion order, which is the
-// order a script reading this sees.
+// Range visits every entry. Go map order is not insertion order, which is the order a script reading this sees.
 func (s MapSource) Range(fn func(key string, value any) bool) bool {
 	for key, value := range s {
 		if !fn(key, value) {
@@ -266,7 +260,6 @@ type RequestSource struct {
 	Extra   Source
 }
 
-// extra answers one name from Extra, tolerating a nil one.
 func (s *RequestSource) extra(key string) (any, bool) {
 	if s.Extra == nil {
 		return nil, false
@@ -357,7 +350,6 @@ var derived = []string{
 	"SERVER_PROTOCOL",
 }
 
-// headerName turns HTTP_ACCEPT_ENCODING into Accept-Encoding and reports false for HTTP_HOST.
 func headerName(key string) (string, bool) {
 	const prefix = "HTTP_"
 	if key == "HTTP_HOST" || len(key) <= len(prefix) || key[:len(prefix)] != prefix {
@@ -379,7 +371,6 @@ func headerName(key string) (string, bool) {
 	return string(name), true
 }
 
-// cgiName turns Accept-Encoding into HTTP_ACCEPT_ENCODING.
 func cgiName(name string) string {
 	out := make([]byte, 0, len("HTTP_")+len(name))
 	out = append(out, "HTTP_"...)
@@ -416,7 +407,6 @@ func (s *lazySource) resolve() Source {
 	return s.src
 }
 
-// Get builds the source lazily, then reads it.
 func (s *lazySource) Get(key string) (any, bool) {
 	src := s.resolve()
 	if src == nil {
@@ -425,7 +415,6 @@ func (s *lazySource) Get(key string) (any, bool) {
 	return src.Get(key)
 }
 
-// Len builds the source lazily, then counts it.
 func (s *lazySource) Len() int {
 	src := s.resolve()
 	if src == nil {
@@ -434,7 +423,6 @@ func (s *lazySource) Len() int {
 	return src.Len()
 }
 
-// Range builds the source lazily, then walks it.
 func (s *lazySource) Range(fn func(key string, value any) bool) bool {
 	src := s.resolve()
 	if src == nil {

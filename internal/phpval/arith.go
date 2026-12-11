@@ -29,8 +29,7 @@ func OverflowSubInt(x, y int64) (int64, bool) {
 	return z, true
 }
 
-// OverflowMulInt multiplies x and y. MinInt64 * -1 is an overflow too: it has
-// no positive counterpart.
+// OverflowMulInt multiplies x and y. MinInt64 * -1 is an overflow too: it has no positive counterpart.
 func OverflowMulInt(x, y int64) (int64, bool) {
 	z := x * y
 	if x != 0 && (z/x != y || (x == -1 && y == math.MinInt64)) {
@@ -67,9 +66,7 @@ func MulInt(x, y int64) any {
 	return float64(x) * float64(y)
 }
 
-// DivInt divides as PHP's / does: an uneven division is float, an even one
-// stays int. A zero divisor answers int 0, a value no caller reads; both engines
-// raise DivisionByZeroError first.
+// DivInt divides as PHP's / does: an uneven division is float, an even one stays int. A zero divisor answers int 0, a value no caller reads; both engines raise DivisionByZeroError first.
 func DivInt(x, y int64) any {
 	if y == 0 {
 		return int64(0)
@@ -80,8 +77,7 @@ func DivInt(x, y int64) any {
 	return x / y
 }
 
-// ModInt is PHP's %, already int-cast by the caller. A zero divisor answers
-// int 0 on the terms DivInt states.
+// ModInt is PHP's %, already int-cast by the caller. A zero divisor answers int 0 on the terms DivInt states.
 func ModInt(x, y int64) any {
 	if y == 0 {
 		return int64(0)

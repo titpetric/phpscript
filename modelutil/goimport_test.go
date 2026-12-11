@@ -6,9 +6,6 @@ import (
 	"github.com/titpetric/phpscript/modelutil"
 )
 
-// TestGoImportArea covers the path-to-area mapping an `import` resolves
-// through: the acronyms the areas spell their own way, the nesting of a path
-// of two segments, and the paths the standard library does not hold.
 func TestGoImportArea(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
@@ -37,8 +34,6 @@ func TestGoImportArea(t *testing.T) {
 			t.Errorf("%q resolves to (%s, %s), want (%s, %s)", tc.path, area, alias, tc.area, tc.alias)
 		}
 	}
-	// A module path, a version element, a spelling no package takes: each
-	// refuses. The import reaches the standard library alone.
 	for _, path := range []string{
 		"", "github.com/titpetric/phpscript", "net//http", "math/rand/v2",
 		"Net/HTTP", "net/http;", "../strings", "net/http/",

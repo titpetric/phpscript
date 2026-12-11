@@ -10,10 +10,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestCatch covers the clause a try enters: the declared type matches the name
-// the throwable records, Exception and Error split on the name's suffix. A
-// union takes the error when any alternative does. There is no hierarchy: a
-// RuntimeException does not reach a LogicException clause.
 func TestCatch(t *testing.T) {
 	t.Parallel()
 
@@ -113,8 +109,6 @@ func TestCatch(t *testing.T) {
 	}
 }
 
-// TestCatchGoRuntime covers the go runtime's one catch type: error, in any
-// case. A clause naming a PHP class does not take it.
 func TestCatchGoRuntime(t *testing.T) {
 	t.Parallel()
 
@@ -133,9 +127,6 @@ func TestCatchGoRuntime(t *testing.T) {
 	}
 }
 
-// TestThrowValue covers the value each runtime accepts in a throw. A go throw
-// takes an error and refuses everything else; the php runtime renders a string
-// and wraps a declared instance.
 func TestThrowValue(t *testing.T) {
 	t.Parallel()
 
@@ -169,23 +160,14 @@ func TestThrowValue(t *testing.T) {
 	}
 }
 
-// TestNoInheritanceAtRuntime is the executable form of a design decision:
-// phpscript has no OOP, and `extends` confers nothing. docs/design.md refuses
-// it; read that before changing this test.
 func TestNoInheritanceAtRuntime(t *testing.T) {
 	t.Parallel()
-	// model.Class may record what a declaration listed and Implements stays:
-	// a list of names a class checks against, and no member arrives through
-	// it. A parent is different, and forbidden: a class that has one would
-	// start acquiring members it did not declare.
 	for _, name := range []string{"Parent", "Extends", "Parents", "Super", "Base"} {
 		if _, found := reflect.TypeOf(model.Class{}).FieldByName(name); found {
 			t.Fatalf("model.Class has a %s field: phpscript has no inheritance, `extends` is recorded on model.ClassDecl for the formatter only. See docs/design.md.", name)
 		}
 	}
 
-	// A class declaring `extends RuntimeException` counts as that class alone,
-	// to a catch clause and to instanceof alike.
 	out, err := runGlobals(t, nil, `<?php
 class NotFound extends RuntimeException {}
 try { throw new NotFound; } catch (RuntimeException $e) { echo "wrong"; } catch (NotFound $e) { echo "caught"; }

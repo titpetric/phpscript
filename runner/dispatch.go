@@ -22,7 +22,6 @@ type invoker struct {
 	wantsCtx bool
 }
 
-// newInvoker builds the invoker for fn, preferring a specialized direct call.
 func newInvoker(fn any) invoker {
 	// A callable value is not a Go func and has no signature to plan: the
 	// runtime doing the calling dispatches it.
@@ -45,7 +44,6 @@ func newInvoker(fn any) invoker {
 	}
 }
 
-// guardInvoker turns a panic into HostPanicError and too many arguments into ArgumentCountError.
 func guardInvoker(call func(*Runtime, []any) (any, error), ft reflect.Type, typeName string) func(*Runtime, []any) (any, error) {
 	numIn, variadic := ft.NumIn(), ft.IsVariadic()
 	injected := injectedArgs(ft)
@@ -63,7 +61,6 @@ func guardInvoker(call func(*Runtime, []any) (any, error), ft reflect.Type, type
 	}
 }
 
-// reflectInvoker plans the parameter types once and calls fn through reflect.
 func reflectInvoker(ft reflect.Type, fn any) func(*Runtime, []any) (any, error) {
 	rv := reflect.ValueOf(fn)
 	numIn, variadic := ft.NumIn(), ft.IsVariadic()
@@ -113,7 +110,6 @@ func reflectInvoker(ft reflect.Type, fn any) func(*Runtime, []any) (any, error) 
 	}
 }
 
-// fastInvoker returns a direct call for a covered signature, nil otherwise.
 func fastInvoker(ft reflect.Type, fn any) func([]any) (any, error) {
 	switch f := fn.(type) {
 	case func(...any) (any, error):
@@ -246,7 +242,6 @@ func (e *funcEntry) invoker() *invoker {
 	return &e.inv
 }
 
-// invokeEntry dispatches a table entry, injecting context and checking the memory burst.
 func (rt *Runtime) invokeEntry(e *funcEntry, args []any, scope *Scope) (any, error) {
 	inv := e.invoker()
 	if inv.wantsCtx {

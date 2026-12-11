@@ -4,7 +4,7 @@ The standard runtime registers the Go-backed `HTTP\Mux` and `HTTP\Server` classe
 
 Two ways to serve exist. The other is `phpscript server`, which scans a source tree for `// @route` comments and runs a file per request: see [routing.md](routing.md). Choose that one for an application laid out as pages and endpoints. Choose this one when the program is the server: a service with a handful of routes, a test server, something that starts and stops at will.
 
-`testdata/phpscript-http-bridge/server.php` is a working example of everything below, and `testdata/goserver/main.go` is the same routes in Go beside it. `testdata/phpscript-service` repeats the same API, its script holding no router at all, as route annotations under [`phpscript server`](../cli/server.md).
+The testdata tree holds a working example of everything below, the same routes in Go beside it, and a service that repeats the API through route annotations under [`phpscript server`](../cli/server.md).
 
 ## A script that serves
 
@@ -184,7 +184,7 @@ $mux->handle("GET /users/{id}", with_log($this->showUser));
 
 `$next` is a callable value built on the runtime that ran the script. A worker answers the request. The value crosses without the execution following it. Calling it runs the declaration on the worker. The echo reaches this request's response. `connection_aborted()` inside the declaration reports this client. Two requests through a wrapper never meet. The same holds for a callable read out of a shared object or an array, and for one handed to a binding that calls back - `usort`, `array_map`, `preg_replace_callback`, `call_user_func`.
 
-This makes a runtime per worker sound. A `runner.Runtime` covers one goroutine's execution: its frames, its output stack, its statics, its request. Reaching into another one is a concurrent map write. A whole runtime per worker, indexed by the worker's handle, is the arrangement. [../design.md](../design.md) records it under program re-entry, and `runner/fork.go` is the code.
+This makes a runtime per worker sound. A `runner.Runtime` covers one goroutine's execution: its frames, its output stack, its statics, its request. Reaching into another one is a concurrent map write. A whole runtime per worker, indexed by the worker's handle, is the arrangement. [../design.md](../design.md) records it under program re-entry.
 
 ## The client leaving
 

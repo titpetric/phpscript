@@ -7,11 +7,6 @@ import (
 	"github.com/titpetric/phpscript/model"
 )
 
-// TestRouteParam_Valid covers the name rule both routers hold to, read from a
-// parameter a caller filled.
-//
-// The error names the parameter, not the path: modelutil.ParseRoutePath wraps
-// it with the path it read; a caller filling the struct read no path.
 func TestRouteParam_Valid(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
@@ -42,8 +37,6 @@ func TestRouteParam_Valid(t *testing.T) {
 	}
 }
 
-// TestRouteDialect covers the two dialects naming distinct values, which the
-// default arm of a render switch depends on.
 func TestRouteDialect(t *testing.T) {
 	t.Parallel()
 	if model.RouteChi == model.RouteServeMux {

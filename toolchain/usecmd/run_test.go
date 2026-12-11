@@ -23,9 +23,6 @@ func TestNewCommand(t *testing.T) {
 	}
 }
 
-// TestRunValidation covers the command's argument and code-root checks through
-// the one call the command makes: a bad invocation answers an error and the
-// command accepts a directory inside the working directory.
 func TestRunValidation(t *testing.T) {
 	dir := t.TempDir()
 	t.Chdir(dir)
@@ -87,7 +84,6 @@ func TestRun(t *testing.T) {
 		t.Errorf("package = %+v, want app as a local root", sum.Packages[0])
 	}
 
-	// The run leaves a map that resolves the class both ways consumers read it.
 	data, err := os.ReadFile(filepath.Join("ext", "autoload.json"))
 	if err != nil {
 		t.Fatal(err)

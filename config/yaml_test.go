@@ -6,9 +6,6 @@ import (
 	"github.com/titpetric/phpscript/config"
 )
 
-// TestUnmarshal covers the single decoder every configuration reaches: a
-// document names the keys it sets, the value it holds arrives typed, and the
-// decoder passes a key the struct does not declare.
 func TestUnmarshal(t *testing.T) {
 	t.Parallel()
 	var result struct {
@@ -35,8 +32,6 @@ func TestUnmarshal(t *testing.T) {
 	}
 }
 
-// TestUnmarshalError covers a malformed document, which answers an error. A
-// zero value would be wrong for a caller to serve under.
 func TestUnmarshalError(t *testing.T) {
 	t.Parallel()
 	var result map[string]any
@@ -46,9 +41,6 @@ func TestUnmarshalError(t *testing.T) {
 	}
 }
 
-// TestUnmarshalDefaultConfig covers the embedded defaults going through the
-// same door: `config.yml` is a document this decoder reads, and New() panics if
-// it stops being one.
 func TestUnmarshalDefaultConfig(t *testing.T) {
 	t.Parallel()
 	var result config.Config

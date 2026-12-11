@@ -7,7 +7,6 @@ import (
 	"github.com/titpetric/phpscript/modelutil"
 )
 
-// lintTypeReassign reports, as advice, a variable later assigned a different literal type.
 func lintTypeReassign(file string, prog *model.Program, out *[]Diagnostic) {
 	w := &reassignWalker{file: file, prog: prog, out: out}
 	w.scope(prog.Stmts)
@@ -25,7 +24,6 @@ type reassignWalker struct {
 	out  *[]Diagnostic
 }
 
-// scope checks a body's statements, flagging string offsets on its declared strings.
 func (w *reassignWalker) scope(stmts []model.Stmt) {
 	types := map[string]string{}
 	w.walk(stmts, types)
@@ -48,7 +46,6 @@ func (w *reassignWalker) scope(stmts []model.Stmt) {
 	offsets.walk(stmts)
 }
 
-// declarations opens a scope for each nested function and method body.
 func (w *reassignWalker) declarations(s model.Stmt) {
 	switch n := s.(type) {
 	case *model.FuncDecl:
@@ -92,7 +89,6 @@ func (w *reassignWalker) classDecl(n *model.ClassDecl) {
 	}
 }
 
-// walk visits every statement of one scope's branches, recording and checking literal assignments.
 func (w *reassignWalker) walk(stmts []model.Stmt, types map[string]string) {
 	for _, s := range stmts {
 		switch n := s.(type) {
@@ -158,7 +154,6 @@ func (w *reassignWalker) assign(n *model.Assign, types map[string]string) {
 	})
 }
 
-// literalClass names the type a literal spells, "" for a non-literal and null. The rule stays quiet about that.
 func literalClass(e model.Expr) string {
 	switch v := e.(type) {
 	case *model.Interp:

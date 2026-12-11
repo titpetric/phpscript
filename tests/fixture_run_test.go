@@ -34,7 +34,6 @@ func TestRunFixtureOnPHP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// exit(3) picks the process status, which alone is not a failure.
 	res := harness.RunFixtureOn(t.Context(), fx, harness.RunnerPHP)
 	if !res.Passed {
 		t.Fatalf("fixture failed: %s", res.FailureReason)
@@ -59,7 +58,6 @@ func TestRunFixtureOnPHPReportsFatal(t *testing.T) {
 	if !strings.Contains(res.FailureReason, "boom") {
 		t.Errorf("failure reason = %q, want it to name the php error", res.FailureReason)
 	}
-	// The throwaway copy php ran is not the copy a reader has in front of them.
 	if strings.Contains(res.FailureReason, ".php_fatal.") {
 		t.Errorf("failure reason names the temporary script: %q", res.FailureReason)
 	}

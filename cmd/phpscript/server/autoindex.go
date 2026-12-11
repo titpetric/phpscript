@@ -38,7 +38,6 @@ var imageExtensions = map[string]bool{
 	".webp": true,
 }
 
-// serveAutoindex writes a listing for dir and reports false when autoindex is off.
 func (h *handler) serveAutoindex(w http.ResponseWriter, r *http.Request, dir string) bool {
 	if !h.autoindex {
 		return false
@@ -58,7 +57,6 @@ func (h *handler) serveAutoindex(w http.ResponseWriter, r *http.Request, dir str
 	return true
 }
 
-// renderAutoindex builds the page for urlPath with every link relative to it.
 func renderAutoindex(urlPath string, entries []fs.DirEntry) []byte {
 	var images, dirs, files []fs.DirEntry
 	for _, entry := range entries {
@@ -109,7 +107,6 @@ func renderAutoindex(urlPath string, entries []fs.DirEntry) []byte {
 	return out.Bytes()
 }
 
-// writeAutoindexRow writes one entry as a row, with empty cells when Info fails.
 func writeAutoindexRow(out *bytes.Buffer, entry fs.DirEntry) {
 	name, href := escapeEntry(entry)
 
@@ -128,7 +125,6 @@ func writeAutoindexRow(out *bytes.Buffer, entry fs.DirEntry) {
 	out.WriteString("<td class=\"modified\">" + modified + "</td></tr>\n")
 }
 
-// escapeEntry returns the escaped name and href, trailing slash on a directory.
 func escapeEntry(entry fs.DirEntry) (name, href string) {
 	name = entry.Name()
 	href = (&url.URL{Path: name}).EscapedPath()
@@ -139,7 +135,6 @@ func escapeEntry(entry fs.DirEntry) (name, href string) {
 	return html.EscapeString(name), html.EscapeString(href)
 }
 
-// formatSize writes size as ls -h does: the largest unit above one byte.
 func formatSize(size int64) string {
 	const unit = 1024
 	if size < unit {

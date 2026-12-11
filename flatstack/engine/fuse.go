@@ -24,7 +24,6 @@ package engine
 // head keeps its own opcodes, and the pass renumbers every recorded pc
 // afterwards.
 
-// fuseProgram rewrites p.code in place and remaps every recorded pc.
 func fuseProgram(p *Program) {
 	if len(p.code) == 0 {
 		return
@@ -72,7 +71,6 @@ func fuseProgram(p *Program) {
 	p.code = fused
 }
 
-// fuseAt returns the fused instruction at i and the source width consumed.
 func fuseAt(p *Program, protected map[int]bool, i int) (instruction, int) {
 	code := p.code
 	inst := code[i]
@@ -114,7 +112,6 @@ func fuseAt(p *Program, protected map[int]bool, i int) (instruction, int) {
 	return fused, width
 }
 
-// protectedPCs collects every recorded pc index, which must survive as its own instruction.
 func protectedPCs(p *Program) map[int]bool {
 	protected := map[int]bool{}
 	for _, inst := range p.code {

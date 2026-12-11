@@ -18,8 +18,6 @@ import (
 	"github.com/titpetric/phpscript/tests"
 )
 
-// These cases mirror the flat-stack repository's table-driven VM and load
-// tests, adapted to phpscript's public parser and runner-compatible API.
 func TestFlatstackTableDrivenExecution(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -287,13 +285,6 @@ $storage->get("missing");
 	}
 }
 
-// TestFlatstackRejectsWholeProgramBeforeSideEffects checks that a rejected
-// program runs once, on the interpreter, never partly on each backend.
-// The constructor counts its calls; a compile that gave up after the `new`
-// had already run would report two.
-//
-// An anonymous class is the unsupported construct: the bytecode names a
-// class where one holds its declaration.
 func TestFlatstackRejectsWholeProgramBeforeSideEffects(t *testing.T) {
 	t.Parallel()
 	program, err := parser.Parse(`<?php
@@ -315,8 +306,6 @@ echo 42;
 	}
 	var output strings.Builder
 	runtime := testutil.FlatRuntime(t, &output, flatstack.Options{})
-	// compact() is a stdlib registration; without it the interpreter reports an
-	// undefined function, and runs no fallback.
 	stdlib.Register(runtime)
 	runtime.RegisterConstructor("Storage", constructor)
 	if err := runtime.Run(program); err != nil {
@@ -330,14 +319,6 @@ echo 42;
 	}
 }
 
-// TestFlatstackSupportsArrayCallbackClosures fails until the compiler learns
-// *model.Closure, and is the only signal that it has: runFlat discards the
-// compile error and reruns the program on the interpreter, and the fixture in
-// tests/fixtures/arrays/array_callbacks.phpt passes either way.
-//
-// A closure argument is the most common reason a real library drops out of the
-// bytecode engine. One usort() comparator costs the whole file, because Compile
-// rejects a program on any unsupported node.
 func TestFlatstackSupportsArrayCallbackClosures(t *testing.T) {
 	t.Parallel()
 	program, err := parser.Parse(`<?php
@@ -523,11 +504,6 @@ try { $host = new PanicHost; } catch (Exception $e) { echo "caught: " . $e; }
 	}
 }
 
-// TestFlatstackPrecompiledAllocationBudget fails when a precompiled program's
-// per-run allocations regress past the measured budget plus one of headroom.
-// The budgets measure the tree with the frame-handle host bridge and the
-// pooled exec state in place; a regression here is a pooling or bridge leak,
-// not noise, because AllocsPerRun is exact.
 func TestFlatstackPrecompiledAllocationBudget(t *testing.T) {
 	tests := []struct {
 		name   string
@@ -535,17 +511,11 @@ func TestFlatstackPrecompiledAllocationBudget(t *testing.T) {
 		budget float64
 	}{
 		{
-			// Measured 2: the result box of the concat and the echo's write
-			// path; the host and the hoist amortise across runs.
 			name:   "concat",
 			source: `<?php $left = "flat"; $right = "stack"; echo $left . $right; ?>`,
 			budget: 3,
 		},
 		{
-			// The ExprHeavy shape: arithmetic, ternary, concat and a strlen
-			// host call per iteration. Measured 145 for 100 iterations; the
-			// per-call scope maps and argument copies this test exists to
-			// keep out would roughly double it.
 			name: "expression loop with host calls",
 			source: `<?php
 $total = 0;
@@ -562,9 +532,6 @@ echo $total, " ", $tag;
 			budget: 150,
 		},
 		{
-			// Measured 36 for 50 calls: the frame slab pool holds the
-			// per-call locals/initialized pair at zero and the call borrows
-			// its arguments off the operand stack.
 			name: "user function loop",
 			source: `<?php
 function twice($x) {
@@ -630,5 +597,4 @@ func TestFlatstackDeepConcat(t *testing.T) {
 func ExampleSupports() {
 	program, _ := parser.Parse(`<?php $a = "flat"; echo $a . "stack"; ?>`)
 	fmt.Println(flatstack.Supports(program) == nil)
-	// Output: true
 }

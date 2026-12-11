@@ -13,8 +13,6 @@ echo $a;
 function helper() { return 2; }
 `
 
-// TestAggregator_Add covers the fold every request passes through: a statement
-// two runs reached becomes a single entry whose counts add.
 func TestAggregator_Add(t *testing.T) {
 	t.Parallel()
 	a := coverage.NewAggregator()
@@ -31,16 +29,12 @@ func TestAggregator_Add(t *testing.T) {
 	}
 }
 
-// TestAggregator_Blocks covers the entries a writer builds a profile from: an
-// entry per executable statement, in the order the profile lists.
 func TestAggregator_Blocks(t *testing.T) {
 	t.Parallel()
 	a := coverage.NewAggregator()
 	a.Add(collect(t, "two.php", aggregatorSource, 1))
 	a.Add(collect(t, "one.php", aggregatorSource, 1))
 
-	// Three per file: the assignment, the echo, and the return inside
-	// helper(). The declaration itself is not executable and registers nothing.
 	blocks := a.Blocks()
 	if len(blocks) != 6 {
 		t.Fatalf("blocks = %+v, want three per file", blocks)
@@ -58,8 +52,6 @@ func TestAggregator_Blocks(t *testing.T) {
 	}
 }
 
-// TestAggregator_Functions covers the declaration spans a per-function report
-// charges against, recorded once no matter how many collectors named them.
 func TestAggregator_Functions(t *testing.T) {
 	t.Parallel()
 	a := coverage.NewAggregator()
@@ -75,9 +67,6 @@ func TestAggregator_Functions(t *testing.T) {
 	}
 }
 
-// TestAggregator_Empty covers the question the shutdown flush asks: a server
-// that ran no request writes no profile. An empty profile reads as a
-// measurement that found nothing.
 func TestAggregator_Empty(t *testing.T) {
 	t.Parallel()
 	a := coverage.NewAggregator()
@@ -90,10 +79,6 @@ func TestAggregator_Empty(t *testing.T) {
 	}
 }
 
-// TestAggregator is the reason the aggregator exists: a collector keys
-// statements by AST node. A second parse of the same source produces a second
-// set of keys. The aggregator keys statements by the profile's spelling.
-// Re-parsing adds counts, never entries.
 func TestAggregator(t *testing.T) {
 	t.Parallel()
 	a := coverage.NewAggregator()
@@ -111,8 +96,6 @@ func TestAggregator(t *testing.T) {
 	}
 }
 
-// TestAggregator_Files pins that the composed key holds the filename,
-// and the same line of two files stays two entries.
 func TestAggregator_Files(t *testing.T) {
 	t.Parallel()
 	a := coverage.NewAggregator()
@@ -128,7 +111,6 @@ func TestAggregator_Files(t *testing.T) {
 	}
 }
 
-// TestNewAggregator pins that a command with coverage off costs nothing.
 func TestNewAggregator(t *testing.T) {
 	t.Parallel()
 	a := coverage.NewAggregator()
@@ -138,8 +120,6 @@ func TestNewAggregator(t *testing.T) {
 	}
 }
 
-// collectWith registers src and charges hits executions to every statement.
-// A test then tells a count from a mark.
 func collectWith(t *testing.T, filename, src string, hits int, mode coverage.Mode) *coverage.Collector {
 	t.Helper()
 	program, err := parser.Parse(src)
@@ -156,8 +136,6 @@ func collectWith(t *testing.T, filename, src string, hits int, mode coverage.Mod
 	return c
 }
 
-// TestAggregatorMode covers the two modes across requests: count adds the
-// executions, atomic keeps one mark.
 func TestAggregatorMode(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {

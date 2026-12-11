@@ -52,8 +52,7 @@ func (l TraceLevel) Info() bool { return l.Level() == TraceLevelInfo }
 // Debug reports whether the level publishes every interpreter span unmarked.
 func (l TraceLevel) Debug() bool { return l.Level() == TraceLevelDebug }
 
-// Check refuses a level this package does not define. The empty value passes:
-// a configuration naming no level decodes to it.
+// Check refuses a level this package does not define. The empty value passes: a configuration naming no level decodes to it.
 func (l TraceLevel) Check() error {
 	switch l {
 	case "", TraceLevelOff, TraceLevelInfo, TraceLevelDebug:

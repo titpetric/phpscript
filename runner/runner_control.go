@@ -154,7 +154,6 @@ func (rt *Runtime) execFor(n *model.For, scope *Scope) (any, flow, error) {
 	return nil, flowNormal, nil
 }
 
-// execDoWhile runs the body once, continue falling through to the check.
 func (rt *Runtime) execDoWhile(n *model.DoWhile, scope *Scope) (any, flow, error) {
 	for {
 		val, fl, err := rt.exec(n.Body, scope)
@@ -178,7 +177,6 @@ func (rt *Runtime) execDoWhile(n *model.DoWhile, scope *Scope) (any, flow, error
 	return nil, flowNormal, nil
 }
 
-// execTry runs the body, matching catch or finally, and passes exit() through uncatchable.
 func (rt *Runtime) execTry(n *model.Try, scope *Scope) (any, flow, error) {
 	val, fl, err := rt.exec(n.Body, scope)
 	if _, exiting := IsExit(err); exiting {
@@ -220,7 +218,6 @@ func (rt *Runtime) execTry(n *model.Try, scope *Scope) (any, flow, error) {
 	return val, fl, err
 }
 
-// matchCatchType reports whether a catch type handles rootErr, a union any alternative.
 func matchCatchType(declaredType string, rootErr error) bool {
 	declaredType = strings.TrimSpace(declaredType)
 	if declaredType == "" {
@@ -250,7 +247,6 @@ func matchCatchType(declaredType string, rootErr error) bool {
 	return false
 }
 
-// catchError answers the error a clause sees: the root cause under php, the thrown error under go.
 func (rt *Runtime) catchError(err error) error {
 	if rt.GoRuntime() {
 		return err
@@ -264,7 +260,6 @@ func (rt *Runtime) catchError(err error) error {
 	}
 }
 
-// matchCatch answers the clause by the runtime's rules: go catches error.
 func (rt *Runtime) matchCatch(declaredType string, rootErr error) bool {
 	if !rt.GoRuntime() {
 		return matchCatchType(declaredType, rootErr)
@@ -273,7 +268,6 @@ func (rt *Runtime) matchCatch(declaredType string, rootErr error) bool {
 	return want == "" || strings.EqualFold(want, "error")
 }
 
-// throwValue turns a thrown value into the error it travels as.
 func (rt *Runtime) throwValue(value any) error {
 	if thrown, ok := value.(error); ok {
 		return thrown
@@ -287,7 +281,6 @@ func (rt *Runtime) throwValue(value any) error {
 	return fmt.Errorf("uncaught exception: %s", phpString(value))
 }
 
-// execSwitch runs matching case bodies with PHP fall-through until break or return.
 func (rt *Runtime) execSwitch(n *model.Switch, scope *Scope) (any, flow, error) {
 	cond, err := rt.Eval(n.Cond, scope)
 	if err != nil {

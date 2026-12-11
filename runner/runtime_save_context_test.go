@@ -9,7 +9,6 @@ import (
 	"github.com/titpetric/phpscript/runner"
 )
 
-// TestRuntime_SaveContext covers a save taken before a request context replaces the lifecycle one.
 func TestRuntime_SaveContext(t *testing.T) {
 	t.Parallel()
 	rt := testutil.Runtime(t, io.Discard, runner.Options{})

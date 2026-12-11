@@ -123,7 +123,6 @@ func (p *printer) printClass(n *model.ClassDecl) {
 	p.line("}")
 }
 
-// printMembers writes the members, separating groups, and flushes comments up to end.
 func (p *printer) printMembers(members []classMember, end int) {
 	prev := classMember{group: -1}
 	p.lastLine = 0
@@ -151,7 +150,6 @@ func (p *printer) printMembers(members []classMember, end int) {
 	p.flushComments(end)
 }
 
-// printInterface renders constants then signatures, never printing the abstract PHP rejects.
 func (p *printer) printInterface(n *model.InterfaceDecl) {
 	head := "interface " + shortName(n.Name)
 	for i, name := range n.Extends {
@@ -190,7 +188,6 @@ func (p *printer) printInterface(n *model.InterfaceDecl) {
 	p.line("}")
 }
 
-// signature renders a method declaration with no body, as an interface member.
 func (p *printer) signature(n *model.FuncDecl) string {
 	var b strings.Builder
 	if n.Visibility != "" {
@@ -210,7 +207,6 @@ func (p *printer) signature(n *model.FuncDecl) string {
 	return b.String()
 }
 
-// staticField renders a static property, the modifier after the visibility.
 func (p *printer) staticField(f model.Field) string {
 	visibility := f.Visibility
 	if visibility == "" {
@@ -273,7 +269,6 @@ func (p *printer) params(params []model.Param) string {
 	return strings.Join(parts, ", ")
 }
 
-// returnType renders a return type as ': Type', empty when undeclared.
 func returnType(typ string) string {
 	if typ == "" {
 		return ""
@@ -288,7 +283,6 @@ func shortName(name string) string {
 	return name
 }
 
-// typeName renders a name relative to the file namespace unless absolute.
 func (p *printer) typeName(name string) string {
 	if name == "" || name == "self" || name == "static" {
 		return name

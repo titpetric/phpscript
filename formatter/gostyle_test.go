@@ -7,9 +7,6 @@ import (
 	"github.com/titpetric/phpscript/formatter"
 )
 
-// TestGoStyle covers the go runtime spelling a template's code lines take:
-// no trailing semicolons and member names in lowerCamelCase, with a multi-line
-// block comment left alone.
 func TestGoStyle(t *testing.T) {
 	t.Parallel()
 

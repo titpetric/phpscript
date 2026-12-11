@@ -10,9 +10,6 @@ import (
 	"github.com/titpetric/phpscript/runner"
 )
 
-// fieldHolder is the shape a binding with readable properties takes: exported
-// fields a script reads, machinery it does not read, plus a field holding a
-// registered class.
 type fieldHolder struct {
 	Bridge     *fieldBridge
 	ID         string
@@ -23,8 +20,6 @@ type fieldHolder struct {
 
 type fieldBridge struct{}
 
-// fieldOpaque is the shape HTTP\Client's bound type takes: it holds a
-// standard library client, plus a timeout, publishing neither.
 type fieldOpaque struct {
 	client  *http.Client
 	timeout time.Duration
@@ -36,7 +31,6 @@ func newFieldBridge() *fieldBridge { return nil }
 
 func newFieldOpaque() *fieldOpaque { return nil }
 
-// reflectClasses reflects the test classes, keyed by the PHP name.
 func reflectClasses(t *testing.T) map[string]pkg.Class {
 	t.Helper()
 	rt := testutil.Runtime(t, nil, runner.Options{})
@@ -52,16 +46,11 @@ func reflectClasses(t *testing.T) map[string]pkg.Class {
 	return byName
 }
 
-// TestReflectFields covers the properties a class publishes: the two spellings
-// a property holds, the unexported fields that reach no listing, the order the
-// struct declares them in, and the type a property read answers with.
 func TestReflectFields(t *testing.T) {
 	t.Parallel()
 	classes := reflectClasses(t)
 	holder := classes["Holder"]
 
-	// The Go field name keys the doc index, and the snake_case name is what a
-	// script writes.
 	t.Run("spellings", func(t *testing.T) {
 		if len(holder.Fields) == 0 {
 			t.Fatal("reflect found no property")
@@ -74,9 +63,6 @@ func TestReflectFields(t *testing.T) {
 		}
 	})
 
-	// Runtime.structField resolves a property read to an exported field and
-	// reports an unexported field as absent; a listing naming an unexported
-	// property would name something no script can read.
 	t.Run("skips unexported", func(t *testing.T) {
 		for _, f := range holder.Fields {
 			if f.GoName == "deadline" || f.GoName == "pool" {
@@ -85,8 +71,6 @@ func TestReflectFields(t *testing.T) {
 		}
 	})
 
-	// The order properties print in: the order the struct declares them; `go
-	// doc` prints a struct in the same order.
 	t.Run("declaration order", func(t *testing.T) {
 		want := []string{"bridge", "id", "is_readonly"}
 		if len(holder.Fields) != len(want) {
@@ -99,9 +83,6 @@ func TestReflectFields(t *testing.T) {
 		}
 	})
 
-	// The types that publish no property: a named scalar a constructor returns,
-	// which Time\Duration is, plus a struct declaring every field unexported,
-	// which HTTP\Client's bound type does.
 	t.Run("no struct", func(t *testing.T) {
 		if got := classes[`Time\Duration`].Fields; got != nil {
 			t.Errorf("a named scalar reports properties %+v, want none", got)
@@ -111,9 +92,6 @@ func TestReflectFields(t *testing.T) {
 		}
 	})
 
-	// A field holding a registered class reports that class, as a return value
-	// does. A field of any other kind maps through the PHP spelling of its Go
-	// kind.
 	t.Run("field type", func(t *testing.T) {
 		want := map[string]string{"bridge": `Database\Bridge`, "id": "string", "is_readonly": "bool"}
 		for _, f := range holder.Fields {
@@ -124,7 +102,6 @@ func TestReflectFields(t *testing.T) {
 	})
 }
 
-// TestField_Signature covers the property declaration a definition prints.
 func TestField_Signature(t *testing.T) {
 	t.Parallel()
 	f := pkg.Field{Name: "is_readonly", GoName: "IsReadonly", Type: "bool"}

@@ -9,8 +9,6 @@ import (
 	"github.com/titpetric/phpscript/toolchain/testcmd"
 )
 
-// writeModule fills a temporary tree with one passing fixture at its root and
-// one below it.
 func writeModule(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -30,7 +28,6 @@ func writeModule(t *testing.T) string {
 	return dir
 }
 
-// TestNew covers the module bound to an fs.FS.
 func TestNew(t *testing.T) {
 	mod := testcmd.New(os.DirFS(writeModule(t)))
 	if mod == nil {
@@ -41,8 +38,6 @@ func TestNew(t *testing.T) {
 	}
 }
 
-// TestModule_Run covers the recursive discovery and the paths, which are
-// relative to the module root.
 func TestModule_Run(t *testing.T) {
 	mod := testcmd.New(os.DirFS(writeModule(t)))
 	if err := mod.Run(context.Background(), []string{"./..."}, testcmd.Options{}); err != nil {

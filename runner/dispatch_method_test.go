@@ -10,16 +10,12 @@ import (
 
 var dispatchFail = errors.New("no such table")
 
-// methodReceiver answers the method-call errors a script can raise.
 type methodReceiver struct{}
 
 func (methodReceiver) Get() string           { return "get" }
 func (methodReceiver) TakeInt(n int64) int64 { return n }
 func (methodReceiver) Fail() error           { return dispatchFail }
 
-// TestMethodCallError covers the name a method call's error reports: the arity
-// and type errors name the method the script spelled. An unrelated error
-// reaches the script unchanged.
 func TestMethodCallError(t *testing.T) {
 	t.Parallel()
 	globals := map[string]any{"recv": methodReceiver{}}
@@ -42,9 +38,6 @@ func TestMethodCallError(t *testing.T) {
 	}
 }
 
-// TestThrowableMethod covers PHP's Throwable method set over any Go error. A
-// catch clause binds a thrown Exception, an error a binding returned, or a
-// converted panic alike.
 func TestThrowableMethod(t *testing.T) {
 	t.Parallel()
 
@@ -68,10 +61,6 @@ try {
 
 }
 
-// TestFold covers PHP's case-insensitive method resolution and its retry
-// without underscores, then property access on a Go struct with the same
-// ladder: `$t->iso_week()` resolves ISOWeek and `$rec->is_readonly` reads
-// IsReadonly.
 func TestFold(t *testing.T) {
 	t.Parallel()
 

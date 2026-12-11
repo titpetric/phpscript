@@ -39,11 +39,7 @@ func (l Limits) maxVars() int {
 	return l.MaxVars
 }
 
-// ParseStr decodes an application/x-www-form-urlencoded string into the nested
-// array PHP builds from it. It backs parse_str(), $_GET and $_POST.
-//
-// ParseStr decodes before it reads the brackets; `k%5Ba%20b%5D=1` nests
-// at the key `a b`.
+// ParseStr decodes an application/x-www-form-urlencoded string into the nested array PHP builds from it. It backs parse_str(), $_GET and $_POST.
 func ParseStr(raw string, limits Limits) *model.Array {
 	if raw == "" {
 		return model.NewArray()
@@ -68,9 +64,7 @@ type Pair struct {
 	Value string
 }
 
-// ParsePairs is ParseStr for input that arrived as pairs: multipart values and
-// the cookie header. Order is the order ParsePairs applies them in, which
-// decides the result when two name the same variable.
+// ParsePairs is ParseStr for input that arrived as pairs: multipart values and the cookie header. Order is the order ParsePairs applies them in, which decides the result when two name the same variable.
 func ParsePairs(limits Limits, pairs []Pair) *model.Array {
 	out := model.NewArray()
 	maxVars, maxNesting := limits.maxVars(), limits.maxNesting()
@@ -87,7 +81,6 @@ func ParsePairs(limits Limits, pairs []Pair) *model.Array {
 	return out
 }
 
-// parseKey splits a name into its mangled top-level key and bracket path, refusing a dropped name.
 func parseKey(name string, maxNesting int) (string, []string, bool) {
 	open := strings.IndexByte(name, '[')
 	if open < 0 || strings.IndexByte(name[open:], ']') < 0 {
@@ -113,7 +106,6 @@ func parseKey(name string, maxNesting int) (string, []string, bool) {
 	return top, path, true
 }
 
-// mangle substitutes underscores for space, . and [ in a top-level name.
 func mangle(name string) string {
 	if !strings.ContainsAny(name, " .[") {
 		return name
@@ -126,7 +118,6 @@ func mangle(name string) string {
 	}, name)
 }
 
-// assign writes value at key and path; the last assignment decides the shape.
 func assign(root *model.Array, key string, path []string, value string) {
 	if len(path) == 0 {
 		root.Set(phpval.Key(key), value)
@@ -154,7 +145,6 @@ func assign(root *model.Array, key string, path []string, value string) {
 	}
 }
 
-// child returns the array at key, replacing a scalar with a fresh array.
 func child(parent *model.Array, key any) *model.Array {
 	if existing, ok := parent.Get(key); ok {
 		if arr, ok := existing.(*model.Array); ok {

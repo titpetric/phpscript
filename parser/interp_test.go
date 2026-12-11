@@ -8,7 +8,6 @@ import (
 	"github.com/titpetric/phpscript/parser"
 )
 
-// parseInterpExpr parses src as a single echo argument and returns the expression.
 func parseInterpExpr(t *testing.T, src string) model.Expr {
 	t.Helper()
 	prog, err := parser.Parse("<?php echo " + src + ";")
@@ -49,15 +48,9 @@ func describePart(e model.Expr) string {
 	return "?"
 }
 
-// TestInterpolation covers how a double-quoted literal lowers: a literal that
-// embeds nothing stays a plain Lit, each embedded spelling becomes the AST the
-// runtime expects, the source spelling survives for the formatter, and the
-// spellings the scanner refuses are errors.
 func TestInterpolation(t *testing.T) {
 	t.Parallel()
 
-	// A literal that embeds nothing must still parse to a plain Lit, under
-	// either quote and with an escape or a dollar the escape kept literal.
 	t.Run("literal stays a lit", func(t *testing.T) {
 		for _, src := range []string{
 			`"plain"`,
@@ -75,8 +68,6 @@ func TestInterpolation(t *testing.T) {
 		}
 	})
 
-	// Each spelling lowers to the AST the runtime expects, in particular that a
-	// bare word subscript becomes a string key, without a constant reference.
 	t.Run("part shapes", func(t *testing.T) {
 		tests := []struct {
 			src   string
@@ -111,9 +102,6 @@ func TestInterpolation(t *testing.T) {
 		}
 	})
 
-	// The guarantee the formatter relies on: it prints the literal back from
-	// Raw and re-encodes nothing. A rewrite cannot change the spelling of an
-	// embedded expression the author chose.
 	t.Run("source spelling", func(t *testing.T) {
 		for _, src := range []string{`"a $b c"`, `"{$a['k']}"`, `"$a[k]\n"`} {
 			e := parseInterpExpr(t, src)
@@ -127,7 +115,6 @@ func TestInterpolation(t *testing.T) {
 		}
 	})
 
-	// ${name} and ${name[sub]}, the variable and subscript.
 	t.Run("dollar brace", func(t *testing.T) {
 		for _, src := range []string{
 			`"${name}"`,
@@ -142,8 +129,6 @@ func TestInterpolation(t *testing.T) {
 		}
 	})
 
-	// The spellings the scanner refuses outright, never guessing at any. A
-	// guess would otherwise produce a literal the author did not write.
 	t.Run("errors", func(t *testing.T) {
 		tests := []struct {
 			src  string

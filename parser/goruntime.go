@@ -26,17 +26,14 @@ import (
 // runtime: `\strlen($s)` is php's whatever the file imported, and
 // `Runtime\Go\make(...)` is go's.
 
-// isGoErrorType reports a catch type naming go's error.
 func isGoErrorType(name string) bool {
 	return strings.EqualFold(strings.TrimPrefix(strings.TrimSpace(name), "\\"), "error")
 }
 
-// goBound reports a bare name bound by this file's imports.
 func (p *parser) goBound(name string) bool {
 	return p.goRuntime && modelutil.GoBuiltin(name)
 }
 
-// atGoSlice reports a type position opening []T.
 func (p *parser) atGoSlice() bool {
 	if !p.goRuntime || !p.isOp("[") || !p.isOpAt(1, "]") {
 		return false
@@ -44,17 +41,14 @@ func (p *parser) atGoSlice() bool {
 	return p.peek(2).kind == tIdent || p.isOpAt(2, "[") || p.isOpAt(2, "\\") || p.isOpAt(2, "*")
 }
 
-// atGoPointer reports a type position opening go's *T pointer.
 func (p *parser) atGoPointer() bool {
 	return p.goRuntime && p.isOp("*")
 }
 
-// atGoMake reports a make call written with a type argument.
 func (p *parser) atGoMake(name string) bool {
 	return name == "make" && p.isOpAt(1, "[") && p.isOpAt(2, "]")
 }
 
-// parseGoMakeArgs reads make's type, length and capacity arguments.
 func (p *parser) parseGoMakeArgs() ([]model.Expr, error) {
 	if err := p.eatOp("("); err != nil {
 		return nil, err
@@ -81,7 +75,6 @@ func (p *parser) parseGoMakeArgs() ([]model.Expr, error) {
 	return p.exprs.take(mark), p.eatOp(")")
 }
 
-// parseGoTypeArg reads a type spelling as a value and a formatter source.
 func (p *parser) parseGoTypeArg() (model.Expr, error) {
 	dims := ""
 	for p.isOp("[") && p.isOpAt(1, "]") {
@@ -105,7 +98,6 @@ func (p *parser) parseGoTypeArg() (model.Expr, error) {
 	return p.newStringLit(dims+qualified, dims+name), nil
 }
 
-// goFold folds a builtin type conversion applied to a literal, leaving a value php must read to the binding.
 func (p *parser) goFold(name string, args []model.Expr) (model.Expr, bool) {
 	if len(args) != 1 || !modelutil.GoType(name) {
 		return nil, false
@@ -130,7 +122,6 @@ func (p *parser) goFold(name string, args []model.Expr) (model.Expr, bool) {
 	return lit, true
 }
 
-// goLitValue reads a literal argument's value, folding a unary minus into it.
 func goLitValue(arg model.Expr) (any, bool) {
 	switch n := modelutil.UnwrapParenthesized(arg).(type) {
 	case *model.Lit:
@@ -153,12 +144,10 @@ func goLitValue(arg model.Expr) (any, bool) {
 	return nil, false
 }
 
-// atGoSliceLit reports a typed slice literal in a go runtime file.
 func (p *parser) atGoSliceLit() bool {
 	return p.goRuntime && p.goSliceLitAhead()
 }
 
-// goSliceLitAhead reports a typed slice literal opening next.
 func (p *parser) goSliceLitAhead() bool {
 	if !p.isOp("[") || !p.isOpAt(1, "]") {
 		return false
@@ -174,7 +163,6 @@ func (p *parser) goSliceLitAhead() bool {
 	return ok && p.isOpAt(end, "{")
 }
 
-// goMapLitAhead reports a typed map literal after its map name.
 func (p *parser) goMapLitAhead() bool {
 	if !p.isOp("[") {
 		return false
@@ -187,7 +175,6 @@ func (p *parser) goMapLitAhead() bool {
 	return ok && p.isOpAt(typeEnd, "{")
 }
 
-// goTypeEnd returns the index after one type spelling at i.
 func (p *parser) goTypeEnd(i int) (int, bool) {
 	for p.isOpAt(i, "[") && p.isOpAt(i+1, "]") {
 		i += 2
@@ -214,7 +201,6 @@ func (p *parser) goTypeEnd(i int) (int, bool) {
 	return i, true
 }
 
-// bracketEnd reads the bracket at i and answers the index after it.
 func (p *parser) bracketEnd(i int) (int, bool) {
 	depth := 0
 	for ; ; i++ {
@@ -237,7 +223,6 @@ func (p *parser) bracketEnd(i int) (int, bool) {
 	}
 }
 
-// parseGoListLiteral reads `[a, b]` as a slice, or `[]T{...}` as a typed one.
 func (p *parser) parseGoListLiteral() (model.Expr, error) {
 	if p.atGoSliceLit() {
 		return p.parseGoSliceLit()
@@ -252,7 +237,6 @@ func (p *parser) parseGoListLiteral() (model.Expr, error) {
 	return &model.GoLit{Items: items}, p.eatOp("]")
 }
 
-// parseGoSliceLit reads the type a slice literal names and its entries.
 func (p *parser) parseGoSliceLit() (model.Expr, error) {
 	dims := ""
 	for p.isOp("[") && p.isOpAt(1, "]") {
@@ -278,7 +262,6 @@ func (p *parser) parseGoSliceLit() (model.Expr, error) {
 	return &model.GoLit{ValType: litType, Items: items}, p.eatOp("}")
 }
 
-// parseGoInferredDims reads `[][]{...}` and infers the base type from values.
 func (p *parser) parseGoInferredDims(dims string) (model.Expr, error) {
 	if err := p.eatOp("{"); err != nil {
 		return nil, err
@@ -290,7 +273,6 @@ func (p *parser) parseGoInferredDims(dims string) (model.Expr, error) {
 	return &model.GoLit{ValType: dims, Items: items}, p.eatOp("}")
 }
 
-// parseGoInferredItems reads entries depth levels from the base type.
 func (p *parser) parseGoInferredItems(closeOp string, depth int) ([]model.ArrayItem, error) {
 	items := make([]model.ArrayItem, 0, 4)
 	for !p.isOp(closeOp) {
@@ -324,7 +306,6 @@ func (p *parser) parseGoInferredItems(closeOp string, depth int) ([]model.ArrayI
 	return items, nil
 }
 
-// parseGoMapLiteral reads `{key: value}` as a map with inferred types.
 func (p *parser) parseGoMapLiteral() (model.Expr, error) {
 	if err := p.eatOp("{"); err != nil {
 		return nil, err
@@ -336,7 +317,6 @@ func (p *parser) parseGoMapLiteral() (model.Expr, error) {
 	return &model.GoLit{Map: true, Items: items}, p.eatOp("}")
 }
 
-// parseGoMapTyped reads `map[K]V{...}` after the `map` keyword.
 func (p *parser) parseGoMapTyped() (model.Expr, error) {
 	if err := p.eatOp("["); err != nil {
 		return nil, err
@@ -362,7 +342,6 @@ func (p *parser) parseGoMapTyped() (model.Expr, error) {
 	return &model.GoLit{Map: true, KeyType: key, ValType: val, Items: items}, p.eatOp("}")
 }
 
-// parseGoLitType reads the name, [] nesting or map[K]V a literal names.
 func (p *parser) parseGoLitType() (string, error) {
 	dims := ""
 	for p.isOp("[") && p.isOpAt(1, "]") {
@@ -399,7 +378,6 @@ func (p *parser) parseGoLitType() (string, error) {
 	return dims + p.qualify(name, absolute), nil
 }
 
-// parseGoLitItems reads the entries of a go literal up to closeOp.
 func (p *parser) parseGoLitItems(closeOp string, mapForm bool, elemType string) ([]model.ArrayItem, error) {
 	items := make([]model.ArrayItem, 0, 4)
 	for !p.isOp(closeOp) {
@@ -431,7 +409,6 @@ func (p *parser) parseGoLitItems(closeOp string, mapForm bool, elemType string) 
 	return items, nil
 }
 
-// parseGoLitValue reads one entry, eliding elemType at a braced one.
 func (p *parser) parseGoLitValue(elemType string, isKey bool) (model.Expr, error) {
 	if isKey || elemType == "" || !p.isOp("{") {
 		return p.parseExpr()
@@ -439,7 +416,6 @@ func (p *parser) parseGoLitValue(elemType string, isKey bool) (model.Expr, error
 	return p.parseGoElided(elemType)
 }
 
-// parseGoElided reads `{...}` with an element type it does not repeat.
 func (p *parser) parseGoElided(elemType string) (model.Expr, error) {
 	line := p.cur().line
 	if err := p.eatOp("{"); err != nil {
@@ -462,7 +438,6 @@ func (p *parser) parseGoElided(elemType string) (model.Expr, error) {
 	return nil, fmt.Errorf("line %d: a braced entry needs a slice or map element type, and %s is neither", line, elemType)
 }
 
-// splitGoLitMap answers a map[K]V spelling's key and value types.
 func splitGoLitMap(name string) (keyName, valName string, ok bool) {
 	rest, ok := strings.CutPrefix(name, "map[")
 	if !ok {

@@ -31,7 +31,6 @@ type coverageModule struct {
 	roots []fs.FS
 }
 
-// newCoverageModule returns the module a run with --cover registers.
 func newCoverageModule(globals *flags.Options, roots ...fs.FS) *coverageModule {
 	return &coverageModule{
 		ZeroModule: *newZeroModule("phpcoverage"),
@@ -41,18 +40,15 @@ func newCoverageModule(globals *flags.Options, roots ...fs.FS) *coverageModule {
 	}
 }
 
-// watch adds a site's source tree to the profile's column roots.
 func (m *coverageModule) watch(root fs.FS) {
 	m.roots = append(m.roots, root)
 }
 
-// Mount publishes the endpoint.
 func (m *coverageModule) Mount(_ context.Context, r Router) error {
 	r.Handle(CoveragePath, http.HandlerFunc(m.serve))
 	return nil
 }
 
-// Stop writes the collected profile on the graceful shutdown path.
 func (m *coverageModule) Stop(_ context.Context) error {
 	if m.aggregator.Empty() {
 		return nil
@@ -65,7 +61,6 @@ func (m *coverageModule) Stop(_ context.Context) error {
 	return nil
 }
 
-// serve answers the profile or the report ?mode= names, in --cover's vocabulary.
 func (m *coverageModule) serve(w http.ResponseWriter, r *http.Request) {
 	mode := r.URL.Query().Get("mode")
 	if mode == "" {
@@ -86,12 +81,10 @@ func (m *coverageModule) serve(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// blocks renders the counted statements with columns resolved from the source text.
 func (m *coverageModule) blocks() []coverage.ProfileBlock {
 	return coverage.Columns(m.aggregator.Blocks(), m.source)
 }
 
-// source reads a counted file from the site roots, nil when unreadable.
 func (m *coverageModule) source(file string) []string {
 	name := strings.TrimPrefix(path.Clean(file), "/")
 	for _, root := range m.roots {

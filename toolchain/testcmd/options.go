@@ -40,7 +40,6 @@ type Options struct {
 	typed func(string) bool
 }
 
-// fromConfig fills options the command line left unset, a flag beating the file.
 func (o *Options) fromConfig(test config.Test) {
 	if !o.given("parallel") && test.Parallel > 0 {
 		o.Parallel = test.Parallel
@@ -53,17 +52,14 @@ func (o *Options) fromConfig(test config.Test) {
 	}
 }
 
-// given reports whether the command line names the flag.
 func (o Options) given(name string) bool {
 	return o.typed != nil && o.typed(name)
 }
 
-// coverReport reports whether the cover mode owns stdout, leaving the tables off.
 func (o Options) coverReport() bool {
 	return o.Cover == CoverFunc || o.Cover == CoverFile
 }
 
-// coverageMode returns the mode fixtures collect coverage under.
 func (o Options) coverageMode() coverage.Mode {
 	mode, err := coverage.ParseMode(o.CoverMode)
 	if err != nil {
@@ -72,7 +68,6 @@ func (o Options) coverageMode() coverage.Mode {
 	return mode
 }
 
-// runners answers the matrix columns, dropping php's column under --skip-php.
 func (o Options) runners() []tests.Runner {
 	if !o.SkipPHP {
 		return tests.Runners
@@ -105,7 +100,6 @@ const (
 	CacheWorker = "worker"
 )
 
-// cacheMode reads the --cache flag.
 func cacheMode(value string) (string, error) {
 	switch value {
 	case "", CacheWorker:

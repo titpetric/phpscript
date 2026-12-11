@@ -56,7 +56,6 @@ func Run(_ context.Context, args []string) error {
 	return nil
 }
 
-// codeRoot cleans a path and refuses one outside the working directory.
 func codeRoot(path string) (string, error) {
 	clean := filepath.ToSlash(filepath.Clean(path))
 	if clean == "." || clean == ".." || strings.HasPrefix(clean, "../") || filepath.IsAbs(path) {

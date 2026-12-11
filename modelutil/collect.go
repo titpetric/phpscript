@@ -5,16 +5,14 @@ import (
 	"iter"
 )
 
-// Seq returns a collection as a range-over-func sequence. A caller then writes
-// a `for key, val := range` loop in place of a closure.
+// Seq returns a collection as a range-over-func sequence. A caller then writes a `for key, val := range` loop in place of a closure.
 func Seq(v any) iter.Seq2[any, any] {
 	return func(yield func(key, val any) bool) {
 		RangeValues(v, yield)
 	}
 }
 
-// Keys returns a collection's keys in iteration order, and an empty slice for
-// a value that is no collection.
+// Keys returns a collection's keys in iteration order, and an empty slice for a value that is no collection.
 func Keys(v any) []any {
 	n, _ := LenValues(v)
 	out := make([]any, 0, n)
@@ -25,8 +23,7 @@ func Keys(v any) []any {
 	return out
 }
 
-// Values returns a collection's values in iteration order, and an empty slice
-// for a value that is no collection.
+// Values returns a collection's values in iteration order, and an empty slice for a value that is no collection.
 func Values(v any) []any {
 	n, _ := LenValues(v)
 	out := make([]any, 0, n)
@@ -38,7 +35,6 @@ func Values(v any) []any {
 }
 
 // Typed returns a collection's values as a []T.
-// It stops at the first entry holding another type and names the key.
 func Typed[T any](v any) ([]T, error) {
 	n, _ := LenValues(v)
 	out := make([]T, 0, n)
@@ -58,8 +54,7 @@ func Typed[T any](v any) ([]T, error) {
 	return out, nil
 }
 
-// Map returns a collection keyed by the string spelling of its keys, the shape
-// a template and a JSON encoder read. A later entry wins on a collision.
+// Map returns a collection keyed by the string spelling of its keys, the shape a template and a JSON encoder read. A later entry wins on a collision.
 func Map(v any) map[string]any {
 	n, _ := LenValues(v)
 	out := make(map[string]any, n)

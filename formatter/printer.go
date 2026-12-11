@@ -43,7 +43,6 @@ type printer struct {
 	goRuntime bool
 }
 
-// term ends a statement; the go runtime takes go's implicit semicolon.
 func (p *printer) term() string {
 	if p.goRuntime {
 		return ""
@@ -51,7 +50,6 @@ func (p *printer) term() string {
 	return ";"
 }
 
-// member spells a member name in the runtime's style.
 func (p *printer) member(name string) string {
 	if p.goRuntime {
 		return lowerMember(name)
@@ -59,7 +57,6 @@ func (p *printer) member(name string) string {
 	return name
 }
 
-// unsupportedNode records a node the printer cannot render and returns its placeholder text.
 func (p *printer) unsupportedNode(kind string, node any) string {
 	text := fmt.Sprintf("/* unsupported %s %T */", kind, node)
 	p.unsupported = append(p.unsupported, fmt.Sprintf("%s %T", kind, node))
@@ -91,7 +88,6 @@ func (p *printer) blank() {
 	}
 }
 
-// stmts prints a statement list, collapsing blank runs and trimming the ends.
 func (p *printer) stmts(stmts []model.Stmt) {
 	// A block opens with no leading blank line, whatever the source did
 	// between the brace and the first statement.
@@ -105,7 +101,6 @@ func (p *printer) stmts(stmts []model.Stmt) {
 	}
 }
 
-// body prints a block's statements a level in, then comments before its close.
 func (p *printer) body(stmts []model.Stmt, end int) {
 	p.depth++
 	p.stmts(stmts)
@@ -115,12 +110,10 @@ func (p *printer) body(stmts []model.Stmt, end int) {
 	p.depth--
 }
 
-// stmtEnd returns the line a statement closes on, which places its enclosed comments.
 func (p *printer) stmtEnd(s model.Stmt) int {
 	return p.spans[s].End
 }
 
-// blankBetween reports whether the printer adds a blank line between two statements.
 func (p *printer) blankBetween(prev, next model.Stmt) bool {
 	switch prev.(type) {
 	case *model.ClassDecl, *model.InterfaceDecl:
@@ -132,7 +125,6 @@ func (p *printer) blankBetween(prev, next model.Stmt) bool {
 	return isDecl(next) || isFuncDecl(prev)
 }
 
-// isAssignCall reports a call that sits directly inside an assignment.
 func isAssignCall(prev, next model.Stmt) bool {
 	_, assigned := prev.(*model.Assign)
 	return assigned && isCallStmt(next)

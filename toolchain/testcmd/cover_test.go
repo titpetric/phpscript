@@ -13,7 +13,6 @@ import (
 	"github.com/titpetric/phpscript/toolchain/testcmd"
 )
 
-// coverProfileLine finds the profile entry for file starting at line.
 func coverProfileLine(t *testing.T, profile, file string, line int) string {
 	t.Helper()
 	prefix := fmt.Sprintf("%s:%d.", file, line)
@@ -26,10 +25,6 @@ func coverProfileLine(t *testing.T, profile, file string, line int) string {
 	return ""
 }
 
-// TestRunCommandCover covers --cover, --coverfile and --split end to end: the
-// merged profile is the go cover format under mode count, an included file
-// appears with its unexecuted statements at zero, and the split profile lands
-// next to the fixture.
 func TestRunCommandCover(t *testing.T) {
 	tmp := t.TempDir()
 	write := func(name, content string) {
@@ -84,8 +79,6 @@ for ($i = 0; $i < 3; $i++) {
 	if errRun != nil {
 		t.Fatalf("run with --cover --split: %v\n%s", errRun, stdout.String())
 	}
-	// Without -v the folder summary is the whole answer on stdout: the run
-	// reports its measurement per folder; fixture rows stay out.
 	for _, want := range []string{"| Path ", "| Files ", "| Lines ", "| suite "} {
 		if !strings.Contains(stdout.String(), want) {
 			t.Errorf("stdout is missing %q from the folder summary:\n%s", want, stdout.String())
@@ -104,13 +97,9 @@ for ($i = 0; $i < 3; $i++) {
 		t.Fatalf("profile does not open with mode count:\n%s", profile)
 	}
 
-	// The echo line of the .phpt runs once per loop iteration; lines count from
-	// the start of the PHP section, and the columns span the statement text.
 	if got := coverProfileLine(t, profile, "suite/covered.phpt", 6); got != "suite/covered.phpt:6.2,6.19 1 3" {
 		t.Errorf("entrypoint echo entry = %q", got)
 	}
-	// The include registers whole: the called function's body counts, and the
-	// never-called one is present at zero.
 	if got := coverProfileLine(t, profile, "suite/lib/functions.php", 5); !strings.HasSuffix(got, " 1 3") {
 		t.Errorf("covered() body entry = %q, want count 3", got)
 	}
@@ -127,10 +116,6 @@ for ($i = 0; $i < 3; $i++) {
 	}
 }
 
-// TestRunCommandCoverConflicts holds the flag contract this command owns:
-// coverage counts one run per fixture and run refuses the benchmark loops.
-// A report mode owns stdout, and refuses --json with a report mode. The mode
-// vocabulary belongs to internal/flags, which all commands share.
 func TestRunCommandCoverConflicts(t *testing.T) {
 	t.Parallel()
 	if err := testcmd.Run(context.Background(), nil, testcmd.Options{Cover: testcmd.CoverLine, Count: 5}); err == nil || !strings.Contains(err.Error(), "cover") {
@@ -144,10 +129,6 @@ func TestRunCommandCoverConflicts(t *testing.T) {
 	}
 }
 
-// coverReportSuite writes the fixture tree the report-mode tests share: an
-// include with a called and an uncalled function, a class with a called and an
-// uncalled method, plus a prelude at the invocation root, which the include
-// union resolves outside the fixture's directory.
 func coverReportSuite(t *testing.T) {
 	t.Helper()
 	tmp := t.TempDir()
@@ -221,7 +202,6 @@ echo covered(1), $g->greet(2), prelude_helper();
 	t.Chdir(tmp)
 }
 
-// runCoverReport runs the suite in a report mode and returns stdout.
 func runCoverReport(t *testing.T, opts testcmd.Options) string {
 	t.Helper()
 	old := os.Stdout
@@ -241,7 +221,6 @@ func runCoverReport(t *testing.T, opts testcmd.Options) string {
 	return stdout.String()
 }
 
-// reportLine finds the report row starting with prefix.
 func reportLine(t *testing.T, report, prefix string) string {
 	t.Helper()
 	for _, line := range strings.Split(report, "\n") {
@@ -253,10 +232,6 @@ func reportLine(t *testing.T, report, prefix string) string {
 	return ""
 }
 
-// TestRunCommandCoverFunc covers --cover=func: every declaration reports at its
-// file and start line, methods under Class::name, top-level code as {main}, the
-// prelude at the path the include union served it from. Neither fixture tables
-// nor any .phpt row reaches stdout.
 func TestRunCommandCoverFunc(t *testing.T) {
 	coverReportSuite(t)
 	report := runCoverReport(t, testcmd.Options{Cover: testcmd.CoverFunc, Include: "prelude.php"})
@@ -268,9 +243,7 @@ func TestRunCommandCoverFunc(t *testing.T) {
 		"suite/lib/greeter.php:10:":  "Greeter::unused 0.0%",
 		"prelude.php:3:":             "prelude_helper 100.0%",
 		"prelude.php:1:":             "{main} 100.0%",
-		// The interface file holds no runnable code; its coverage is the
-		// adjusted 0/0, leaving no line uncovered.
-		"suite/lib/contract.php:1:": "{main} 100.0%",
+		"suite/lib/contract.php:1:":  "{main} 100.0%",
 	} {
 		got := reportLine(t, report, prefix)
 		if cells := strings.Fields(got); strings.Join(cells[1:], " ") != want {
@@ -287,8 +260,6 @@ func TestRunCommandCoverFunc(t *testing.T) {
 		t.Errorf("report names the prelude below the fixture directory:\n%s", report)
 	}
 
-	// The merged profile names the prelude as the union resolved it: at the
-	// invocation root, not below the fixture's directory.
 	data, err := os.ReadFile("phpscript.cov")
 	if err != nil {
 		t.Fatalf("read merged profile: %v", err)
@@ -298,7 +269,6 @@ func TestRunCommandCoverFunc(t *testing.T) {
 	}
 }
 
-// TestRunCommandCoverFile covers --cover=file: one row per source, statement-weighted, no fixtures.
 func TestRunCommandCoverFile(t *testing.T) {
 	coverReportSuite(t)
 	report := runCoverReport(t, testcmd.Options{Cover: testcmd.CoverFile, Include: "prelude.php"})
@@ -319,15 +289,10 @@ func TestRunCommandCoverFile(t *testing.T) {
 	}
 }
 
-// TestRunCommandFolderSummary covers the output of a run without -v: one row
-// per folder resolved from the arguments, with the two coverage counts. It
-// holds no fixture table.
 func TestRunCommandFolderSummary(t *testing.T) {
 	coverReportSuite(t)
 	report := runCoverReport(t, testcmd.Options{Cover: testcmd.CoverLine, Include: "prelude.php"})
 
-	// The fixtures load four files and three hold runnable statements; the
-	// interface counts as reached because it has nothing left to reach.
 	row := reportLine(t, report, "| suite ")
 	for _, want := range []string{"4/4 (100%)", "4/6 (67%)"} {
 		if !strings.Contains(row, want) {
@@ -337,9 +302,6 @@ func TestRunCommandFolderSummary(t *testing.T) {
 	if strings.Contains(report, "| Test |") || strings.Contains(report, ".phpt") {
 		t.Errorf("folder summary leaks fixture rows or tables:\n%s", report)
 	}
-	// The one-line percentage measures the written profile, which counts the
-	// .phpt entrypoints; the table does not. Printing both invites a comparison
-	// between two numbers answering different questions and it waits for -v.
 	if strings.Contains(report, "% of statements") {
 		t.Errorf("folder summary carries the profile percentage without -v:\n%s", report)
 	}
@@ -348,9 +310,6 @@ func TestRunCommandFolderSummary(t *testing.T) {
 	}
 }
 
-// TestRunCommandFolderSummaryVerbose covers the other half of the same switch:
-// -v restores the fixture tables, adds a coverage column to each, then drops
-// to a per-file report for every folder that loaded a PHP file.
 func TestRunCommandFolderSummaryVerbose(t *testing.T) {
 	coverReportSuite(t)
 	report := runCoverReport(t, testcmd.Options{Cover: testcmd.CoverLine, Include: "prelude.php", Verbose: true})
@@ -374,9 +333,6 @@ func TestRunCommandFolderSummaryVerbose(t *testing.T) {
 	}
 }
 
-// TestRunCommandFolderSummaryWithoutCover covers the summary a run prints when
-// it measured no coverage: the same row per folder, without the two coverage
-// columns.
 func TestRunCommandFolderSummaryWithoutCover(t *testing.T) {
 	coverReportSuite(t)
 	report := runCoverReport(t, testcmd.Options{Include: "prelude.php"})

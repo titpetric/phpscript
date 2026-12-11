@@ -8,9 +8,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestAreas covers the area registry and the selection a runtime makes: the
-// profile mask an area registers under, the install order, the namespace
-// prefix test, Runtime\None, and the validation a host runs before it mounts.
 func TestAreas(t *testing.T) {
 	t.Run("register area", func(t *testing.T) {
 		const area rt.Profile = 1 << 61

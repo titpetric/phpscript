@@ -13,8 +13,7 @@ import (
 	"github.com/titpetric/phpscript/runner"
 )
 
-// ShareSources lays a filesystem over the fixtures of one directory, holding
-// every body. Precompiling that tree compiles every body in a single pass.
+// ShareSources lays a filesystem over the fixtures of one directory, holding every body. Precompiling that tree compiles every body in a single pass.
 func ShareSources(fixtures []*Fixture) {
 	byRoot := map[string]fstest.MapFS{}
 	for _, f := range fixtures {
@@ -41,7 +40,6 @@ func (f *Fixture) SetCacheScope(scope string) {
 	f.cacheScope = scope
 }
 
-// caches returns this run's include and expression caches for the fixture's cache scope.
 func (f *Fixture) caches(ctx context.Context) (*runner.IncludeCache, *runner.ExprCache) {
 	switch f.cacheScope {
 	case CacheOff:
@@ -55,7 +53,6 @@ func (f *Fixture) caches(ctx context.Context) (*runner.IncludeCache, *runner.Exp
 	return w.includeFor(f.cacheRoot(), f), w.expr
 }
 
-// precompileFS returns the fixture's root and its shared bodies as two filesystems.
 func (f *Fixture) precompileFS() []fs.FS {
 	trees := []fs.FS{f.runnerOptions().RootFS}
 	if f.sources != nil {
@@ -64,7 +61,6 @@ func (f *Fixture) precompileFS() []fs.FS {
 	return trees
 }
 
-// flatCaches is caches for the bytecode runtime.
 func (f *Fixture) flatCaches(ctx context.Context) (*flatstack.IncludeCache, *flatstack.ExprCache) {
 	switch f.cacheScope {
 	case CacheOff:
@@ -74,7 +70,6 @@ func (f *Fixture) flatCaches(ctx context.Context) (*flatstack.IncludeCache, *fla
 	return w.flatIncludeFor(f.cacheRoot(), f), w.flatExpr
 }
 
-// cacheMode names the parse mode a fixture's caches hold: the two modes parse one body differently.
 func (f *Fixture) cacheMode() string {
 	if f.runnerOptions().GoRuntime() {
 		return runner.RuntimeGo
@@ -82,7 +77,6 @@ func (f *Fixture) cacheMode() string {
 	return runner.RuntimePHPScript
 }
 
-// acquireRuntime returns the run's runtime and whether it needs bindings.
 func (f *Fixture) acquireRuntime(ctx context.Context, out io.Writer) (*runner.Runtime, bool, error) {
 	include, expr := f.caches(ctx)
 
@@ -131,7 +125,6 @@ func (f *Fixture) acquireRuntime(ctx context.Context, out io.Writer) (*runner.Ru
 	return rt, true, nil
 }
 
-// runtimeKey names the configuration a runtime serves, rebuilt when the key changes.
 func (f *Fixture) runtimeKey() string {
 	if f.runtimeKeyS == "" {
 		f.runtimeKeyS = fmt.Sprintf("%s\x00%s\x00%v", f.cacheRoot(), f.Runtime, f.Options)
@@ -164,7 +157,6 @@ func newWorker() *worker {
 	}
 }
 
-// includeFor returns this worker's cache for root, precompiling its tree on first use.
 func (w *worker) includeFor(root string, f *Fixture) *runner.IncludeCache {
 	key := root + "\x00" + f.cacheMode()
 	if c, ok := w.include[key]; ok {
@@ -178,7 +170,6 @@ func (w *worker) includeFor(root string, f *Fixture) *runner.IncludeCache {
 	return c
 }
 
-// flatIncludeFor is includeFor for the bytecode runtime.
 func (w *worker) flatIncludeFor(root string, f *Fixture) *flatstack.IncludeCache {
 	key := root + "\x00" + f.cacheMode()
 	if c, ok := w.flatInclude[key]; ok {
@@ -196,7 +187,6 @@ var (
 	workerKey = new(int)
 )
 
-// currentWorker returns the worker named by ctx, which holds the worker id set by the command.
 func currentWorker(ctx context.Context) *worker {
 	id := 0
 	if got, ok := ctx.Value(workerKey).(int); ok {
@@ -212,7 +202,6 @@ func currentWorker(ctx context.Context) *worker {
 	return w
 }
 
-// cacheRoot returns the absolute tree a cached include path is relative to.
 func (f *Fixture) cacheRoot() string {
 	if f.rootKey != "" {
 		return f.rootKey
@@ -221,7 +210,6 @@ func (f *Fixture) cacheRoot() string {
 	return f.rootKey
 }
 
-// buildCacheRoot spells the cache key from the root and any app root.
 func (f *Fixture) buildCacheRoot() string {
 	root := absPath(f.RootDir())
 	if f.appRoot != "" {
@@ -230,7 +218,6 @@ func (f *Fixture) buildCacheRoot() string {
 	return root
 }
 
-// absPath returns the absolute spelling, or p when the working directory is unreadable.
 func absPath(p string) string {
 	if abs, err := filepath.Abs(p); err == nil {
 		return abs
@@ -238,10 +225,8 @@ func absPath(p string) string {
 	return p
 }
 
-// cleanState reports whether the run drops its built state when it ends.
 func (f *Fixture) cleanState() bool { return f.cacheScope == CacheOff }
 
-// acquireFlatRuntime is acquireRuntime for the bytecode runtime, returning the worker's flat runtime.
 func (f *Fixture) acquireFlatRuntime(ctx context.Context, out io.Writer) (*flatstack.Runtime, *flatstack.ExprCache, bool, error) {
 	include, expr := f.flatCaches(ctx)
 

@@ -8,8 +8,6 @@ import (
 	"github.com/titpetric/phpscript/runner"
 )
 
-// TestRuntime covers the runtime each helper returns: the tree-walker and the
-// flat bytecode runtime.
 func TestRuntime(t *testing.T) {
 	t.Parallel()
 

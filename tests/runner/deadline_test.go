@@ -13,7 +13,6 @@ import (
 	"github.com/titpetric/phpscript/stdlib"
 )
 
-// runLimited runs src on a runtime holding ctx, returning the output and ending.
 func runLimited(t testing.TB, ctx context.Context, src string) (string, error) {
 	t.Helper()
 	var out strings.Builder
@@ -29,8 +28,6 @@ func runLimited(t testing.TB, ctx context.Context, src string) (string, error) {
 	return out.String(), runErr
 }
 
-// TestTimeLimitEndsALoop is the whole of set_time_limit: the runtime stops a
-// script that would never stop, and tells it why.
 func TestTimeLimitEndsALoop(t *testing.T) {
 	t.Parallel()
 	started := time.Now()
@@ -54,8 +51,6 @@ while (true) { $n = 1; }
 	}
 }
 
-// TestTimeLimitSleepsAreCut holds the limit during a wait as well as during a
-// loop: a sleep is on the runtime context and ends when the script does.
 func TestTimeLimitSleepsAreCut(t *testing.T) {
 	t.Parallel()
 	started := time.Now()
@@ -67,15 +62,12 @@ echo "woke";
 	if elapsed := time.Since(started); elapsed > 5*time.Second {
 		t.Fatalf("slept %s, want the limit to cut it at about a second", elapsed)
 	}
-	// The sleep returns and throws nothing; the per-statement check reports the
-	// limit on the next statement.
 	var limit *runner.TimeLimitError
 	if !errors.As(err, &limit) {
 		t.Fatalf("error = %v, want *runner.TimeLimitError", err)
 	}
 }
 
-// TestTimeLimitZeroRemovesIt covers the spelling that turns the limit off.
 func TestTimeLimitZeroRemovesIt(t *testing.T) {
 	t.Parallel()
 	out, err := runLimited(t, context.Background(), `<?php
@@ -92,7 +84,6 @@ echo "finished";
 	}
 }
 
-// TestClientAbortEndsTheScript is the default: client and script end together.
 func TestClientAbortEndsTheScript(t *testing.T) {
 	t.Parallel()
 	ctx, abort := context.WithCancel(context.Background())
@@ -114,8 +105,6 @@ while (true) { $n = 1; }
 	}
 }
 
-// TestIgnoreUserAbortRunsOn is the other half: the script asked to finish, and
-// connection_aborted is how it finds out anyway.
 func TestIgnoreUserAbortRunsOn(t *testing.T) {
 	t.Parallel()
 	ctx, abort := context.WithCancel(context.Background())
@@ -148,8 +137,6 @@ echo ", ran to the end";
 	}
 }
 
-// TestConnectionAbortedWithoutARequest keeps the functions present and inert on
-// a runtime lacking a waiter, as a command line run does.
 func TestConnectionAbortedWithoutARequest(t *testing.T) {
 	t.Parallel()
 	out, err := runLimited(t, context.Background(), `<?php
@@ -167,9 +154,6 @@ var_dump(connection_aborted());
 	}
 }
 
-// TestTimeLimitIsNotCatchable holds the limit past a try, as php does: no time
-// remains. The clause does not run while the error reaches the
-// host.
 func TestTimeLimitIsNotCatchable(t *testing.T) {
 	t.Parallel()
 	out, err := runLimited(t, context.Background(), `<?php
@@ -190,9 +174,6 @@ try {
 	}
 }
 
-// TestShutdownRunsAfterTheLimit makes the limit survivable: the clock is off
-// for the shutdown pass. A callback registered to close the script's resources
-// gets to run.
 func TestShutdownRunsAfterTheLimit(t *testing.T) {
 	t.Parallel()
 	out, err := runLimited(t, context.Background(), `<?php
@@ -211,9 +192,6 @@ while (true) { $n = 1; }
 	}
 }
 
-// TestEnterRequestScopesTheConnection covers what HTTP\Mux does per handler:
-// the connection a handler answers is the connection connection_aborted
-// reports on. The previous connection comes back afterwards.
 func TestEnterRequestScopesTheConnection(t *testing.T) {
 	t.Parallel()
 	rt := testutil.Runtime(t, io.Discard, runner.Options{})
@@ -240,9 +218,6 @@ func TestEnterRequestScopesTheConnection(t *testing.T) {
 	}
 }
 
-// TestTimeLimitEndsAnEmptyLoop covers the shortest loop there is. The check
-// used to run per statement; a body holding no statements never reached it.
-// `while (true) {}` outran every limit on the interpreter.
 func TestTimeLimitEndsAnEmptyLoop(t *testing.T) {
 	t.Parallel()
 	for _, body := range []string{"{}", "{ }", ";"} {
@@ -266,10 +241,6 @@ func TestTimeLimitEndsAnEmptyLoop(t *testing.T) {
 	}
 }
 
-// TestTimeLimitHoldsPastAnAbortBeingIgnored is the contract SetIgnoreUserAbort
-// documents: ignoring the client is not permission to run forever. Without
-// this, the limit is unreachable once the host cancels its context, because
-// the cause reads off that context.
 func TestTimeLimitHoldsPastAnAbortBeingIgnored(t *testing.T) {
 	t.Parallel()
 	ctx, abort := context.WithCancel(context.Background())
@@ -302,8 +273,6 @@ while (true) { $n = 1; }
 	}
 }
 
-// TestTimeLimitDoesNotOutliveItsProgram covers a runtime a host reuses: the
-// timer one program armed would end the next one, which armed no timer.
 func TestTimeLimitDoesNotOutliveItsProgram(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
@@ -336,9 +305,6 @@ func TestTimeLimitDoesNotOutliveItsProgram(t *testing.T) {
 	}
 }
 
-// TestDeadlineStillHoldsAfterAShutdownPass covers the other half of reuse: the
-// shutdown pass turns the clock off so its callbacks can run. It turns the
-// clock back on. A later program on that runtime stays bounded.
 func TestDeadlineStillHoldsAfterAShutdownPass(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
@@ -377,9 +343,6 @@ func TestDeadlineStillHoldsAfterAShutdownPass(t *testing.T) {
 	}
 }
 
-// TestSetTimeLimitKeepsTheContextABindingHolds is the server case directly: the
-// runtime builds the context once. A limit is a timer on that context, since
-// rebuilding it ends whatever parks on it.
 func TestSetTimeLimitKeepsTheContextABindingHolds(t *testing.T) {
 	t.Parallel()
 	rt := testutil.Runtime(t, io.Discard, runner.Options{})
@@ -399,8 +362,6 @@ func TestSetTimeLimitKeepsTheContextABindingHolds(t *testing.T) {
 	}
 }
 
-// TestTimeLimitOverflow keeps an absurd argument from wrapping into a short
-// limit: 18446744074 seconds used to come out as 290ms.
 func TestTimeLimitOverflow(t *testing.T) {
 	t.Parallel()
 	out, err := runLimited(t, context.Background(), `<?php
@@ -416,10 +377,6 @@ echo "finished";
 	}
 }
 
-// TestIgnoreUserAbortReadsWithoutClearing covers the idiomatic guard. The
-// binding takes an optional bool: a required one zero-pads the no-argument
-// spelling to false and turns off the thing the call reads, which stops the
-// loop below on the disconnect the line above it names as ignored.
 func TestIgnoreUserAbortReadsWithoutClearing(t *testing.T) {
 	t.Parallel()
 	ctx, abort := context.WithCancel(context.Background())

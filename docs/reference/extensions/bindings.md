@@ -73,7 +73,7 @@ Two limits apply. A looked-up symbol executes through the interpreter, even on a
 
 The returned function belongs to its runtime. A runtime serves one goroutine. A host calling one concurrently builds a runtime per goroutine. It shares the include and expression caches across goroutines, as the HTTP server does per request.
 
-`BenchmarkLookup` in `tests/runner/lookup_bench_test.go` measures that arrangement. It separates runtime cost (`bind`), call cost (`invoke`, against `callable` for the bridge's share), and whole request cycle cost (`request`, against `runtime` for the non-script part). `BenchmarkLookupTreeSize` holds resolution to constant time against the size of the source root. A concurrent host binds per runtime, often per request. The bound matters:
+`BenchmarkLookup` measures that arrangement. It separates runtime cost (`bind`), call cost (`invoke`, against `callable` for the bridge's share), and whole request cycle cost (`request`, against `runtime` for the non-script part). `BenchmarkLookupTreeSize` holds resolution to constant time against the size of the source root. A concurrent host binds per runtime, often per request. The bound matters:
 
 ```bash
 go test ./runner -run '^$' -bench '^BenchmarkLookup' -benchmem -cpu 1,2,4
@@ -202,7 +202,7 @@ result, err := callable.Invoke(worker, w, r)
 
 ## Output parameters
 
-A binding returns its result and cannot write back into a caller's variable. A PHP variable here is a name in a frame table. A Go function has no cell to hold a variable. One exception happens at compile time. `byRefArgs` in `model/byref.go` names the output argument positions, per function. Both runtimes read that table, where a plain variable at such a position compiles to a setter closure in place of its value. `preg_match`'s `$matches` is the case that exists.
+A binding returns its result and cannot write back into a caller's variable. A PHP variable here is a name in a frame table. A Go function has no cell to hold a variable. One exception happens at compile time. `byRefArgs` names the output argument positions, per function. Both runtimes read that table, where a plain variable at such a position compiles to a setter closure in place of its value. `preg_match`'s `$matches` is the case that exists.
 
 The table is a package-level variable, not part of this API. A host binding declares no output parameter. Return a collection instead. See [Value semantics](../types/value-semantics.md#output-parameters) for the mechanism.
 
@@ -254,7 +254,7 @@ Bindings run in-process and may expose mutable Go pointers. Their lifetime, thre
 
 ## HTTP binding benchmark
 
-`BenchmarkGoBindingHTTP` in `tests/fixtures_test.go` compares two `http.HandlerFunc` implementations performing the same operation:
+`BenchmarkGoBindingHTTP` compares two `http.HandlerFunc` implementations performing the same operation:
 
 1. construct `Storage` from the request context.
 2. call `Set`, `Get` and `Tenant`.

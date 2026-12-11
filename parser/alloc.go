@@ -59,12 +59,10 @@ type scratch[T any] struct {
 	buf []T
 }
 
-// mark records the current top of the stack.
 func (s *scratch[T]) mark() int { return len(s.buf) }
 
 func (s *scratch[T]) push(v T) { s.buf = append(s.buf, v) }
 
-// take returns everything pushed since mark with cap == len, nil when empty.
 func (s *scratch[T]) take(mark int) []T {
 	n := len(s.buf) - mark
 	if n == 0 {
@@ -77,7 +75,6 @@ func (s *scratch[T]) take(mark int) []T {
 	return out
 }
 
-// drop discards everything pushed since mark, for an error path that leaks nothing.
 func (s *scratch[T]) drop(mark int) { s.buf = s.buf[:mark] }
 
 // ---------------------------------------------------------------------------
@@ -94,7 +91,6 @@ func (p *parser) newVar(name string) *model.Var {
 	return n
 }
 
-// newConstRef allocates the Var node for a bare identifier (a constant).
 func (p *parser) newConstRef(name string) *model.Var {
 	n := p.varNodes.new()
 	n.Name = name
@@ -108,7 +104,6 @@ func (p *parser) newLit(v any) *model.Lit {
 	return n
 }
 
-// newStringLit allocates a string literal keeping its source spelling for the formatter.
 func (p *parser) newStringLit(v, raw string) *model.Lit {
 	n := p.litNodes.new()
 	n.Value, n.Raw = v, raw
@@ -133,7 +128,6 @@ func (p *parser) newProp(base model.Expr, name string) *model.PropAccess {
 	return n
 }
 
-// newPropExpr allocates a property access whose name is an evaluated expression.
 func (p *parser) newPropExpr(base, name model.Expr) *model.PropAccess {
 	n := p.propNodes.new()
 	n.Base, n.NameExpr = base, name

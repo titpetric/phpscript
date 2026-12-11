@@ -11,19 +11,14 @@ import (
 	"github.com/titpetric/phpscript/telemetry"
 )
 
-// discard is a logger writing its lines nowhere, for a test that looks at the
-// trace alone.
 func discard(l *pkg.Logger) *pkg.Logger {
 	return l.WithLogger(slog.New(slog.NewTextHandler(&strings.Builder{}, nil)))
 }
 
-// recordingTrace returns a recording trace and a context holding it.
 func recordingTrace(t *testing.T) (context.Context, *telemetry.Trace) {
 	t.Helper()
 
 	traceOptions := telemetry.NewOptions("phpscript")
-	// oida records only with Enabled set; a test that reads its traces back
-	// sets it.
 	traceOptions.Enabled = true
 	tracer, err := telemetry.New(traceOptions)
 	if err != nil {
@@ -36,9 +31,6 @@ func recordingTrace(t *testing.T) (context.Context, *telemetry.Trace) {
 	return ctx, trace
 }
 
-// TestLoggerTrace covers the logger's effect on the trace: Error fails the
-// span the work runs in and leaves it open, Warn leaves it clean, and the trace
-// records no other line.
 func TestLoggerTrace(t *testing.T) {
 	t.Run("error fails the span", func(t *testing.T) {
 		t.Parallel()
@@ -80,8 +72,6 @@ func TestLoggerTrace(t *testing.T) {
 		ctx, span := telemetry.Start(ctx, "migrate", telemetry.KindDatabase)
 		discard(pkg.New(ctx, "migrate")).Error("failed", "error", errors.New("syntax error"))
 
-		// Read before the caller ends it: the span records the failure and is
-		// still open.
 		recorded := trace.Clone().Spans[1]
 		if recorded.Err() == nil {
 			t.Error("the span did not record the error the logger reported")
@@ -122,7 +112,6 @@ func TestLoggerTrace(t *testing.T) {
 		}
 		span.End()
 
-		// Three lines logged, one span recorded, no attributes and no error.
 		spans := trace.Clone().Spans[1:]
 		if len(spans) != 1 {
 			t.Fatalf("spans = %+v, want the one the work opened", spans)
@@ -133,9 +122,6 @@ func TestLoggerTrace(t *testing.T) {
 	})
 }
 
-// TestLoggerLog covers the half of the logger that is a logger: the message
-// and its values reach slog, defaulted to the process logger, and a nil logger
-// writes nothing.
 func TestLoggerLog(t *testing.T) {
 	t.Run("writes to slog", func(t *testing.T) {
 		t.Parallel()
@@ -199,8 +185,6 @@ func TestLoggerLog(t *testing.T) {
 	})
 }
 
-// TestLoggerDefaultsToSlogDefault covers a logger nobody configured, which
-// writes where the process writes the rest of its log.
 func TestLoggerDefaultsToSlogDefault(t *testing.T) {
 	var logged strings.Builder
 	previous := slog.Default()

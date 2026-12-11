@@ -7,7 +7,6 @@ import (
 	"github.com/titpetric/phpscript/model"
 )
 
-// lintStmts applies the statement checks to every statement list in prog.
 func lintStmts(file string, prog *model.Program, out *[]Diagnostic) {
 	w := &stmtWalker{file: file, prog: prog, out: out}
 	w.walk(prog.Stmts)
@@ -73,7 +72,6 @@ func (w *stmtWalker) walk(stmts []model.Stmt) {
 	}
 }
 
-// lintGlobal reports `global $x;`, which binds nothing and leaves the variable unset.
 func (w *stmtWalker) lintGlobal(n *model.Global) {
 	*w.out = append(*w.out, Diagnostic{
 		File:    w.file,
@@ -82,7 +80,6 @@ func (w *stmtWalker) lintGlobal(n *model.Global) {
 	})
 }
 
-// lintAbstract reports `abstract`, which enforces no contract without inheritance.
 func (w *stmtWalker) lintAbstract(n *model.ClassDecl) {
 	if n.Abstract {
 		*w.out = append(*w.out, Diagnostic{
@@ -107,7 +104,6 @@ func (w *stmtWalker) lintAbstract(n *model.ClassDecl) {
 	}
 }
 
-// lintMagicMethods reports a magic method other than __construct or __invoke, which never runs.
 func (w *stmtWalker) lintMagicMethods(n *model.ClassDecl) {
 	for _, m := range n.Methods {
 		if !strings.HasPrefix(m.Name, "__") {
@@ -130,7 +126,6 @@ func (w *stmtWalker) lintMagicMethods(n *model.ClassDecl) {
 	}
 }
 
-// lintExtends reports `extends` on a class; an interface is not checked.
 func (w *stmtWalker) lintExtends(n *model.ClassDecl) {
 	if n.Parent == "" {
 		return

@@ -24,8 +24,7 @@ const (
 	alignDay
 )
 
-// ParseSchedules returns the @schedule declarations found in src. A line may
-// add `-- args` after the interval spec; those become $argv[1:].
+// ParseSchedules returns the @schedule declarations found in src. A line may add `-- args` after the interval spec; those become $argv[1:].
 func ParseSchedules(src []byte) []Schedule {
 	var out []Schedule
 	for line := range strings.SplitSeq(string(src), "\n") {

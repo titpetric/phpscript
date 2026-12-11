@@ -30,7 +30,6 @@ type bindingCtx struct {
 	detached bool
 }
 
-// Value answers the field keys, then the session chain, then the parent.
 func (c *bindingCtx) Value(key any) any {
 	switch key.(type) {
 	case scopeContextKey:
@@ -49,7 +48,6 @@ func (c *bindingCtx) Value(key any) any {
 	return c.Context.Value(key)
 }
 
-// Done answers the parent's channel, nil when detached.
 func (c *bindingCtx) Done() <-chan struct{} {
 	if c.detached {
 		return nil
@@ -57,7 +55,6 @@ func (c *bindingCtx) Done() <-chan struct{} {
 	return c.Context.Done()
 }
 
-// Err follows Done.
 func (c *bindingCtx) Err() error {
 	if c.detached {
 		return nil
@@ -65,7 +62,6 @@ func (c *bindingCtx) Err() error {
 	return c.Context.Err()
 }
 
-// Deadline follows Done.
 func (c *bindingCtx) Deadline() (time.Time, bool) {
 	if c.detached {
 		return time.Time{}, false
@@ -73,7 +69,6 @@ func (c *bindingCtx) Deadline() (time.Time, bool) {
 	return c.Context.Deadline()
 }
 
-// bindingContext builds a binding's context, detachment following ignore_user_abort.
 func (rt *Runtime) bindingContext(scope *Scope) context.Context {
 	c := &bindingCtx{Context: rt.ctx, scope: scope, env: rt.Env}
 	if rt.inRequest && rt.client != nil {
@@ -84,7 +79,6 @@ func (rt *Runtime) bindingContext(scope *Scope) context.Context {
 	return c
 }
 
-// fillSource records the file and the current line on the context.
 func (rt *Runtime) fillSource(scope *Scope, c *bindingCtx) {
 	if filename, ok := scope.Get("__FILE__"); ok {
 		c.filename, _ = filename.(string)

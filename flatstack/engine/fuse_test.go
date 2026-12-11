@@ -8,7 +8,6 @@ import (
 	"github.com/titpetric/phpscript/parser"
 )
 
-// compileSource parses and compiles source.
 func compileSource(t *testing.T, source string) *engine.Program {
 	t.Helper()
 	ast, err := parser.Parse(source)
@@ -22,7 +21,6 @@ func compileSource(t *testing.T, source string) *engine.Program {
 	return program
 }
 
-// fusedRunHost is the minimal host the semantics tests below need.
 type fusedRunHost struct {
 	engine.Host
 	globals map[string]any
@@ -71,8 +69,6 @@ func itoa(v int64) string {
 	return string(b[i:])
 }
 
-// TestFusedStoreRetypes covers a folded store retyping the slot the way a
-// plain store does: variable types are dynamic, as in PHP.
 func TestFusedStoreRetypes(t *testing.T) {
 	t.Parallel()
 	program := compileSource(t, `<?php $s = "text"; $s = $a + $b; echo $s;`)

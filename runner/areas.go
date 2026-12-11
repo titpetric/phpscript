@@ -62,9 +62,7 @@ func AreasFor(profile Profile) []Area {
 	return areas
 }
 
-// SelectAreas keeps the areas one of the namespaces prefixes. An empty list
-// keeps them all: the default runtime installs every area, Runtime\PS first.
-// Runtime\None keeps none, whatever else the list names.
+// SelectAreas keeps the areas one of the namespaces prefixes. An empty list keeps them all: the default runtime installs every area, Runtime\PS first.
 func SelectAreas(areas []Area, namespaces []string) []Area {
 	if len(namespaces) == 0 {
 		return areas
@@ -95,7 +93,6 @@ func InNamespace(name, namespace string) bool {
 // areaLayers records the top layer: 0 for Runtime\PS, 1 for Runtime\PX.
 const areaLayers = 1
 
-// areaLayer orders the areas: the overlay installs after the area it overlays.
 func areaLayer(name string) int {
 	if InNamespace(name, NamespacePX) {
 		return 1
@@ -106,9 +103,7 @@ func areaLayer(name string) int {
 // Areas reports the namespaces this runtime installs; empty means all.
 func (rt *Runtime) Areas() []string { return rt.opts.SelectedAreas() }
 
-// CheckAreas refuses a namespace naming no registered area or opt-in
-// namespace, a misspelling that would leave a runtime without bindings. The
-// root namespaces pass. A deeper name must match an area this build linked.
+// CheckAreas refuses a namespace naming no registered area or opt-in namespace, a misspelling that would leave a runtime without bindings. The root namespaces pass. A deeper name must match an area this build linked.
 func CheckAreas(namespaces []string) error {
 	registered := AreasFor(^Profile(0))
 	opt := Namespaces()
@@ -130,7 +125,6 @@ func CheckAreas(namespaces []string) error {
 	return nil
 }
 
-// isRoot reports whether ns names Runtime\PS, Runtime\PX, Runtime\Go, Runtime\None.
 func isRoot(ns string) bool {
 	for _, root := range []string{NamespacePS, NamespacePX, NamespaceGo, NamespaceNone} {
 		if foldName(ns) == foldName(root) {

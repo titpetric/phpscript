@@ -42,7 +42,6 @@ func (*contextMethodHost) Get(ctx context.Context, query string, args ...any) (a
 	return query + ":" + fmt.Sprint(args[0]), nil
 }
 
-// run parses src, wires a shim stdlib, executes, and returns the output.
 func run(t *testing.T, src string) string {
 	t.Helper()
 	prog, err := parser.Parse(src)
@@ -51,7 +50,6 @@ func run(t *testing.T, src string) string {
 	}
 	var out strings.Builder
 	rt := testutil.Runtime(t, &out, runner.Options{})
-	// minimal forwarded stdlib (the README's "bring your stdlib" idea)
 	rt.RegisterFunc("strlen", func(s string) int { return len(s) })
 	rt.RegisterFunc("strtoupper", strings.ToUpper)
 	rt.RegisterFunc("count", func(a any) int {
@@ -401,8 +399,6 @@ echo $g->hello();`
 	}
 }
 
-// TestBuiltinOverride proves expr-lang builtins stay off so a registered
-// PHP function may reuse a name that expr ships as a builtin (e.g. `count`).
 func TestBuiltinOverride(t *testing.T) {
 	t.Parallel()
 	prog, err := parser.Parse(`<?php echo count(array(1, 2, 3, 4));`)
@@ -411,7 +407,6 @@ func TestBuiltinOverride(t *testing.T) {
 	}
 	var out strings.Builder
 	rt := testutil.Runtime(t, &out, runner.Options{})
-	// Our own count: PHP arrays count their entries.
 	rt.RegisterFunc("count", func(a any) int {
 		if arr, ok := a.(interface{ Len() int }); ok {
 			return arr.Len()
@@ -434,10 +429,6 @@ func TestTernary(t *testing.T) {
 	}
 }
 
-// TestTokenGetAllFromVM proves the parser's PHP-compatible tokenizer is usable
-// from transpiled PHP code: foreach over the tokens, is_array() to distinguish
-// the array form, $v[0]/$v[1] access, and token_name(): exactly the shape
-// minitpl's _split_exp depends on.
 func TestTokenGetAllFromVM(t *testing.T) {
 	t.Parallel()
 	prog, err := parser.Parse(`<?php
@@ -455,10 +446,7 @@ echo $out;`)
 	rt := testutil.Runtime(t, &out, runner.Options{})
 	rt.RegisterFunc("token_get_all", parser.TokenGetAll)
 	rt.RegisterFunc("token_name", parser.TokenName)
-	// Shape-agnostic, like the real stdlib is_array: TokenGetAll returns a
-	// []any of []any. No *model.Array appears.
 	rt.RegisterFunc("is_array", modelutil.IsCollection)
-	// minitpl-style wrapped expression with the "." -> "__1" marker.
 	rt.SetGlobal("code", `<?php if ($this->_vars) { ?>`)
 
 	if err := rt.Run(prog); err != nil {
@@ -499,9 +487,6 @@ func TestClassExistsPropagatesAutoloaderError(t *testing.T) {
 	}
 }
 
-// TestRegisterFuncBetweenRuns proves the reusable evaluation environment picks
-// up function-table changes: a Runtime that has already evaluated expressions
-// must see a function registered (or replaced) afterwards.
 func TestRegisterFuncBetweenRuns(t *testing.T) {
 	t.Parallel()
 	first, err := parser.Parse(`<?php echo greet("a");`)
@@ -524,7 +509,6 @@ func TestRegisterFuncBetweenRuns(t *testing.T) {
 	}
 
 	out.Reset()
-	// Replace one function and add another past the environment's build.
 	rt.RegisterFunc("greet", func(s string) string { return "hi " + s })
 	rt.RegisterFunc("shout", strings.ToUpper)
 	if err := rt.Run(second); err != nil {
@@ -535,9 +519,6 @@ func TestRegisterFuncBetweenRuns(t *testing.T) {
 	}
 }
 
-// TestNestedEvalScopes proves that reused environments never leak a scope: a
-// user function called from inside an expression must see a fresh frame, and
-// the caller's variables must survive the nested evaluation.
 func TestNestedEvalScopes(t *testing.T) {
 	t.Parallel()
 	got := run(t, `<?php
@@ -557,12 +538,6 @@ echo outer(2) . "|" . $local;`)
 	}
 }
 
-// TestLazyEnvInstallsFunctionsOnDemand covers the environments' on-demand
-// population. The runtime wraps a registered function into an environment the
-// first time an expression evaluated with that environment calls the function.
-// A naive "top-level expressions only" scan misses the places a call can hide:
-// a closure body, a user function body, a method body, a nested or recursive
-// call, a by-reference call.
 func TestLazyEnvInstallsFunctionsOnDemand(t *testing.T) {
 	t.Parallel()
 	src := `<?php
@@ -607,8 +582,6 @@ echo $b->render() . "|" . depth(3) . "|" . implode("-", $sizes);`
 		})
 		return strings.Join(parts, sep)
 	})
-	// apply drives a PHP closure from Go, which re-enters Eval with a fresh
-	// environment while the caller's is still live.
 	rt.RegisterFunc("apply", func(items any, fn func(...any) (any, error)) ([]any, error) {
 		var out []any
 		var err error
@@ -630,10 +603,6 @@ echo $b->render() . "|" . depth(3) . "|" . implode("-", $sizes);`
 	}
 }
 
-// TestLazyEnvSeesFunctionsRegisteredAfterPooling asserts that an environment
-// the runtime already used (and returned to the free list) still resolves a
-// function registered afterwards, and picks up a replacement implementation of
-// a name it had already installed.
 func TestLazyEnvSeesFunctionsRegisteredAfterPooling(t *testing.T) {
 	t.Parallel()
 	warm, err := parser.Parse(`<?php echo greet("a");`)
@@ -653,8 +622,6 @@ func TestLazyEnvSeesFunctionsRegisteredAfterPooling(t *testing.T) {
 	}
 	out.Reset()
 
-	// Registered after this runtime built, used and pooled every environment
-	// it holds.
 	rt.RegisterFunc("greet", func(s string) string { return "hi " + s })
 	rt.RegisterFunc("shout", strings.ToUpper)
 	rt.RegisterFunc("nested", func() string { return "!" })
@@ -666,10 +633,6 @@ func TestLazyEnvSeesFunctionsRegisteredAfterPooling(t *testing.T) {
 	}
 }
 
-// TestLazyEnvRecursiveEvalNestsDeeperThanTheFreeList drives evaluation deeper
-// than the pooled environment free list. The runtime builds, nests, discards
-// and reuses environments while each level holds an open call to a lazily
-// installed function.
 func TestLazyEnvRecursiveEvalNestsDeeperThanTheFreeList(t *testing.T) {
 	t.Parallel()
 	got := run(t, `<?php
@@ -685,9 +648,6 @@ echo down(40);`)
 	}
 }
 
-// TestLazyEnvUndefinedFunctionStillErrors asserts the diagnostic for a call to
-// a function that is not registered: a runtime error. A silent nil never
-// answers.
 func TestLazyEnvUndefinedFunctionStillErrors(t *testing.T) {
 	t.Parallel()
 	prog, err := parser.Parse(`<?php echo no_such_function(1);`)
@@ -700,12 +660,6 @@ func TestLazyEnvUndefinedFunctionStillErrors(t *testing.T) {
 	}
 }
 
-// TestInterfaceContractRaisesOnBothBackends pins the rule that made the
-// previous attempt at class metadata a mistake: a check wired into a single
-// backend but not the other means the two disagree about the result of a
-// program. A
-// violated contract must be the same RuntimeException whichever engine runs it,
-// raised before the program prints anything.
 func TestInterfaceContractRaisesOnBothBackends(t *testing.T) {
 	t.Parallel()
 	prog, err := parser.Parse(`<?php
@@ -756,10 +710,6 @@ echo "unreachable";`)
 	}
 }
 
-// A class satisfying its contract runs on both backends, and gains no member
-// from the interface: the interface declares no body. The class answers only
-// with the members it wrote. `instanceof` consults the list of names the class
-// declared. That is a name comparison. No backend inherits a member.
 func TestInterfaceContractSatisfied(t *testing.T) {
 	t.Parallel()
 	prog, err := parser.Parse(`<?php

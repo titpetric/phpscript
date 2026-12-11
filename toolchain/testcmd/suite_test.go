@@ -11,9 +11,6 @@ import (
 	"github.com/titpetric/phpscript/toolchain/testcmd"
 )
 
-// writeTree fills a temporary directory and makes the directory the working
-// directory. A run then resolves the suite files the way an invocation from an
-// application root does.
 func writeTree(t *testing.T, files map[string]string) string {
 	t.Helper()
 	tmp := t.TempDir()
@@ -38,9 +35,6 @@ description: A fixture that asserts nothing about a suite.
 ok
 `
 
-// TestSuiteIncludeIsAPreludeWithoutTheFlag covers the setting the whole feature
-// exists for: a suite root names its prelude in the suite file. The fixtures
-// below load the prelude with nothing on the command line.
 func TestSuiteIncludeIsAPreludeWithoutTheFlag(t *testing.T) {
 	writeTree(t, map[string]string{
 		"phpscript.yml":   "test:\n  include: bootstrap.php\n",
@@ -53,9 +47,6 @@ func TestSuiteIncludeIsAPreludeWithoutTheFlag(t *testing.T) {
 	}
 }
 
-// TestSuiteHooksRunOncePerSession covers both hooks and the order they run in.
-// Each appends to a file and the file records how many times each ran and
-// which side of the fixtures each ran on.
 func TestSuiteHooksRunOncePerSession(t *testing.T) {
 	tmp := writeTree(t, map[string]string{
 		"suite/phpscript.yml": "test:\n  hooks:\n    setup: setup.php\n    teardown: teardown.php\n",
@@ -73,16 +64,11 @@ func TestSuiteHooksRunOncePerSession(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Once each, whatever the fixture count, and the teardown last.
 	if want := "setup\nteardown\n"; string(got) != want {
 		t.Fatalf("hook log:\n got: %q\nwant: %q", got, want)
 	}
 }
 
-// TestSuiteTeardownRunsAfterAFailure covers the half of the contract a passing
-// run cannot show: a suite releases its reservations even where the fixtures
-// failed. The run reports the fixture failure; the hook's own failure stays
-// separate.
 func TestSuiteTeardownRunsAfterAFailure(t *testing.T) {
 	tmp := writeTree(t, map[string]string{
 		"suite/phpscript.yml": "test:\n  hooks:\n    teardown: teardown.php\n",
@@ -102,9 +88,6 @@ func TestSuiteTeardownRunsAfterAFailure(t *testing.T) {
 	}
 }
 
-// TestSuiteSetupFailureStopsTheRun covers the reason a setup failure is fatal:
-// the fixtures below assert against state nothing laid down. Reporting each
-// fixture says the same thing many times and names none of it.
 func TestSuiteSetupFailureStopsTheRun(t *testing.T) {
 	tmp := writeTree(t, map[string]string{
 		"suite/phpscript.yml": "test:\n  hooks:\n    setup: setup.php\n",
@@ -126,9 +109,6 @@ func TestSuiteSetupFailureStopsTheRun(t *testing.T) {
 	}
 }
 
-// TestSuiteEnvIsTheOnlyConnectionsBelowIt covers the replacement rule a virtual
-// host already follows: a suite naming its connections gets those, replacing
-// the run's own.
 func TestSuiteEnvIsTheOnlyConnectionsBelowIt(t *testing.T) {
 	writeTree(t, map[string]string{
 		"suite/phpscript.yml": "env:\n  - \"PLATFORM_DB_AREA=sqlite://:memory:\"\n",
@@ -159,9 +139,6 @@ no configuration found for database: [sqlite_test]
 	}
 }
 
-// TestSuiteBelowTheRunRootMayNotSetRunKeys covers the tenant rule applied to a
-// suite: --parallel describes one run of the command. Two folders cannot both
-// answer for it.
 func TestSuiteBelowTheRunRootMayNotSetRunKeys(t *testing.T) {
 	writeTree(t, map[string]string{
 		"suite/phpscript.yml": "test:\n  parallel: 4\n",
@@ -177,9 +154,6 @@ func TestSuiteBelowTheRunRootMayNotSetRunKeys(t *testing.T) {
 	}
 }
 
-// TestRunSuiteSetsFlagDefaults covers the same keys where a file may set such
-// values. The file containing the run supplies the values. The run picks them
-// up.
 func TestRunSuiteSetsFlagDefaults(t *testing.T) {
 	writeTree(t, map[string]string{
 		"phpscript.yml": "test:\n  parallel: 4\n  cache: off\n",
@@ -191,9 +165,6 @@ func TestRunSuiteSetsFlagDefaults(t *testing.T) {
 	}
 }
 
-// TestSuiteExcludeDropsFixtures covers testcmd.exclude: a fixture below the named
-// directory is not part of the run. A vendored suite cannot fail the
-// application's.
 func TestSuiteExcludeDropsFixtures(t *testing.T) {
 	writeTree(t, map[string]string{
 		"phpscript.yml":           "test:\n  exclude:\n    - ext\n",
@@ -206,9 +177,6 @@ func TestSuiteExcludeDropsFixtures(t *testing.T) {
 	}
 }
 
-// TestSuiteExcludeSkipsTheSuiteBelow covers the suite file a dependency
-// publishes: an excluded directory holds no suite of the run. Its hooks stay
-// out too.
 func TestSuiteExcludeSkipsTheSuiteBelow(t *testing.T) {
 	writeTree(t, map[string]string{
 		"phpscript.yml":         "test:\n  exclude:\n    - ext\n",
@@ -223,8 +191,6 @@ func TestSuiteExcludeSkipsTheSuiteBelow(t *testing.T) {
 	}
 }
 
-// TestSuiteExcludeAllLeavesNothing covers an exclusion naming every fixture:
-// the run fails, naming the empty selection.
 func TestSuiteExcludeAllLeavesNothing(t *testing.T) {
 	writeTree(t, map[string]string{
 		"phpscript.yml": "test:\n  exclude:\n    - tests\n",

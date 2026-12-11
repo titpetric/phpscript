@@ -10,8 +10,6 @@ import (
 	"github.com/titpetric/phpscript/runner"
 )
 
-// TestGenerateAreas covers the entry point with an owners map: the page groups by
-// namespace where Generate groups by Go package.
 func TestGenerateAreas(t *testing.T) {
 	t.Parallel()
 	rt := testutil.Runtime(t, io.Discard, runner.Options{})

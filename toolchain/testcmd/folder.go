@@ -23,7 +23,6 @@ type folderCover struct {
 	Files []coverage.Row
 }
 
-// files renders the file ratio for a folder with files to measure.
 func (f folderCover) files() string {
 	if f.FilesTotal == 0 {
 		return noCoverage
@@ -31,7 +30,6 @@ func (f folderCover) files() string {
 	return ratio(f.FilesCovered, f.FilesTotal)
 }
 
-// lines renders the line column: "1532/8000 (19%)".
 func (f folderCover) lines() string {
 	if f.LinesTotal == 0 {
 		return noCoverage
@@ -39,7 +37,6 @@ func (f folderCover) lines() string {
 	return ratio(f.LinesCovered, f.LinesTotal)
 }
 
-// ratio is the form both coverage columns take, "N/M (J%)".
 func ratio(covered, total int) string {
 	return fmt.Sprintf("%d/%d (%d%%)", covered, total, percentOf(covered, total))
 }
@@ -47,7 +44,6 @@ func ratio(covered, total int) string {
 // noCoverage marks a folder whose fixtures loaded no PHP file to measure.
 const noCoverage = "-"
 
-// percentOf rounds a ratio to whole percent.
 func percentOf(covered, total int) int {
 	if total == 0 {
 		return 0
@@ -55,7 +51,6 @@ func percentOf(covered, total int) int {
 	return int(float64(covered)/float64(total)*100 + 0.5)
 }
 
-// folderCoverage measures each fixture group against the files its include root loaded.
 func folderCoverage(groups []fixtureGroup) []folderCover {
 	out := make([]folderCover, 0, len(groups))
 	for _, group := range groups {
@@ -82,7 +77,6 @@ type folderSummary struct {
 	cover *folderCover
 }
 
-// writeFolderTable prints one row per folder, adding timing and coverage columns when measured.
 func writeFolderTable(w io.Writer, rows []folderSummary, markdown, timings bool) {
 	headers := []string{"Path", "Fixtures", "Passed", "Failed"}
 	// A matrix run records a duration per engine, and the folder rows split
@@ -139,7 +133,6 @@ func writeFolderTable(w io.Writer, rows []folderSummary, markdown, timings bool)
 	writeTerminalGrid(w, headers, values, widths)
 }
 
-// writeFolderFileReport prints per-file coverage for each folder that loaded a PHP file.
 func writeFolderFileReport(w io.Writer, covers []folderCover) {
 	for _, cover := range covers {
 		if len(cover.Files) == 0 {
@@ -207,7 +200,6 @@ func writeTerminalGrid(w io.Writer, headers []string, values [][]string, widths 
 	fmt.Fprintln(w)
 }
 
-// fixtureCoverage returns a fixture's statement coverage over the PHP source its .phpt loaded.
 func fixtureCoverage(fx *tests.Fixture) string {
 	if fx == nil || fx.Coverage() == nil {
 		return "-"

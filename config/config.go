@@ -74,8 +74,7 @@ type Telemetry struct {
 	StoragePath       string `yaml:"storage_path"`
 }
 
-// Check reports a telemetry block the server could not run under, without
-// building the storage the driver names, which Resolved does.
+// Check reports a telemetry block the server could not run under, without building the storage the driver names, which Resolved does.
 func (t Telemetry) Check() error {
 	switch strings.ToLower(strings.TrimSpace(t.Driver)) {
 	case "", "memory", "disk":
@@ -125,8 +124,7 @@ type Routes struct {
 	Enabled bool `yaml:"enabled"`
 }
 
-// New returns the default configuration, the `config/config.yml` the build
-// compiled into the binary.
+// New returns the default configuration, the `config/config.yml` the build compiled into the binary.
 func New() Config {
 	var result Config
 	if err := Unmarshal(DefaultRuntimeConfig, &result); err != nil {
@@ -144,8 +142,7 @@ func NewTestConfig() Config {
 	return result
 }
 
-// Value returns the configuration a pointer holds, and the zero configuration
-// for a nil pointer. No command repeats the nil check.
+// Value returns the configuration a pointer holds, and the zero configuration for a nil pointer. No command repeats the nil check.
 func Value(c *Config) Config {
 	if c == nil {
 		return Config{}

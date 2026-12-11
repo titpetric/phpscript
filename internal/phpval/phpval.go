@@ -111,7 +111,6 @@ func (e *ConversionError) Error() string {
 // ThrowableClass names the PHP class, implementing runner.Throwable.
 func (e *ConversionError) ThrowableClass() string { return "Error" }
 
-// classNameOf answers the class an object declares.
 func classNameOf(v any) string {
 	object, ok := v.(*model.Object)
 	if !ok || object == nil || object.Class == nil {
@@ -230,7 +229,6 @@ func Float(v any) float64 {
 	}
 }
 
-// leadingFloat reads the numeric prefix of s, reporting an integer spelling.
 func leadingFloat(s string) (prefix string, isInt bool) {
 	i := 0
 	for i < len(s) {
@@ -280,7 +278,6 @@ func leadingFloat(s string) (prefix string, isInt bool) {
 	return s[start:i], isInt
 }
 
-// parseInt reads an integer prefix, saturating at the int64 bounds as php does.
 func parseInt(prefix string) int64 {
 	n, err := strconv.ParseInt(prefix, 10, 64)
 	if err == nil {
@@ -292,7 +289,6 @@ func parseInt(prefix string) int64 {
 	return math.MaxInt64
 }
 
-// parseFloat reads a float prefix, where digits past float64 reach an infinity.
 func parseFloat(prefix string) float64 {
 	f, _ := strconv.ParseFloat(prefix, 64)
 	return f
@@ -360,7 +356,6 @@ func Key(v any) any {
 	}
 }
 
-// floatKey truncates toward zero, naming the ends go leaves undefined.
 func floatKey(f float64) int64 {
 	switch {
 	case math.IsNaN(f):

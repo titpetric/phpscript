@@ -13,9 +13,7 @@ type FuncSite struct {
 	Line int
 }
 
-// String renders the site the way PHP writes it in the fatal error, and the
-// file alone when the declaration came from a program without line
-// information, as a host that built the AST passes in.
+// String renders the site the way PHP writes it in the fatal error, and the file alone when the declaration came from a program without line information, as a host that built the AST passes in.
 func (s FuncSite) String() string {
 	if s.File == "" {
 		return "an earlier declaration"

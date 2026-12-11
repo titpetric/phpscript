@@ -7,10 +7,6 @@ import (
 	pkg "github.com/titpetric/phpscript/telemetry"
 )
 
-// TestSourceValue covers the values a foreign context value returns for the
-// two span-source keys: the values the WithSpan wrappers attach, plus a false
-// for an empty location. The caller falls down its parent chain the way an
-// unwrapped context does.
 func TestSourceValue(t *testing.T) {
 	t.Parallel()
 	carrier := pkg.WithSpanLine(pkg.WithSpanFilename(context.Background(), "x"), 1)
@@ -24,8 +20,6 @@ func TestSourceValue(t *testing.T) {
 	}
 }
 
-// carrierThrough is the shape runner.bindingCtx has: the location as fields,
-// answered through SourceValue, with the parent for everything else.
 type carrierThrough struct {
 	context.Context
 	filename string
@@ -39,11 +33,6 @@ func (c carrierThrough) Value(key any) any {
 	return c.Context.Value(key)
 }
 
-// TestSpanSource covers the source location a span records. PHP has no lexical
-// scope a Go caller can read; the interpreter publishes the file and line of
-// the statement it runs into the context a binding runs in. The write drops
-// an empty filename or a line at zero or below. No span records a
-// location of "" or 0 as if a PHP frame published it.
 func TestSpanSource(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {
@@ -90,9 +79,6 @@ func TestSpanSource(t *testing.T) {
 	}
 }
 
-// TestWithSpanFilename covers the location reaching a span. A binding
-// instruments without naming a file; every span started from that context
-// records the file and line number the interpreter published.
 func TestWithSpanFilename(t *testing.T) {
 	t.Parallel()
 	tracer := newRecordingTracer(t)
@@ -109,8 +95,6 @@ func TestWithSpanFilename(t *testing.T) {
 		t.Errorf("span source = %q:%d, want queries/users.php:23", span.Filename, span.Line)
 	}
 
-	// A span started without a location records none and a Go-only call does
-	// not inherit the line of whatever ran before it.
 	pkg.StartSpan(ctx, "flush", pkg.KindInternal).End()
 	spans = trace.Clone().Spans
 	if last := spans[len(spans)-1]; last.Filename != "" || last.Line != 0 {

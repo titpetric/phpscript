@@ -59,7 +59,6 @@ func Signal(appConfig config.Config, verb string, errOut io.Writer) error {
 	return nil
 }
 
-// readPid returns the process id recorded in the file at path.
 func readPid(path string) (int, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {

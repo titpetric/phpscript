@@ -8,8 +8,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// keyed is a model.Keyed holding named entries, for the index reads that go
-// through the keyed branch.
 type keyed struct{ vals map[string]any }
 
 func (k keyed) Len() int                         { return len(k.vals) }
@@ -19,9 +17,6 @@ func (k keyed) Has(name string) bool             { _, ok := k.vals[name]; return
 func (k keyed) Write(name string, val any)       { k.vals[name] = val }
 func (k keyed) Delete(name string)               { delete(k.vals, name) }
 
-// TestConvert covers the PHP coercions one expression at a time: string
-// rendering, truthiness, numeric parsing, casts, object conversion, and the
-// key normalisation an index read applies.
 func TestConvert(t *testing.T) {
 	t.Parallel()
 	r := mustNew(t, nil, rt.Options{})

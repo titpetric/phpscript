@@ -37,9 +37,7 @@ type Precompiler struct {
 	GoRuntime bool
 }
 
-// Run parses and compiles the tree, and reports how many files it cached. The
-// pass records the heap it added on the include cache, where
-// opcache_get_status() reads it.
+// Run parses and compiles the tree, and reports how many files it cached. The pass records the heap it added on the include cache, where opcache_get_status() reads it.
 func (p Precompiler) Run() int {
 	if p.Root == nil || p.Includes == nil {
 		return 0
@@ -90,7 +88,6 @@ func (p Precompiler) Run() int {
 	return int(cached.Load())
 }
 
-// liveHeap answers the bytes reachable after a collection.
 func liveHeap() int64 {
 	goruntime.GC()
 	var stats goruntime.MemStats
@@ -98,7 +95,6 @@ func liveHeap() int64 {
 	return int64(stats.HeapAlloc)
 }
 
-// sources lists the .php files below Root, skipping an unreadable directory.
 func (p Precompiler) sources() []string {
 	var files []string
 	_ = fs.WalkDir(p.Root, ".", func(name string, entry fs.DirEntry, err error) error {
@@ -111,7 +107,6 @@ func (p Precompiler) sources() []string {
 	return files
 }
 
-// compile parses one file into the caches, reporting false when it fails.
 func (p Precompiler) compile(name string) bool {
 	src, err := fs.ReadFile(p.Root, name)
 	if err != nil {

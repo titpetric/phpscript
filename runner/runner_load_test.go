@@ -11,10 +11,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestIncludeFunc covers the resolver a host installs for include and require.
-// The resolver keeps the runner free of a file system: the hook answers with a
-// parsed program. An error it reports is the include failing. No fallback reads
-// a file.
 func TestIncludeFunc(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
@@ -62,11 +58,6 @@ func TestIncludeFunc(t *testing.T) {
 	}
 }
 
-// TestRuntime_RegisterInclude covers a host reimplementing one include target
-// in Go. composer's generated vendor/autoload.php is the case it exists for:
-// the script sees the hook's value where PHP would see the file's. The runner
-// never parses the neighbouring file. The hook runs when the script includes
-// the path and not before, and the PHP semantics hold.
 func TestRuntime_RegisterInclude(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
@@ -94,8 +85,6 @@ func TestRuntime_RegisterInclude(t *testing.T) {
 		t.Errorf("output = %q, want the file not to have been parsed", got)
 	}
 
-	// RegisterInclude cleans the path at registration and the spellings a
-	// script may write for one file reach the same hook.
 	out.Reset()
 	same, err := r.Load(`<?php require "./vendor/autoload.php";`)
 	if err != nil {
@@ -108,8 +97,6 @@ func TestRuntime_RegisterInclude(t *testing.T) {
 		t.Errorf("the hook ran %d times, want the second spelling to reach it", calls)
 	}
 
-	// An error the hook reports is the include failing, as the file being
-	// unreadable would be.
 	r.RegisterInclude("broken.php", func() (any, error) {
 		return nil, errors.New("the host cannot build this one")
 	})
@@ -122,13 +109,6 @@ func TestRuntime_RegisterInclude(t *testing.T) {
 	}
 }
 
-// TestRuntime_SPLAutoload covers PHP's default autoloader: the class name
-// lowercased, its namespace separators read as directories, and class.php
-// looked for under each include_path entry in order.
-//
-// It answers nil for a class it cannot find. A failed autoload is not an error
-// in PHP: the next loader in the queue gets its turn. The call that needed the
-// class reports it missing.
 func TestRuntime_SPLAutoload(t *testing.T) {
 	t.Parallel()
 	r := mustNew(t, io.Discard, rt.Options{RootFS: fstest.MapFS{
@@ -154,7 +134,6 @@ func TestRuntime_SPLAutoload(t *testing.T) {
 		t.Error("the class the included file declares is not defined")
 	}
 
-	// SPLAutoload also searches the second entry. The list is a list.
 	if err := r.SPLAutoload("Widget"); err != nil {
 		t.Fatalf("SPLAutoload(Widget): %v", err)
 	}
@@ -162,7 +141,6 @@ func TestRuntime_SPLAutoload(t *testing.T) {
 		t.Error("a class under the second include_path entry was not found")
 	}
 
-	// A class no entry holds is not an error, and defines nothing.
 	if err := r.SPLAutoload("Absent"); err != nil {
 		t.Errorf("SPLAutoload of a class nothing declares = %v, want nil", err)
 	}
@@ -171,10 +149,6 @@ func TestRuntime_SPLAutoload(t *testing.T) {
 	}
 }
 
-// TestRuntime_UnregisterAutoloader covers how PHP matches a loader for
-// removal: by the function, object and method it names. Identity plays no
-// part. The `array($this, "loadClass")` value a script writes is a fresh
-// array; comparing those would remove nothing.
 func TestRuntime_UnregisterAutoloader(t *testing.T) {
 	t.Parallel()
 	r := mustNew(t, io.Discard, rt.Options{})
@@ -190,8 +164,6 @@ func TestRuntime_UnregisterAutoloader(t *testing.T) {
 	r.RegisterAutoloader("spl_autoload", false)
 	r.RegisterAutoloader(method(), false)
 
-	// A second array naming the same object and method is a different array
-	// and the same loader.
 	if !r.UnregisterAutoloader(method()) {
 		t.Error("a method loader was not matched by the object and method it names")
 	}

@@ -5,7 +5,6 @@ import (
 	"strings"
 )
 
-// stmtComment returns the leading or same-line trailing comment of the enclosing statement.
 func stmtComment(cmap ast.CommentMap, stack []ast.Node) []string {
 	for i := len(stack) - 1; i >= 0; i-- {
 		stmt, ok := stack[i].(ast.Stmt)
@@ -26,7 +25,6 @@ func stmtComment(cmap ast.CommentMap, stack []ast.Node) []string {
 	return nil
 }
 
-// declComment swaps a doc comment's leading symbol name for the PHP name.
 func declComment(decl *ast.FuncDecl, phpName string) []string {
 	if decl.Doc == nil {
 		return nil
@@ -41,7 +39,6 @@ func declComment(decl *ast.FuncDecl, phpName string) []string {
 	return lines
 }
 
-// cleanComment strips comment markers and directives, returning plain lines.
 func cleanComment(group *ast.CommentGroup) []string {
 	var lines []string
 	for _, c := range group.List {

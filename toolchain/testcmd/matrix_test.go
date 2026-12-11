@@ -7,8 +7,6 @@ import (
 	pkg "github.com/titpetric/phpscript/toolchain/testcmd"
 )
 
-// TestRunMatrixReportsEveryRunner covers the cross-runner run without the php
-// binary: one fixture reported through each built-in runtime.
 func TestRunMatrixReportsEveryRunner(t *testing.T) {
 	writeTree(t, map[string]string{"arrays/a.phpt": passingFixture})
 	out, err := captureRun(t, []string{"arrays"}, pkg.Options{Matrix: true, SkipPHP: true, JSON: true})

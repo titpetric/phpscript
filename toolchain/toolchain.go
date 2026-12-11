@@ -112,8 +112,7 @@ func Help(binary string, tool Tool, tools []Tool) string {
 	return text
 }
 
-// Title returns the first line of the tool's help, or a stock line when the
-// tool printed nothing.
+// Title returns the first line of the tool's help, or a stock line when the tool printed nothing.
 func Title(binary string, tool Tool, tools []Tool) string {
 	first, _, _ := strings.Cut(Help(binary, tool, tools), "\n")
 	if first = strings.TrimSpace(first); first != "" {

@@ -17,9 +17,6 @@ import (
 	"github.com/titpetric/phpscript/runner/coverage"
 )
 
-// TestPre covers the two flags Pre reads before a command exists. Pre takes
-// both off the argument list, because pflag runs after the configuration read
-// and would report them as unknown.
 func TestPre(t *testing.T) {
 	for _, tc := range []struct {
 		name       string
@@ -72,10 +69,6 @@ func TestPre(t *testing.T) {
 	}
 }
 
-// TestHoist covers the reordering that lets a global flag precede the command.
-// The cli library reads the command out of the leading arguments and stops at
-// the first flag and without this `phpscript --cover server` runs a file called
-// "server".
 func TestHoist(t *testing.T) {
 	isCommand := func(name string) bool { return name == "server" || name == "test" }
 	for _, tc := range []struct {
@@ -123,8 +116,6 @@ func TestHoist(t *testing.T) {
 	}
 }
 
-// TestSplit covers the cut between phpscript's arguments and the script's;
-// a shebang script reads its flags as $argv.
 func TestSplit(t *testing.T) {
 	isCommand := func(name string) bool { return name == "run" || name == "test" }
 	for _, tc := range []struct {
@@ -179,7 +170,6 @@ func TestSplit(t *testing.T) {
 	}
 }
 
-// TestOptions_Covering pins which modes turn measurement on, asked before installing a collector.
 func TestOptions_Covering(t *testing.T) {
 	for mode, want := range map[string]bool{
 		"":                false,
@@ -193,8 +183,6 @@ func TestOptions_Covering(t *testing.T) {
 	}
 }
 
-// TestOptions_Report pins which modes own stdout with a per-symbol report on
-// top of writing the profile; one of those modes rules out --json.
 func TestOptions_Report(t *testing.T) {
 	for mode, want := range map[string]bool{
 		"":                false,
@@ -208,8 +196,6 @@ func TestOptions_Report(t *testing.T) {
 	}
 }
 
-// TestOptions_BindWith pins that BindWith declares the shared set before a
-// command's own flags. A command binding none still accepts it.
 func TestOptions_BindWith(t *testing.T) {
 	var opts flags.Options
 	fs := pflag.NewFlagSet("test", pflag.ContinueOnError)
@@ -225,7 +211,6 @@ func TestOptions_BindWith(t *testing.T) {
 	}
 }
 
-// TestOptions_Bind pins that Bind declares every shared flag once, with documented shorthands.
 func TestOptions_Bind(t *testing.T) {
 	var opts flags.Options
 	fs := pflag.NewFlagSet("phpscript", pflag.ContinueOnError)
@@ -246,14 +231,11 @@ func TestOptions_Bind(t *testing.T) {
 			t.Errorf("--%s has no usage text", name)
 		}
 	}
-	// A bare --cover is --cover=line and an operator may write it without a
-	// value in front of a command name.
 	if got := fs.Lookup("cover").NoOptDefVal; got != coverage.ModeLine {
 		t.Errorf("--cover NoOptDefVal = %q, want %q", got, coverage.ModeLine)
 	}
 }
 
-// TestOptions_Check covers the coverage vocabulary every command shares.
 func TestOptions_Check(t *testing.T) {
 	t.Run("coverfile implies cover", func(t *testing.T) {
 		opts := flags.Options{CoverFile: "x.cov"}
@@ -293,8 +275,6 @@ func TestOptions_Check(t *testing.T) {
 	})
 }
 
-// TestOptions_FromConfig pins the precedence: a configuration describes a tree;
-// a flag records the operator's choice for this run, and the flag wins.
 func TestOptions_FromConfig(t *testing.T) {
 	appConfig := config.New()
 	appConfig.Runner.Include = "vendor/autoload.php"
@@ -312,9 +292,6 @@ func TestOptions_FromConfig(t *testing.T) {
 	}
 }
 
-// TestOptions_ResolveCoverFile covers the {time} placeholder and the directory it
-// writes into and cover/phpscript.{time}.cov works in a
-// tree that has no cover directory.
 func TestOptions_ResolveCoverFile(t *testing.T) {
 	dir := t.TempDir()
 	at := time.Date(2026, 9, 2, 14, 30, 5, 0, time.UTC)
@@ -337,7 +314,6 @@ func TestOptions_ResolveCoverFile(t *testing.T) {
 	}
 }
 
-// TestOptions_WriteCoverProfile covers the write path every command shares.
 func TestOptions_WriteCoverProfile(t *testing.T) {
 	dir := t.TempDir()
 	opts := flags.Options{CoverFile: filepath.Join(dir, "out", "x.cov")}
@@ -356,8 +332,6 @@ func TestOptions_WriteCoverProfile(t *testing.T) {
 	}
 }
 
-// TestOptions_RunWith covers the wrapper every command runs under: Check reads
-// the flags, the profiles land, and the command's own error comes back whole.
 func TestOptions_RunWith(t *testing.T) {
 	dir := t.TempDir()
 	cpu := filepath.Join(dir, "cpu.pprof")
@@ -410,9 +384,6 @@ func TestOptions_RunWith(t *testing.T) {
 	})
 }
 
-// TestOptions_Chdir covers -w, which moves the process before the
-// configuration read; one name serves a tree; no path inside a configuration
-// repeats it.
 func TestOptions_Chdir(t *testing.T) {
 	dir := t.TempDir()
 	before, err := os.Getwd()
@@ -429,8 +400,6 @@ func TestOptions_Chdir(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// macOS returns a symlinked temporary directory; the comparison uses the
-	// resolved path, and the path passed in never enters it.
 	want, err := filepath.EvalSymlinks(dir)
 	if err != nil {
 		t.Fatal(err)
@@ -447,8 +416,6 @@ func TestOptions_Chdir(t *testing.T) {
 	}
 }
 
-// TestPreControlFlags covers -t and -s, which replace a command and change
-// nothing, and the rule that keeps them from eating a command's own flags.
 func TestPreControlFlags(t *testing.T) {
 	tests := map[string]struct {
 		args      []string
@@ -477,9 +444,6 @@ func TestPreControlFlags(t *testing.T) {
 		"--signal=reload": {
 			args: []string{"--signal=reload"}, signal: "reload", remaining: []string{},
 		},
-		// The collision this rule exists for: -t is the test command's
-		// shorthand for --time and after a command name it belongs to the
-		// command.
 		"-t after a command name is the command's": {
 			args:      []string{"test", "-t", "10s", "./..."},
 			remaining: []string{"test", "-t", "10s", "./..."},
@@ -524,8 +488,6 @@ func TestPreControlFlags(t *testing.T) {
 	}
 }
 
-// TestOptions_CoverMode covers --covermode: a valid mode names the collector,
-// a bad one returns an error, and naming a mode alone implies --cover.
 func TestOptions_CoverMode(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {

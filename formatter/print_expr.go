@@ -190,7 +190,6 @@ func (p *printer) inlineBlock(body []model.Stmt) string {
 	return b.String()
 }
 
-// callArgs prints the argument list, a literal ellipsis for a first-class callable.
 func (p *printer) callArgs(firstClass bool, args []model.Expr) string {
 	if firstClass {
 		return "..."
@@ -228,7 +227,6 @@ const (
 	tabWidth = 4
 )
 
-// goLit prints a go composite literal the way the source wrote it.
 func (p *printer) goLit(n *model.GoLit) string {
 	open, closing := "[", "]"
 	switch {
@@ -338,7 +336,6 @@ func (p *printer) lit(v any) string {
 	}
 }
 
-// phpQuote spells s as a PHP string literal, single-quoted where that avoids escaping.
 func phpQuote(s string) string {
 	if !strings.ContainsAny(s, "'\\") && strings.ContainsAny(s, "\"$") && !strings.ContainsAny(s, "\n\r\t") {
 		return "'" + s + "'"

@@ -7,10 +7,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestObjectError covers the error a thrown instance travels as. An object is
-// not an error; it needs a wrapper to take the path a built-in throwable takes.
-// The recorded class both filters a catch clause and answers get_class(), and
-// the object a catch clause binds is the thrown instance and not the wrapper.
 func TestObjectError(t *testing.T) {
 	t.Parallel()
 

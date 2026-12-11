@@ -7,10 +7,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestEstimateValueSize covers the shallow estimate charged for each binding's
-// result. A scalar costs its width; a string costs its header plus its bytes.
-// A collection costs its header plus one level of entries, and the walk reading
-// a deeper graph is not this one.
 func TestEstimateValueSize(t *testing.T) {
 	t.Parallel()
 
@@ -55,8 +51,6 @@ func TestEstimateValueSize(t *testing.T) {
 		filled := model.NewArray()
 		filled.Append("abcdefgh")
 
-		// EstimateValueSize([]any{v}) is the slice header plus one shallow
-		// element. The total reads the per-entry cost.
 		for _, tc := range []struct {
 			name  string
 			value any

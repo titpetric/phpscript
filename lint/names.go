@@ -32,7 +32,6 @@ func SetInclude(path string) {
 	includeFile = path
 }
 
-// knownRuntime builds the host name registry once per process.
 func knownRuntime() *runner.Runtime {
 	registryOnce.Do(func() {
 		// The working directory is the source root: an --include path
@@ -71,7 +70,6 @@ func knownRuntime() *runner.Runtime {
 	return registry
 }
 
-// loadInclude runs the --include file, silent when missing or unreadable.
 func loadInclude(rt *runner.Runtime) {
 	if includeFile == "" {
 		return
@@ -87,7 +85,6 @@ func loadInclude(rt *runner.Runtime) {
 	_ = rt.Run(prog)
 }
 
-// hostFunc reports whether the runtime itself registers a function.
 func hostFunc(name string) bool {
 	knownRuntime()
 
@@ -111,7 +108,6 @@ func (d *declaredNames) hasClass(name string) bool {
 	return d.classes[key] || d.guarded[key]
 }
 
-// lintUndefinedNames reports a call or class reference no name answers for.
 func lintUndefinedNames(file string, prog *model.Program, out *[]Diagnostic) {
 	declared := &declaredNames{
 		funcs:   map[string]bool{},

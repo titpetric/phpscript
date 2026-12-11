@@ -212,8 +212,7 @@ var tokenMultiOps = []struct {
 	{".=", T_CONCAT_EQUAL},
 }
 
-// TokenName returns the PHP name for a token id (PHP's token_name). Unknown ids
-// answer "UNKNOWN", matching PHP.
+// TokenName returns the PHP name for a token id (PHP's token_name). Unknown ids answer "UNKNOWN", matching PHP.
 func TokenName(id int) string {
 	if name, ok := tokenNames[id]; ok {
 		return name
@@ -221,8 +220,7 @@ func TokenName(id int) string {
 	return "UNKNOWN"
 }
 
-// TokenIDs returns every token name with the id token_get_all reports, the
-// ids a host registers as PHP constants.
+// TokenIDs returns every token name with the id token_get_all reports, the ids a host registers as PHP constants.
 func TokenIDs() map[string]int {
 	out := make(map[string]int, len(tokenNames))
 	for id, name := range tokenNames {
@@ -264,8 +262,7 @@ const (
 	tokenChunkMax = 64
 )
 
-// TokenGetAll tokenizes src the way PHP's token_get_all does, returning a []any
-// of single-char strings and []any{id, text, line} triples.
+// TokenGetAll tokenizes src the way PHP's token_get_all does, returning a []any of single-char strings and []any{id, text, line} triples.
 func TokenGetAll(src string) []any {
 	tk := &phpTokenizer{src: src, line: 1}
 	return tk.run()
@@ -295,7 +292,6 @@ func (t *phpTokenizer) run() []any {
 	return t.out
 }
 
-// emitArr appends an [id, text, line] token.
 func (t *phpTokenizer) emitArr(id int, text string, line int) {
 	if len(t.chunk) == 0 {
 		switch {
@@ -314,7 +310,6 @@ func (t *phpTokenizer) emitArr(id int, text string, line int) {
 	t.out = append(t.out, triple)
 }
 
-// emitChar appends a single-character (string) token.
 func (t *phpTokenizer) emitChar(c byte) {
 	if c < utf8.RuneSelf {
 		t.out = append(t.out, boxedChars[c])
@@ -504,7 +499,6 @@ func (t *phpTokenizer) scanString(quote byte) {
 	t.emitArr(T_CONSTANT_ENCAPSED_STRING, t.src[start:t.pos], startLine)
 }
 
-// emitInterp writes simple interpolation as bare tokens and complex as T_CURLY_OPEN.
 func (t *phpTokenizer) emitInterp(parts []interpPart) {
 	t.emitChar('"')
 	t.advance() // opening quote
@@ -540,7 +534,6 @@ func (t *phpTokenizer) emitInterp(parts []interpPart) {
 	t.advance() // closing quote
 }
 
-// emitSubscript writes a simple $a[sub] key: T_STRING for a word, T_NUM_STRING for digits.
 func (t *phpTokenizer) emitSubscript(sub string, line int) {
 	switch {
 	case sub == "":
@@ -556,7 +549,6 @@ func (t *phpTokenizer) emitSubscript(sub string, line int) {
 	}
 }
 
-// tokenizeFrom tokenizes a {$...} fragment, numbering its lines from line.
 func tokenizeFrom(src string, line int) []any {
 	tk := &phpTokenizer{src: src, line: line, inPHP: true}
 	return tk.run()
@@ -581,7 +573,6 @@ func (t *phpTokenizer) scanOperator() bool {
 	return false
 }
 
-// isOpenTagSpace reports the whitespace PHP absorbs into T_OPEN_TAG.
 func isOpenTagSpace(c byte) bool {
 	return c == ' ' || c == '\t' || c == '\n' || c == '\r'
 }

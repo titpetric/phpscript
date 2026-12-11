@@ -80,7 +80,7 @@ A call inside a handler is also re-entry, and follows the same rule. A callable 
 
 Cancellation is per invocation. The mux enters the request's context for the length of the handler, and leaves it when the handler returns. `connection_aborted()` reports that context and ends `sleep()` early when the client goes away. The execution limit is not per invocation. `set_time_limit` moves the runtime's deadline. The limit covers the whole script. A handler that moves it moves the server's. [use-cases/http-server.md](use-cases/http-server.md) is the same model from a script's side.
 
-A binding called inside a handler receives a context derived from the request, not from the session. The request is authoritative: Go middleware ahead of the handler attaches values, deadlines and cancellation to it. Every one must reach a binding blocked in I/O. `ignore_user_abort(true)` keeps the request's values and drops its cancellation. A disconnect ends no work the handler chose to finish. The active span still resolves through the session. A database call inside a traced request nests where the handler is. `runner.bindingContext` is the derivation. `runner/bindingctx.go` holds the chain order.
+A binding called inside a handler receives a context derived from the request, not from the session. The request is authoritative: Go middleware ahead of the handler attaches values, deadlines and cancellation to it. Every one must reach a binding blocked in I/O. `ignore_user_abort(true)` keeps the request's values and drops its cancellation. A disconnect ends no work the handler chose to finish. The active span still resolves through the session. A database call inside a traced request nests where the handler is. `runner.bindingContext` is the derivation.
 
 ## Won't build
 
@@ -122,9 +122,9 @@ Separate from the "Not implemented" rows in the [language reference](reference/R
 
 PHP's date family is not implemented beyond a small shim. `date()`'s format characters, `strftime()`'s `%` codes and `strtotime()`'s English are three spellings of the same job. The runtime binds Go's instead: `DateTime::now()`, `DateTime::parse()` and `$t->format()` take [Go layouts](https://pkg.go.dev/time#pkg-constants), where the layout is the reference instant written the way the output should read. `2006-01-02` is a date. `Y-m-d` is a table lookup, and `strtotime("next thursday")` is a guess.
 
-The shim in `stdlib/ps/compat` covers the epoch corner of that family and stops there. `strtotime` matches a fixed list of layouts from most to least specific, and returns `false` for anything else, English included. The list is RFC 3339, with or without fraction and offset, `Y-m-d H:i:s` and its prefixes, RFC 1123, `@epoch`, and `now`. `date` knows the numeric format characters (`Y y m n d j H G h g i s U`) and backslash escapes, and writes every remaining character through unchanged. A word or a zone in the output is `$t->format()` with a Go layout.
+The shim in the `Runtime\PS\Compat` area covers the epoch corner of that family and stops there. `strtotime` matches a fixed list of layouts from most to least specific, and returns `false` for anything else, English included. The list is RFC 3339, with or without fraction and offset, `Y-m-d H:i:s` and its prefixes, RFC 1123, `@epoch`, and `now`. `date` knows the numeric format characters (`Y y m n d j H G h g i s U`) and backslash escapes, and writes every remaining character through unchanged. A word or a zone in the output is `$t->format()` with a Go layout.
 
-The value a script holds is Go's `time.Time`. The database driver already scans a `DATETIME` column into that type, and the same value flows from a query to a template unchanged. Every method returns a new value. The mutable/immutable split PHP spells as two classes does not arise. See the [stdlib/ps/time section](reference/extensions/implemented-apis.md) for the surface.
+The value a script holds is Go's `time.Time`. The database driver already scans a `DATETIME` column into that type, and the same value flows from a query to a template unchanged. Every method returns a new value. The mutable/immutable split PHP spells as two classes does not arise. See the [Time section](reference/extensions/implemented-apis.md) for the surface.
 
 `echo $t` prints `2026-08-26 14:48:00`, not Go's `2026-08-26 14:48:00 +0000 UTC` and not RFC 3339. PHP has no string form for a date to copy: `echo $dateTime` is a fatal `Error`, `Object of class DateTime could not be converted to string`. Every place PHP writes a datetime itself follows that rule. The `date` field of a `var_dump`, a `print_r`, a `json_encode` all read `Y-m-d H:i:s`. PDO returns a `DATETIME` column to a script as the stored text. Go spells that layout `time.DateTime`. phpscript drops the zone for the same reason PHP does: the zone is a separate field, outside the reading. `$t->format("2006-01-02 15:04:05 MST")` prints it when it matters.
 
@@ -144,7 +144,7 @@ Both spellings answer the same document for the same value. The two encoders sha
 
 `phpscript lint` warns on a `JSON_*` name and the finding arrives before a port runs, ahead of the first request that reaches the line. The name inside a string is not a use and `defined("JSON_PRETTY_PRINT")` reads as written.
 
-`stdlib/ps/core.TestNoJSONFlagConstants` fails the build if anything registers a `JSON_*` constant.
+A test in `stdlib/ps` fails the build if anything registers a `JSON_*` constant.
 
 ### Regular expressions
 

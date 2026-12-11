@@ -7,9 +7,6 @@ import (
 	pkg "github.com/titpetric/phpscript/internal/apidoc"
 )
 
-// phpClass is a class holding every element a definition prints: a
-// description, a cited standard library symbol, a satisfied interface, a
-// documented property, an undocumented property, plus a method.
 func phpClass() pkg.Class {
 	return pkg.Class{
 		Name:    "Database",
@@ -41,8 +38,6 @@ func phpClass() pkg.Class {
 	}
 }
 
-// TestClass_PHP covers the definition a class prints: the fields before the
-// functions, every member's godoc as a docblock. No body appears anywhere.
 func TestClass_PHP(t *testing.T) {
 	t.Parallel()
 	t.Run("definition", func(t *testing.T) {
@@ -75,8 +70,6 @@ class Database implements fmt.Stringer
 			t.Errorf("PHP() =\n%s\nwant\n%s", got, want)
 		}
 	})
-	// The order of the two halves: a reader looking for a class's data reads it
-	// before the behaviour, which is the order `go doc` prints a Go type in.
 	t.Run("fields before functions", func(t *testing.T) {
 		out := phpClass().PHP()
 		property := strings.Index(out, "public bool $is_readonly;")
@@ -91,9 +84,6 @@ class Database implements fmt.Stringer
 			t.Error("the constructor prints after a method, want it first of the functions")
 		}
 	})
-	// Where a declaration ends: the implementation is Go, not PHP a reader
-	// could open. A declaration ends at the semicolon; no body invites a reader
-	// to look inside.
 	t.Run("no body", func(t *testing.T) {
 		for _, line := range strings.Split(phpClass().PHP(), "\n") {
 			trimmed := strings.TrimSpace(line)
@@ -110,23 +100,19 @@ class Database implements fmt.Stringer
 	})
 }
 
-// TestClassPHPWithoutMembers covers a class lacking any property to print: it
-// prints no property section or prose about the absence. HTTP\Client is the
-// only such class in this tree. A sentence saying it holds nothing is a
-// sentence about the binding, not about the class.
 func TestClassPHPWithoutMembers(t *testing.T) {
 	t.Parallel()
 	c := pkg.Class{
 		Name:    "HTTP\\Client",
 		Comment: []string{"HTTP\\Client sends requests."},
-		Binds:   "github.com/titpetric/phpscript/stdlib/ps/http",
+		Binds:   "github.com/titpetric/phpscript/stdlib/ps",
 		Uses:    pkg.Citation{Package: "net/http", Name: "Client", Go: "http.Client", URL: "https://pkg.go.dev/net/http#Client"},
 		Params:  []pkg.Param{{Name: "options", Type: "mixed"}},
 	}
 	want := `/**
  * HTTP\Client sends requests.
  *
- * Binds github.com/titpetric/phpscript/stdlib/ps/http package, uses [net/http.Client](https://pkg.go.dev/net/http#Client).
+ * Binds github.com/titpetric/phpscript/stdlib/ps package, uses [net/http.Client](https://pkg.go.dev/net/http#Client).
  */
 class HTTP\Client
 {
@@ -138,9 +124,6 @@ class HTTP\Client
 	}
 }
 
-// TestClass_Describe covers the description: the godoc of the bound Go type,
-// then the citation of that type and the interfaces it satisfies. The
-// renderer adds no further line.
 func TestClass_Describe(t *testing.T) {
 	t.Parallel()
 	t.Run("with godoc", func(t *testing.T) {
@@ -155,8 +138,6 @@ func TestClass_Describe(t *testing.T) {
 			t.Errorf("Describe() = %q, want %q", got, want)
 		}
 	})
-	// A class the index holds no comment for prints the citation alone; the
-	// renderer invents no sentence around it.
 	t.Run("without godoc", func(t *testing.T) {
 		c := pkg.Class{Name: "RuntimeException", Binds: "x", Uses: pkg.Citation{Package: "x", Name: "Exception", Go: "x.Exception"}}
 		got := c.Describe()
@@ -166,9 +147,6 @@ func TestClass_Describe(t *testing.T) {
 	})
 }
 
-// TestClass_Rename covers the copy an alias prints: the SPL exception
-// names share one constructor, one entry; a caller asking about
-// RuntimeException reads that name in the header.
 func TestClass_Rename(t *testing.T) {
 	t.Parallel()
 	c := pkg.Class{Name: "Error", Aliases: []string{"RuntimeException", "TypeError"}}

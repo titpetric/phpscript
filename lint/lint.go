@@ -27,8 +27,7 @@ type Diagnostic struct {
 	Fatal bool
 }
 
-// String renders the finding as a line a terminal prints: file, line, message,
-// with the position left out when the finding is about no file in particular.
+// String renders the finding as a line a terminal prints: file, line, message, with the position left out when the finding is about no file in particular.
 func (d Diagnostic) String() string {
 	if d.File != "" {
 		return fmt.Sprintf("%s:%d: %s", d.File, d.Line, d.Message)
@@ -58,7 +57,6 @@ func File(name, src string) ([]Diagnostic, error) {
 	return out, nil
 }
 
-// lintJSONFlags reports a JSON_* constant json_encode ignores.
 func lintJSONFlags(file, src string, out *[]Diagnostic) {
 	for _, token := range parser.TokenGetAll(src) {
 		triple, ok := token.([]any)
@@ -81,7 +79,6 @@ func lintJSONFlags(file, src string, out *[]Diagnostic) {
 	}
 }
 
-// lintRoutes reports an @route path with a parameter spelling the routers disagree on.
 func lintRoutes(file, src string, out *[]Diagnostic) {
 	for _, route := range annotations.ParseRoutes([]byte(src)) {
 		if _, err := modelutil.ParseRoutePath(route.Path); err != nil {
@@ -90,7 +87,6 @@ func lintRoutes(file, src string, out *[]Diagnostic) {
 	}
 }
 
-// lintInterfaces reports a class implementing an interface without a method it names.
 func lintInterfaces(file string, prog *model.Program, out *[]Diagnostic) {
 	for _, v := range modelutil.CheckInterfaces(prog.Stmts) {
 		*out = append(*out, Diagnostic{

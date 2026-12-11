@@ -7,13 +7,6 @@ import (
 	"github.com/titpetric/phpscript/modelutil"
 )
 
-// TestUnwrapParenthesized covers reading an expression's shape without
-// evaluating it. A consumer that switches on the node type needs grouping to be
-// transparent and `($a)` and `((($a)))` both read as the variable.
-//
-// The grouping stays on the tree. The formatter rewrites files in place and
-// prints the parentheses an author wrote and peeling them copies nothing and
-// edits nothing.
 func TestUnwrapParenthesized(t *testing.T) {
 	t.Parallel()
 	v := &model.Var{Name: "v"}

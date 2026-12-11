@@ -6,13 +6,6 @@ import (
 	"github.com/titpetric/phpscript/model"
 )
 
-// TestClass covers reading a declaration back from a class. A caller reads it
-// when the name alone is not enough: the formatter prints the visibility and the
-// type hint an author wrote. The runtime refuses a write to a private property
-// from outside.
-//
-// A name the class does not declare answers the zero Field and false, which
-// separates an undeclared property from one declared without a visibility.
 func TestClass(t *testing.T) {
 	t.Parallel()
 	class := &model.Class{
@@ -57,8 +50,6 @@ func TestClass(t *testing.T) {
 		}
 	})
 
-	// The check a property write passes reads the declaration; a class whose
-	// property is unset still declares it.
 	t.Run("declares", func(t *testing.T) {
 		declaring := &model.Class{Fields: []model.Field{{Name: "total"}}}
 		if _, ok := declaring.Field("total"); !ok {

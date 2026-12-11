@@ -7,13 +7,9 @@ import (
 	"testing"
 
 	"github.com/titpetric/phpscript/config"
-	"github.com/titpetric/phpscript/stdlib/ps/mail"
+	mail "github.com/titpetric/phpscript/stdlib/ps"
 )
 
-// TestOverlay covers the layering every phpscript.yml gets: a file names its
-// changes and inherits the rest. A missing file is an error; it does not fall
-// back to base. A tree served under settings nobody wrote is the failure mode
-// worth avoiding.
 func TestOverlay(t *testing.T) {
 	t.Parallel()
 	base := config.New()
@@ -32,7 +28,6 @@ func TestOverlay(t *testing.T) {
 		if result.Routes.Enabled {
 			t.Error("routes.enabled = true, the file turned it off")
 		}
-		// A key the file left out keeps the operator's value.
 		if result.Telemetry.ServiceName != base.Telemetry.ServiceName {
 			t.Errorf("service name = %q, want %q", result.Telemetry.ServiceName, base.Telemetry.ServiceName)
 		}
@@ -59,9 +54,6 @@ func TestOverlay(t *testing.T) {
 	})
 }
 
-// TestOverlayBytes covers Overlay applied to source a caller already read. The
-// build compiles a fixture tree into the test binary; the bytes arrive from an
-// fs.FS holding no path on disk. The filename names errors alone.
 func TestOverlayBytes(t *testing.T) {
 	t.Parallel()
 	base := config.New()
@@ -76,7 +68,6 @@ func TestOverlayBytes(t *testing.T) {
 		if err.Error() != want {
 			t.Errorf("err = %q, want %q", err.Error(), want)
 		}
-		// Declared holds every key the file set, for a caller to report.
 		if _, ok := declared["server"]; !ok {
 			t.Errorf("declared = %+v, want it to name server", declared)
 		}
@@ -107,8 +98,6 @@ func TestOverlayBytes(t *testing.T) {
 		operator := config.New()
 		operator.Mail = config.Mail{"default": mail.Config{Host: "mail.operator.example", From: "operator@example.com"}}
 
-		// A null node is the one spelling the decoder leaves as the inherited
-		// value and the guard in OverlayBytes is what empties it.
 		result, _, err := config.OverlayBytes(operator, "site.yml", []byte("mail:\n"), nil, "")
 		if err != nil {
 			t.Fatal(err)
@@ -166,10 +155,6 @@ func TestOverlayBytes(t *testing.T) {
 	})
 }
 
-// TestDeclares covers telling a named setting from an inherited one with
-// Overlay. Validation reads it for keys whose inherited value is legal
-// and whose declared value is not: a site may inherit the operator's telemetry
-// path, and may not name it.
 func TestDeclares(t *testing.T) {
 	t.Parallel()
 	declared := map[string]any{

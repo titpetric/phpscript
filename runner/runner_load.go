@@ -26,8 +26,7 @@ type IncludeFunc func(path string) (*model.Program, error)
 // SetIncludeResolver installs the include/require resolver.
 func (rt *Runtime) SetIncludeResolver(fn IncludeFunc) { rt.include = fn }
 
-// RegisterInclude installs a host implementation of one include target, for a
-// file the runtime reimplements in Go: composer's vendor/autoload.php.
+// RegisterInclude installs a host implementation of one include target, for a file the runtime reimplements in Go: composer's vendor/autoload.php.
 func (rt *Runtime) RegisterInclude(path string, fn func() (any, error)) {
 	if rt.includeHooks == nil {
 		rt.includeHooks = map[string]func() (any, error){}
@@ -40,7 +39,6 @@ func (rt *Runtime) Load(src string) (*model.Program, error) {
 	return rt.loadNamed("", src)
 }
 
-// loadNamed parses src as the contents of name, the path a script sees.
 func (rt *Runtime) loadNamed(name, src string) (*model.Program, error) {
 	rt.UpdateStatus(telemetry.StateReading)
 	program, err := parser.ParseFileOptions(name, src, parser.Options{GoRuntime: rt.opts.GoRuntime()})
@@ -51,11 +49,6 @@ func (rt *Runtime) loadNamed(name, src string) (*model.Program, error) {
 }
 
 // LoadFile reads and parses a PHP file from the runtime source FS.
-//
-// Options.Precompile makes the include cache answer for entrypoints as well as
-// for includes: the runtime parses the file once per process. Each request
-// reads back the bytecode and the compiled expressions keyed by the AST.
-// Otherwise a load reads and parses the file again.
 func (rt *Runtime) LoadFile(path string) (*model.Program, error) {
 	rt.UpdateFilename(path)
 	rt.UpdateStatus(telemetry.StateReading)
@@ -78,7 +71,6 @@ func (rt *Runtime) LoadFile(path string) (*model.Program, error) {
 	return prog, nil
 }
 
-// loadResolved reads a path resolveFSPath already cleaned, keyed by file not spelling.
 func (rt *Runtime) loadResolved(cleanPath string) (*model.Program, error) {
 	b, err := fs.ReadFile(rt.opts.RootFS, cleanPath)
 	if err != nil {
@@ -92,7 +84,6 @@ func (rt *Runtime) loadResolved(cleanPath string) (*model.Program, error) {
 	return prog, nil
 }
 
-// runPrelude includes Options.Include before the entrypoint, skipping a missing file.
 func (rt *Runtime) runPrelude() error {
 	if rt.preludeDone || rt.opts.Include == "" || rt.opts.RootFS == nil {
 		return nil
@@ -114,7 +105,6 @@ func (rt *Runtime) evalInclude(n *model.Include, scope *Scope) (any, error) {
 	return rt.includeFile(phpString(path), n.Once, scope)
 }
 
-// markIncluded records a file as loaded without running it, for the `*_once` forms.
 func (rt *Runtime) markIncluded(path string) {
 	name := rootPath(rt.resolveFSPath(path))
 	if slices.Contains(rt.included, name) {
@@ -124,7 +114,6 @@ func (rt *Runtime) markIncluded(path string) {
 	rt.UpdateIncludedFiles(len(rt.included))
 }
 
-// includeFile evaluates one include, answering *_once on the resolved file not the spelling.
 func (rt *Runtime) includeFile(path string, once bool, scope *Scope) (any, error) {
 	path = rt.includeFallback(path, scope)
 	resolved := rt.resolveFSPath(path)
@@ -202,9 +191,7 @@ func (rt *Runtime) autoload(class string, scope *Scope) error {
 	return rt.classAutoload(class, scope)
 }
 
-// UnregisterAutoloader removes a callback from the SPL autoload queue. It
-// matches the function, object and method a callback names, not by identity,
-// since each `array($this, "loadClass")` is a fresh array.
+// UnregisterAutoloader removes a callback from the SPL autoload queue. It matches the function, object and method a callback names, not by identity, since each `array($this, "loadClass")` is a fresh array.
 func (rt *Runtime) UnregisterAutoloader(callback any) bool {
 	want := autoloaderKey(callback)
 	for i, loader := range rt.autoloaders {
@@ -217,7 +204,6 @@ func (rt *Runtime) UnregisterAutoloader(callback any) bool {
 	return false
 }
 
-// autoloaderKey renders a registered callback as a comparable identity.
 func autoloaderKey(callback any) string {
 	switch value := callback.(type) {
 	case string:
@@ -244,8 +230,7 @@ func autoloaderKey(callback any) string {
 	return fmt.Sprintf("value:%v", callback)
 }
 
-// SPLAutoload implements PHP's default autoloader: lowercase the qualified
-// class name and search each include_path entry for class.php.
+// SPLAutoload implements PHP's default autoloader: lowercase the qualified class name and search each include_path entry for class.php.
 func (rt *Runtime) SPLAutoload(class string) error {
 	class = strings.ToLower(strings.TrimPrefix(class, "\\"))
 	class = strings.ReplaceAll(class, "\\", "/")
@@ -269,7 +254,6 @@ func (rt *Runtime) SPLAutoload(class string) error {
 	return nil
 }
 
-// includeFallback retries a missing relative include in the calling script's directory.
 func (rt *Runtime) includeFallback(name string, scope *Scope) string {
 	slash := filepath.ToSlash(name)
 	if rt.include != nil || rt.opts.RootFS == nil || slash == "" ||
@@ -290,7 +274,6 @@ func (rt *Runtime) includeFallback(name string, scope *Scope) string {
 	return candidate
 }
 
-// resolveInclude turns an include path into a parsed program, IncludeFunc first.
 func (rt *Runtime) resolveInclude(path string) (*model.Program, string, error) {
 	if rt.include != nil {
 		prog, err := rt.include(path)
@@ -312,7 +295,6 @@ func (rt *Runtime) resolveInclude(path string) (*model.Program, string, error) {
 	return nil, "", fmt.Errorf("include %q: no resolver or source FS configured", path)
 }
 
-// cleanFSPath normalises a path for fs.FS: slash-separated, unrooted and dot-free.
 func cleanFSPath(p string) string {
 	p = filepath.ToSlash(p)
 	p = strings.TrimPrefix(p, "./")
@@ -320,7 +302,6 @@ func cleanFSPath(p string) string {
 	return path.Clean(p)
 }
 
-// clampFSPath cleans p against the root, collapsing any ".." that would climb out.
 func clampFSPath(p string) string {
 	clean := strings.TrimPrefix(path.Clean("/"+filepath.ToSlash(p)), "/")
 	if clean == "" {
@@ -329,7 +310,6 @@ func clampFSPath(p string) string {
 	return clean
 }
 
-// rootPath spells an fs.FS path with a leading slash, which resolveFSPath keeps.
 func rootPath(p string) string {
 	clean := clampFSPath(p)
 	if clean == "." {
@@ -338,7 +318,6 @@ func rootPath(p string) string {
 	return "/" + clean
 }
 
-// resolveFSPath maps a script path onto the source filesystem through the working directory.
 func (rt *Runtime) resolveFSPath(p string) string {
 	slash := filepath.ToSlash(p)
 	if strings.HasPrefix(slash, "/") {

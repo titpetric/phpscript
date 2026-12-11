@@ -53,11 +53,6 @@ func TestRunCommandJSON(t *testing.T) {
 	}
 }
 
-// TestRunCommandEmptySelectionFails pins the exit code of a mis-scoped
-// invocation in both report modes. A path matching no fixture is a pipeline
-// pointed at the wrong directory and it fails and reports no success
-// over nothing. --json keeps that and adds the empty
-// report on stdout for whatever is parsing it.
 func TestRunCommandEmptySelectionFails(t *testing.T) {
 	ctx := context.Background()
 	empty := testcmd.New(os.DirFS(t.TempDir()))
@@ -85,8 +80,6 @@ func TestRunCommandEmptySelectionFails(t *testing.T) {
 			t.Fatal("empty selection with --json returned nil, want an error")
 		}
 
-		// The report is still well formed and a consumer parsing stdout is not
-		// left with an empty stream to explain.
 		var report struct {
 			Total   int   `json:"total"`
 			Failed  int   `json:"failed"`
@@ -101,7 +94,6 @@ func TestRunCommandEmptySelectionFails(t *testing.T) {
 	})
 }
 
-// TestRunCommandOutputFile covers -o end to end over every area, as atkins does.
 func TestRunCommandOutputFile(t *testing.T) {
 	reportPath := filepath.Join(t.TempDir(), "report.md")
 
@@ -143,10 +135,6 @@ func TestRunCommandOutputFile(t *testing.T) {
 	}
 }
 
-// TestRunCommandAppRoot covers --autoload and --include: a fixture reaches a
-// function the include file defines, plus a class the autoload folder holds,
-// naming neither in the fixture body. The bare invocation (no paths)
-// discovers the tree, which also covers the recursive default.
 func TestRunCommandAppRoot(t *testing.T) {
 	tmp := t.TempDir()
 	write := func(name, content string) {
@@ -159,9 +147,6 @@ func TestRunCommandAppRoot(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	// The include file is the whole mechanism now: it pulls in the helper and
-	// the class, the way an application's bootstrap pulls in composer's
-	// autoloader. There is no --autoload folder flag to do half of it.
 	write("autoload.php", "<?php\n\ninclude \"lib/functions.php\";\ninclude \"code/Acme/Thing.php\";\n")
 	write("lib/functions.php", "<?php\n\nfunction app_name()\n{\n\treturn \"acme\";\n}\n")
 	write("code/Acme/Thing.php", "<?php\n\nnamespace Acme;\n\nclass Thing\n{\n\tpublic function greet()\n\t{\n\t\treturn \"hello\";\n\t}\n}\n")
@@ -213,10 +198,6 @@ hello
 	}
 }
 
-// TestNewCommand covers the command main registers plus the flags that
-// configure a run. Run reads each from the set. A flag missing from Bind is
-// a documented option the command silently ignores; the generated cli
-// reference comes off the same set.
 func TestNewCommand(t *testing.T) {
 	t.Parallel()
 	command := testcmd.NewCommand(nil, &flags.Options{})
@@ -247,14 +228,9 @@ func TestNewCommand(t *testing.T) {
 		}
 	}
 
-	// The default scope of the parse caches is one per worker loop: --count
-	// runs a fixture more than once, and a cache per run would price the
-	// parse into every one of them.
 	if flag := set.Lookup("cache"); flag != nil && flag.DefValue != testcmd.CacheWorker {
 		t.Errorf("--cache defaults to %q, want %q", flag.DefValue, testcmd.CacheWorker)
 	}
-	// Parallelism is one by default, because a fixture writing a file its peer
-	// reads would otherwise race on a tree nobody changed.
 	if flag := set.Lookup("parallel"); flag != nil && flag.DefValue != "1" {
 		t.Errorf("--parallel defaults to %q, want 1", flag.DefValue)
 	}

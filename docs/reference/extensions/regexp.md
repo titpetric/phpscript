@@ -87,8 +87,8 @@ preg_match_all("/\{(block|inline) (\w+)\}(.*?)\{\/\\1\}/s", $template, $matches)
 
 ## Implementation
 
-`preg_*` is in [stdlib/ps/compat/regex.go](../../../stdlib/ps/compat/regex.go), with the rest of the PHP surface whose behaviour follows from interpreter execution, not computation. `compat` is a binding package: the blank import in [stdlib/imports.go](../../../stdlib/imports.go) contributes it using `runner.RegisterArea`. A host needing a different surface builds its runtime without that import.
+`preg_*` belongs to the [`Runtime\PS\Compat` area](implemented-apis.md#runtimepscompat), with the rest of the PHP surface whose behaviour follows from interpreter execution, not computation. The area is one line in `ps.Areas`, and `stdlib/ps/bindings` registers the table. A host needing a different surface mounts a smaller set.
 
 `compilePCRE` makes the engine choice. The `pattern` type in the same file is the only thing the shims talk to and the two engines are indistinguishable from PHP.
 
-`Regexp\` is a separate package, [stdlib/ps/regexp](../../../stdlib/ps/regexp), because it depends on nothing the interpreter does. It shares no code with the PCRE translation: it registers `regexp.Compile` and `regexp.CompilePOSIX` as they are.
+`Regexp\` is the separate `Runtime\PS\Regexp` area, because it depends on nothing the interpreter does. It shares no code with the PCRE translation: it registers `regexp.Compile` and `regexp.CompilePOSIX` in closures that name their argument.

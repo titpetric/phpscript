@@ -9,10 +9,6 @@ import (
 	pkg "github.com/titpetric/phpscript/internal/table"
 )
 
-// TestIsTerminal covers the choice between the box-drawing table and markdown
-// when the caller has not said which it wants. A writer that is not an
-// *os.File cannot be a tty, nor can a file on disk. A redirected stdout renders
-// as markdown; a report file does too.
 func TestIsTerminal(t *testing.T) {
 	t.Parallel()
 	var buffer bytes.Buffer
@@ -39,10 +35,6 @@ func TestIsTerminal(t *testing.T) {
 	}
 }
 
-// TestBoxDrawing covers the two sets of constants a table draws with: every
-// box character takes one column; a border built by repeating one lines up
-// with the cells above. Every color is a 256-color code ending with the reset
-// sequence.
 func TestBoxDrawing(t *testing.T) {
 	t.Parallel()
 	for _, piece := range []string{

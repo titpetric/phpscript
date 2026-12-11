@@ -6,10 +6,6 @@ import (
 	"github.com/titpetric/phpscript/lint"
 )
 
-// TestFileAcceptsNamesAnImportedAreaBinds covers the names an opt-in area
-// installs: a call, or a class, under an imported area resolves, in the go
-// spelling and in the php spelling. The same name under an unimported area is
-// the finding the check exists for.
 func TestFileAcceptsNamesAnImportedAreaBinds(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {
@@ -56,9 +52,6 @@ func TestFileAcceptsNamesAnImportedAreaBinds(t *testing.T) {
 	}
 }
 
-// TestProgramAreasReadsInstallersOnly covers what counts as an area: a php
-// namespace no installer answers for is the registry's business and builds no
-// runtime.
 func TestProgramAreasReadsInstallersOnly(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {

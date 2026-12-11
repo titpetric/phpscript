@@ -42,8 +42,6 @@ func TestWrite(t *testing.T) {
 	}
 }
 
-// TestWriteRoots covers a local code root beside ext: both land in the map,
-// paths are app-relative, and the PHP file reaches them through the ext dir.
 func TestWriteRoots(t *testing.T) {
 	app := t.TempDir()
 	writeFile(t, filepath.Join(app, "app", "Thing.php"), "<?php\n\nnamespace App;\n\nclass Thing {}\n")

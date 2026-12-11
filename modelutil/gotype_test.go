@@ -8,23 +8,17 @@ import (
 	"github.com/titpetric/phpscript/modelutil"
 )
 
-// TestGoBuiltin covers the two name tables the import binds from: go's
-// builtins and go's types, which answer one predicate. A script calls both the
-// same way.
 func TestGoBuiltin(t *testing.T) {
 	for _, name := range []string{"make", "append", "len", "cap", "clear", "delete", "panic", "println", "int64", "any"} {
 		if !modelutil.GoBuiltin(name) {
 			t.Errorf("%s does not read as a builtin", name)
 		}
 	}
-	// The four that shadow a php name the import binds too: an import is the
-	// more specific name, and `\min` is the spelling that reaches php's.
 	for _, name := range []string{"copy", "min", "max", "print"} {
 		if !modelutil.GoBuiltin(name) {
 			t.Errorf("%s does not read as a builtin", name)
 		}
 	}
-	// A name go has no builtin for stays php's, imported or not.
 	for _, name := range []string{"new", "strlen", "array_keys", ""} {
 		if modelutil.GoBuiltin(name) {
 			t.Errorf("%s reads as a builtin the import binds", name)
@@ -45,9 +39,6 @@ func TestGoBuiltin(t *testing.T) {
 	}
 }
 
-// TestGoFold covers the conversion a type name applies to a value php has
-// already reduced to one of php's scalars, and the pairs it refuses: a
-// string in a numeric type belongs to phpval. This package does not read it.
 func TestGoFold(t *testing.T) {
 	for _, test := range []struct {
 		name string
@@ -61,8 +52,6 @@ func TestGoFold(t *testing.T) {
 		{"int", int64(7), int64(7)},
 		{"int64", int64(0), int64(0)},
 		{"int64", int64(math.MinInt64), int64(math.MinInt64)},
-		// A sized type answers a value of that type, and var_dump reads it
-		// back as int8(44) while the arithmetic wraps at the width.
 		{"int8", int64(300), int8(44)},
 		{"int8", int64(-1), int8(-1)},
 		{"int16", int64(70000), int16(4464)},

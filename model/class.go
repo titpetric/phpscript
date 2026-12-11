@@ -18,7 +18,6 @@ type Class struct {
 	Methods    map[string]*FuncDecl
 }
 
-// declares reports whether name is a declared field of the class.
 func (c *Class) declares(name string) bool {
 	for _, field := range c.Fields {
 		if field.Name == name {
@@ -28,8 +27,7 @@ func (c *Class) declares(name string) bool {
 	return false
 }
 
-// Field returns the declaration of the named field, for a caller that needs the
-// visibility or type a property declares.
+// Field returns the declaration of the named field, for a caller that needs the visibility or type a property declares.
 func (c *Class) Field(name string) (Field, bool) {
 	for _, field := range c.Fields {
 		if field.Name == name {

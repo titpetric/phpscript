@@ -10,9 +10,6 @@ import (
 	pkg "github.com/titpetric/phpscript/stdlib"
 )
 
-// TestAreas covers the introspection of the mounted runtime: every default
-// area answers under Runtime\PS or Runtime\PX, the PS areas come first, a name
-// has a single owner, and the opt-in Go area lists apart.
 func TestAreas(t *testing.T) {
 	t.Run("owners", func(t *testing.T) {
 		infos := pkg.Areas(pkg.All)
@@ -48,7 +45,6 @@ func TestAreas(t *testing.T) {
 		}
 	})
 
-	// The namespace filter: Runtime\PS\Core excludes Runtime\PX.
 	t.Run("selected", func(t *testing.T) {
 		for _, info := range pkg.Areas(pkg.All, `Runtime\PS\Core`) {
 			if info.OptIn || info.Name == pkg.ErrorsArea || info.Name == pkg.ExceptionsArea {
@@ -61,9 +57,6 @@ func TestAreas(t *testing.T) {
 	})
 }
 
-// TestQualifiedArea covers a call written with its area: the area name prefixes
-// the function and resolves the binding the bare name resolves, and a class
-// spells its area three ways.
 func TestQualifiedArea(t *testing.T) {
 	newRuntime := func(t *testing.T) (*runner.Runtime, *strings.Builder) {
 		t.Helper()

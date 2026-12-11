@@ -41,8 +41,7 @@ func NewBindings(options ...Option) *Bindings {
 	return bindings
 }
 
-// Handle takes one registration, straight to the router once Mount has run and
-// onto the pending list until then.
+// Handle takes one registration, straight to the router once Mount has run and onto the pending list until then.
 func (b *Bindings) Handle(method string, path string, handler http.Handler) {
 	b.mu.Lock()
 	defer b.mu.Unlock()

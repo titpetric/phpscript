@@ -20,7 +20,6 @@ var autoindexFS = fstest.MapFS{
 	"public/files/archive/old.txt": {Data: []byte(`old`)},
 }
 
-// newAutoindexHandler builds a handler with listings on, as `autoindex: true` reaches.
 func newAutoindexHandler(t *testing.T, files fstest.MapFS) http.Handler {
 	t.Helper()
 	module, err := pkg.NewModule(writeTree(t, files), pkg.DefaultDocumentRoot, runner.Options{}, false, true)
@@ -30,9 +29,6 @@ func newAutoindexHandler(t *testing.T, files fstest.MapFS) http.Handler {
 	return mount(t, module)
 }
 
-// TestAutoindexIsOffUnlessTheSiteAsksForIt pins the default. Publishing every
-// file beneath the document root is a decision. A directory holding no index
-// page is a 404 until the configuration says otherwise.
 func TestAutoindexIsOffUnlessTheSiteAsksForIt(t *testing.T) {
 	t.Parallel()
 	off, err := pkg.NewHandler(autoindexFS)
@@ -53,9 +49,6 @@ func TestAutoindexIsOffUnlessTheSiteAsksForIt(t *testing.T) {
 	}
 }
 
-// TestAutoindexListsTheDirectory pins the contents of a listing: every entry linked
-// relative to the directory's request path, images shown as well as
-// named, sizes for files, a way back up, and nothing beginning with a dot.
 func TestAutoindexListsTheDirectory(t *testing.T) {
 	t.Parallel()
 	rr := fetch(newAutoindexHandler(t, autoindexFS), http.MethodGet, "/files/", nil)
@@ -76,16 +69,11 @@ func TestAutoindexListsTheDirectory(t *testing.T) {
 	if strings.Contains(body, ".hidden") {
 		t.Errorf("listing shows a dotfile:\n%s", body)
 	}
-	// The listing fetches nothing from anywhere else: one that loaded a
-	// stylesheet from a CDN would tell that CDN the page a visitor is browsing.
 	if strings.Contains(body, "://") {
 		t.Errorf("listing names an off site URL:\n%s", body)
 	}
 }
 
-// TestAutoindexEscapesNames pins both escapings a name passes through. A file
-// named with an "&" must stay addressable as a link and must not end the
-// attribute holding it.
 func TestAutoindexEscapesNames(t *testing.T) {
 	t.Parallel()
 	body := fetch(newAutoindexHandler(t, autoindexFS), http.MethodGet, "/files/", nil).Body.String()
@@ -94,8 +82,6 @@ func TestAutoindexEscapesNames(t *testing.T) {
 	}
 }
 
-// TestAutoindexAnswersHeadWithHeadersAlone pins the case where a HEAD gets the size of
-// the listing without the listing, which is the question a HEAD puts.
 func TestAutoindexAnswersHeadWithHeadersAlone(t *testing.T) {
 	t.Parallel()
 	h := newAutoindexHandler(t, autoindexFS)
@@ -110,8 +96,6 @@ func TestAutoindexAnswersHeadWithHeadersAlone(t *testing.T) {
 	}
 }
 
-// TestAutoindexDoesNotReplaceAnIndexPage pins the order: an index page answers
-// the directory holding one, while a directory holding none gets the listing.
 func TestAutoindexDoesNotReplaceAnIndexPage(t *testing.T) {
 	t.Parallel()
 	h := newAutoindexHandler(t, autoindexFS)
@@ -121,8 +105,6 @@ func TestAutoindexDoesNotReplaceAnIndexPage(t *testing.T) {
 	}
 }
 
-// TestAutoindexOfTheDocumentRoot pins that the root listing links nowhere above
-// itself. The parent of the document root is not the site's to link to.
 func TestAutoindexOfTheDocumentRoot(t *testing.T) {
 	t.Parallel()
 	h := newAutoindexHandler(t, fstest.MapFS{

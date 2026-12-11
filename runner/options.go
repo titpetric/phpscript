@@ -192,7 +192,6 @@ func (o Options) SelectedAreas() []string {
 	return o.Areas
 }
 
-// runtimeMode folds Runtime into a mode name.
 func (o Options) runtimeMode() (string, error) {
 	switch strings.ToLower(strings.TrimSpace(o.Runtime)) {
 	case "", RuntimePHPScript:
@@ -203,7 +202,6 @@ func (o Options) runtimeMode() (string, error) {
 	return "", fmt.Errorf("runner.runtime: %q is not %q or %q", o.Runtime, RuntimePHPScript, RuntimeGo)
 }
 
-// inputLimits renders the two input limits as the form decoder takes them.
 func (o Options) inputLimits() shared.Limits {
 	return shared.Limits{
 		MaxNesting: o.MaxInputNestingLevel,

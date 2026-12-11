@@ -17,7 +17,6 @@ import (
 	"github.com/titpetric/phpscript/telemetry"
 )
 
-// setVar routes a superglobal to the global binding, other names to the scope.
 func (rt *Runtime) setVar(scope *Scope, name string, val any) {
 	if rt.auto.Set(name, val) {
 		scope.Unset(name)
@@ -323,7 +322,6 @@ type evalEnv struct {
 	cenv expr.Env
 }
 
-// slots returns the pooled slot buffer sized to n, holding one evaluation's output.
 func (st *evalEnv) slots(n int) []any {
 	if cap(st.vars) < n {
 		st.vars = make([]any, n)
@@ -466,7 +464,6 @@ func (rt *Runtime) ResetSession(out io.Writer, stdin io.Reader) {
 	clear(rt.interfacesFold)
 }
 
-// resetExecution drops the output of one program, keeping declarations for the next request.
 func (rt *Runtime) resetExecution(out io.Writer, stdin io.Reader) {
 	if out == nil {
 		out = os.Stdout
@@ -570,12 +567,10 @@ func (rt *Runtime) popFrame() {
 	rt.frames = rt.frames[:len(rt.frames)-1]
 }
 
-// newScope creates a fresh Scope.
 func (rt *Runtime) newScope() *Scope {
 	return NewScope()
 }
 
-// scratchArray returns the reusable container under name, emptied and ready to refill.
 func (rt *Runtime) scratchArray(name string) *model.Array {
 	if arr, ok := rt.sgScratch[name]; ok {
 		arr.Reset()
@@ -589,7 +584,6 @@ func (rt *Runtime) scratchArray(name string) *model.Array {
 	return arr
 }
 
-// acquireScope returns a cleared pooled scope; pair it with releaseScope.
 func (rt *Runtime) acquireScope() *Scope {
 	rt.envMu.Lock()
 	defer rt.envMu.Unlock()

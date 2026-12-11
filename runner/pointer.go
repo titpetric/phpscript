@@ -24,7 +24,6 @@ func (p *Pointer) Get() (any, error) { return p.get() }
 // Set writes v to the storage the pointer addresses.
 func (p *Pointer) Set(v any) error { return p.set(v) }
 
-// evalAddrOf answers `&x`: a pointer to the variable or element x names.
 func (rt *Runtime) evalAddrOf(n *model.AddrOf, scope *Scope) (any, error) {
 	switch tgt := modelutil.UnwrapParenthesized(n.X).(type) {
 	case *model.Var:
@@ -80,7 +79,6 @@ func (rt *Runtime) evalAddrOf(n *model.AddrOf, scope *Scope) (any, error) {
 	return nil, fmt.Errorf("& takes the address of a variable, not a %T", n.X)
 }
 
-// readGoField answers a field of a binding's native Go struct.
 func readGoField(base any, name string) (any, error) {
 	rv := reflect.ValueOf(base)
 	if !rv.IsValid() || (rv.Kind() == reflect.Pointer && rv.IsNil()) {
@@ -97,7 +95,6 @@ func readGoField(base any, name string) (any, error) {
 	return field.Interface(), nil
 }
 
-// derefValue answers `*$p` for a script pointer or a binding's native one.
 func derefValue(v any) (any, error) {
 	if p, ok := v.(*Pointer); ok {
 		return p.Get()
@@ -115,7 +112,6 @@ func derefValue(v any) (any, error) {
 	return nil, fmt.Errorf("cannot dereference a %T", v)
 }
 
-// assignDeref stores the value `*$p = v` computes through the pointer.
 func (rt *Runtime) assignDeref(tgt *model.Deref, op string, value model.Expr, scope *Scope) (any, error) {
 	ptr, err := rt.Eval(tgt.X, scope)
 	if err != nil {
@@ -134,7 +130,6 @@ func (rt *Runtime) assignDeref(tgt *model.Deref, op string, value model.Expr, sc
 	return stored, err
 }
 
-// writePointer applies alongside the value the pointer addresses and stores it.
 func writePointer(v any, next func(current any) (any, error)) error {
 	if p, ok := v.(*Pointer); ok {
 		current, err := p.Get()

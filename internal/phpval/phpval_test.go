@@ -8,8 +8,6 @@ import (
 	"github.com/titpetric/phpscript/model"
 )
 
-// scriptArray builds a list-mode *model.Array of the given values, for the
-// cases that require a script array.
 func scriptArray(values ...any) *model.Array {
 	out := model.NewArraySize(len(values))
 	for _, v := range values {
@@ -18,13 +16,6 @@ func scriptArray(values ...any) *model.Array {
 	return out
 }
 
-// TestString pins each value to php's output for `(string)$v`.
-//
-// A second Go implementation makes a poor oracle: rendering a float and an
-// unknown type with fmt's %v turns the shortest round-tripping float form and
-// Go's struct dump into the expected answers. A php name is a
-// behaviour claim settled by php. The want column is php's output for the
-// same list, pasted.
 func TestString(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -66,10 +57,6 @@ func TestString(t *testing.T) {
 	}
 }
 
-// TestStringPrecisionMatchesEcho pins the reason the renderer moved here: the
-// runner rendered a float at php's precision of 14; this rendered the
-// shortest form that round-trips. One value printed two ways depending on
-// its route via echo or a binding.
 func TestStringPrecisionMatchesEcho(t *testing.T) {
 	t.Parallel()
 	tests := map[float64]string{
@@ -91,9 +78,6 @@ func TestStringPrecisionMatchesEcho(t *testing.T) {
 	}
 }
 
-// TestStringContextRefusesAnObject pins the only case a string context refuses,
-// where a key or a var_dump does not; no __toString exists here. An object
-// has no string form at all, and php's Error covers the case.
 func TestStringContextRefusesAnObject(t *testing.T) {
 	t.Parallel()
 	object := model.NewObject(&model.Class{Name: "Point"})
@@ -111,12 +95,10 @@ func TestStringContextRefusesAnObject(t *testing.T) {
 	if class := thrown.ThrowableClass(); class != "Error" {
 		t.Errorf("ThrowableClass() = %q, want %q", class, "Error")
 	}
-	// An object that declares no class still names one: stdClass.
 	bare := &phpval.ConversionError{}
 	if got, want := bare.Error(), "Object of class stdClass could not be converted to string"; got != want {
 		t.Errorf("ConversionError.Error() = %q, want %q", got, want)
 	}
-	// Everything with a string form passes through unchanged.
 	for _, v := range []any{nil, "text", int64(7), 1.5, true, []string{"a"}} {
 		got, err := phpval.StringContext(v)
 		if err != nil {
@@ -128,8 +110,6 @@ func TestStringContextRefusesAnObject(t *testing.T) {
 	}
 }
 
-// TestBytes pins the rule the value helpers ask about a []byte: it reads as
-// the string those bytes form. A binding returning one returns text.
 func TestBytes(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -154,7 +134,6 @@ func TestBytes(t *testing.T) {
 		})
 	}
 
-	// String and GoString agree with it, and echo and var_dump read those.
 	if got := phpval.String([]byte("alpha")); got != "alpha" {
 		t.Errorf("String([]byte) = %q, want %q", got, "alpha")
 	}
@@ -163,8 +142,6 @@ func TestBytes(t *testing.T) {
 	}
 }
 
-// TestInt pins Int against PHP's integer cast. Every expectation here
-// comes from `php -r 'var_dump((int)$s);'`; this package's answer plays no part.
 func TestInt(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -187,13 +164,11 @@ func TestInt(t *testing.T) {
 		{"007", 7},
 		{"12 34", 12},
 		{"- 5", 0},
-		// An exponent is part of the numeric prefix here and in a PHP cast.
 		{"1e3", 1000},
 		{"1.5e2", 150},
 		{"9223372036854775807", math.MaxInt64},
 		{"-9223372036854775807", -math.MaxInt64},
 		{"-9223372036854775808", math.MinInt64},
-		// PHP saturates at the int64 bounds, and neither wraps nor zeroes.
 		{"99999999999999999999", math.MaxInt64},
 		{"-99999999999999999999", math.MinInt64},
 	}
@@ -204,8 +179,6 @@ func TestInt(t *testing.T) {
 	}
 }
 
-// TestDigits covers the decimal %d prints. An unsigned width prints the value
-// it holds, where php's int clips at PHP_INT_MAX.
 func TestDigits(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {
@@ -229,8 +202,6 @@ func TestDigits(t *testing.T) {
 	}
 }
 
-// TestUint covers the bits %u, %b, %o and %x print: a typed value answers the
-// bits it holds, and php's int the unsigned reading of them.
 func TestUint(t *testing.T) {
 	t.Parallel()
 	for in, want := range map[any]uint64{
@@ -288,9 +259,6 @@ func TestFloat(t *testing.T) {
 	}
 }
 
-// TestFloatAgreesWithInt pins the invariant the leadingFloat/leadingInt pair
-// exists for: whatever prefix one of them reads, the other reads the same
-// number and Int and Float can never disagree about a string.
 func TestFloatAgreesWithInt(t *testing.T) {
 	t.Parallel()
 	inputs := []string{
@@ -337,8 +305,6 @@ func TestNumber(t *testing.T) {
 			if got != test.want {
 				t.Errorf("Number(%#v) = %#v, want %#v", test.in, got, test.want)
 			}
-			// The type is what this pins: int64(1) and float64(1) are not
-			// interchangeable to abs() or array_sum().
 			if _, ok := got.(int64); !ok {
 				if _, ok := got.(float64); !ok {
 					t.Errorf("Number(%#v) = %T, want int64 or float64", test.in, got)
@@ -368,8 +334,6 @@ func TestNumberMatchesIntAndFloat(t *testing.T) {
 	}
 }
 
-// TestKey pins PHP's array key rules, read off php 8's output for
-// `$a[<in>] = 1; foreach ($a as $k => $v)`.
 func TestKey(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -385,7 +349,6 @@ func TestKey(t *testing.T) {
 		{"word", "abc", "abc"},
 		{"empty string", "", ""},
 
-		// Not canonical spellings and not integer keys.
 		{"leading zero", "01", "01"},
 		{"leading zeros", "007", "007"},
 		{"zero padded zero", "00", "00"},
@@ -397,7 +360,6 @@ func TestKey(t *testing.T) {
 		{"exponent is not a decimal", "1e3", "1e3"},
 		{"past int64", "9223372036854775808", "9223372036854775808"},
 
-		// The other three scalar types have integer or string keys too.
 		{"true is 1", true, int64(1)},
 		{"false is 0", false, int64(0)},
 		{"nil is the empty string", nil, ""},
@@ -414,10 +376,6 @@ func TestKey(t *testing.T) {
 	}
 }
 
-// TestNumericKey covers the round trip Key rests on: a string becomes an
-// integer key only when the integer prints back to the same string. php 8.5
-// treats the string "08" as a key distinct from the integer 8. It reads "-9223372036854775809"
-// as a string because the number has no int form.
 func TestNumericKey(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -457,10 +415,6 @@ func TestNumericKey(t *testing.T) {
 	}
 }
 
-// TestTruthy covers `if ($v)`. The string rule surprises: php
-// 8.5 reads "0" as false, while "0.0" and "00" are true. The test is on
-// the two exact spellings, not on numeric conversion. An empty collection is
-// false; anything else lacking a length is true.
 func TestTruthy(t *testing.T) {
 	t.Parallel()
 	tests := []struct {

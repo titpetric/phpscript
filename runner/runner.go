@@ -78,8 +78,7 @@ func (rt *Runtime) Run(p *model.Program) (err error) {
 // HasErrorHandler reports whether a host installed one with OnError.
 func (rt *Runtime) HasErrorHandler() bool { return rt.errorHandler != nil }
 
-// RecordError reports err on the trace of the request this runtime serves,
-// unwinding nothing. No try/catch in the script sees it.
+// RecordError reports err on the trace of the request this runtime serves, unwinding nothing. No try/catch in the script sees it.
 func (rt *Runtime) RecordError(err error) {
 	if err == nil {
 		return
@@ -90,7 +89,6 @@ func (rt *Runtime) RecordError(err error) {
 	}
 }
 
-// recordTraceError records err on the trace without calling the error handler.
 func (rt *Runtime) recordTraceError(err error) {
 	rt.UpdateStatus(telemetry.StateError)
 	ctx := rt.ctx
@@ -131,7 +129,6 @@ func (rt *Runtime) runInterpreted(p *model.Program) error {
 	return combineErrors(runErr, rt.runDeferred(scope, 0))
 }
 
-// hoistOnce hoists a top-level program once per runtime and no-ops after.
 func (rt *Runtime) hoistOnce(p *model.Program, filename string) error {
 	if _, done := rt.hoisted[p]; done {
 		return nil
@@ -143,7 +140,6 @@ func (rt *Runtime) hoistOnce(p *model.Program, filename string) error {
 	return nil
 }
 
-// hoist checks interface contracts and registers all function and class declarations.
 func (rt *Runtime) hoist(prog *model.Program, filename string) error {
 	stmts := prog.Stmts
 	if err := modelutil.CheckInterfaceContracts(prog); err != nil {
@@ -211,7 +207,6 @@ func (rt *Runtime) hoist(prog *model.Program, filename string) error {
 	return nil
 }
 
-// exec runs a statement list, restoring the entry statement at its end.
 func (rt *Runtime) exec(stmts []model.Stmt, scope *Scope) (any, flow, error) {
 	outer := rt.currentStmt
 	// On entry as well as per statement. A loop body can be empty - `while
@@ -400,10 +395,8 @@ func (rt *Runtime) execOne(s model.Stmt, scope *Scope) (any, flow, error) {
 	}
 }
 
-// noopTrace is the span closer trace returns when there are no observers.
 func noopTrace() {}
 
-// trace measures one region and returns the closer that ends its span.
 func (rt *Runtime) trace(scope *Scope, message string, kind ...telemetry.Kind) func() {
 	if len(rt.observers) == 0 || rt.opts.TraceLevel.Off() {
 		return noopTrace
@@ -432,7 +425,6 @@ func (rt *Runtime) addSourceSpans(program *model.Program) {
 	}
 }
 
-// currentSourceLine returns the line currentStmt starts on, zero without a span.
 func (rt *Runtime) currentSourceLine() int {
 	if rt.currentStmt == nil {
 		return 0
@@ -440,13 +432,11 @@ func (rt *Runtime) currentSourceLine() int {
 	return rt.sourceSpans[rt.currentStmt].Start
 }
 
-// setScopeFile binds __FILE__ and __DIR__ into a fresh call frame.
 func (rt *Runtime) setScopeFile(scope *Scope, filename string) {
 	scope.Set("__FILE__", rt.boxed(filename))
 	scope.Set("__DIR__", rt.boxed(rt.fileDir(filename)))
 }
 
-// boxed returns s as an interface value, caching each distinct string once.
 func (rt *Runtime) boxed(s string) any {
 	if v, ok := rt.boxedStrings[s]; ok {
 		return v
@@ -459,7 +449,6 @@ func (rt *Runtime) boxed(s string) any {
 	return v
 }
 
-// fileDir returns path.Dir(filename), caching the split per file.
 func (rt *Runtime) fileDir(filename string) string {
 	if d, ok := rt.fileDirs[filename]; ok {
 		return d
@@ -478,7 +467,6 @@ type scopeFileState struct {
 	hadFile, hadDir bool
 }
 
-// pushScopeFile binds __FILE__ and __DIR__ in a live scope, returning what it shadowed.
 func (rt *Runtime) pushScopeFile(scope *Scope, filename string) scopeFileState {
 	s := scopeFileState{}
 	s.file, s.hadFile = scope.Get("__FILE__")

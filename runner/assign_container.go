@@ -9,7 +9,6 @@ import (
 // goes into, created where php creates one, and the store itself. The writes
 // that reach a native Go value go through assign_go.go.
 
-// container evaluates an assignable base, auto-vivifying the arrays PHP would create.
 func (rt *Runtime) container(base model.Expr, scope *Scope) (any, error) {
 	switch node := modelutil.UnwrapParenthesized(base).(type) {
 	case *model.Index:
@@ -71,7 +70,6 @@ func (rt *Runtime) propContainer(node *model.PropAccess, scope *Scope) (any, err
 	return created, nil
 }
 
-// storeIndex writes val at key of base, as `$base[$key] = $val` does.
 func storeIndex(base, key, val any) error {
 	switch b := base.(type) {
 	case *model.Array:
@@ -84,7 +82,6 @@ func storeIndex(base, key, val any) error {
 	return assignGoIndex(base, key, func(any) (any, error) { return val, nil })
 }
 
-// storeProp writes val to the property name of base, as `$base->name = $val`.
 func storeProp(base any, name string, val any) error {
 	if obj, ok := base.(*model.Object); ok {
 		obj.SetProp(name, val)

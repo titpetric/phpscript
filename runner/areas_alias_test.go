@@ -7,7 +7,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// callArea runs src and answers its output, or the error a refused name raised.
 func callArea(t *testing.T, src string) (string, error) {
 	t.Helper()
 	var out strings.Builder
@@ -21,9 +20,6 @@ func callArea(t *testing.T, src string) (string, error) {
 	return out.String(), err
 }
 
-// TestAreaFunc covers the resolution of a name written with its area: the area
-// must define the function, the match ignores case; a name outside `Runtime\PS`,
-// `Runtime\PX` never reaches the source.
 func TestAreaFunc(t *testing.T) {
 	rt.SetAreaMembers(func() map[string][]string {
 		return map[string][]string{`Runtime\PS\Test\Strings`: {"probe_len"}}
@@ -59,8 +55,6 @@ func TestAreaFunc(t *testing.T) {
 	}
 }
 
-// TestAreaName covers the spelling a class answers to in its area, including
-// the folded near-match that keeps DateTime out of Runtime\PX\Datetime.
 func TestAreaName(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -84,9 +78,6 @@ func TestAreaName(t *testing.T) {
 	}
 }
 
-// TestSetAreaClasses covers the class a qualified name resolves to: the area
-// must install the class, the match ignores case; a name outside `Runtime\PS`,
-// `Runtime\PX` never reaches the source.
 func TestSetAreaClasses(t *testing.T) {
 	rt.SetAreaClasses(func() map[string][]string {
 		return map[string][]string{`Runtime\PS\Test\Store`: {"Store", `Store\Entry`}}

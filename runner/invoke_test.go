@@ -10,9 +10,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestInvoke covers the host-call boundary a binding reaches through: argument
-// coercion, context injection, a multi-value result, the PHP name on a call
-// error, and a recovered panic.
 func TestInvoke(t *testing.T) {
 	t.Parallel()
 

@@ -75,7 +75,6 @@ type phpRun struct {
 	ExitCode int
 }
 
-// executePHP runs the fixture source on the php binary in its include root.
 func executePHP(ctx context.Context, f *Fixture) (phpRun, error) {
 	binary, err := exec.LookPath("php")
 	if err != nil {
@@ -150,7 +149,6 @@ func executePHP(ctx context.Context, f *Fixture) (phpRun, error) {
 	return out, nil
 }
 
-// phpPrepend writes the prelude as an auto_prepend_file including each app-root file.
 func phpPrepend(f *Fixture) ([]string, func(), error) {
 	if f.appRoot == "" || len(f.includes) == 0 {
 		return nil, func() {}, nil
@@ -188,7 +186,6 @@ func phpPrepend(f *Fixture) ([]string, func(), error) {
 	return []string{"-d", "auto_prepend_file=" + name}, cleanup, nil
 }
 
-// phpQuote renders s as a single-quoted PHP string literal.
 func phpQuote(s string) string {
 	return "'" + shellQuoteReplacer.Replace(s) + "'"
 }
@@ -196,7 +193,6 @@ func phpQuote(s string) string {
 // shellQuoteReplacer holds one Replacer, for the reason exportReplacer does.
 var shellQuoteReplacer = strings.NewReplacer(`\`, `\\`, `'`, `\'`)
 
-// writePHPScript writes the fixture source to a hidden file named from its path.
 func writePHPScript(dir string, f *Fixture) (string, func(), error) {
 	// A _test.php body is already a file php can run, at the path the other
 	// runtimes read it from. Copying it would move __FILE__ and __DIR__ to a
@@ -226,7 +222,6 @@ func writePHPScript(dir string, f *Fixture) (string, func(), error) {
 	return filepath.Base(name), cleanup, nil
 }
 
-// phpEnv extends the process environment with the fixture request environment.
 func phpEnv(f *Fixture) []string {
 	if len(f.Request.Env) == 0 {
 		return nil
@@ -238,7 +233,6 @@ func phpEnv(f *Fixture) []string {
 	return env
 }
 
-// phpFatal reports an engine failure on stderr, which an exit status alone cannot.
 func phpFatal(stderr string) error {
 	for _, line := range strings.Split(stderr, "\n") {
 		if strings.Contains(line, "Fatal error") || strings.Contains(line, "Parse error") {
@@ -248,7 +242,6 @@ func phpFatal(stderr string) error {
 	return nil
 }
 
-// diagnostics summarizes the php process outcome for a failure report.
 func (r phpRun) diagnostics() string {
 	parts := make([]string, 0, 2)
 	if r.ExitCode != 0 {

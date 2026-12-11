@@ -31,9 +31,7 @@ func (m *Module) Snapshot() Snapshot {
 	return m.tracer.Snapshot()
 }
 
-// TrackLifecycle records work that stays off the network, such as a @startup
-// file, as a separate trace. No request exists to record onto. This is the
-// only place the observer starts a trace. It writes no span to that trace.
+// TrackLifecycle records work that stays off the network, such as a @startup file, as a separate trace. No request exists to record onto. This is the only place the observer starts a trace. It writes no span to that trace.
 func (m *Module) TrackLifecycle(ctx context.Context, name, filename string, run func(context.Context) error) error {
 	return m.tracer.Observe(ctx, name, func(ctx context.Context) error {
 		trace := TraceFromContext(ctx)
@@ -58,8 +56,7 @@ func (m *Module) Trace(ctx context.Context, message string, kind ...Kind) *Span 
 	return StartSpan(ctx, message, kind...)
 }
 
-// UpdateFilename records the PHP entrypoint of the running request. Included
-// files do not replace that: the entrypoint is the file the request resolved to.
+// UpdateFilename records the PHP entrypoint of the running request. Included files do not replace that: the entrypoint is the file the request resolved to.
 func (m *Module) UpdateFilename(ctx context.Context, filename string) {
 	if filename == "" {
 		return

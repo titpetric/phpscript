@@ -15,7 +15,6 @@ import (
 	"github.com/titpetric/phpscript/stdlib"
 )
 
-// mustRuntime returns a runtime, failing the test on a class map New refuses.
 func mustRuntime(t testing.TB, w io.Writer, opts runner.Options) *runner.Runtime {
 	t.Helper()
 	rt, err := runner.New(w, opts)
@@ -25,7 +24,6 @@ func mustRuntime(t testing.TB, w io.Writer, opts runner.Options) *runner.Runtime
 	return rt
 }
 
-// mustFlatRuntime returns a flat bytecode runtime, failing the test on a class map New refuses.
 func mustFlatRuntime(t testing.TB, w io.Writer, opts runner.Options) *runner.Runtime {
 	t.Helper()
 	rt, err := runner.NewFlatStack(w, opts)
@@ -35,9 +33,6 @@ func mustFlatRuntime(t testing.TB, w io.Writer, opts runner.Options) *runner.Run
 	return rt
 }
 
-// lookupTree is the source root the resolution tests look symbols up in. Two
-// namespaces declare a function of the same short name. The trailing-segment
-// match must disambiguate this case, never guess at it.
 var lookupTree = fstest.MapFS{
 	"handlers/users.php": {Data: []byte(`<?php
 namespace App\Users;
@@ -64,8 +59,6 @@ function double($n) {
 `)},
 }
 
-// lookupRuntime builds a runtime over files with the standard library
-// installed, the shape a host embedding phpscript has.
 func lookupRuntime(t testing.TB, out io.Writer, files fstest.MapFS) *runner.Runtime {
 	t.Helper()
 	if out == nil {
@@ -76,8 +69,6 @@ func lookupRuntime(t testing.TB, out io.Writer, files fstest.MapFS) *runner.Runt
 	return rt
 }
 
-// TestLookupRunsPrelude covers a lookup on a runtime whose include declares the
-// function: the include runs on the first lookup and the name resolves.
 func TestLookupRunsPrelude(t *testing.T) {
 	files := fstest.MapFS{"bootstrap.php": {Data: []byte(`<?php
 function booted() { return "booted"; }
@@ -92,9 +83,6 @@ function booted() { return "booted"; }
 	}
 }
 
-// TestLookupResolvesQualifiedName pins the resolution order. A name spelled in
-// full wins. A bare one matches on its trailing segment. A partial namespace
-// picks between two candidates that share the segment.
 func TestLookupResolvesQualifiedName(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -124,9 +112,6 @@ func TestLookupResolvesQualifiedName(t *testing.T) {
 	}
 }
 
-// TestLookupReportsAmbiguity holds the second half of the issue's contract: a
-// name that reaches more than one declaration is an error naming the
-// declarations. The caller needs no pick.
 func TestLookupReportsAmbiguity(t *testing.T) {
 	t.Parallel()
 	rt := lookupRuntime(t, nil, lookupTree)
@@ -142,8 +127,6 @@ func TestLookupReportsAmbiguity(t *testing.T) {
 	}
 }
 
-// TestLookupReportsMissingSymbol keeps "no such function" distinguishable from
-// "say which one", since the candidate list separates the two.
 func TestLookupReportsMissingSymbol(t *testing.T) {
 	t.Parallel()
 	rt := lookupRuntime(t, nil, lookupTree)
@@ -158,8 +141,6 @@ func TestLookupReportsMissingSymbol(t *testing.T) {
 	}
 }
 
-// TestLookupRejectsSignature checks the shape at the bind; the call sees only
-// a valid binding. A host wiring a handler wrong hears about it at startup.
 func TestLookupRejectsSignature(t *testing.T) {
 	t.Parallel()
 	t.Run("not a function", func(t *testing.T) {
@@ -184,9 +165,6 @@ func TestLookupRejectsSignature(t *testing.T) {
 	})
 }
 
-// TestLookupConvertsValues pins both edges of the bridge: the form a Go
-// argument takes in the scope, and the form a PHP return takes in the result
-// slot.
 func TestLookupConvertsValues(t *testing.T) {
 	t.Parallel()
 	files := fstest.MapFS{"convert.php": {Data: []byte(`<?php
@@ -294,10 +272,6 @@ function spread() { return implode("+", func_get_args()); }
 	})
 }
 
-// TestLookupPassesRequest is the issue's worked example: the *http.Request the
-// Go caller serves is the script's HTTP\Request and the method, the
-// headers, the query and the body all read off the value alone; superglobals
-// nothing seeded never enter.
 func TestLookupPassesRequest(t *testing.T) {
 	t.Parallel()
 	files := fstest.MapFS{"handler.php": {Data: []byte(`<?php
@@ -333,9 +307,6 @@ function main(\HTTP\Request $r) {
 	}
 }
 
-// TestLookupBindsAnHTTPHandler is the shape the issue is after: a PHP function
-// mounted on a Go mux as an http.HandlerFunc, with both halves of the exchange
-// passed in as the net/http values they are.
 func TestLookupBindsAnHTTPHandler(t *testing.T) {
 	t.Parallel()
 	files := fstest.MapFS{"handler.php": {Data: []byte(`<?php
@@ -367,7 +338,6 @@ function index(\HTTP\ResponseWriter $w, \HTTP\Request $r) {
 	}
 }
 
-// TestLookupCarriesOnlyItsArguments holds the contract: no request decoded, superglobals undefined.
 func TestLookupCarriesOnlyItsArguments(t *testing.T) {
 	t.Parallel()
 	files := fstest.MapFS{"scope.php": {Data: []byte(`<?php
@@ -393,9 +363,6 @@ function inspect($given) {
 	}
 }
 
-// TestLookupEchoesToTheRuntimeWriter keeps output where the runtime's output
-// goes. A lookup changes the route to a function; the print destination stays
-// put.
 func TestLookupEchoesToTheRuntimeWriter(t *testing.T) {
 	t.Parallel()
 	files := fstest.MapFS{"out.php": {Data: []byte(`<?php
@@ -415,8 +382,6 @@ function greet($name) { echo "hello ", $name; }
 	}
 }
 
-// TestLookupReportsCallErrors routes a throw to the signature's error slot, and
-// to the runtime's error sink when the signature has no slot to put it in.
 func TestLookupReportsCallErrors(t *testing.T) {
 	t.Parallel()
 	files := fstest.MapFS{"fail.php": {Data: []byte(`<?php
@@ -456,8 +421,6 @@ function boom() {
 	})
 }
 
-// TestLookupResolvesWithoutPrecompiling covers the runtime a host built and did
-// no more than that: the first lookup that needs the tree walks it.
 func TestLookupResolvesWithoutPrecompiling(t *testing.T) {
 	t.Parallel()
 	rt := lookupRuntime(t, nil, lookupTree)
@@ -470,9 +433,6 @@ func TestLookupResolvesWithoutPrecompiling(t *testing.T) {
 	}
 }
 
-// TestLookupFindsADeclarationAlreadyRun covers the other entry: a host that ran
-// its entrypoint has the declaration on the runtime already. The lookup
-// resolves against the function table without going near the tree.
 func TestLookupFindsADeclarationAlreadyRun(t *testing.T) {
 	t.Parallel()
 	rt := mustRuntime(t, io.Discard, runner.Options{})
@@ -495,17 +455,12 @@ func TestLookupFindsADeclarationAlreadyRun(t *testing.T) {
 	}
 }
 
-// TestLookupConcurrent is the concurrency contract in executable form: one
-// runtime per goroutine sharing one cache pair, as the server does per
-// request. This is the test -race needs.
 func TestLookupConcurrent(t *testing.T) {
 	t.Parallel()
 	const workers, calls = 16, 50
 
 	includes := runner.NewIncludeCache()
 	exprs := runner.NewExprCache()
-	// Precompiled once for the process, the way a host warms its tree before it
-	// serves anything.
 	runner.Precompiler{Root: lookupTree, Includes: includes}.Run()
 
 	var failures atomic.Int64
@@ -550,11 +505,6 @@ func TestLookupConcurrent(t *testing.T) {
 	}
 }
 
-// TestLookupLeavesTheTreeLoadable is the flow the use-case page describes: bind
-// a handler out of a tree, then let the application that owns the tree load it.
-// Lookup hoists the declaring file, and without recording that the file counts
-// as loaded, the application's own require_once declared everything a second
-// time and the tree became unloadable.
 func TestLookupLeavesTheTreeLoadable(t *testing.T) {
 	t.Parallel()
 	files := fstest.MapFS{
@@ -600,10 +550,6 @@ echo $g->say("bob");
 	}
 }
 
-// TestLookupError_Error covers the two renderings of a single error. A name
-// that matched too much lists the matches, because the host's next move is to
-// spell one of them. Another reason has nothing to list; Error drops the
-// clause, never printing it empty.
 func TestLookupError_Error(t *testing.T) {
 	t.Parallel()
 	ambiguous := &runner.LookupError{
@@ -621,8 +567,6 @@ func TestLookupError_Error(t *testing.T) {
 		t.Errorf("Error() = %q, want %q", got, want)
 	}
 
-	// The text a host actually sees comes through Lookup and this checks the
-	// rendering against one the resolver raised and not only a built value.
 	rt := lookupRuntime(t, nil, lookupTree)
 	if _, err := runner.Lookup[func(int) string](rt, "handle"); err == nil {
 		t.Fatal("Lookup(handle) resolved, want an ambiguity")

@@ -12,10 +12,7 @@ type PathGroup struct {
 	Indexes []int
 }
 
-// GroupByDir buckets paths by the folder holding them, preserving the order
-// the input established, between folders and inside one. Bucketing is explicit,
-// never read off the sort: sorted paths do not keep a folder contiguous.
-// Paths a/b.php, a/m/x.php, a/z.php interleave.
+// GroupByDir buckets paths by the folder holding them, preserving the order the input established, between folders and inside one. Bucketing is explicit, never read off the sort: sorted paths do not keep a folder contiguous.
 func GroupByDir(paths []string) []PathGroup {
 	index := map[string]int{}
 	var groups []PathGroup

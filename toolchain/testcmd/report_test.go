@@ -9,8 +9,6 @@ import (
 	pkg "github.com/titpetric/phpscript/toolchain/testcmd"
 )
 
-// TestRunWritesReportHeader covers the opening a -o run writes before the
-// first fixture: the title and the command that produced the report.
 func TestRunWritesReportHeader(t *testing.T) {
 	dir := writeTree(t, map[string]string{"arrays/a.phpt": passingFixture})
 	report := filepath.Join(dir, "report.md")

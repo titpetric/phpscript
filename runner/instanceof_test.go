@@ -7,12 +7,6 @@ import (
 	rt "github.com/titpetric/phpscript/runner"
 )
 
-// TestInstanceOf covers `$value instanceof Class` as class-name equality,
-// compared without case as class names are everywhere else, and the class name
-// a value reports. A class declaring `extends RuntimeException` is an instance
-// of itself; it counts as an instance of that class alone as well, since no
-// inheritance follows. An interface name matches against the list the
-// declaration recorded. See docs/design.md.
 func TestInstanceOf(t *testing.T) {
 	t.Parallel()
 	r := mustNew(t, nil, rt.Options{})

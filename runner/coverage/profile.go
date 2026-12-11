@@ -34,9 +34,7 @@ type ProfileBlock struct {
 	Count     int
 }
 
-// Columns resolves each block's columns against the source text of the file it
-// came from. source returns the lines of a file, or nil when the host cannot
-// read it, in which case the block keeps column 1 at both ends.
+// Columns resolves each block's columns against the source text of the file it came from. source returns the lines of a file, or nil when the host cannot read it, in which case the block keeps column 1 at both ends.
 func Columns(blocks []Block, source func(file string) []string) []ProfileBlock {
 	cache := map[string][]string{}
 	lines := func(file string) []string {
@@ -87,9 +85,7 @@ func SortProfile(blocks []ProfileBlock) {
 	})
 }
 
-// WriteProfile writes blocks in the format go test -coverprofile writes, with
-// the header naming the mode that recorded them. A block's Count is the number
-// of executions under ModeCount and 0 or 1 under ModeAtomic.
+// WriteProfile writes blocks in the format go test -coverprofile writes, with the header naming the mode that recorded them. A block's Count is the number of executions under ModeCount and 0 or 1 under ModeAtomic.
 func WriteProfile(w io.Writer, blocks []ProfileBlock, mode Mode) error {
 	if mode != ModeCount && mode != ModeAtomic {
 		mode = DefaultMode
@@ -107,8 +103,7 @@ func WriteProfile(w io.Writer, blocks []ProfileBlock, mode Mode) error {
 	return nil
 }
 
-// Percent is the statement-weighted percentage go test reports: statements in
-// blocks that ran, over all registered statements.
+// Percent is the statement-weighted percentage go test reports: statements in blocks that ran, over all registered statements.
 func Percent(blocks []ProfileBlock) float64 {
 	var covered, total int
 	for _, b := range blocks {

@@ -12,7 +12,7 @@ import (
 
 	"github.com/titpetric/phpscript/annotations"
 	"github.com/titpetric/phpscript/runner"
-	stdruntime "github.com/titpetric/phpscript/stdlib/ps/runtime"
+	stdruntime "github.com/titpetric/phpscript/stdlib/ps"
 	"github.com/titpetric/phpscript/telemetry"
 )
 
@@ -60,8 +60,6 @@ fclose($file);
 	}
 }
 
-// Start reports what failed and names the file it failed in. Whether that is
-// fatal is the caller's decision, not this module's.
 func TestStartupReturnsAnnotatedScriptError(t *testing.T) {
 	t.Parallel()
 	root := fstest.MapFS{
@@ -75,9 +73,6 @@ func TestStartupReturnsAnnotatedScriptError(t *testing.T) {
 	}
 }
 
-// The scanner walks in path order. A failure in the first file must not stop the
-// second: jobs of one tree are independent. The returned error joins every
-// failure the run met.
 func TestStartupRunsEveryJobAndJoinsFailures(t *testing.T) {
 	t.Parallel()
 	root := fstest.MapFS{
@@ -114,8 +109,6 @@ func TestStartupRecordsSuccessAndFailure(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			traceOptions := telemetry.NewOptions("phpscript")
-			// oida records for a caller that asks; a test reading its traces
-			// back has to ask.
 			traceOptions.Enabled = true
 			tracer, err := telemetry.New(traceOptions)
 			if err != nil {
@@ -128,8 +121,6 @@ func TestStartupRecordsSuccessAndFailure(t *testing.T) {
 				annotations.WithObservers(recorder),
 			)
 
-			// The job lands on its own trace either way, and a failure also
-			// comes back as an error.
 			if gotError := startup.Start(context.Background()) != nil; gotError != test.wantFailure {
 				t.Fatalf("returned error = %t, wantFailure = %t", gotError, test.wantFailure)
 			}
@@ -138,8 +129,6 @@ func TestStartupRecordsSuccessAndFailure(t *testing.T) {
 				t.Fatalf("unexpected telemetry snapshot: %+v", snapshot)
 			}
 
-			// A startup file is not a request: it records as a background
-			// trace named after the annotation that selected it.
 			trace := snapshot.Log[0]
 			if trace.Name != "@startup startup.php" || trace.HTTP != nil || telemetry.TraceHost(trace) != telemetry.BackgroundHost {
 				t.Fatalf("unexpected startup trace: %+v", trace)
@@ -182,13 +171,6 @@ func TestStartupRejectsMissingRootFilesystem(t *testing.T) {
 	}
 }
 
-// TestStartupBindsRoutes pins the wiring in both orders a host runs. The @startup
-// job in testdata/bind routes the service through
-// Runtime\Router::Bind, before the first request either way.
-//
-// The platform starts before it mounts, every module starting a step ahead of
-// any mounting. The job binds before the router exists. A virtual host mounts
-// before it starts, holding a private router.
 func TestStartupBindsRoutes(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {

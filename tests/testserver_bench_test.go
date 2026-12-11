@@ -14,48 +14,20 @@ import (
 	"github.com/titpetric/phpscript/parser"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
-	phphttp "github.com/titpetric/phpscript/stdlib/ps/http"
+	phphttp "github.com/titpetric/phpscript/stdlib/ps"
 )
 
-// This file prices one request on Path B, which is HTTP\Mux on runner.Pool: the
-// pool parses the program once, resolves each handler once at $mux->handle(),
-// forks the workers once and streams the response. `phpscript server` is
-// Path A and builds a runtime per request; a number from one never belongs in a
-// table with a number from the other. scripts/bench-http.sh is the latency
-// half of the same harness.
-//
-// The benchmark runs the real testdata/phpscript-http-bridge/server.php. It
-// takes the file's class declaration and leaves its two trailing statements.
-// A benchmark cannot wait that long. run() calls listen(), then parks in wait()
-// until the script's time limit ends the run. The driver below repeats what
-// run() does up to binding a socket.
-//
-// The socket is outside the measurement: the writer discards, never passing
-// through net/http's connection buffers. That cost is the same on the Go twin
-// and belongs to the sweep.
-
-// benchServerDriver holds the two statements run() reaches before the socket:
-// the limit the real script sets before it listens, then the router passed to
-// Go in place of HTTP\Server. The limit is the script's. The forks do not
-// inherit that limit, here or there. The request's own context arms a worker's
-// per-statement deadline check, and benchServerRequest below builds one.
 const benchServerDriver = `<?php
 set_time_limit(3600);
 bench_mux((new Server)->mount());
 `
 
-// benchServerRoutes are the routes that price the request path. /slow is
-// twenty usleep calls and prices the deadline machinery instead; /info is
-// phpinfo().
 var benchServerRoutes = []struct {
 	name   string
 	method string
 	target string
 	body   string
-	// want is a distinctive substring of the response, checked once before the
-	// timed loop. The check notices when the bridge's server.php changes.
-	// The benchmark never quietly measures a 404.
-	want string
+	want   string
 }{
 	{name: "hello", method: http.MethodGet, target: "/hello?name=sprint", want: "hello sprint"},
 	{name: "users", method: http.MethodGet, target: "/users/42", want: `"id":"42"`},
@@ -63,8 +35,6 @@ var benchServerRoutes = []struct {
 	{name: "index", method: http.MethodGet, target: "/", want: "GET  /hello        a greeting"},
 }
 
-// BenchmarkTestServerRoute answers one request per iteration through the router
-// testdata/phpscript-http-bridge/server.php builds, on the pool HTTP\Server::listen would install.
 func BenchmarkTestServerRoute(b *testing.B) {
 	handler := newTestServerHandler(b, 1, 64)
 
@@ -94,8 +64,6 @@ func BenchmarkTestServerRoute(b *testing.B) {
 	}
 }
 
-// newTestServerHandler declares testdata/phpscript-http-bridge/server.php's class, mounts its
-// router the way run() does. It installs the worker pool listen() would.
 func newTestServerHandler(b *testing.B, workers, queue int) http.Handler {
 	b.Helper()
 
@@ -112,9 +80,6 @@ func newTestServerHandler(b *testing.B, workers, queue int) http.Handler {
 		b.Fatal(err)
 	}
 
-	// The declarations, and nothing the file runs at top level. A statement that
-	// is not a class declaration is `$server = new Server;` or `$server->run();`.
-	// The second of those never returns.
 	mounted := &model.Program{Namespace: program.Namespace}
 	for _, stmt := range program.Stmts {
 		if _, ok := stmt.(*model.ClassDecl); ok {
@@ -146,10 +111,6 @@ func newTestServerHandler(b *testing.B, workers, queue int) http.Handler {
 		b.Fatal("mount() handed back no router")
 	}
 
-	// The pool listen() installs, sized here and not from GOMAXPROCS: the
-	// pinned benchmark job runs under taskset. A default pool would be one
-	// worker there, four elsewhere. A worker count does not change the
-	// allocations of one request. Holding it still makes two runs comparable.
 	mux, ok := routed.(*phphttp.Mux)
 	if !ok {
 		b.Fatalf("mount() answered %T, not an HTTP\\Mux", routed)
@@ -158,19 +119,6 @@ func newTestServerHandler(b *testing.B, workers, queue int) http.Handler {
 	return mux
 }
 
-// benchServerRequest builds one request plus the function that puts it back the
-// way it arrived. The loop reuses the request and allocates none per iteration.
-//
-// The context is cancellable, where httptest's is a background context. A
-// served request's context can end, which arms the runtime's per-statement
-// deadline check. The mux reads that deadline before passing the request to a
-// worker. A context without a Done channel would price an interpreter that
-// checks nothing.
-//
-// A body must be rewound, and the parsed form dropped: form_value() parses on
-// first call. net/http caches the result on the request. A reused request would
-// answer the second iteration out of the first one's cache. The figure
-// would price the cache.
 func benchServerRequest(b *testing.B, method, target, body string) (*http.Request, func()) {
 	b.Helper()
 
@@ -190,17 +138,12 @@ func benchServerRequest(b *testing.B, method, target, body string) (*http.Reques
 	}
 }
 
-// benchServerBody is a request body that rewinds, built once outside the
-// timed loop.
 type benchServerBody struct {
 	*strings.Reader
 }
 
 func (b *benchServerBody) Close() error { return nil }
 
-// benchServerWriter discards the response and records the write. A
-// httptest.ResponseRecorder would grow a buffer per iteration, putting its
-// allocations in the number.
 type benchServerWriter struct {
 	header  http.Header
 	written int
@@ -215,10 +158,6 @@ func (w *benchServerWriter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// WriteString records the write the way Write records it, without a clone. The
-// writer replaces net/http's response writer, which implements io.StringWriter.
-// A stand-in without the method sends every echo down io.WriteString's []byte
-// fallback and prices a clone the served path does not pay.
 func (w *benchServerWriter) WriteString(s string) (int, error) {
 	w.written += len(s)
 	return len(s), nil

@@ -23,7 +23,6 @@ const (
 // profileBlock holds a written profile line.
 type profileBlock = coverage.ProfileBlock
 
-// writeCoverage renders one profile per fixture under --split, else the merged profile.
 func writeCoverage(opts Options, fixtures []*tests.Fixture) error {
 	mode := opts.coverageMode()
 	if opts.Split {
@@ -59,7 +58,6 @@ func writeCoverage(opts Options, fixtures []*tests.Fixture) error {
 	return nil
 }
 
-// mergeCoverBlocks folds every fixture's blocks into one profile, adding shared counts.
 func mergeCoverBlocks(fixtures []*tests.Fixture) []profileBlock {
 	merged := map[profileKey]*profileBlock{}
 	for _, fx := range fixtures {
@@ -98,7 +96,6 @@ type profileKey struct {
 	endLine   int
 }
 
-// coverFilePath resolves a collected filename to the fixture path, else the bare path.
 func coverFilePath(fx *tests.Fixture, file string) string {
 	joined := filepath.ToSlash(filepath.Join(fx.RootDir(), file))
 	if _, err := os.Stat(filepath.FromSlash(joined)); err == nil {
@@ -110,7 +107,6 @@ func coverFilePath(fx *tests.Fixture, file string) string {
 	return joined
 }
 
-// fixtureCoverBlocks renders one fixture's coverage with include paths as the union served them.
 func fixtureCoverBlocks(fx *tests.Fixture) []profileBlock {
 	sources := map[string][]string{}
 	lines := func(file string) []string {
@@ -162,7 +158,6 @@ func fixtureCoverBlocks(fx *tests.Fixture) []profileBlock {
 	return out
 }
 
-// writeCoverProfile writes blocks in the format go test -coverprofile writes.
 func writeCoverProfile(path string, blocks []profileBlock, mode coverage.Mode) error {
 	f, err := os.Create(path)
 	if err != nil {
@@ -172,14 +167,12 @@ func writeCoverProfile(path string, blocks []profileBlock, mode coverage.Mode) e
 	return coverage.WriteProfile(f, blocks, mode)
 }
 
-// coverFixtures installs one collector per fixture, keeping parallel fixtures off shared state.
 func coverFixtures(mode coverage.Mode, fixtures []*tests.Fixture) {
 	for _, fx := range fixtures {
 		fx.SetCoverage(coverage.NewMode(mode))
 	}
 }
 
-// coverFuncs merges every fixture's declaration spans, resolved to the profile's paths, entrypoints excluded.
 func coverFuncs(fixtures []*tests.Fixture) []coverage.FuncSpan {
 	type key struct {
 		file, name string
@@ -218,7 +211,6 @@ func coverFuncs(fixtures []*tests.Fixture) []coverage.FuncSpan {
 	return funcs
 }
 
-// coverFiles merges every fixture's registered files into the report's file universe, entrypoints excluded.
 func coverFiles(fixtures []*tests.Fixture) []string {
 	seen := map[string]bool{}
 	for _, fx := range fixtures {
@@ -244,7 +236,6 @@ func coverFiles(fixtures []*tests.Fixture) []string {
 	return files
 }
 
-// reportBlocks drops .phpt entrypoint blocks, whose top-level code runs by definition.
 func reportBlocks(blocks []profileBlock) []profileBlock {
 	out := make([]profileBlock, 0, len(blocks))
 	for _, b := range blocks {

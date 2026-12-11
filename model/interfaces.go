@@ -30,8 +30,7 @@ type InterfaceContractError struct {
 	Violations []InterfaceViolation
 }
 
-// Error lists every violation, one on each line. A class missing three methods
-// produces one error, not three.
+// Error lists every violation, one on each line. A class missing three methods produces one error, not three.
 func (e *InterfaceContractError) Error() string {
 	parts := make([]string, 0, len(e.Violations))
 	for _, v := range e.Violations {
