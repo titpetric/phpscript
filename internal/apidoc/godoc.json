@@ -311,7 +311,7 @@
     },
     "SharedMemory": {
       "comment": [
-        "SharedMemory returns the store the host bound into the runtime"
+        "SharedMemory returns the store the host bound into the runtime."
       ]
     },
     "Time": {
@@ -376,8 +376,7 @@
         },
         "ThrowableClass": {
           "comment": [
-            "throwable_class returns the PHP class the exception declares,",
-            "implementing runner.Throwable."
+            "throwable_class returns the PHP class the exception declares, implementing runner.Throwable."
           ]
         }
       }
@@ -394,7 +393,7 @@
         },
         "Parallel": {
           "comment": [
-            "parallel sends every request in $requests at once and returns the responses"
+            "parallel sends every request in $requests at once and returns the responses."
           ],
           "params": [
             "requests"
@@ -411,7 +410,7 @@
         },
         "Send": {
           "comment": [
-            "send sends $request and returns the response. A transport failure or a"
+            "send sends $request and returns the response."
           ],
           "params": [
             "request"
@@ -442,7 +441,7 @@
       "methods": {
         "Begin": {
           "comment": [
-            "begin starts a transaction and opens the span measuring the transaction. The span stays"
+            "begin starts a transaction and opens the span measuring the transaction."
           ]
         },
         "Close": {
@@ -536,7 +535,7 @@
       "methods": {
         "Load": {
           "comment": [
-            "load names the migrations to run, as a glob against the runtime source"
+            "load names the migrations to run."
           ],
           "params": [
             "pattern"
@@ -544,7 +543,7 @@
         },
         "Run": {
           "comment": [
-            "run applies the loaded migrations. It opens a single span, never one for each"
+            "run applies the loaded migrations and opens one span."
           ]
         }
       }
@@ -588,7 +587,7 @@
       "methods": {
         "Send": {
           "comment": [
-            "send sends an email via the server this client names:"
+            "send sends an email via the server this client names."
           ],
           "params": [
             "recipient",
@@ -610,7 +609,7 @@
       "methods": {
         "DeleteByUser": {
           "comment": [
-            "delete_by_user signs one user out of every client, answering how many sessions"
+            "delete_by_user signs one user out of every client."
           ],
           "params": [
             "user_id"
@@ -618,7 +617,7 @@
         },
         "Destroy": {
           "comment": [
-            "destroy ends the current session: it drops the data behind the cookie and"
+            "destroy ends the current session."
           ]
         },
         "Get": {
@@ -628,7 +627,7 @@
         },
         "Login": {
           "comment": [
-            "login authenticates $key and $secret against the user database and starts a"
+            "login authenticates $key and $secret against the user database."
           ],
           "params": [
             "key",
@@ -661,7 +660,7 @@
         },
         "Valid": {
           "comment": [
-            "valid reports whether the request has a well-formed cookie whose session is"
+            "valid reports whether the request has a well-formed cookie."
           ]
         }
       }
@@ -670,7 +669,7 @@
       "methods": {
         "Group": {
           "comment": [
-            "group calls $fn with a mux that shares this one's routes and starts with its"
+            "group calls $fn with a mux that shares this one's routes."
           ],
           "params": [
             "fn"
@@ -678,7 +677,7 @@
         },
         "Handle": {
           "comment": [
-            "handle registers $handler for $pattern, which is ServeMux.HandleFunc's"
+            "handle registers $handler for $pattern."
           ],
           "params": [
             "pattern",
@@ -725,7 +724,7 @@
         },
         "Exists": {
           "comment": [
-            "exists reports whether a user database exists: the password file is present,"
+            "exists reports whether a user database exists."
           ]
         },
         "Users": {
@@ -822,7 +821,7 @@
         },
         "Usage": {
           "comment": [
-            "usage reports the entry count, the counter count, and the bytes of the keys"
+            "usage reports the entry count, the counter count, and the bytes of the keys."
           ]
         }
       }

@@ -300,7 +300,6 @@ function array_values(mixed $array): array
 ```
 
 ```php
-// compact builds a map from the calling scope, omitting missing names.
 function compact(string ...$names): array
 ```
 
@@ -1165,7 +1164,6 @@ function extension_loaded(string $extension): bool
 ```
 
 ```php
-// filter_var implements the supported filter_var validators, passing an unknown filter through.
 function filter_var(mixed $value, mixed ...$args): mixed
 ```
 
@@ -1239,7 +1237,6 @@ function strrpos(string $haystack, string $needle, int ...$offset): mixed
 ```
 
 ```php
-// strtr replaces bytes given from and to, or substrings, longest match first.
 function strtr(string $subject, mixed ...$args): string
 ```
 
@@ -1470,7 +1467,6 @@ function str_repeat(string $str, int $times): string
 ```
 
 ```php
-// str_replace backs str_replace with a string or collection search and replacement.
 function str_replace(mixed $search, mixed $replace, mixed $subject): string
 ```
 
@@ -1649,10 +1645,7 @@ function strncmp(string $string1, string $string2, int $length): int
 #### Runtime\PS\Core\Tokenizer
 
 ```php
-/**
- * token_get_all tokenizes src the way PHP's token_get_all does, returning a []any
- * of single-char strings and []any{id, text, line} triples.
- */
+// token_get_all tokenizes src the way PHP's token_get_all does, returning a []any of single-char strings and []any{id, text, line} triples.
 function token_get_all(string $src): array
 ```
 
@@ -2651,7 +2644,7 @@ class Auth\Storage\PasswordFile
     // authenticate reports the user $key names when $secret is theirs.
     public function authenticate(string $key, string $secret): mixed {}
 
-    // exists reports whether a user database exists: the password file is present,
+    // exists reports whether a user database exists.
     public function exists(): bool {}
 
     // users returns all records in the file, ordered by username.
@@ -2675,7 +2668,7 @@ class Database
 {
     public function __construct(string $name) {}
 
-    // begin starts a transaction and opens the span measuring the transaction. The span stays
+    // begin starts a transaction and opens the span measuring the transaction.
     public function begin(): mixed {}
 
     // close releases an exclusive connection back to the pool.
@@ -2750,10 +2743,10 @@ class Database\Migrate
 {
     public function __construct(string ...$names) {}
 
-    // load names the migrations to run, as a glob against the runtime source
+    // load names the migrations to run.
     public function load(string $pattern): void {}
 
-    // run applies the loaded migrations. It opens a single span, never one for each
+    // run applies the loaded migrations and opens one span.
     public function run(): void {}
 }
 ```
@@ -2773,10 +2766,7 @@ class Error
     // get_message returns the error message of the exception.
     public function get_message(): string {}
 
-    /**
-     * throwable_class returns the PHP class the exception declares,
-     * implementing runner.Throwable.
-     */
+    // throwable_class returns the PHP class the exception declares, implementing runner.Throwable.
     public function throwable_class(): string {}
 }
 ```
@@ -2805,10 +2795,7 @@ class Exception
     // get_message returns the error message of the exception.
     public function get_message(): string {}
 
-    /**
-     * throwable_class returns the PHP class the exception declares,
-     * implementing runner.Throwable.
-     */
+    // throwable_class returns the PHP class the exception declares, implementing runner.Throwable.
     public function throwable_class(): string {}
 }
 ```
@@ -2832,13 +2819,13 @@ class HTTP\Client
     // get sends a GET request to $url and returns the response.
     public function get(string $url): mixed {}
 
-    // parallel sends every request in $requests at once and returns the responses
+    // parallel sends every request in $requests at once and returns the responses.
     public function parallel(mixed $requests): array {}
 
     // post sends a POST request to $url with $body and returns the response.
     public function post(string $url, string ...$body): mixed {}
 
-    // send sends $request and returns the response. A transport failure or a
+    // send sends $request and returns the response.
     public function send(mixed $request): mixed {}
 }
 ```
@@ -2874,10 +2861,10 @@ class HTTP\Mux
 {
     public function __construct() {}
 
-    // group calls $fn with a mux that shares this one's routes and starts with its
+    // group calls $fn with a mux that shares this one's routes.
     public function group(callable $fn): void {}
 
-    // handle registers $handler for $pattern, which is ServeMux.HandleFunc's
+    // handle registers $handler for $pattern.
     public function handle(string $pattern, mixed $handler): void {}
 
     // serve_http answers one request, the script listening on nothing.
@@ -3062,7 +3049,7 @@ class Mail
 {
     public function __construct(mixed ...$names) {}
 
-    // send sends an email via the server this client names:
+    // send sends an email via the server this client names.
     public function send(string $recipient, string $subject, string $body, string $html, string $reply_to): void {}
 }
 ```
@@ -3279,16 +3266,16 @@ class Session\Manager
 {
     public function __construct(mixed $storage, mixed $users) {}
 
-    // delete_by_user signs one user out of every client, answering how many sessions
+    // delete_by_user signs one user out of every client.
     public function delete_by_user(string $user_id): int {}
 
-    // destroy ends the current session: it drops the data behind the cookie and
+    // destroy ends the current session.
     public function destroy(): void {}
 
     // get returns the user ID stored for the current session cookie.
     public function get(): string {}
 
-    // login authenticates $key and $secret against the user database and starts a
+    // login authenticates $key and $secret against the user database.
     public function login(string $key, string $secret): bool {}
 
     // set_auth replaces the user database login() authenticates against.
@@ -3300,7 +3287,7 @@ class Session\Manager
     // start creates a new session, stores userID, and stages its HTTP-only cookie.
     public function start(mixed $user_id): void {}
 
-    // valid reports whether the request has a well-formed cookie whose session is
+    // valid reports whether the request has a well-formed cookie.
     public function valid(): bool {}
 }
 ```
@@ -3378,7 +3365,7 @@ Registered from `stdlib/ps`.
 Area `Runtime\PS\Core\SharedMemory`.
 
 ```php
-// SharedMemory returns the store the host bound into the runtime
+// SharedMemory returns the store the host bound into the runtime.
 class SharedMemory
 {
     public function __construct() {}
@@ -3404,7 +3391,7 @@ class SharedMemory
     // set stores a string value.
     public function set(string $key, string $value): void {}
 
-    // usage reports the entry count, the counter count, and the bytes of the keys
+    // usage reports the entry count, the counter count, and the bytes of the keys.
     public function usage(): int {}
 }
 ```
