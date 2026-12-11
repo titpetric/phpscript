@@ -7,6 +7,19 @@ import (
 	harness "github.com/titpetric/phpscript/tests"
 )
 
+func TestNewFailStorage(t *testing.T) {
+	storage, err := harness.NewFailStorage(t.Context())
+	if err == nil {
+		t.Fatal("NewFailStorage returned no error")
+	}
+	if storage != nil {
+		t.Errorf("NewFailStorage returned %v, want nil", storage)
+	}
+	if got, want := err.Error(), "boom"; got != want {
+		t.Errorf("error = %q, want %q", got, want)
+	}
+}
+
 func TestRecord(t *testing.T) {
 	record := harness.Record{Key: "color", Value: "blue"}
 	if record.Key != "color" || record.Value != "blue" {
