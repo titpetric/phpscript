@@ -89,11 +89,11 @@ An area is a namespace path. [Runtime areas](reference/extensions/runtime-areas.
 
 A binding that reaches outside the runtime's sandbox - a process, where the filesystem root and `writable_paths` cannot follow - names a separate profile in its table entry. `stdlib.Register` installs every area, and `stdlib.Mount(rt, stdlib.Secure|stdlib.Exec)` installs the areas the bitmask names. A host serving untrusted scripts mounts `stdlib.Default` (the secure surface) and spells every insecure area it grants at the call site. A name outside the mounted profile stays undefined. `function_exists` answers false. A call, a callable and `call_user_func` reach nothing, on both engines.
 
-Inside `stdlib/ps`, a file takes its name from its subject, and a multi-file subject uses `<subject>_<aspect>.go`, sorted together by the subject. A subject that spans areas keeps its prefix rather than colliding.
+Inside `stdlib/ps`, a file takes its name from its subject, and a multi-file subject uses `<subject>_<aspect>.go`, sorted together by the subject. A subject that spans areas keeps its prefix.
 
 A Go symbol that would collide across areas takes its area prefix. The rename costs nothing a script can see, because a Go symbol is not part of a registered name.
 
-`stdlib/ps` holds no `init`. Its bindings package is the one registration hook, so an installer is testable alone and adding an area is one table entry. `internal/phpval` holds the coercion every area needs.
+`stdlib/ps` holds no `init`. Its bindings package is the one registration hook. An installer is testable alone and adding an area is one table entry. `internal/phpval` holds the coercion every area needs.
 
 `stdlib/shared` is the sole exception, and not for sharing between stdlib packages. `stdlib` imports `runner`. The reverse import does not exist. A behaviour both perform belongs to neither package: the form decoder builds `$_GET` in the runner and answers `parse_str()` in a script, where both must agree. That package imports `model` and `internal/phpval` alone, which keeps it importable from both sides. A helper only stdlib needs belongs in `internal/phpval`, and one only the runner needs belongs in `runner`.
 
@@ -175,7 +175,7 @@ An area not in this table is not in scope. Adding one is a decision about the sc
 
 No registered name changes when a binding moves. That is the rule the layout below relies on.
 
-**PHP's own library lives in `stdlib/ps`.** The functions PHP defines split two ways on a behavioural line. The `Runtime\PS\Compat` area holds the surface whose behaviour is the interpreter's: output buffering, `preg_*`, the date functions, each defined by the engine, not by its computation. The `Runtime\PS\Core` areas hold the surface that computes: `strlen`, `array_merge`, `json_encode`. Either way `stdlib` keeps only `Register`, `RegisterFS` and the exception type.
+**PHP's own library is `stdlib/ps`.** The functions PHP defines split two ways on a behavioural line. The `Runtime\PS\Compat` area holds the surface whose behaviour is the interpreter's: output buffering, `preg_*`, the date functions, each defined by the engine, not by its computation. The `Runtime\PS\Core` areas hold the surface that computes: `strlen`, `array_merge`, `json_encode`. Either way `stdlib` keeps only `Register`, `RegisterFS` and the exception type.
 
 The exception type stays because `Register` installs it before anything else, and moving the registration into the area table would make a cycle.
 
@@ -187,6 +187,6 @@ Renaming a registered class is the expensive change, hence the rule applies befo
 
 ## Documentation
 
-A doc names a script-visible name or links the generated reference. It spells no source file, line number or Go symbol: a file is renamed, a package is reorganized, a class grows a method, and no linter reads prose against the tree. `scripts/docpaths-gate.sh` fails a document that names a source file in an inline code span or a relative link. A doc that discusses a name links [the implemented API inventory](reference/extensions/implemented-apis.md), [the Go imports inventory](reference/extensions/go-imports.md) or the page the generator writes.
+A doc names a script-visible name or links the generated reference. It spells no source file, line number or Go symbol: files move, packages reorganize, a class grows a method, and no linter reads prose against the tree. `scripts/docpaths-gate.sh` fails a document that names a source file in an inline code span or a relative link. A doc that discusses a name links [the implemented API inventory](reference/extensions/implemented-apis.md), [the Go imports inventory](reference/extensions/go-imports.md) or the generated page.
 
 A behaviour claim belongs in a fixture, a Go test or a generated document. Prose repeats the claim only with a link to the artifact that holds it. A statement no test, linter or generator checks ages into a wrong one. Cut it or add the check first.

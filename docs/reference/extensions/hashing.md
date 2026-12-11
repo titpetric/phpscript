@@ -139,7 +139,7 @@ All numbers from the password benchmark on an Intel N150, Go 1.27, `CGO_ENABLED=
 
 The `sec/op` column prices one login. One guess costs an attacker the same, at the same parameters. The `B/op` column holds each side's working set.
 
-The cost parameter is a power of two, each bcrypt step doubling both columns of work. Lowering it is the only lever, which halves the attacker's cost as well.
+The cost parameter is a power of two, each bcrypt step doubling both columns of work. The only lever is the cost. A lower cost halves the attacker's cost as well.
 
 ### How many logins that is
 
@@ -201,6 +201,6 @@ Set the parameters from a measurement on the hardware that will serve, taken wit
 
 `crc32` sits with the string functions because it returns an integer a script uses directly.
 
-The argon2 encoding and its parsing stay separate from the registrations: the PHC string form is the whole of the interop, and a reader checks it against php.
+The argon2 encoding and its parsing stay separate from the registrations: the PHC string form is the whole of the interop. A reader checks it against php.
 
 Four fixtures cover the surface: [hashing.phpt](../../../tests/fixtures/stdlib/hashing.phpt) for width and collisions, [hash.phpt](../../../tests/fixtures/stdlib/hash.phpt) for the vectors of every registered algorithm and for `hash_hmac` and `hash_equals`, [password_hash.phpt](../../../tests/fixtures/stdlib/password_hash.phpt) for bcrypt, and [password_argon2.phpt](../../../tests/fixtures/stdlib/password_argon2.phpt) for the two argon2 variants.

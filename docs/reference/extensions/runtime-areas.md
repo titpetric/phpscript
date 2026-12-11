@@ -118,7 +118,7 @@ A file writes the go spelling of the import, which resolves to the same area: `i
 
 Add one entry to `ps.Areas` and one exported installer alongside the subject files it fills. The entry names the area, the profile that mounts it and the installer.
 
-`RegisterProfileArea` reads the entry's profile, so an area that leaves the sandbox names `runner.ProfileExec` in the table. No file in `stdlib/ps` holds an `init`. `stdlib/ps/bindings` registers the table once. A host that wants a different set passes its own installers to `stdlib.Register`.
+`RegisterProfileArea` reads the entry's profile. An area that leaves the sandbox names `runner.ProfileExec` in the table. No file in `stdlib/ps` holds an `init`. `stdlib/ps/bindings` registers the table once. A host that mounts a different set passes its own installers to `stdlib.Register`.
 
 An opt-in area outside the table registers through `runner.RegisterNamespace(name, installer)` and names its functions with the full path (`Runtime\Go\Strings\Fields`), which the import alias shortens. `RegisterArea` takes the name and the installer alone, for a host overlay or the `Runtime\Go` files.
 

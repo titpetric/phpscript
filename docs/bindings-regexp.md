@@ -49,13 +49,13 @@ Four conventions apply:
 - A namespace is a backslash inside a Go string. `"Regexp\\Compile"` is the name a script types. Lookup ignores case and strips a leading `\`. Thus `new \Regexp\compile($e)` resolves the same registration.
 - The registration wraps `regexp.Compile` in a closure that names the argument. Its signature is `func(string) (*Regexp, error)`, the shape the bridge wants: the bridge omits a return slot declared exactly `error` from what PHP sees, and throws a non-nil value in that slot.
 - The doc comment above each registration feeds the generated reference. It starts with the name a script types and ends with punctuation. `internal/apidoc` reads the registration site. It ignores the Go function.
-- The import takes an alias, so a reader sees which type the standard-library import names.
+- The import takes an alias. A reader sees which type the standard-library import names.
 
 The binding omits `MustCompile` and `MustCompilePOSIX`: they panic where a script needs an error to catch. `regexp.Match`, `regexp.MatchString` and `regexp.QuoteMeta` are package functions, each needing its own `RegisterFunc`, and not part of this area.
 
 ## Step 2: wiring it in
 
-A binding contributes its installer through the area table, and the import is the whole of the wiring. `stdlib` blank-imports the hook point:
+A binding contributes its installer through the area table. The import is the whole of the wiring. `stdlib` blank-imports the hook point:
 
 ```go
 	_ "github.com/titpetric/phpscript/stdlib/ps/bindings"

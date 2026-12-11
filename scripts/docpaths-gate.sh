@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
 #
-# docpaths-gate fails a document that names a source file. A file is renamed and
-# a package is reorganized; no linter reads prose against the tree. A document
-# links the generated reference instead, or says nothing about the file.
+# docpaths-gate fails a document that names a source file. Files move and
+# packages reorganize; no linter reads prose against the tree. A document
+# links the generated reference, or says no more about the file.
 set -u -o pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${root}"
 
 # An inline code span naming a directory and a .go file. A bare file name and a
-# glob stay allowed: docs/testing.md teaches the naming pattern rather than
-# pointing at one file.
+# glob stay allowed: docs/testing.md teaches the naming pattern and names no one
+# file.
 code='`[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+\.go(:[0-9]+)?`'
 
-# A relative link to a .go file. An external URL is a source citation, not a
-# claim about this tree.
+# A relative link to a .go file. An external URL is a source citation; it makes
+# no claim about this tree.
 link='\]\([^)]*\.go(#[^)]*)?\)'
 
 files="$(git ls-files --cached --others --exclude-standard -- '*.md' '*.tpl')"
