@@ -674,7 +674,7 @@ done
 } >>"$out"
 
 # The floor is what protects everything else on the box. A run that crosses it
-# stops rather than passing the floor to a neighbour still running.
+# stops before it takes the floor from a neighbour still running.
 {
 	echo "## system memory under load"
 	echo
@@ -699,8 +699,8 @@ for target in $targets; do
 	sleep 2.5
 	case "$target" in
 	goruntime)
-		# ctx.Err() answers a Go error, and a Go error return throws under
-		# Runtime\Go, so the handler cannot read cancellation as a value.
+		# ctx.Err() answers a Go error. A Go error return throws under
+		# Runtime\Go. The handler reads no cancellation value.
 		echo "$target: not checked, Runtime\\Go raises ctx.Err() as a script error" >>"$out"
 		;;
 	service)
