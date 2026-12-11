@@ -9,7 +9,7 @@ import (
 //
 // DeleteByUser drops every session a user holds and answers how many it took.
 // A session holds its user's primary key as the whole payload (Manager.Start);
-// a store matches on that key and needs no index.
+// a store matches that key and needs no index.
 type Storage interface {
 	Load(ctx context.Context, id string) ([]byte, error)
 	Save(ctx context.Context, id string, data []byte) error

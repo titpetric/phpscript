@@ -3,7 +3,7 @@ package ps_test
 import (
 	"context"
 	"io"
-	nethttp "net/http"
+	stdhttp "net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -11,7 +11,7 @@ import (
 	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
-	http "github.com/titpetric/phpscript/stdlib/ps"
+	"github.com/titpetric/phpscript/stdlib/ps"
 )
 
 func TestRegisterHTTP(t *testing.T) {
@@ -19,7 +19,7 @@ func TestRegisterHTTP(t *testing.T) {
 	var out strings.Builder
 	rt := testutil.Runtime(t, &out, runner.Options{})
 	stdlib.Register(rt)
-	http.RegisterHTTP(rt)
+	ps.RegisterHTTP(rt)
 	rt.SetContext(context.Background())
 
 	program, err := rt.Load(`<?php
@@ -52,17 +52,17 @@ try {
 
 func TestClient_Post(t *testing.T) {
 	t.Parallel()
-	server := httptest.NewServer(nethttp.HandlerFunc(func(w nethttp.ResponseWriter, r *nethttp.Request) {
+	server := httptest.NewServer(stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		body, _ := io.ReadAll(r.Body)
 		if r.URL.Path == "/gone" {
-			w.WriteHeader(nethttp.StatusNotFound)
+			w.WriteHeader(stdhttp.StatusNotFound)
 		}
 		_, _ = w.Write([]byte(r.Method + " " + r.URL.Path + " " + string(body)))
 	}))
 	defer server.Close()
 
 	ctx := context.Background()
-	client, err := http.NewClient(ctx, nil)
+	client, err := ps.NewClient(ctx, nil)
 	if err != nil {
 		t.Fatalf("NewClient: %v", err)
 	}
@@ -93,7 +93,7 @@ func TestClient_Post(t *testing.T) {
 	}
 }
 
-func newMux(t *testing.T, declarations string) (*http.Mux, *strings.Builder) {
+func newMux(t *testing.T, declarations string) (*ps.Mux, *strings.Builder) {
 	t.Helper()
 
 	var out strings.Builder
@@ -108,7 +108,7 @@ func newMux(t *testing.T, declarations string) (*http.Mux, *strings.Builder) {
 	if err := rt.Run(program); err != nil {
 		t.Fatalf("run: %v (output %q)", err, out.String())
 	}
-	return http.NewMux(rt), &out
+	return ps.NewMux(rt), &out
 }
 
 func TestNewMux(t *testing.T) {
@@ -119,9 +119,9 @@ func TestNewMux(t *testing.T) {
 	}
 
 	recorder := httptest.NewRecorder()
-	mux.ServeHTTP(recorder, httptest.NewRequest(nethttp.MethodGet, "/nothing", nil))
-	if recorder.Code != nethttp.StatusNotFound {
-		t.Errorf("status = %d on a router with no routes, want %d", recorder.Code, nethttp.StatusNotFound)
+	mux.ServeHTTP(recorder, httptest.NewRequest(stdhttp.MethodGet, "/nothing", nil))
+	if recorder.Code != stdhttp.StatusNotFound {
+		t.Errorf("status = %d on a router with no routes, want %d", recorder.Code, stdhttp.StatusNotFound)
 	}
 }
 
@@ -171,9 +171,9 @@ function boom($w, $r) {
 	}
 
 	recorder := httptest.NewRecorder()
-	mux.ServeHTTP(recorder, httptest.NewRequest(nethttp.MethodGet, "/hello/ada", nil))
-	if recorder.Code != nethttp.StatusOK {
-		t.Fatalf("status = %d, want %d", recorder.Code, nethttp.StatusOK)
+	mux.ServeHTTP(recorder, httptest.NewRequest(stdhttp.MethodGet, "/hello/ada", nil))
+	if recorder.Code != stdhttp.StatusOK {
+		t.Fatalf("status = %d, want %d", recorder.Code, stdhttp.StatusOK)
 	}
 	if got := recorder.Body.String(); got != "hello ada" {
 		t.Errorf("body = %q, want %q", got, "hello ada")
@@ -183,15 +183,15 @@ function boom($w, $r) {
 	}
 
 	boom := httptest.NewRecorder()
-	mux.ServeHTTP(boom, httptest.NewRequest(nethttp.MethodGet, "/boom", nil))
-	if boom.Code != nethttp.StatusInternalServerError {
-		t.Errorf("status = %d for a handler that threw, want %d", boom.Code, nethttp.StatusInternalServerError)
+	mux.ServeHTTP(boom, httptest.NewRequest(stdhttp.MethodGet, "/boom", nil))
+	if boom.Code != stdhttp.StatusInternalServerError {
+		t.Errorf("status = %d for a handler that threw, want %d", boom.Code, stdhttp.StatusInternalServerError)
 	}
 
 	wrong := httptest.NewRecorder()
-	mux.ServeHTTP(wrong, httptest.NewRequest(nethttp.MethodPost, "/hello/ada", nil))
-	if wrong.Code != nethttp.StatusMethodNotAllowed {
-		t.Errorf("status = %d for POST on a GET route, want %d", wrong.Code, nethttp.StatusMethodNotAllowed)
+	mux.ServeHTTP(wrong, httptest.NewRequest(stdhttp.MethodPost, "/hello/ada", nil))
+	if wrong.Code != stdhttp.StatusMethodNotAllowed {
+		t.Errorf("status = %d for POST on a GET route, want %d", wrong.Code, stdhttp.StatusMethodNotAllowed)
 	}
 }
 

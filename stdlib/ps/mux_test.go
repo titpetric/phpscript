@@ -845,9 +845,11 @@ define("MUX", $mux);
 	value, _ := rt.Const("MUX")
 	handler := value.(nethttp.Handler)
 
-	if mux, ok := value.(interface{ UsePoolForTest(*runner.Pool) }); ok {
-		mux.UsePoolForTest(runner.NewPool(rt, 2, 64, nil))
+	mux, ok := value.(*phphttp.Mux)
+	if !ok {
+		t.Fatalf("MUX is %T, want *Mux", value)
 	}
+	mux.UsePoolForTest(runner.NewPool(rt, 2, 64, nil))
 
 	const requests = 6
 	started := time.Now()

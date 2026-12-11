@@ -17,8 +17,8 @@ import (
 )
 
 // DefaultTimeout is how long a client waits for a response when the script did
-// not say. A request without a deadline is the failure mode a script cannot
-// recover from. No spelling turns the timeout off.
+// not say. A request without a deadline is the failure mode no script can
+// recover from. A spelling never turns the timeout off.
 const DefaultTimeout = 30 * time.Second
 
 // maxResponseBody caps a body at 32 MiB, keeping a hostile server off the heap.

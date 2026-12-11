@@ -2,7 +2,7 @@ package ps_test
 
 import (
 	"io"
-	nethttp "net/http"
+	stdhttp "net/http"
 	"strings"
 	"testing"
 	"time"
@@ -10,13 +10,13 @@ import (
 	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/stdlib"
-	http "github.com/titpetric/phpscript/stdlib/ps"
+	"github.com/titpetric/phpscript/stdlib/ps"
 )
 
 func TestRegisterRequest(t *testing.T) {
 	t.Parallel()
 	rt := testutil.Runtime(t, io.Discard, runner.Options{})
-	http.RegisterRequest(rt)
+	ps.RegisterRequest(rt)
 	for _, name := range []string{"header", "http_response_code", "getallheaders"} {
 		if _, ok := rt.LookupFunc(name); !ok {
 			t.Errorf("RegisterRequest installed no %s", name)
@@ -111,8 +111,8 @@ header("HTTP/1.1 418 I am a teapot");
 	if got := response.Values("X-Trace"); len(got) != 2 {
 		t.Errorf("X-Trace = %v, want two values", got)
 	}
-	if got := request.ResponseStatus(); got != nethttp.StatusTeapot {
-		t.Errorf("status = %d, want %d", got, nethttp.StatusTeapot)
+	if got := request.ResponseStatus(); got != stdhttp.StatusTeapot {
+		t.Errorf("status = %d, want %d", got, stdhttp.StatusTeapot)
 	}
 }
 
@@ -127,8 +127,8 @@ echo " " . http_response_code();
 	if want := "200 200 404"; out != want {
 		t.Errorf("echoed %q, want %q", out, want)
 	}
-	if got := request.ResponseStatus(); got != nethttp.StatusNotFound {
-		t.Errorf("status = %d, want %d", got, nethttp.StatusNotFound)
+	if got := request.ResponseStatus(); got != stdhttp.StatusNotFound {
+		t.Errorf("status = %d, want %d", got, stdhttp.StatusNotFound)
 	}
 }
 
@@ -148,7 +148,7 @@ var_dump(http_response_code());
 
 func TestSetCookie(t *testing.T) {
 	t.Parallel()
-	expires := time.Unix(1700000000, 0).UTC().Format(nethttp.TimeFormat)
+	expires := time.Unix(1700000000, 0).UTC().Format(stdhttp.TimeFormat)
 
 	for _, test := range []struct {
 		name string

@@ -2,26 +2,26 @@ package ps_test
 
 import (
 	"context"
-	nethttp "net/http"
+	stdhttp "net/http"
 	"net/http/httptest"
 	"testing"
 
-	http "github.com/titpetric/phpscript/stdlib/ps"
+	"github.com/titpetric/phpscript/stdlib/ps"
 )
 
 func TestResponseHeaders(t *testing.T) {
 	t.Parallel()
-	server := httptest.NewServer(nethttp.HandlerFunc(func(w nethttp.ResponseWriter, _ *nethttp.Request) {
+	server := httptest.NewServer(stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, _ *stdhttp.Request) {
 		w.Header().Add("Content-Type", "application/json")
 		w.Header().Add("Set-Cookie", "a=1")
 		w.Header().Add("Set-Cookie", "b=2")
-		w.WriteHeader(nethttp.StatusOK)
+		w.WriteHeader(stdhttp.StatusOK)
 		w.Write([]byte("{}"))
 	}))
 	defer server.Close()
 
 	ctx := context.Background()
-	client, err := http.NewClient(ctx, nil)
+	client, err := ps.NewClient(ctx, nil)
 	if err != nil {
 		t.Fatalf("NewClient: %v", err)
 	}

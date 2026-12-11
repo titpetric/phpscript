@@ -3,14 +3,14 @@ package ps_test
 import (
 	"context"
 	"encoding/json"
-	nethttp "net/http"
+	stdhttp "net/http"
 	"net/http/httptest"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
-	http "github.com/titpetric/phpscript/stdlib/ps"
+	"github.com/titpetric/phpscript/stdlib/ps"
 )
 
 func TestClientSendsRequest(t *testing.T) {
@@ -21,7 +21,7 @@ func TestClientSendsRequest(t *testing.T) {
 		gotHeader string
 		gotBody   string
 	)
-	server := httptest.NewServer(nethttp.HandlerFunc(func(w nethttp.ResponseWriter, r *nethttp.Request) {
+	server := httptest.NewServer(stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		gotMethod = r.Method
 		gotPath = r.URL.Path
 		gotHeader = r.Header.Get("X-Token")
@@ -30,17 +30,17 @@ func TestClientSendsRequest(t *testing.T) {
 		gotBody = string(body)
 
 		w.Header().Set("X-Served-By", "httptest")
-		w.WriteHeader(nethttp.StatusCreated)
+		w.WriteHeader(stdhttp.StatusCreated)
 		w.Write([]byte(`{"ok":true}`))
 	}))
 	defer server.Close()
 
 	ctx := context.Background()
-	client, err := http.NewClient(ctx, nil)
+	client, err := ps.NewClient(ctx, nil)
 	if err != nil {
 		t.Fatalf("NewClient: %v", err)
 	}
-	request, err := http.NewRequest(ctx, "POST", server.URL+"/users", `{"name":"ada"}`)
+	request, err := ps.NewRequest(ctx, "POST", server.URL+"/users", `{"name":"ada"}`)
 	if err != nil {
 		t.Fatalf("NewRequest: %v", err)
 	}
@@ -88,12 +88,12 @@ func TestClientSendsRequest(t *testing.T) {
 func TestRequestIsANetHTTPRequest(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	request, err := http.NewRequest(ctx, "GET", "https://example.invalid/users?page=1")
+	request, err := ps.NewRequest(ctx, "GET", "https://example.invalid/users?page=1")
 	if err != nil {
 		t.Fatalf("NewRequest: %v", err)
 	}
 
-	var _ *nethttp.Request = request
+	var _ *stdhttp.Request = request
 
 	if request.Method != "GET" {
 		t.Errorf("Method = %q, want GET", request.Method)
@@ -116,7 +116,7 @@ func TestRequestIsANetHTTPRequest(t *testing.T) {
 
 func TestRequestMethodIsUpperCased(t *testing.T) {
 	t.Parallel()
-	request, err := http.NewRequest(context.Background(), "post", "https://example.invalid")
+	request, err := ps.NewRequest(context.Background(), "post", "https://example.invalid")
 	if err != nil {
 		t.Fatalf("NewRequest: %v", err)
 	}
@@ -128,7 +128,7 @@ func TestRequestMethodIsUpperCased(t *testing.T) {
 func TestClientOptions(t *testing.T) {
 	t.Parallel()
 	var gotAgent, gotAuth string
-	server := httptest.NewServer(nethttp.HandlerFunc(func(w nethttp.ResponseWriter, r *nethttp.Request) {
+	server := httptest.NewServer(stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		gotAgent = r.Header.Get("User-Agent")
 		gotAuth = r.Header.Get("Authorization")
 		w.Write([]byte("ok"))
@@ -136,7 +136,7 @@ func TestClientOptions(t *testing.T) {
 	defer server.Close()
 
 	ctx := context.Background()
-	client, err := http.NewClient(ctx, map[string]any{
+	client, err := ps.NewClient(ctx, map[string]any{
 		"timeout":    int64(5),
 		"base_url":   server.URL,
 		"user_agent": "phpscript/1",
@@ -146,7 +146,7 @@ func TestClientOptions(t *testing.T) {
 		t.Fatalf("NewClient: %v", err)
 	}
 
-	request, err := http.NewRequest(ctx, "GET", "/things")
+	request, err := ps.NewRequest(ctx, "GET", "/things")
 	if err != nil {
 		t.Fatalf("NewRequest: %v", err)
 	}
@@ -172,11 +172,11 @@ func TestClientOptions(t *testing.T) {
 func TestClientRelativeURLWithoutBaseIsReported(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	client, err := http.NewClient(ctx, nil)
+	client, err := ps.NewClient(ctx, nil)
 	if err != nil {
 		t.Fatalf("NewClient: %v", err)
 	}
-	request, err := http.NewRequest(ctx, "GET", "/things")
+	request, err := ps.NewRequest(ctx, "GET", "/things")
 	if err != nil {
 		t.Fatalf("NewRequest: %v", err)
 	}
@@ -187,7 +187,7 @@ func TestClientRelativeURLWithoutBaseIsReported(t *testing.T) {
 
 func TestClientRejectsUnknownOption(t *testing.T) {
 	t.Parallel()
-	_, err := http.NewClient(context.Background(), map[string]any{"timeuot": int64(5)})
+	_, err := ps.NewClient(context.Background(), map[string]any{"timeuot": int64(5)})
 	if err == nil {
 		t.Fatal("NewClient accepted an unknown option")
 	}
@@ -198,9 +198,9 @@ func TestClientRejectsUnknownOption(t *testing.T) {
 
 func TestClientDoesNotFollowRedirects(t *testing.T) {
 	t.Parallel()
-	server := httptest.NewServer(nethttp.HandlerFunc(func(w nethttp.ResponseWriter, r *nethttp.Request) {
+	server := httptest.NewServer(stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		if r.URL.Path == "/from" {
-			nethttp.Redirect(w, r, "/to", nethttp.StatusFound)
+			stdhttp.Redirect(w, r, "/to", stdhttp.StatusFound)
 			return
 		}
 		w.Write([]byte("arrived"))
@@ -208,7 +208,7 @@ func TestClientDoesNotFollowRedirects(t *testing.T) {
 	defer server.Close()
 
 	ctx := context.Background()
-	client, err := http.NewClient(ctx, map[string]any{"follow_redirects": false})
+	client, err := ps.NewClient(ctx, map[string]any{"follow_redirects": false})
 	if err != nil {
 		t.Fatalf("NewClient: %v", err)
 	}
@@ -226,7 +226,7 @@ func TestClientDoesNotFollowRedirects(t *testing.T) {
 
 func TestClientParallel(t *testing.T) {
 	var inFlight, peak atomic.Int64
-	server := httptest.NewServer(nethttp.HandlerFunc(func(w nethttp.ResponseWriter, r *nethttp.Request) {
+	server := httptest.NewServer(stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		current := inFlight.Add(1)
 		for {
 			seen := peak.Load()
@@ -241,14 +241,14 @@ func TestClientParallel(t *testing.T) {
 	defer server.Close()
 
 	ctx := context.Background()
-	client, err := http.NewClient(ctx, map[string]any{"base_url": server.URL})
+	client, err := ps.NewClient(ctx, map[string]any{"base_url": server.URL})
 	if err != nil {
 		t.Fatalf("NewClient: %v", err)
 	}
 
-	requests := map[string]*nethttp.Request{}
+	requests := map[string]*stdhttp.Request{}
 	for _, name := range []string{"users", "stats", "flags"} {
-		request, err := http.NewRequest(ctx, "GET", "/"+name)
+		request, err := ps.NewRequest(ctx, "GET", "/"+name)
 		if err != nil {
 			t.Fatalf("NewRequest: %v", err)
 		}
@@ -284,27 +284,27 @@ func TestClientParallel(t *testing.T) {
 
 func TestClientParallelReportsFailurePerRequest(t *testing.T) {
 	t.Parallel()
-	server := httptest.NewServer(nethttp.HandlerFunc(func(w nethttp.ResponseWriter, r *nethttp.Request) {
+	server := httptest.NewServer(stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		w.Write([]byte("fine"))
 	}))
 	defer server.Close()
 
 	ctx := context.Background()
-	client, err := http.NewClient(ctx, map[string]any{"timeout": "200ms"})
+	client, err := ps.NewClient(ctx, map[string]any{"timeout": "200ms"})
 	if err != nil {
 		t.Fatalf("NewClient: %v", err)
 	}
 
-	good, err := http.NewRequest(ctx, "GET", server.URL)
+	good, err := ps.NewRequest(ctx, "GET", server.URL)
 	if err != nil {
 		t.Fatalf("NewRequest: %v", err)
 	}
-	bad, err := http.NewRequest(ctx, "GET", "http://127.0.0.1:1/nope")
+	bad, err := ps.NewRequest(ctx, "GET", "http://127.0.0.1:1/nope")
 	if err != nil {
 		t.Fatalf("NewRequest: %v", err)
 	}
 
-	results, err := client.Parallel(ctx, map[string]*nethttp.Request{"good": good, "bad": bad})
+	results, err := client.Parallel(ctx, map[string]*stdhttp.Request{"good": good, "bad": bad})
 	if err != nil {
 		t.Fatalf("Parallel returned an error for a per-request failure: %v", err)
 	}
@@ -328,7 +328,7 @@ func TestClientParallelReportsFailurePerRequest(t *testing.T) {
 func TestClientParallelRejectsBadInput(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	client, err := http.NewClient(ctx, nil)
+	client, err := ps.NewClient(ctx, nil)
 	if err != nil {
 		t.Fatalf("NewClient: %v", err)
 	}
@@ -342,23 +342,23 @@ func TestClientParallelRejectsBadInput(t *testing.T) {
 func TestRequestRequiresMethodAndURL(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	if _, err := http.NewRequest(ctx, "", "https://example.invalid"); err == nil {
+	if _, err := ps.NewRequest(ctx, "", "https://example.invalid"); err == nil {
 		t.Error("NewRequest accepted an empty method")
 	}
-	if _, err := http.NewRequest(ctx, "GET", ""); err == nil {
+	if _, err := ps.NewRequest(ctx, "GET", ""); err == nil {
 		t.Error("NewRequest accepted an empty url")
 	}
 }
 
 func TestResponseJSONReportsBadBody(t *testing.T) {
 	t.Parallel()
-	server := httptest.NewServer(nethttp.HandlerFunc(func(w nethttp.ResponseWriter, r *nethttp.Request) {
+	server := httptest.NewServer(stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		w.Write([]byte("not json"))
 	}))
 	defer server.Close()
 
 	ctx := context.Background()
-	client, err := http.NewClient(ctx, nil)
+	client, err := ps.NewClient(ctx, nil)
 	if err != nil {
 		t.Fatalf("NewClient: %v", err)
 	}
@@ -374,13 +374,13 @@ func TestResponseJSONReportsBadBody(t *testing.T) {
 func TestClientTimesOut(t *testing.T) {
 	t.Parallel()
 	block := make(chan struct{})
-	server := httptest.NewServer(nethttp.HandlerFunc(func(w nethttp.ResponseWriter, r *nethttp.Request) {
+	server := httptest.NewServer(stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		<-block
 	}))
 	defer func() { close(block); server.Close() }()
 
 	ctx := context.Background()
-	client, err := http.NewClient(ctx, map[string]any{"timeout": "50ms"})
+	client, err := ps.NewClient(ctx, map[string]any{"timeout": "50ms"})
 	if err != nil {
 		t.Fatalf("NewClient: %v", err)
 	}
@@ -391,13 +391,13 @@ func TestClientTimesOut(t *testing.T) {
 
 func TestResponseJSONMatchesEncodingJSON(t *testing.T) {
 	t.Parallel()
-	server := httptest.NewServer(nethttp.HandlerFunc(func(w nethttp.ResponseWriter, r *nethttp.Request) {
+	server := httptest.NewServer(stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		w.Write([]byte(`{"a":[1,2],"b":"c"}`))
 	}))
 	defer server.Close()
 
 	ctx := context.Background()
-	client, _ := http.NewClient(ctx, nil)
+	client, _ := ps.NewClient(ctx, nil)
 	response, err := client.Get(ctx, server.URL)
 	if err != nil {
 		t.Fatalf("Get: %v", err)

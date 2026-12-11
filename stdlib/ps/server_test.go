@@ -3,23 +3,23 @@ package ps_test
 import (
 	"context"
 	"io"
-	nethttp "net/http"
+	stdhttp "net/http"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/titpetric/phpscript/internal/testutil"
 	"github.com/titpetric/phpscript/runner"
-	http "github.com/titpetric/phpscript/stdlib/ps"
+	"github.com/titpetric/phpscript/stdlib/ps"
 )
 
-func newServer(t *testing.T, ctx context.Context) (*runner.Runtime, *http.Server) {
+func newServer(t *testing.T, ctx context.Context) (*runner.Runtime, *ps.Server) {
 	t.Helper()
 
 	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	rt.SetContext(ctx)
 
-	server, err := http.NewServer(rt, "127.0.0.1:0", nethttp.HandlerFunc(func(w nethttp.ResponseWriter, r *nethttp.Request) {
+	server, err := ps.NewServer(rt, "127.0.0.1:0", stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		_, _ = w.Write([]byte("pong"))
 	}))
 	if err != nil {
@@ -31,7 +31,7 @@ func newServer(t *testing.T, ctx context.Context) (*runner.Runtime, *http.Server
 func get(t *testing.T, addr string) string {
 	t.Helper()
 
-	response, err := nethttp.Get("http://" + addr + "/ping")
+	response, err := stdhttp.Get("http://" + addr + "/ping")
 	if err != nil {
 		t.Fatalf("GET: %v", err)
 	}
@@ -47,21 +47,21 @@ func TestServer(t *testing.T) {
 	t.Parallel()
 	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	rt.SetContext(context.Background())
-	handler := nethttp.HandlerFunc(func(nethttp.ResponseWriter, *nethttp.Request) {})
+	handler := stdhttp.HandlerFunc(func(stdhttp.ResponseWriter, *stdhttp.Request) {})
 
-	if _, err := http.NewServer(rt, "", handler); err == nil {
+	if _, err := ps.NewServer(rt, "", handler); err == nil {
 		t.Error("NewServer accepted an empty addr")
 	} else if !strings.Contains(err.Error(), "addr is required") {
 		t.Errorf("error = %v, want one naming addr", err)
 	}
 
-	if _, err := http.NewServer(rt, "127.0.0.1:0", "not a handler"); err == nil {
+	if _, err := ps.NewServer(rt, "127.0.0.1:0", "not a handler"); err == nil {
 		t.Error("NewServer accepted a handler that answers no requests")
 	} else if !strings.Contains(err.Error(), "must answer requests") {
 		t.Errorf("error = %v, want one naming the handler", err)
 	}
 
-	server, err := http.NewServer(rt, "127.0.0.1:0", handler, 4, 128)
+	server, err := ps.NewServer(rt, "127.0.0.1:0", handler, 4, 128)
 	if err != nil {
 		t.Fatalf("NewServer: %v", err)
 	}
@@ -137,13 +137,13 @@ func TestServer_Shutdown(t *testing.T) {
 	server.Shutdown()
 	server.Shutdown()
 
-	if _, err := nethttp.Get("http://" + bound + "/ping"); err == nil {
+	if _, err := stdhttp.Get("http://" + bound + "/ping"); err == nil {
 		t.Error("the server was still answering after Shutdown")
 	}
 
 	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	rt.SetContext(context.Background())
-	replacement, err := http.NewServer(rt, bound, nethttp.HandlerFunc(func(w nethttp.ResponseWriter, r *nethttp.Request) {}))
+	replacement, err := ps.NewServer(rt, bound, stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {}))
 	if err != nil {
 		t.Fatalf("NewServer: %v", err)
 	}
@@ -172,7 +172,7 @@ func TestServer_Close(t *testing.T) {
 	if err := server.Close(); err != nil {
 		t.Fatalf("Close: %v", err)
 	}
-	if _, err := nethttp.Get("http://" + bound + "/ping"); err == nil {
+	if _, err := stdhttp.Get("http://" + bound + "/ping"); err == nil {
 		t.Error("the server was still answering after Close")
 	}
 	if got := server.Addr(); got != "" {

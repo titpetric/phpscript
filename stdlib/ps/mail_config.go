@@ -11,7 +11,7 @@ import (
 // names none. Submission hosts listen on 587.
 const DefaultPort = 25
 
-// Config contains the connection and sender settings for one mail server.
+// Config contains the connection and sender settings for a mail server.
 //
 // Config is host configuration; it does not reach a script: a provider holds
 // it, reads it inside a delivery, and returns the outcome alone. Config is no

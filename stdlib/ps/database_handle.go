@@ -15,7 +15,7 @@ type DB = sql.DB
 // one to reach the same connection twice.
 type Conn = sql.Conn
 
-// Connector opens a pool for one driver and DSN. DatabaseProvider takes one and
+// Connector opens a pool for a driver and DSN. DatabaseProvider takes one and
 // a host that wants instrumented queries supplies its own.
 type Connector = func(driver, dsn string) (*DB, error)
 

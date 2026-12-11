@@ -1,0 +1,59 @@
+package ps_test
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/titpetric/phpscript/internal/testutil"
+	"github.com/titpetric/phpscript/parser"
+	"github.com/titpetric/phpscript/runner"
+	pkg "github.com/titpetric/phpscript/stdlib/ps"
+)
+
+func TestRegisterDefer(t *testing.T) {
+	t.Parallel()
+	for _, test := range []struct {
+		name string
+		src  string
+		want string
+	}{
+		{
+			name: "runs after the rest of the file",
+			src:  `<?php defer(function() { echo "done"; }); echo "before";`,
+			want: "beforedone",
+		},
+		{
+			name: "runs last in, first out",
+			src:  `<?php defer(function() { echo "a"; }); defer(function() { echo "b"; });`,
+			want: "ba",
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var out strings.Builder
+			rt := testutil.Runtime(t, &out, runner.Options{})
+			pkg.RegisterDefer(rt)
+
+			program, err := parser.Parse(test.src)
+			if err != nil {
+				t.Fatalf("parse: %v", err)
+			}
+			if err := rt.Run(program); err != nil {
+				t.Fatalf("run: %v", err)
+			}
+			if out.String() != test.want {
+				t.Errorf("printed %q, want %q", out.String(), test.want)
+			}
+		})
+	}
+
+	var out strings.Builder
+	rt := testutil.Runtime(t, &out, runner.Options{})
+	pkg.RegisterDefer(rt)
+	program, err := parser.Parse(`<?php defer(1);`)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if err := rt.Run(program); err == nil || !strings.Contains(err.Error(), "callable") {
+		t.Errorf("run error = %v, want one naming a callable", err)
+	}
+}

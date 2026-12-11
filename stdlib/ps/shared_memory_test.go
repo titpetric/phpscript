@@ -194,3 +194,29 @@ func TestSharedMemory_Clear(t *testing.T) {
 		t.Errorf("the counter resumed at %q, want %q", got, "1")
 	}
 }
+
+func TestNewSharedMemoryBinding(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	bound := core.NewSharedMemory()
+	bound.Set(ctx, "key", "bound")
+
+	got, err := core.NewSharedMemoryBinding(core.SharedMemoryContext(ctx, bound))
+	if err != nil {
+		t.Fatalf("NewSharedMemoryBinding: %v", err)
+	}
+	if got != bound {
+		t.Error("NewSharedMemoryBinding returned a store other than the bound one")
+	}
+	if value := got.Get(ctx, "key"); value != "bound" {
+		t.Errorf("Get(key) = %q, want bound", value)
+	}
+
+	fresh, err := core.NewSharedMemoryBinding(ctx)
+	if err != nil {
+		t.Fatalf("NewSharedMemoryBinding: %v", err)
+	}
+	if fresh == nil || fresh == bound {
+		t.Errorf("NewSharedMemoryBinding without a bound store returned %v", fresh)
+	}
+}
