@@ -206,7 +206,7 @@ tasks:
         CGO_ENABLED: "0"
         PARALLEL: 'BenchmarkLookup$|BenchmarkLookupHandler|BenchmarkFlatstackParallelHostBridge'
     cmds:
-      - flock -w 3600 /tmp/phpscript-measure.lock taskset -c 3 nice -n -20 go test -run XXX -bench . -skip "$PARALLEL" -benchmem -benchtime 1s -count 6 ./... | tee "bench-go-${SIDE:-sweep}.txt"
+      - flock -w 3600 /tmp/phpscript-measure.lock taskset -c 3 nice -n -20 go test -p 1 -run XXX -bench . -skip "$PARALLEL" -benchmem -benchtime 1s -count 6 ./... | tee "bench-go-${SIDE:-sweep}.txt"
 
   bench:parallel:
     desc: "The three parallel benchmarks, unpinned, appended to the same file"
@@ -220,7 +220,7 @@ tasks:
         PARALLEL: 'BenchmarkLookup$|BenchmarkLookupHandler|BenchmarkFlatstackParallelHostBridge'
     cmds:
       - go env GOMAXPROCS
-      - flock -w 3600 /tmp/phpscript-measure.lock nice -n -20 go test -run XXX -bench "$PARALLEL" -benchmem -benchtime 1s -count 10 ./tests/runner ./tests/flatstack | tee -a "bench-go-${SIDE:-sweep}.txt"
+      - flock -w 3600 /tmp/phpscript-measure.lock nice -n -20 go test -p 1 -run XXX -bench "$PARALLEL" -benchmem -benchtime 1s -count 10 ./tests/runner ./tests/flatstack | tee -a "bench-go-${SIDE:-sweep}.txt"
 
   lint:
     desc: "Lint the Go source, the markdown and the prose in both"

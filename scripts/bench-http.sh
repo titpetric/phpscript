@@ -698,6 +698,11 @@ for target in $targets; do
 	curl -sS --max-time 1 "http://$server_addr/slow" >/dev/null 2>&1 || true
 	sleep 2.5
 	case "$target" in
+	goruntime)
+		# ctx.Err() answers a Go error, and a Go error return throws under
+		# Runtime\Go, so the handler cannot read cancellation as a value.
+		echo "$target: not checked, Runtime\\Go raises ctx.Err() as a script error" >>"$out"
+		;;
 	service)
 		# Not checked here, and not a failure. error_log() on a served request
 		# records on the oida span and writes nowhere else, which is the
