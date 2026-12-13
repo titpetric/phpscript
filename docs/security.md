@@ -11,13 +11,13 @@ The order these go in is the order a mistake in them costs the most.
 1. **Point the site's `root` at the site's tree. No directory above it may be a parent.** That root anchors every filesystem binding, every `include` and the document root. A root that is a parent of another site's root is two sites in one tree.
 2. **Declare `database` in the site's `phpscript.yml`, even when empty.** The map replaces wholesale. A site declaring neither `database` nor `env` inherits every connection the operator configured, including the shipped connection. `database: {}` declares no database.
 3. **Declare `mail`, even when empty.** Same rule, same reason. `mail: {}` tells the runtime to send nothing.
-4. **Set `env: []` and `telemetry.enabled: false` in the operator's own file.** The first stops the shipped connection reaching a site that declared nothing. The second leaves the platform's dashboard unmounted, because the root router mounts it in front of the host mux, where it answers on every domain, even a domain no entry claims.
+4. **Set `env: []` and `telemetry.enabled: false` in the operator's own file.** The first stops the shipped connection reaching a site that declared nothing. The second leaves the platform's dashboard unmounted, because the root router mounts it in front of the host mux, where it answers on every domain, even a domain no site claims.
 5. **Name `writable_paths`.** An empty list, the default, allows every write inside the root. A named list also stops the server executing a `.php` file that lands in one. Annotation scanning there stops too.
 6. **Mount the writable volume from outside, and keep durable state out of the tree.** A sqlite file belongs at an absolute DSN. Uploads belong in a directory the operator bind-mounts. See [Writable storage](#writable-storage).
 7. **Decide the capability set, and start the server with `--stdlib=secure`.** The server installs `exec`, gd, the HTTP client and disk session storage by default. Each binding widens a tenant's reach. Today the flag drops only `exec`. See [Virtual host capabilities](#what-a-virtual-host-can-do).
 8. **Decide who reaches the site dashboard.** A site that enables `telemetry` mounts an unauthenticated front end on the site domain. Its traces record the values bound to database queries. [Access control](telemetry.md#access-control) names three ways to answer that, none of which the configuration file sets.
 
-[Virtual hosting](use-cases/virtual-hosting.md) works a two site server through in full, and [Configuration](configuration.md#virtual-hosts) is the reference for every key named above.
+[Virtual hosting](use-cases/virtual-hosting.md) works a two site server through in full, and [Configuration](configuration.md#virtual-hosts) is the reference for every key named above. [Virtual host conventions](use-cases/vhost-conventions.md) records which settings belong to the host, the site, the request policy and the data folder. A shared credential stays in the host file or an external store. The site file names the resource.
 
 ## Credentials a script cannot spell
 
@@ -67,7 +67,7 @@ The password file is not the `secrets:` block of issue 139 item 5 and does not a
 
 ## Service-managed and vhost-managed configuration
 
-Two keys belong to the operator. A site setting either fails startup, with nothing dropped quietly: `server`, because the listen address is the operator's, and `virtualhost`, since a site holds no sites. Everything else in the model belongs to the site, read from `root/phpscript.yml` over whatever `-f` produced.
+The root `phpscript.yml` belongs to the operator. It holds no site: a `virtualhost` or `domain` key there fails startup. The server reads the sites from `sites/`. A site setting `server` or `virtualhost` fails startup, with nothing dropped quietly: the listen address is the operator's, since a site holds no sites. Everything else belongs to the site, read from `sites/<name>/phpscript.yml` over the root file.
 
 Key combining rules decide site inheritance:
 
@@ -142,7 +142,7 @@ Issue 139 names `/data` as a site's writable filesystem, mapped onto a volume th
 These work today until the mapping exists:
 
 - A sqlite database at an absolute DSN, `sqlite:///srv/data/shop/shop.db`. `resolveSQLiteDSN` leaves absolute paths and `file:` URIs alone and joins only a relative one onto the root. The file sits outside the tree and survives a redeploy.
-- Uploads land in a directory the operator bind-mounts onto a path inside the root, named in `writable_paths`. The site's PHP writes a relative path, leaving the mount point invisible.
+- Uploads land in a directory the operator bind-mounts onto a path inside the root, named in `writable_paths`. The site's PHP writes a relative path, leaving the mount point invisible. A directory above the document root has no URL. The application serves a file after an access check. [Virtual host conventions](use-cases/vhost-conventions.md) puts uploads and request policy in their own layers.
 
 Both hold whether the tree came from the operator or from a deployment that replaces it wholesale. A site that keeps durable files inside the site root loses them when the root is rebuilt. The configuration cannot express the alternative: a write cannot leave the root, and an absolute `writable_paths` entry pointing outside the root matches nothing.
 
@@ -150,7 +150,7 @@ The root is also not hidden from the script. `$_SERVER["DOCUMENT_ROOT"]` and `$_
 
 ## Isolation between sites
 
-A site is a separate router, built once before the server listens, and the `Host` header is the only thing that selects between sites. Matching is exact and there is no default site: a `Host` no entry claims gets 404 and reaches no site's code. [A site cannot reach another site](use-cases/virtual-hosting.md#6-what-one-domain-cannot-reach-on-the-other) demonstrates the boundaries a request meets.
+A site is a separate router, built once before the server listens, and the `Host` header is the only thing that selects between sites. Matching is exact and there is no default site: a `Host` no site claims gets 404 and reaches no site's code. [A site cannot reach another site](use-cases/virtual-hosting.md#6-what-one-domain-cannot-reach-on-the-other) demonstrates the boundaries a request meets.
 
 What is per site, and not per process:
 

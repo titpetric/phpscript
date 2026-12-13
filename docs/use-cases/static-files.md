@@ -65,6 +65,8 @@ The document root is the boundary. A file above it has no URL, and no route reac
 
 A `.php` file in a directory the configuration lists in `runner.writable_paths` is content, not code: the server serves it as bytes, without executing it. Examples include an `index.php` or a `404.php`. An upload directory below the document root cannot turn an upload form into a way to run code.
 
+Uploaded data belongs in `upload/` above the document root. It has no URL there, and the application serves a file through a route after its own access check. Static assets belong in `public/assets/`. Content-hashed names are the cache-busting convention. TTLs and client access belong to the request-policy layer in `public/.htaccess`. [Virtual host conventions](vhost-conventions.md) places these three in their layers.
+
 ## Virtual hosting
 
 Each site answers for a document root, index pages, error pages and `autoindex`, all read from the `phpscript.yml` in its application root. One domain can publish a file drop while another serves an application. See [Virtual hosting](virtual-hosting.md).

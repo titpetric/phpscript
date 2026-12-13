@@ -11,6 +11,7 @@ The `phpscript` project has similar use cases to PHP. With implicit error checki
 - [Serving static files](static-files.md)
 - [Routing](routing.md)
 - [Virtual hosting](virtual-hosting.md)
+- [Virtual host conventions](vhost-conventions.md)
 - [Database bindings](database.md)
 - [HTTP client bindings](http-client.md)
 - [HTTP server bindings](http-server.md)

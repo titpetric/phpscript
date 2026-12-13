@@ -70,8 +70,6 @@ database:
 document_root: public
 
 autoindex: false
-
-virtualhost: []
 ```
 
 Apart from the `database` entry and the test connection the embedded `env` ships, this is the embedded [`config/config.yml`](../config/config.yml) verbatim. That file holds every default phpscript has. Go defaults nothing. A file passed with `-f` layers on top and names only the keys it changes. A section it leaves out keeps the embedded file's value.
@@ -393,54 +391,68 @@ A server missing `host`, missing `from`, or naming an invalid `from` fails the c
 
 ## Virtual hosts
 
-`virtualhost` lists the sites one `phpscript server` answers for, one entry per site. While the list is empty the server serves a single application root, named on the command line. With entries present, the `Host` header selects the site. An application root on the command line is then an error: the entries name their own roots. A further root belongs to no site.
+A root `phpscript.yml` configures the process and the providers a set of sites shares. The server loads every folder under `sites/` beside it and reads that folder's `phpscript.yml`. A server without `sites/` serves one application root, named on the command line. When sites are present, the `Host` header selects the site and an application root on the command line is an error: each folder is its own root.
 
-| Key             | Default  | Purpose                                                                                     |
-|-----------------|---------:|---------------------------------------------------------------------------------------------|
-| `domain`        | required | The `Host` headers this entry answers for, separated by spaces.                             |
-| `root`          | required | The application root, the directory holding the site's `phpscript.yml`.                     |
-| `document_root` | `public` | Directory beneath `root` served over HTTP. It wins over the site's own `document_root` key. |
+The root file names no site. It may set `server`, `database`, `mail`, `env`, `telemetry` and the runner defaults. A `virtualhost` key or a `domain` key in the root file fails startup.
 
-A site answering to more than one name lists them all in `domain`. They are names for one site, not copies: the server builds the site once. Every name shares its routes, its recorder and its connections:
-
-```yaml
-virtualhost:
-  - domain: example.com www.example.com
-    root: /srv/example
-```
-
-The first name is the site's own: errors report the site as that name, and the names of the modules it registers end in it.
-
-Listing the same name twice, in one entry or in two entries, is a startup error: the second would silently win.
+| Key             | Default  | Purpose                                                                                        |
+|-----------------|---------:|------------------------------------------------------------------------------------------------|
+| `domain`        | required | In `sites/<name>/phpscript.yml`: the `Host` headers the site answers for, separated by spaces. |
+| `document_root` | `public` | Directory beneath the site folder served over HTTP.                                            |
+| `server`        |        - | The listener. In the root file; a site may not set it.                                         |
 
 ```yaml
+# phpscript.yml, beside sites/
+server:
+  addr: "127.0.0.1:8080"
+
 telemetry:
   enabled: false
 
 env: []
 
-virtualhost:
-  - domain: shop.example.com
-    root: /srv/shop
-  - domain: blog.example.com
-    root: /srv/blog
+database:
+  shop: sqlite://shop.db
 ```
 
-The entry says which domain reaches a site and where it lives. Everything else about the site comes from its file. [Virtual hosting](use-cases/virtual-hosting.md) works a two site server through in full.
+```yaml
+# sites/shop/phpscript.yml
+domain: shop.example.com
+
+routes:
+  enabled: true
+```
+
+```yaml
+# sites/blog/phpscript.yml
+domain: blog.example.com www.blog.example.com
+
+document_root: web
+
+database: {}
+```
+
+A site answering to more than one name lists them all in `domain`. They are names for one site, not copies: the server builds the site once. Every name shares its routes, its recorder and its connections. The first name is the site's own: errors report the site as that name, and the names of the modules it registers end in it.
+
+Listing the same name twice, in one site or across two sites, is a startup error: the second would silently win.
+
+The site folder says where the site lives. Its `domain` says which name reaches it. Everything else comes from its file. [Virtual hosting](use-cases/virtual-hosting.md) works a two site server through in full.
+
+The root and the site file split the settings. The root file owns the listener and the providers the set shares. The site file owns its application settings. A credential the host already holds stays there, or in an external secret store. A site file names the resource. [Virtual host conventions](use-cases/vhost-conventions.md) records the full split.
 
 ### The site's configuration file
 
-Each `root` must hold a `phpscript.yml`. The server reads it on top of the configuration passed with `-f` the same way it reads that file on top of the embedded defaults and the site file names only the keys it changes and inherits the rest. A `root` without a site file fails startup. The server then serves no site under settings its author never wrote.
+Each folder under `sites/` must hold a `phpscript.yml`. The folder is the site's application root. The server reads the file on top of the root configuration the same way it reads that file on top of the embedded defaults, and the site file names only the keys it changes and inherits the rest. A site folder needs a `phpscript.yml` and a `domain`. A missing one fails startup. The server then serves no site under settings its author never wrote.
 
 A site may not set `server` or `virtualhost`: the listen address belongs to the operator. No site holds sites. Either key stops startup. A site author is then never left believing they moved the listen address:
 
 ```text
-virtualhost "shop.example.com": /srv/shop/phpscript.yml: "server" is set by the operator, not by the site
+virtualhost "shop.example.com": sites/shop/phpscript.yml: "server" is set by the operator, not by the site
 ```
 
 ### Host matching
 
-The server lowercases a `Host` header, strips its port and any trailing dot, and compares the result against domains normalized the same way. `shop.example.com`, `SHOP.Example.com.` and `shop.example.com:8080` all reach the same site. Wildcards do not exist. No entry is a default site. A `Host` header no entry claims gets 404, never reaching a site's code.
+The server lowercases a `Host` header, strips its port and any trailing dot, and compares the result against domains normalized the same way. `shop.example.com`, `SHOP.Example.com.` and `shop.example.com:8080` all reach the same site. Wildcards do not exist. No site is a default site. A `Host` header no site claims gets 404, never reaching a site's code.
 
 Each site is a separate router. Its `@route` endpoints and its document root answer on its domain, nowhere else. The site's `@startup` and `@schedule` jobs run on its behalf. The platform modules those jobs run as take a per-site name: `phpstartup:shop.example.com` and `phpschedule:shop.example.com`. `server.modules` can still name one site's modules.
 
@@ -448,7 +460,7 @@ Each site is a separate router. Its `@route` endpoints and its document root ans
 
 A site's `telemetry` block builds a tracer and mounts a debug front end inside the site's router. The dashboard and its traces belong to that domain alone.
 
-Turn the operator's own `telemetry` off when running virtual hosts. The platform mounts its dashboard on the root router, in front of the host mux. That path prefix answers on every domain, including a domain no entry claims, and shadows the front end each site mounts there. Startup says so when a site names the operator's path explicitly:
+Turn the operator's own `telemetry` off when running virtual hosts. The platform mounts its dashboard on the root router, in front of the host mux. That path prefix answers on every domain, including a domain no site claims, and shadows the front end each site mounts there. Startup says so when a site names the operator's path explicitly:
 
 ```text
 virtualhost "shop.example.com": telemetry path "/debug/oida" is the path the server mounts its own dashboard on
@@ -462,7 +474,7 @@ Two sites running `driver: disk` may not share a `storage_path`, or their traces
 
 A site builds its connections from its `database` block and its `env`. The provider holding them sees no other site's connection. A site can open only the connections its file names. `new Database("shop")` on a site without `shop` configured fails with `no configuration found for database: [shop]`.
 
-Both keys replace wholesale. A site that declares a `database` block or an `env` gets only its connections, while a site that declares neither inherits every connection the operator configured. The shipped `config/config.yml` holds one `PLATFORM_DB_*` entry and setting `database: {}` or `env: []` in the operator's file is the way to run virtual hosts without shared connections.
+Both keys replace wholesale. A site that declares a `database` block or an `env` gets only its connections, while a site that declares neither inherits every connection the root file configured. The shipped `config/config.yml` holds one `PLATFORM_DB_*` entry and setting `database: {}` or `env: []` in the root file is the way to run virtual hosts without shared connections.
 
 ### Mail servers per site
 
@@ -489,31 +501,31 @@ This replacing is why the block is a map. A single unnamed server is a struct, w
 
 Variables named `PLATFORM_*` are the exception in the other direction. They configure phpscript and the platform it runs on, connection strings included and they are never visible to a script even when the site declared them directly. A site that lists `PLATFORM_DB_SHOP` gets the connection and reads nothing from `getenv("PLATFORM_DB_SHOP")`. A site naming `shop` in its `database` block declares no environment variable at all.
 
-A single application server, without `virtualhost` entries, keeps the process environment plus whatever `env` adds, minus the same `PLATFORM_*` variables.
+A single application server, without a `sites/` tree, keeps the process environment plus whatever `env` adds, minus the same `PLATFORM_*` variables.
 
 ### Startup checks
 
-phpscript loads and checks the whole list before the server listens. A broken entry fails startup before any request arrives:
+phpscript loads every `sites/<name>/phpscript.yml` before the server listens. A broken file fails startup before any request arrives:
 
 | Check                                                      | Failure |
 |------------------------------------------------------------|---------|
-| Every entry names a `domain` and a `root`                  | error   |
+| The root file sets no `virtualhost` or `domain`            | error   |
+| Every site file names a `domain`                           | error   |
 | No host appears twice, in one `domain` or across two       | error   |
-| `root` exists and is a directory                           | error   |
-| `root/phpscript.yml` exists and parses                     | error   |
+| `sites/<name>/phpscript.yml` exists and parses             | error   |
 | The site does not set `server` or `virtualhost`            | error   |
-| The document root exists beneath `root`                    | error   |
+| The document root exists beneath the site folder           | error   |
 | Two `driver: disk` sites do not share a `storage_path`     | error   |
 | A site does not claim the operator's telemetry path        | error   |
 | An application root is not also passed on the command line | error   |
 
-`phpscript -t` runs every check without starting anything and an operator can check a configuration before the server serves it or a reload applies it. For a single application root, which has no entries to check, it checks that the root and its document root exist. See [Testing a configuration](cli/server.md#testing-a-configuration).
+`phpscript -t` runs every check without starting anything and an operator can check a configuration before the server serves it or a reload applies it. For a single application root, which has no `sites/` tree, it checks that the root and its document root exist. See [Testing a configuration](cli/server.md#testing-a-configuration).
 
 ### Startup jobs per site
 
 A site's `@startup` jobs belong to the site. Its recorder takes a failing job as a background trace. The server keeps serving: the alternative lets one site's broken job stop the other sites in the process. The remaining jobs of that site still run: they are independent. The run reports every failure, the first included.
 
-A single application server, without `virtualhost` entries, keeps a failing `@startup` fatal. There is no other tenant to protect. A process that came up with its schema unapplied is worse than a process which never came up.
+A single application server, without a `sites/` tree, keeps a failing `@startup` fatal. There is no other tenant to protect. A process that came up with its schema unapplied is worse than a process which never came up.
 
 ## Test suites
 

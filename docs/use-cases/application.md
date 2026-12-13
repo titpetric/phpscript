@@ -22,9 +22,11 @@ example/
 ├── vendor/                    # composer install; not committed
 ├── templates/
 │   └── list.tpl               # compiled to templates/cache/ on first use
+├── upload/                    # uploaded data, outside the document root
 └── public/
-    └── assets/
-        └── style.css          # served directly
+    ├── assets/
+    │   └── style.css          # served directly
+    └── .htaccess              # request policy: paths, TTLs, limits, access
 ```
 
 There is no front controller. Each endpoint is a file, and the annotation at its top is the routing table.
@@ -232,6 +234,7 @@ Unit-level behaviour that does not need a server belongs in a `.phpt` fixture in
 ## Where to go next
 
 - [Routing](routing.md) - annotations, methods and path parameters
+- [Virtual host conventions](vhost-conventions.md) - what belongs to the site, the host, the request policy and the data folder
 - [Database bindings](database.md) - queries, transactions and migrations
 - [Templating](templating.md) - the template syntax in full
 - [Error handling](error-handling.md) - exceptions from bindings

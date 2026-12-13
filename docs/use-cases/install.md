@@ -58,11 +58,11 @@ phpscript -t ./my-site
 
 ## More than one site
 
-The convention is one directory below `sites/`, each with its own `phpscript.yml` and document root:
+The convention is a root `phpscript.yml` beside `sites/`, one directory per site, each with its own `phpscript.yml` and document root:
 
 ```text
+phpscript.yml
 sites/
-├── server.yml
 ├── shop/
 │   ├── phpscript.yml
 │   └── public/
@@ -71,21 +71,23 @@ sites/
     └── web/
 ```
 
-`server.yml` names the operator's listen address and the sites:
+The root file names the operator's listen address and the providers the sites share. It holds no site:
 
 ```yaml
+# phpscript.yml
 server:
   addr: "127.0.0.1:8080"
+```
 
-virtualhost:
-  - domain: shop.example.com
-    root: shop
-  - domain: blog.example.com
-    root: blog
+Each site file declares its own domain:
+
+```yaml
+# sites/shop/phpscript.yml
+domain: shop.example.com
 ```
 
 ```sh
-phpscript -f sites/server.yml server
+phpscript -f phpscript.yml server
 ```
 
 `document_root` is `public` by default. `blog` sets `document_root: web`. A site's `phpscript.yml` may not set `server` or `virtualhost`. Those belong to the operator. [Naming conventions](naming-conventions.md) names the rest of the tree and [Virtual hosting](virtual-hosting.md) walks through the isolation between the sites.

@@ -1,16 +1,16 @@
 # Virtual hosting
 
-One `phpscript server` can answer for more than one website. The operator lists the sites. Each site owns the tree it serves and the configuration it uses. A request's `Host` header alone selects a site.
+One `phpscript server` can answer for more than one website. A root `phpscript.yml` describes the set. Each folder under `sites/` holds one site, its configuration and the tree it serves. A request's `Host` header alone selects a site.
 
-This walkthrough builds a server for two sites, `shop.example.com` and `blog.example.com`. It then shows which resources one domain cannot reach on the other. The reference for every key it uses is [Configuration](../configuration.md#virtual-hosts).
+This walkthrough builds a server for two sites, `shop.example.com` and `blog.example.com`. It then shows which resources one domain cannot reach on the other. The reference for every key it uses is [Configuration](../configuration.md#virtual-hosts). [Virtual host conventions](vhost-conventions.md) records the layer each setting belongs to.
 
 ## 1. The layout
 
-The operator's file sits next to the application roots it names. Each root is an ordinary phpscript application, the same tree [Building an application](application.md) builds:
+The root `phpscript.yml` is beside `sites/`. Each folder under `sites/` holds one site, and each site is an ordinary phpscript application, the same tree [Building an application](application.md) builds:
 
 ```text
+phpscript.yml                  # the root's configuration
 sites/
-├── server.yml                 # the operator's configuration
 ├── shop/
 │   ├── phpscript.yml          # the site's configuration
 │   ├── migrate.php            # @startup: applies the schema
@@ -30,9 +30,9 @@ sites/
 
 `shop` leaves the document root alone, which is the expected case: `public` is the default and nothing says so. `blog` already calls that directory `web`. The setting exists for that case.
 
-## 2. The operator's configuration
+## 2. The root's configuration
 
-`server.yml` names the listen address and the sites. A `root` resolves against the working directory. These are the two directories next to the file:
+`phpscript.yml` names the listen address and the providers the sites share. It holds no site entry: the server discovers every folder under `sites/`:
 
 ```yaml
 server:
@@ -43,22 +43,21 @@ telemetry:
 
 env: []
 
-virtualhost:
-  - domain: shop.example.com
-    root: shop
-  - domain: blog.example.com
-    root: blog
+database:
+  shop: sqlite://shop.db
 ```
 
-Two keys here are off. `telemetry.enabled: false` leaves the platform dashboard unmounted. It would mount on the root router, in front of the host mux, and shadow the dashboard each site mounts. `env: []` drops the connection the embedded defaults hold. A site that configures no database inherits nothing. The sites' scripts also read `env` with `getenv()`. Leaving it empty keeps the operator's environment out of them.
+Two keys here are off. `telemetry.enabled: false` leaves the platform dashboard unmounted. It would mount on the root router, in front of the host mux, and shadow the dashboard each site mounts. `env: []` drops the connection the embedded defaults hold. The `database` block adds the one shop connection. A site that declares no database block inherits it. Blog declares `database: {}` to take none. The sites' scripts also read `env` with `getenv()`. Leaving it empty keeps the operator's environment out of them.
 
 ## 3. Each site's configuration
 
-Every application root must hold a `phpscript.yml`. The server reads it on top of `server.yml`. It names only the keys it changes.
+Every folder under `sites/` must hold a `phpscript.yml`. The folder is the site's application root. The file declares the site's `domain` and reads on top of the root `phpscript.yml`. It names only the keys it changes.
 
-`shop/phpscript.yml` takes route scanning and the runner limits as they come. It names a tracer, plus a database:
+`shop/phpscript.yml` names its domain, takes route scanning and the runner limits as they come, and leaves the connection to the root file:
 
 ```yaml
+domain: shop.example.com
+
 routes:
   enabled: true
 
@@ -66,14 +65,13 @@ telemetry:
   enabled: true
   path: "/debug/oida"
   service_name: "shop"
-
-database:
-  shop: sqlite://shop.db
 ```
 
-`blog/phpscript.yml` names the directory it serves, and declares an empty `database` block because it has no database:
+`blog/phpscript.yml` names its domain and the directory it serves, and declares an empty `database` block because it has no database:
 
 ```yaml
+domain: blog.example.com
+
 document_root: web
 
 routes:
@@ -86,6 +84,8 @@ telemetry:
 
 database: {}
 ```
+
+The root file holds the `shop` connection. Shop inherits it because its file declares no `database` block. Blog declares `database: {}` and takes none.
 
 Both sites mount a dashboard on `/debug/oida`. That is not a collision: each mounts it inside a private router. A router sees only requests for the domain it serves.
 
@@ -145,10 +145,10 @@ echo "connected";
 
 ## 5. Run it
 
-The operator passes no application root. The entries name the roots, and `phpscript server` rejects an argument here:
+The operator passes no application root. The site folders are their own roots, and `phpscript server` rejects an argument here:
 
 ```bash
-phpscript -f server.yml server
+phpscript -f phpscript.yml server
 ```
 
 ```text
@@ -174,12 +174,10 @@ curl -H 'Host: blog.example.com' http://127.0.0.1:8080/feed
 # {"posts":[]}
 ```
 
-A site that answers to more than one name lists them all in `domain`, separated by spaces. The server builds it once. Every name reaches the same handler, which shares routes, recorder and connections:
+A site that answers to more than one name lists them all in its `domain` line, separated by spaces. The server builds it once. Every name reaches the same handler, which shares routes, recorder and connections:
 
 ```yaml
-virtualhost:
-  - domain: shop.example.com www.shop.example.com
-    root: shop
+domain: shop.example.com www.shop.example.com
 ```
 
 The first name is primary: errors and module names report it.
@@ -216,7 +214,7 @@ curl -s -H 'Host: blog.example.com' http://127.0.0.1:8080/debug/oida/traces
 
 Each page takes its title from the `service_name` in the site's file: `shop` on one domain, `blog` on the other. It lists the requests that arrived on that domain, never another's. The counters and the trace store are separate, not two views of one buffer.
 
-**Databases.** The provider builds a site's connections from that site's `env` and sees no other site's connection. The two `db.php` files are identical and only shop's works:
+**Databases.** The provider builds a site's connections from that site's `database` block and its `env`, and sees no other site's connection. Shop inherits the operator's `shop` connection. Blog declares `database: {}` and inherits none. The two `db.php` files are identical and only shop's works:
 
 ```sh
 curl -H 'Host: shop.example.com' http://127.0.0.1:8080/db.php
@@ -236,7 +234,7 @@ curl -i -H 'Host: other.example.com' http://127.0.0.1:8080/
 
 ## 7. What the sites may not do
 
-The listen address belongs to the operator. A site declares no sites. Adding either key to `shop/phpscript.yml` fails startup, with nothing dropped quietly:
+The listen address belongs to the operator. A site declares no server block and no nested site list. Adding either key to `shop/phpscript.yml` fails startup, with nothing dropped quietly:
 
 ```text
 virtualhost "shop.example.com": shop/phpscript.yml: "server" is set by the operator, not by the site
@@ -244,12 +242,13 @@ virtualhost "shop.example.com": shop/phpscript.yml: "server" is set by the opera
 
 The rest of the configuration is the site's. It can turn route scanning off, raise its upload limits, choose the flat-stack runtime, or record its traces to disk, without any of it reaching the other site.
 
-The startup check loads and checks every entry before the server listens. A missing `phpscript.yml`, a root that is not a directory, a document root that does not exist, or a domain configured twice fails the server before it accepts a request. [Configuration](../configuration.md#startup-checks) lists the checks.
+The startup check loads every `sites/phpscript.yml` before the server listens. A missing `phpscript.yml`, a missing `domain`, a document root that does not exist, or a domain configured twice fails the server before it accepts a request. [Configuration](../configuration.md#startup-checks) lists the checks.
 
 ## Where to go next
 
 - [Configuration](../configuration.md#virtual-hosts) - every key, default and check
+- [Virtual host conventions](vhost-conventions.md) - what belongs to the host and what belongs to the site
 - [Building an application](application.md) - what goes in one application root
 - [Routing](routing.md) - the `@route` annotations each site registers
 - [Telemetry](../telemetry.md) - the dashboard each site mounts
-- [Database bindings](database.md) - the connections a site's `env` names
+- [Database bindings](database.md) - the connections a site's `database` block and `env` name

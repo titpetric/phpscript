@@ -81,11 +81,11 @@ config.yml: ok
 ```
 
 ```text
-virtualhost "shop.example.com": document root: stat /srv/shop/public: no such file or directory
+virtualhost "shop.example.com": document root: stat /srv/sites/shop/public: no such file or directory
 config.yml: failed
 ```
 
-It runs the [startup checks](../configuration.md#startup-checks) against every virtual host, and checks that the root and its document root exist for a single application root. The server itself does not: `fs.Sub` does not stat. A missing `public/` otherwise answers 404 on the first request. It also reads the `mail` and `test` blocks, which the server never reaches.
+It runs the [startup checks](../configuration.md#startup-checks) against every site under `sites/`, and checks that the root and its document root exist for a single application root. The server itself does not: `fs.Sub` does not stat. A missing `public/` otherwise answers 404 on the first request. It also reads the `mail` and `test` blocks, which the server never reaches.
 
 It binds no socket, runs no `@startup` job, opens no connection and creates no trace storage. A `telemetry.driver: disk` under test does not get its directory made. A command that tests a configuration must not leave one behind owned by whoever ran the test.
 
@@ -99,14 +99,14 @@ phpscript -f config.yml -s reload
 
 It reads `server.pid_file` from the server's configuration and sends that process a `SIGHUP`. It needs the same `-f` and `-w`. `kill -HUP $(cat /run/phpscript.pid)` does the same thing. Success prints nothing. The server's log records the reload's work.
 
-The server holds the socket across the reload. The address survives, and whichever generation takes a queued connection serves that connection. The reload rebuilds everything above the socket from the file on disk now: the virtual host list, each site's `phpscript.yml`, the routes, and the `@startup` jobs, which run again.
+The server holds the socket across the reload. The address survives, and whichever generation takes a queued connection serves that connection. The reload rebuilds everything above the socket from the file on disk now: the site folders under `sites/`, each site's `phpscript.yml`, the routes, and the `@startup` jobs, which run again.
 
 That rebuild includes the caches. A reload is also how the server picks up an edited `.php` file when [`runner.precompile`](../configuration.md#precompilation) is on. The server reads no modification time. The new generation walks each site's tree and the old one's parsed programs go with it.
 
 The server refuses a configuration it cannot use before tearing anything down, and goes on serving the sites it already holds:
 
 ```text
-ERROR reload refused, still serving error="reload refused: virtualhost \"c.example.com\": root: stat /srv/c: no such file or directory"
+ERROR reload refused, still serving error="reload refused: virtualhost \"c.example.com\": document root: stat /srv/sites/c/public: no such file or directory"
 ```
 
 `-t` runs the same check, and `-t` passing predicts a successful reload. `-t` is still worth running first: it reports to the terminal. A signal answers nothing back.
