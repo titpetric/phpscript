@@ -68,17 +68,17 @@ type Runtime struct {
 	// Implementing classes take nothing from it (docs/design.md).
 	interfaces map[string]*model.InterfaceDecl
 
-	// lazyGlobals binds one superglobal on its first read. It is installed
-	// once, and reads the request Context.Register bound; see Runtime.resolveAuto.
+	// lazyGlobals binds one superglobal on its first read. The runtime installs
+	// it once, and reads the request Context.Register bound; see Runtime.resolveAuto.
 	lazyGlobals func(name string) any
 
-	// requestBound is set by Context.Register and cleared by resetExecution.
-	// lazyGlobals answers a superglobal only while a request is bound.
+	// Context.Register sets requestBound and resetExecution clears it.
+	// lazyGlobals answers a superglobal only while requestBound holds.
 	requestBound bool
 
-	// contextBound is set by SetContext. Register binds the request to a
-	// context a host installed; a runtime no host touched still needs the
-	// derived one, and binds nothing else.
+	// SetContext sets contextBound. Register binds the request to a context a
+	// host installed; a runtime no host touched still needs the derived one,
+	// and leaves contextBound unset.
 	contextBound bool
 
 	// auto holds the request superglobals in fixed fields; see

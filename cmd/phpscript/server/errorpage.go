@@ -65,7 +65,7 @@ func (h *handler) errorPageFor(w http.ResponseWriter, r *http.Request, status in
 		page.Header.Del("Content-Type")
 	}
 
-	request := h.requests.Acquire(page, h.phpOptions)
+	request := h.requests.Take(page, h.phpOptions)
 	defer h.requests.Release(request)
 	reqCtx, body, err := h.run(w, page, entrypoint, request, func(request runner.Context) {
 		redirectVars(request, r, status, notes)

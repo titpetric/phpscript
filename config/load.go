@@ -19,9 +19,15 @@ func Load(filename string) (Config, error) {
 
 	// The overlay leaves every key to the operator: server and virtualhost are
 	// theirs to set, and a site may set neither.
-	result, _, err := OverlayBytes(base, filename, data, nil, "")
+	result, declared, err := OverlayBytes(base, filename, data, nil, "")
 	if err != nil {
 		return base, err
+	}
+	if Declares(declared, "virtualhost") {
+		return base, fmt.Errorf("%s: virtualhost is read from sites/<name>/phpscript.yml", filename)
+	}
+	if Declares(declared, "domain") {
+		return base, fmt.Errorf("%s: domain belongs in sites/<name>/phpscript.yml", filename)
 	}
 	if err := result.Mail.Check(filename); err != nil {
 		return base, err

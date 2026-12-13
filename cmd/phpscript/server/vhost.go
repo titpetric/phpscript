@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/titpetric/phpscript/annotations"
@@ -60,6 +61,62 @@ func registerVirtualHosts(ctx context.Context, svc *Service, appConfig config.Co
 	}
 	svc.Register(newModule("phpvhost", handler))
 	return nil
+}
+
+func loadRootConfig(appConfig config.Config, globals *flags.Options, args []string) (config.Config, error) {
+	if globals.ConfigFile != "" {
+		return appConfig, nil
+	}
+	root := rootArg(args)
+	if root == "" {
+		root = "."
+	}
+	filename := filepath.Join(root, config.VirtualHostConfigFile)
+	if _, err := os.Stat(filename); err != nil {
+		if os.IsNotExist(err) {
+			return appConfig, nil
+		}
+		return appConfig, err
+	}
+	loaded, err := config.Load(filename)
+	if err != nil {
+		return appConfig, err
+	}
+	globals.ConfigFile = filename
+	globals.FromConfig(loaded)
+	return loaded, nil
+}
+
+func withSites(appConfig config.Config, filename, root string) (config.Config, bool, error) {
+	if len(appConfig.VirtualHost) > 0 {
+		return appConfig, false, nil
+	}
+	dir := root
+	if filename != "" {
+		dir = filepath.Dir(filename)
+	} else if dir == "" {
+		dir = "."
+	}
+	hosts, err := config.LoadSites(appConfig, filepath.Join(dir, "sites"))
+	if err != nil {
+		return appConfig, false, err
+	}
+	if len(hosts) > 0 {
+		appConfig.VirtualHost = hosts
+		return appConfig, true, nil
+	}
+	return appConfig, false, nil
+}
+
+func hostRoot(filename, root string) string {
+	if filename != "" {
+		return filepath.Dir(filename)
+	}
+	return rootDir(root)
+}
+
+func rootIsHost(filename, root string, discovered bool) bool {
+	return discovered && filepath.Clean(hostRoot(filename, root)) == filepath.Clean(rootDir(root))
 }
 
 func buildVirtualHosts(ctx context.Context, appConfig config.Config, globals *flags.Options, cover *coverageModule) (http.Handler, []LifecycleModule, error) {

@@ -7,7 +7,7 @@ import (
 )
 
 // RequestPool keeps request Contexts and their maps for the runtimes one host
-// reuses. Acquire resets a held Context and Release returns it.
+// reuses. The pool resets a held Context for a new request; Release returns it.
 type RequestPool struct {
 	mu   sync.Mutex
 	free []Context
@@ -22,8 +22,8 @@ func NewRequestPool(size int) *RequestPool {
 	return &RequestPool{free: make([]Context, 0, size), size: size}
 }
 
-// Acquire returns a Context reset for r, reusing a held one when there is one.
-func (p *RequestPool) Acquire(r *http.Request, opts Options) Context {
+// Take returns a Context reset for r, reusing a held one when there is one.
+func (p *RequestPool) Take(r *http.Request, opts Options) Context {
 	p.mu.Lock()
 	if n := len(p.free) - 1; n >= 0 {
 		c := p.free[n]

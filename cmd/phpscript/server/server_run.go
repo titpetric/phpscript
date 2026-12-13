@@ -21,6 +21,7 @@ import (
 	"github.com/titpetric/phpscript/internal/flags"
 	"github.com/titpetric/phpscript/runner"
 	"github.com/titpetric/phpscript/runner/coverage"
+	database "github.com/titpetric/phpscript/stdlib/ps"
 	files "github.com/titpetric/phpscript/stdlib/ps"
 	mail "github.com/titpetric/phpscript/stdlib/ps"
 	stdruntime "github.com/titpetric/phpscript/stdlib/ps"
@@ -302,7 +303,7 @@ func (h *handler) run(w http.ResponseWriter, r *http.Request, filename string, r
 }
 
 func (h *handler) servePHP(w http.ResponseWriter, r *http.Request, filename string) {
-	request := h.requests.Acquire(r, h.phpOptions)
+	request := h.requests.Take(r, h.phpOptions)
 	defer h.requests.Release(request)
 	reqCtx, body, err := h.run(w, r, filename, request, nil)
 	status := reqCtx.StatusFor(err)
@@ -335,7 +336,11 @@ func serveStatus(w http.ResponseWriter, status int) {
 
 // Run starts the platform lifecycle and waits for shutdown.
 func Run(ctx context.Context, args []string, appConfig config.Config, globals *flags.Options) error {
-	manager, err := newManager(ctx, args, appConfig, globals)
+	loaded, err := loadRootConfig(appConfig, globals, args)
+	if err != nil {
+		return err
+	}
+	manager, err := newManager(ctx, args, loaded, globals)
 	if err != nil {
 		return err
 	}
@@ -374,7 +379,11 @@ func newManager(ctx context.Context, args []string, started config.Config, globa
 		if err != nil {
 			return err
 		}
-		return appConfig.Check(name, root)
+		appConfig, discovered, err := withSites(appConfig, globals.ConfigFile, root)
+		if err != nil {
+			return err
+		}
+		return appConfig.Check(name, checkedRoot(appConfig, globals.ConfigFile, root, discovered))
 	}
 
 	// A reload discards the platform value every registration binds to. Each
@@ -409,18 +418,20 @@ func setup(ctx context.Context, svc *Service, appConfig config.Config, args []st
 		observers = append(observers, telemetry.NewModule(recorder.Tracer()))
 	}
 
+	appConfig, discovered, err := withSites(appConfig, globals.ConfigFile, rootArg(args))
+	if err != nil {
+		return err
+	}
+
 	if len(appConfig.VirtualHost) > 0 {
-		if len(args) > 0 {
+		if len(args) > 0 && !rootIsHost(globals.ConfigFile, args[0], discovered) {
 			return config.ErrRootWithVirtualHosts(args[0])
 		}
 		if err := registerVirtualHosts(ctx, svc, appConfig, globals, cover); err != nil {
 			return err
 		}
 	} else {
-		root := rootArg(args)
-		if root == "" {
-			root = "."
-		}
+		root := checkedRoot(appConfig, globals.ConfigFile, rootArg(args), discovered)
 		if err := registerSite(svc, appConfig, observers, root, globals, cover); err != nil {
 			return err
 		}
@@ -467,6 +478,7 @@ func registerSite(svc *Service, appConfig config.Config, observers []runner.Obse
 	// runner.ScriptEnvironment holds infrastructure variables back.
 	runnerOptions := appConfig.Runner
 	runnerOptions.Env = append(append([]string{}, os.Environ()...), appConfig.Env...)
+	runnerOptions.Database = database.NewAtConnections(root, runnerOptions.Env, appConfig.Database)
 
 	// The mail servers its scripts can name are the ones the configuration
 	// named, and the credentials behind them stay with the provider.

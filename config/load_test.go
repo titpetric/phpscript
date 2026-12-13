@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/titpetric/phpscript/config"
@@ -70,6 +71,32 @@ env:
 		}
 		if !reflect.DeepEqual(config.Env, []string{"PLATFORM_DB_APP=sqlite://app.db"}) {
 			t.Fatalf("env = %q", config.Env)
+		}
+	})
+
+	t.Run("the root file holds no virtual hosts", func(t *testing.T) {
+		t.Parallel()
+		filename := filepath.Join(t.TempDir(), "phpscript.yml")
+		if err := os.WriteFile(filename, []byte("virtualhost:\n  - domain: shop.test\n    root: shop\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		_, err := config.Load(filename)
+		if err == nil || !strings.Contains(err.Error(), "sites/<name>/phpscript.yml") {
+			t.Fatalf("err = %v, want the root file refused", err)
+		}
+	})
+
+	t.Run("the root file holds no domain", func(t *testing.T) {
+		t.Parallel()
+		filename := filepath.Join(t.TempDir(), "phpscript.yml")
+		if err := os.WriteFile(filename, []byte("domain: shop.test\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		_, err := config.Load(filename)
+		if err == nil || !strings.Contains(err.Error(), "sites/<name>/phpscript.yml") {
+			t.Fatalf("err = %v, want the domain refused", err)
 		}
 	})
 

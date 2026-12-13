@@ -87,7 +87,7 @@ func (h *handler) route(name, pattern string) http.Handler {
 
 func (h *handler) serve(w http.ResponseWriter, r *http.Request, file string) {
 	var out bytes.Buffer
-	request := h.requests.Acquire(r, h.config.runnerOptions)
+	request := h.requests.Take(r, h.config.runnerOptions)
 	// The decode copies uploaded parts to temporary files for the script to
 	// read; Release removes them with the request and returns the Context.
 	defer h.requests.Release(request)

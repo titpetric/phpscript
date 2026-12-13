@@ -64,8 +64,5 @@ document_root: public
 # List a directory that holds no index page, the way nginx's `autoindex on;` does. docs/configuration.md#autoindex.
 autoindex: false
 
-# The sites this server answers for, one entry per domain. docs/configuration.md#virtual-hosts.
-virtualhost: []
-
 env:
   - "PLATFORM_DB_SQLITE_TEST=sqlite://:memory:"

@@ -50,10 +50,13 @@ type Config struct {
 	// not arrive at it by leaving an index.html out.
 	Autoindex bool `yaml:"autoindex"`
 
-	// VirtualHost is the list of sites this server routes by domain. Each
-	// entry names an application root whose phpscript.yml is the
-	// configuration that site runs under.
+	// VirtualHost is the sites the server discovered under sites/. The root
+	// phpscript.yml declares none.
 	VirtualHost []VirtualHost `yaml:"virtualhost"`
+
+	// Domain names the site a file under sites/<name> describes. The root
+	// phpscript.yml declares none.
+	Domain string `yaml:"domain"`
 }
 
 // PlatformOptions returns the platform options `phpscript server` runs under.

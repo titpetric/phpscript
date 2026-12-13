@@ -30,7 +30,7 @@ func BenchmarkRequestSetup(b *testing.B) {
 		pool := runner.NewRequestPool(1)
 		b.ReportAllocs()
 		for b.Loop() {
-			ctx := pool.Acquire(req, runner.Options{})
+			ctx := pool.Take(req, runner.Options{})
 			pool.Release(ctx)
 		}
 	})
@@ -148,7 +148,7 @@ func BenchmarkRequestCyclePool(b *testing.B) {
 	b.ReportAllocs()
 	b.ResetTimer()
 	for b.Loop() {
-		ctx := pool.Acquire(req, runner.Options{})
+		ctx := pool.Take(req, runner.Options{})
 		rt.ResetSession(io.Discard, nil)
 		ctx.Register(rt)
 		if err := rt.Run(prog); err != nil {

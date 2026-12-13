@@ -16,12 +16,11 @@ var tenantKeys = []string{"server", "virtualhost"}
 // tenantKeysOwner is the clause docs/configuration.md records verbatim after a rejected key.
 const tenantKeysOwner = "is set by the operator, not by the site"
 
-// VirtualHost routes a set of domains to an application root. The operator owns
-// these fields; everything else about the site comes from the phpscript.yml in
-// Root, which the site's own author writes.
+// VirtualHost routes a set of domains to an application root. LoadSites builds
+// each entry from sites/<name>/phpscript.yml over the operator's root file.
 type VirtualHost struct {
-	// Domain is the Host headers this entry answers for, separated by
-	// spaces. Every name reaches the same site: one application root, one
+	// Domain is the Host headers this site answers for, separated by spaces.
+	// Every name reaches the same site: one application root, one
 	// configuration, one set of connections, one recorder, no matter which
 	// name a request uses. The usual case is a bare domain and its www form,
 	// "example.com www.example.com".
@@ -29,14 +28,12 @@ type VirtualHost struct {
 	// The first name is the site's own, the name every error uses for it.
 	Domain string `yaml:"domain"`
 
-	// Root is the application root, the directory holding the site's
-	// phpscript.yml.
+	// Root is the site's application root, its folder under sites/.
 	Root string `yaml:"root"`
 
 	// DocumentRoot is the directory under Root served over HTTP. The default
 	// is public and rarely needs setting. The key covers a site whose tree
-	// already names that directory something else; no operator must fill it
-	// in.
+	// already names that directory something else.
 	DocumentRoot string `yaml:"document_root"`
 }
 
