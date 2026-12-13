@@ -285,7 +285,12 @@ func (o *Options) Check() error {
 	if err != nil {
 		return fmt.Errorf("--covermode: %w", err)
 	}
-	o.CoverMode = string(mode)
+	// A run naming no mode stays empty: command code reads a non-empty CoverMode
+	// as an implicit --cover, and normalizing it here turned coverage on for
+	// every `phpscript test`.
+	if o.CoverMode != "" {
+		o.CoverMode = string(mode)
+	}
 	if o.Cover != "" && o.CoverFile == "" {
 		o.CoverFile = coverage.DefaultCoverFile
 	}

@@ -6,11 +6,13 @@ import (
 	"io"
 	"io/fs"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing/fstest"
 
 	"github.com/titpetric/phpscript/flatstack"
 	"github.com/titpetric/phpscript/runner"
+	"github.com/titpetric/phpscript/stdlib"
 )
 
 // ShareSources lays a filesystem over the fixtures of one directory, holding every body. Precompiling that tree compiles every body in a single pass.
@@ -104,15 +106,18 @@ func (f *Fixture) acquireRuntime(ctx context.Context, out io.Writer) (*runner.Ru
 
 	w := currentWorker(ctx)
 	key := f.runtimeKey()
+	root := f.cacheRoot()
 	if w.interp != nil && w.interpKey == key {
-		// Reset, not ResetSession: the last fixture's compiled expressions and
-		// source spans key on AST nodes this one will never look up. They
-		// would hold that fixture's tree alive behind them.
-		if f.interp == w.interp {
-			w.interp.ResetSession(out, f.stdin())
+		if w.interpRoot != root {
+			if err := f.rebindRuntime(w.interp, include); err != nil {
+				return nil, false, err
+			}
+			w.interpRoot = root
 		} else {
-			w.interp.Reset(out, f.stdin())
+			w.interp.SetIncludeCache(include)
 		}
+		// The precompile filled these caches for the folder. ReleaseGroup drops them.
+		w.interp.ResetSession(out, f.stdin())
 		return w.interp, false, nil
 	}
 
@@ -122,12 +127,22 @@ func (f *Fixture) acquireRuntime(ctx context.Context, out io.Writer) (*runner.Ru
 	}
 	w.interp = rt
 	w.interpKey = key
+	w.interpRoot = root
 	return rt, true, nil
+}
+
+func (f *Fixture) rebindRuntime(rt *runner.Runtime, include *runner.IncludeCache) error {
+	if err := rt.RebindRoot(f.runnerOptions().RootFS, include); err != nil {
+		return err
+	}
+	stdlib.RegisterFS(rt, f.RootDir())
+	return nil
 }
 
 func (f *Fixture) runtimeKey() string {
 	if f.runtimeKeyS == "" {
-		f.runtimeKeyS = fmt.Sprintf("%s\x00%s\x00%v", f.cacheRoot(), f.Runtime, f.Options)
+		// The providers are per-suite state a root change does not replace.
+		f.runtimeKeyS = fmt.Sprintf("%s\x00%v\x00%p\x00%p", f.Runtime, f.Options, f.database, f.mail)
 	}
 	return f.runtimeKeyS
 }
@@ -142,10 +157,12 @@ type worker struct {
 	// The runtime this worker reuses, and the key it serves. A single
 	// runtime per worker bounds the run's memory by --parallel. Fixture count
 	// does not bound it.
-	interp    *runner.Runtime
-	interpKey string
-	flatRT    *flatstack.Runtime
-	flatKey   string
+	interp     *runner.Runtime
+	interpKey  string
+	interpRoot string
+	flatRT     *flatstack.Runtime
+	flatKey    string
+	flatRoot   string
 }
 
 func newWorker() *worker {
@@ -157,6 +174,39 @@ func newWorker() *worker {
 	}
 }
 
+// ReleaseGroup drops the caches and runtimes a finished folder left on its workers.
+func ReleaseGroup(fixtures []*Fixture) {
+	roots := make(map[string]struct{}, len(fixtures))
+	for _, f := range fixtures {
+		roots[f.cacheRoot()] = struct{}{}
+		f.Release()
+	}
+	workersMu.Lock()
+	defer workersMu.Unlock()
+	for _, w := range workers {
+		for key := range w.include {
+			if _, ok := roots[cacheKeyRoot(key)]; ok {
+				delete(w.include, key)
+			}
+		}
+		for key := range w.flatInclude {
+			if _, ok := roots[cacheKeyRoot(key)]; ok {
+				delete(w.flatInclude, key)
+			}
+		}
+		w.expr.Clear()
+		w.flatExpr.Clear()
+	}
+}
+
+func cacheKeyRoot(key string) string {
+	at := strings.LastIndexByte(key, 0)
+	if at < 0 {
+		return key
+	}
+	return key[:at]
+}
+
 func (w *worker) includeFor(root string, f *Fixture) *runner.IncludeCache {
 	key := root + "\x00" + f.cacheMode()
 	if c, ok := w.include[key]; ok {
@@ -165,7 +215,8 @@ func (w *worker) includeFor(root string, f *Fixture) *runner.IncludeCache {
 	c := runner.NewIncludeCache()
 	w.include[key] = c
 	for _, tree := range f.precompileFS() {
-		runner.Precompiler{Root: tree, Includes: c, GoRuntime: f.runnerOptions().GoRuntime()}.Run()
+		// A fixture run reads no heap figure and the account costs two collections.
+		runner.Precompiler{Root: tree, Includes: c, GoRuntime: f.runnerOptions().GoRuntime(), SkipAccount: true}.Run()
 	}
 	return c
 }
@@ -211,14 +262,20 @@ func (f *Fixture) cacheRoot() string {
 }
 
 func (f *Fixture) buildCacheRoot() string {
-	root := absPath(f.RootDir())
+	root := absPath(f.cwd, f.RootDir())
 	if f.appRoot != "" {
-		return root + "\x00" + absPath(f.appRoot)
+		return root + "\x00" + absPath(f.cwd, f.appRoot)
 	}
 	return root
 }
 
-func absPath(p string) string {
+func absPath(cwd, p string) string {
+	if filepath.IsAbs(p) {
+		return filepath.Clean(p)
+	}
+	if cwd != "" {
+		return filepath.Join(cwd, p)
+	}
 	if abs, err := filepath.Abs(p); err == nil {
 		return abs
 	}
@@ -253,13 +310,18 @@ func (f *Fixture) acquireFlatRuntime(ctx context.Context, out io.Writer) (*flats
 
 	w := currentWorker(ctx)
 	key := f.runtimeKey()
+	root := f.cacheRoot()
 	if w.flatRT != nil && w.flatKey == key {
-		// Reset, not ResetSession, between fixtures: see acquireRuntime.
-		if f.flatRT == w.flatRT {
-			w.flatRT.ResetSession(out, f.stdin())
+		if w.flatRoot != root {
+			if err := f.rebindRuntime(w.flatRT, include); err != nil {
+				return nil, nil, false, err
+			}
+			w.flatRoot = root
 		} else {
-			w.flatRT.Reset(out, f.stdin())
+			w.flatRT.SetIncludeCache(include)
 		}
+		// ResetSession between fixtures: see acquireRuntime.
+		w.flatRT.ResetSession(out, f.stdin())
 		return w.flatRT, expr, false, nil
 	}
 
@@ -269,5 +331,6 @@ func (f *Fixture) acquireFlatRuntime(ctx context.Context, out io.Writer) (*flats
 	}
 	w.flatRT = rt
 	w.flatKey = key
+	w.flatRoot = root
 	return rt, expr, true, nil
 }

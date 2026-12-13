@@ -274,6 +274,7 @@ func run(ctx context.Context, args, paths []string, found suites, opts Options, 
 			Duration: time.Since(groupStart),
 		}
 		sinks.closeGroup(totals)
+		tests.ReleaseGroup(group.Fixtures)
 		folders = append(folders, folderSummary{groupTotals: totals})
 		passedCount += groupPassed
 		failedCount += groupFailed

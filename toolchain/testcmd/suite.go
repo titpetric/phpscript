@@ -25,6 +25,11 @@ type suites struct {
 	// found are the files discovered below the argument paths, sorted by
 	// directory so setup runs an outer suite before a nested one.
 	found []*tests.Suite
+
+	// cwd and absFound resolve a fixture's directory without a syscall per
+	// comparison. found and absFound are parallel.
+	cwd      string
+	absFound []string
 }
 
 func (s suites) all() []*tests.Suite {
@@ -36,10 +41,10 @@ func (s suites) all() []*tests.Suite {
 }
 
 func (s suites) resolve(path string) *tests.Suite {
-	dir := filepath.Dir(path)
+	dir := absFrom(s.cwd, filepath.Dir(path))
 	for {
-		for _, suite := range s.found {
-			if sameDir(suite.Dir, dir) {
+		for i, suite := range s.found {
+			if s.absFound[i] == dir {
 				return suite
 			}
 		}
@@ -73,6 +78,8 @@ func dropExcluded(fixtures []*tests.Fixture, found suites) []*tests.Fixture {
 func discoverSuites(base config.Config, paths []string) (suites, error) {
 	var result suites
 
+	cwd, _ := os.Getwd()
+	result.cwd = cwd
 	run, err := runSuite(base)
 	if err != nil {
 		return result, err
@@ -81,11 +88,11 @@ func discoverSuites(base config.Config, paths []string) (suites, error) {
 
 	seen := map[string]bool{}
 	if run != nil {
-		seen[absDir(run.Dir)] = true
+		seen[absFrom(cwd, run.Dir)] = true
 	}
 
 	load := func(dir string) error {
-		key := absDir(dir)
+		key := absFrom(cwd, dir)
 		if seen[key] {
 			return nil
 		}
@@ -96,6 +103,7 @@ func discoverSuites(base config.Config, paths []string) (suites, error) {
 		seen[key] = true
 		if suite != nil {
 			result.found = append(result.found, suite)
+			result.absFound = append(result.absFound, absFrom(cwd, suite.Dir))
 		}
 		return nil
 	}
@@ -136,6 +144,7 @@ func discoverSuites(base config.Config, paths []string) (suites, error) {
 	sort.SliceStable(result.found, func(i, j int) bool {
 		return result.found[i].Dir < result.found[j].Dir
 	})
+	result.absFound = absDirs(cwd, result.found)
 	return result, nil
 }
 
@@ -149,9 +158,11 @@ func discoverSuitesFrom(src fs.FS, base config.Config, paths []string) (suites, 
 func discoverSuitesFS(fsys fs.FS, base config.Config, paths []string) (suites, error) {
 	var result suites
 
+	cwd, _ := os.Getwd()
+	result.cwd = cwd
 	seen := map[string]bool{}
 	load := func(dir string) error {
-		key := absDir(dir)
+		key := absFrom(cwd, dir)
 		if seen[key] {
 			return nil
 		}
@@ -162,6 +173,7 @@ func discoverSuitesFS(fsys fs.FS, base config.Config, paths []string) (suites, e
 		seen[key] = true
 		if suite != nil {
 			result.found = append(result.found, suite)
+			result.absFound = append(result.absFound, absFrom(cwd, suite.Dir))
 		}
 		return nil
 	}
@@ -202,6 +214,7 @@ func discoverSuitesFS(fsys fs.FS, base config.Config, paths []string) (suites, e
 	sort.SliceStable(result.found, func(i, j int) bool {
 		return result.found[i].Dir < result.found[j].Dir
 	})
+	result.absFound = absDirs(cwd, result.found)
 	return result, nil
 }
 
@@ -297,4 +310,20 @@ func absDir(dir string) string {
 	return dir
 }
 
-func sameDir(a, b string) bool { return absDir(a) == absDir(b) }
+func absFrom(cwd, p string) string {
+	if filepath.IsAbs(p) {
+		return filepath.Clean(p)
+	}
+	if cwd == "" {
+		return absDir(p)
+	}
+	return filepath.Join(cwd, p)
+}
+
+func absDirs(cwd string, suites []*tests.Suite) []string {
+	dirs := make([]string, len(suites))
+	for i, suite := range suites {
+		dirs[i] = absFrom(cwd, suite.Dir)
+	}
+	return dirs
+}

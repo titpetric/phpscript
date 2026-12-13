@@ -228,7 +228,7 @@ func (rt *Runtime) scanTree() {
 	if rt.opts.RootFS == nil || rt.includeCache.Len() > 0 {
 		return
 	}
-	Precompiler{Root: rt.opts.RootFS, Includes: rt.includeCache, GoRuntime: rt.opts.GoRuntime()}.Run()
+	Precompiler{Root: rt.opts.RootFS, Includes: rt.includeCache, GoRuntime: rt.opts.GoRuntime(), SkipAccount: true}.Run()
 }
 
 func matchSymbols(names []string, symName string) []string {
