@@ -96,6 +96,10 @@ type handler struct {
 	// runner.SessionPool.
 	pool *runner.SessionPool
 
+	// requests holds the request Context between requests, one per concurrent
+	// handler. The maps a request fills come back cleared; see runner.RequestPool.
+	requests *runner.RequestPool
+
 	// coverage counts the statements every request runs, folded per request so
 	// no AST-keyed state outlives the program.
 	// Nil is off, the state of a server started without --cover.
@@ -141,6 +145,7 @@ func newHandler(root fs.FS, rootDir, documentRoot string, options runner.Options
 	h.phpOptions.SAPI = "cgi-phpscript"
 	h.phpOptions.RootFS = root
 	h.pool = runner.NewSessionPool(0, h.buildRuntime)
+	h.requests = runner.NewRequestPool(0)
 	return h, nil
 }
 
@@ -244,7 +249,7 @@ func (h *handler) serverVars(request runner.Context, r *http.Request, filename s
 	request.Server["SERVER_NAME"] = strings.TrimSuffix(strings.ToLower(host), ".")
 }
 
-func (h *handler) run(w http.ResponseWriter, r *http.Request, filename string, vars func(runner.Context)) (runner.Context, []byte, error) {
+func (h *handler) run(w http.ResponseWriter, r *http.Request, filename string, request runner.Context, vars func(runner.Context)) (runner.Context, []byte, error) {
 	var out bytes.Buffer
 
 	// A pooled runtime, registered once by buildRuntime and reset between
@@ -271,15 +276,11 @@ func (h *handler) run(w http.ResponseWriter, r *http.Request, filename string, v
 		defer h.coverage.Add(collector)
 	}
 
-	reqCtx := runner.FromRequestOptions(r, h.phpOptions)
-	// Uploaded parts land in temporary files for the script to read; they
-	// belong to this request and nothing outlives it.
-	defer reqCtx.Cleanup()
-	h.serverVars(reqCtx, r, filename)
+	h.serverVars(request, r, filename)
 	if vars != nil {
-		vars(reqCtx)
+		vars(request)
 	}
-	reqCtx.Register(rt)
+	request.Register(rt)
 	// The parsed request and the response writer live for this request too;
 	// Register accounted the Context, these are the host structures around it.
 	rt.AccountRequest(r, w)
@@ -297,11 +298,13 @@ func (h *handler) run(w http.ResponseWriter, r *http.Request, filename string, v
 			trace.Root().SetAttribute("memory_limit", rt.MemoryLimit().Bytes())
 		}
 	}
-	return reqCtx, out.Bytes(), err
+	return request, out.Bytes(), err
 }
 
 func (h *handler) servePHP(w http.ResponseWriter, r *http.Request, filename string) {
-	reqCtx, body, err := h.run(w, r, filename, nil)
+	request := h.requests.Acquire(r, h.phpOptions)
+	defer h.requests.Release(request)
+	reqCtx, body, err := h.run(w, r, filename, request, nil)
 	status := reqCtx.StatusFor(err)
 
 	// What went wrong, for the site's error page to use. A failure sets the

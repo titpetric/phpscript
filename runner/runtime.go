@@ -68,10 +68,13 @@ type Runtime struct {
 	// Implementing classes take nothing from it (docs/design.md).
 	interfaces map[string]*model.InterfaceDecl
 
-	// lazyGlobals binds one superglobal on its first read. Context.Register
-	// installs it per request in place of building all seven views eagerly,
-	// because a page reads one superglobal or none; see Runtime.resolveAuto.
+	// lazyGlobals binds one superglobal on its first read. It is installed
+	// once, and reads the request Context.Register bound; see Runtime.resolveAuto.
 	lazyGlobals func(name string) any
+
+	// requestBound is set by Context.Register and cleared by resetExecution.
+	// lazyGlobals answers a superglobal only while a request is bound.
+	requestBound bool
 
 	// auto holds the request superglobals in fixed fields; see
 	// phpval.AutoGlobals for why they are not globals map entries.
@@ -430,8 +433,17 @@ func newRuntime(w io.Writer, opts Options) *Runtime {
 		},
 		memUsage: runtimeBaseline,
 	}
+	rt.lazyGlobals = rt.requestGlobal
 	rt.registerCompiledTreeInfo()
 	return rt
+}
+
+func (rt *Runtime) requestGlobal(name string) any {
+	if !rt.requestBound {
+		return nil
+	}
+	c, _ := rt.ctx.Value(requestContextKey{}).(Context)
+	return c.autoGlobal(name)
 }
 
 // FreezeStdlib snapshots constants and the environment after host registration.
@@ -492,7 +504,7 @@ func (rt *Runtime) resetExecution(out io.Writer, stdin io.Reader) {
 	}
 	clear(rt.globals)
 	rt.auto.Reset()
-	rt.lazyGlobals = nil
+	rt.requestBound = false
 	// The scratch containers stay for the next Register, emptied now so a
 	// reset session retains nothing of the last request's values.
 	for _, arr := range rt.sgScratch {

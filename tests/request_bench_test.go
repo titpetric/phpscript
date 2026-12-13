@@ -15,6 +15,27 @@ import (
 	"github.com/titpetric/phpscript/telemetry"
 )
 
+func BenchmarkRequestSetup(b *testing.B) {
+	req := httptest.NewRequest("GET", "/search?q=hi&page=2", nil)
+	req.Header.Set("Cookie", "sid=abc123")
+
+	b.Run("from-request", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			_ = runner.FromRequest(req)
+		}
+	})
+
+	b.Run("pool", func(b *testing.B) {
+		pool := runner.NewRequestPool(1)
+		b.ReportAllocs()
+		for b.Loop() {
+			ctx := pool.Acquire(req, runner.Options{})
+			pool.Release(ctx)
+		}
+	})
+}
+
 func BenchmarkRequestCycle(b *testing.B) {
 	prog, err := parser.Parse(`<?php echo $_GET["q"], ":", $_SERVER["REQUEST_METHOD"], ":", $_REQUEST["q"];`)
 	if err != nil {
@@ -35,6 +56,55 @@ func BenchmarkRequestCycle(b *testing.B) {
 		if err := rt.Run(prog); err != nil {
 			b.Fatal(err)
 		}
+	}
+}
+
+func BenchmarkRequestCycleFromRequest(b *testing.B) {
+	prog, err := parser.Parse(`<?php echo $_GET["q"], ":", $_SERVER["REQUEST_METHOD"], ":", $_REQUEST["q"];`)
+	if err != nil {
+		b.Fatal(err)
+	}
+	req := httptest.NewRequest("GET", "/search?q=hi&page=2", nil)
+	req.Header.Set("Cookie", "sid=abc123")
+
+	rt := testutil.Runtime(b, io.Discard, runner.Options{})
+	stdlib.Register(rt)
+
+	b.ReportAllocs()
+	b.ResetTimer()
+	for b.Loop() {
+		ctx := runner.FromRequest(req)
+		rt.ResetSession(io.Discard, nil)
+		ctx.Register(rt)
+		if err := rt.Run(prog); err != nil {
+			b.Fatal(err)
+		}
+		ctx.Cleanup()
+	}
+}
+
+func BenchmarkRequestCyclePool(b *testing.B) {
+	prog, err := parser.Parse(`<?php echo $_GET["q"], ":", $_SERVER["REQUEST_METHOD"], ":", $_REQUEST["q"];`)
+	if err != nil {
+		b.Fatal(err)
+	}
+	req := httptest.NewRequest("GET", "/search?q=hi&page=2", nil)
+	req.Header.Set("Cookie", "sid=abc123")
+	pool := runner.NewRequestPool(1)
+
+	rt := testutil.Runtime(b, io.Discard, runner.Options{})
+	stdlib.Register(rt)
+
+	b.ReportAllocs()
+	b.ResetTimer()
+	for b.Loop() {
+		ctx := pool.Acquire(req, runner.Options{})
+		rt.ResetSession(io.Discard, nil)
+		ctx.Register(rt)
+		if err := rt.Run(prog); err != nil {
+			b.Fatal(err)
+		}
+		pool.Release(ctx)
 	}
 }
 

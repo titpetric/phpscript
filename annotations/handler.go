@@ -24,6 +24,10 @@ type handler struct {
 	// registered against one tree's root and options can never answer a
 	// request routed to another's; see runner.SessionPool.
 	pool *runner.SessionPool
+
+	// requests holds the request Context between requests, one per concurrent
+	// handler. The maps a request fills come back cleared; see runner.RequestPool.
+	requests *runner.RequestPool
 }
 
 func newHandler(root fs.FS, config config) *handler {
@@ -43,6 +47,7 @@ func newHandler(root fs.FS, config config) *handler {
 		config:       config,
 		includeCache: includeCache,
 		exprCache:    exprCache,
+		requests:     runner.NewRequestPool(0),
 	}
 	h.pool = runner.NewSessionPool(0, h.buildRuntime)
 	return h
@@ -82,10 +87,10 @@ func (h *handler) route(name, pattern string) http.Handler {
 
 func (h *handler) serve(w http.ResponseWriter, r *http.Request, file string) {
 	var out bytes.Buffer
-	request := runner.FromRequestOptions(r, h.config.runnerOptions)
+	request := h.requests.Acquire(r, h.config.runnerOptions)
 	// The decode copies uploaded parts to temporary files for the script to
-	// read; they belong to this request and nothing outlives it.
-	defer request.Cleanup()
+	// read; Release removes them with the request and returns the Context.
+	defer h.requests.Release(request)
 
 	// A pooled runtime, registered once by buildRuntime and reset between
 	// requests: the Put discards whatever a request wrote. The response is a

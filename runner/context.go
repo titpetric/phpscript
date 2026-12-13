@@ -161,7 +161,29 @@ func FromRequest(r *http.Request) Context {
 // FromRequestOptions builds a Context from an HTTP request, path values out of the matched ServeMux pattern.
 func FromRequestOptions(r *http.Request, opts Options) Context {
 	c := newContext()
-	c.decode = &decoder{request: r, options: opts}
+	c.start(r, opts)
+	return c
+}
+
+func (c *Context) start(r *http.Request, opts Options) {
+	c.Get, c.Post, c.Cookie, c.Files, c.Headers = nil, nil, nil, nil, nil
+	c.GetVars, c.PostVars, c.CookieVars = nil, nil, nil
+	c.Argv = c.Argv[:0]
+	clear(c.Server)
+	clear(c.Path)
+	clear(c.Env)
+	clear(c.response)
+	c.ServerSource = nil
+	*c.status = 0
+	*c.errors = (*c.errors)[:0]
+	*c.rawBody = (*c.rawBody)[:0]
+	if c.decode == nil {
+		c.decode = &decoder{}
+	} else {
+		*c.decode = decoder{}
+	}
+	c.decode.request = r
+	c.decode.options = opts
 
 	// The query, the body and the cookie header are not read here. The first
 	// read that needs one decodes it. Parsing waits for a superglobal read;
@@ -187,8 +209,24 @@ func FromRequestOptions(r *http.Request, opts Options) Context {
 	// The headers are not copied into a map here either. HeaderMap builds one
 	// on the first read, and mapmap.RequestSource derives the HTTP_ spelling
 	// of each from the request.
+}
 
-	return c
+func (c *Context) release() {
+	c.Cleanup()
+	if c.decode != nil {
+		*c.decode = decoder{}
+	}
+	c.Get, c.Post, c.Cookie, c.Files, c.Headers = nil, nil, nil, nil, nil
+	c.GetVars, c.PostVars, c.CookieVars = nil, nil, nil
+	c.Argv = c.Argv[:0]
+	clear(c.Server)
+	clear(c.Path)
+	clear(c.Env)
+	clear(c.response)
+	c.ServerSource = nil
+	*c.status = 0
+	*c.errors = (*c.errors)[:0]
+	*c.rawBody = (*c.rawBody)[:0]
 }
 
 // GetMap, PostMap, CookieMap and FileMap answer the flat form of each input,
@@ -369,6 +407,12 @@ func (c Context) pathValues(r *http.Request) {
 		// it. Reaching here means a host registered it directly.
 		return
 	}
+	if len(params) == 0 {
+		return
+	}
+	if c.Path == nil {
+		c.Path = make(map[string]string, len(params))
+	}
 	for _, param := range params {
 		value := r.PathValue(param.Name)
 		if value == "" && param.Rest {
@@ -454,7 +498,7 @@ func (c Context) Errors() []error {
 	return *c.errors
 }
 
-func (c Context) memoryFootprint(visited visitedSet) int64 {
+func (c Context) memoryFootprint(visited *visitedSet) int64 {
 	total := int64(unsafe.Sizeof(c))
 	// The decoded size, not the possible one: forcing a parse to measure it
 	// would be the accounting doing the work it measures.

@@ -22,18 +22,18 @@ type visitedSet struct {
 	objects map[*model.Object]struct{}
 }
 
-func newVisitedSet() visitedSet {
-	return visitedSet{
-		arrays:  map[*model.Array]struct{}{},
-		objects: map[*model.Object]struct{}{},
-	}
+func newVisitedSet() *visitedSet {
+	return &visitedSet{}
 }
 
-func deepSize(v any, visited visitedSet) int64 {
+func deepSize(v any, visited *visitedSet) int64 {
 	switch x := v.(type) {
 	case *model.Array:
 		if x == nil {
 			return 0
+		}
+		if visited.arrays == nil {
+			visited.arrays = map[*model.Array]struct{}{}
 		}
 		if _, seen := visited.arrays[x]; seen {
 			return 0
@@ -48,6 +48,9 @@ func deepSize(v any, visited visitedSet) int64 {
 	case *model.Object:
 		if x == nil {
 			return 0
+		}
+		if visited.objects == nil {
+			visited.objects = map[*model.Object]struct{}{}
 		}
 		if _, seen := visited.objects[x]; seen {
 			return 0

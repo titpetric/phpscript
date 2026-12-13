@@ -65,7 +65,9 @@ func (h *handler) errorPageFor(w http.ResponseWriter, r *http.Request, status in
 		page.Header.Del("Content-Type")
 	}
 
-	reqCtx, body, err := h.run(w, page, entrypoint, func(request runner.Context) {
+	request := h.requests.Acquire(page, h.phpOptions)
+	defer h.requests.Release(request)
+	reqCtx, body, err := h.run(w, page, entrypoint, request, func(request runner.Context) {
 		redirectVars(request, r, status, notes)
 	})
 	if _, exited := runner.IsExit(err); err != nil && !exited {
