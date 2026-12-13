@@ -198,7 +198,7 @@ Files used by `include`, autoloading, templates, or filesystem APIs sit inside t
 
 ### Checking a fixture against PHP
 
-PHP 8.5 is at `/usr/bin/php`. Where a fixture uses only language features and PHP's own library, its expected-output section holds what `php` prints for the same source, and the matrix verifies it. `phpscript test --matrix` runs that check for every fixture at once. To see the whole difference for one of them, run the two sides by hand. The two `---` lines make the sections addressable:
+PHP 8.5 is at `/usr/bin/php`. Where a fixture uses only language features and PHP's own library, its expected-output section holds what `php` prints for the same source, and the matrix verifies it. `phpscript test --matrix --skip-php=false` runs that check for every fixture at once. To see the whole difference for one of them, run the two sides by hand. The two `---` lines make the sections addressable:
 
 ```bash
 cd tests/fixtures/arrays
@@ -334,11 +334,12 @@ Opt out only when the runtime plays no part in the fixture: `php: false` for tho
 
 ## Testing across runtimes
 
-`phpscript test --matrix` runs every fixture through all three runtimes and prints one table per area, with the area name as the header of the fixture column:
+`phpscript test --matrix` runs every fixture through the two built-in runtimes and prints one table per area, with the area name as the header of the fixture column. `--skip-php=false` adds the `php` oracle as a third column. The default skips the oracle.
 
 ```bash
 phpscript test --matrix tests/fixtures/...
-phpscript test --matrix -v tests/fixtures/...   # with the failures of each runtime
+phpscript test --matrix --skip-php=false tests/fixtures/...
+phpscript test --matrix --skip-php=false -v tests/fixtures/...   # with the failures of each runtime
 ```
 
 | arrays              | Flat stack | Runtime | PHP  |
@@ -359,7 +360,7 @@ A `SKIP` is a fixture that opted the runtime out, or a `php` binary that is not 
 `-o` writes the same tables as Markdown while the terminal output continues as normal:
 
 ```bash
-phpscript test --matrix -v -o docs/test-fixtures.md ./tests/...
+phpscript test --matrix --skip-php=false -v -o docs/test-fixtures.md ./tests/...
 ```
 
 `atkins gen:fixtures` runs exactly that, spelled as above, to produce the [test fixture results](https://github.com/titpetric/phpscript/releases/latest/download/test-fixtures.md). The report ends with a summary table whose total is the sum of the per-area rows.
@@ -394,7 +395,7 @@ Before submitting a change, run the package tests affected by the change, then t
 
 ```bash
 go install .                                    # the matrix runs the installed binary
-phpscript test --matrix tests/fixtures/...
+phpscript test --matrix --skip-php=false tests/fixtures/...
 ```
 
 `go install .` first. `phpscript test` runs the installed binary from `PATH`. An edited runtime that nobody installs runs in its last installed state, and the fixtures pass or fail on stale code. `go test ./tests` has no such gap: it compiles the tree in process. Checkouts share `GOBIN`. A second clone installing over the same path shows the same symptom.

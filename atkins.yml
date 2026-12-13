@@ -124,7 +124,7 @@ tasks:
       - >
         mkdir -p build;
         start=$(date +%s%N);
-        timeout 2s phpscript test --matrix -v ./tests/...;
+        timeout 2s phpscript test --matrix --skip-php=false -v ./tests/...;
         code=$?;
         elapsed=$(( ($(date +%s%N) - start) / 1000000 ));
         echo "fixture suite ${elapsed}ms" >> build/ci-durations.txt;
@@ -141,7 +141,7 @@ tasks:
       - go build -cover -covermode=atomic -coverpkg=./... -o bin/phpscriptcov .
       - rm -rf cover/fixtures
       - mkdir -p cover/fixtures
-      - GOCOVERDIR=cover/fixtures bin/phpscriptcov test --matrix ./tests/fixtures/...
+      - GOCOVERDIR=cover/fixtures bin/phpscriptcov test --matrix --skip-php=false ./tests/fixtures/...
       - go tool covdata textfmt -i=cover/fixtures -o cover/fixtures.cov
 
   gen:fixtures:
@@ -151,7 +151,7 @@ tasks:
     env:
       include: .env.testing
     cmds:
-      - phpscript test --matrix -v -o docs/test-fixtures.md ./tests/...
+      - phpscript test --matrix --skip-php=false -v -o docs/test-fixtures.md ./tests/...
 
   test:lifecycle:
     passthru: true

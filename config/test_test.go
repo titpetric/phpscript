@@ -17,8 +17,8 @@ func TestTest(t *testing.T) {
 	if block.Cache != "worker" {
 		t.Errorf("cache = %q, want worker", block.Cache)
 	}
-	if block.SkipPHP {
-		t.Error("skip_php = true, the compiled defaults run the php column")
+	if !block.SkipPHP {
+		t.Error("skip_php = false, the compiled defaults leave the php column out")
 	}
 	if block.Include != "" || block.Hooks.Setup != "" || block.Hooks.Teardown != "" {
 		t.Errorf("block = %+v, want no prelude and no hooks", block)
