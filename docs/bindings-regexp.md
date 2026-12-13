@@ -2,7 +2,7 @@
 
 This tutorial walks through adding a binding to phpscript, step by step. The goal binds the "regexp" package APIs to a custom `Regexp\` PHP namespace, as phpscript binds `http.ResponseWriter` to `HTTP\ResponseWriter`. It binds `regexp.Compile` as `Regexp\compile`, handles the error return the way phpscript does. It uses `$rx = new Regexp\Compile(string $expr);`. The call returns a `*regexp.Regexp` as a phpscript alias `Regexp\Regexp` type. Add CompilePOSIX and omit MustCompile. The binding forwards every type method to phpscript. This API is new and specific to the phpscript/go runtime, with no vanilla php counterpart.
 
-Everything below runs in phpscript today. This page quotes the fixtures from `tests/fixtures/bindings/` verbatim, expected output included, and `phpscript test --matrix ./tests/...` checks both engines against them.
+Everything below runs in phpscript today. This page quotes the fixtures from `tests/fixtures/bindings/` verbatim, expected output included, and `phpscript test --matrix --skip-php=false ./tests/...` checks both engines against them.
 
 The reference for the mechanism is [Go bindings](reference/extensions/bindings.md). The walk below covers one area, start to finish. The `preg_*` family behaves differently, and PCRE parts company with RE2. See [Regular expressions](reference/extensions/regexp.md).
 
@@ -286,7 +286,7 @@ Run them:
 
 ```bash
 go install .
-phpscript test --matrix -v ./tests/fixtures/bindings/...
+phpscript test --matrix --skip-php=false -v ./tests/fixtures/bindings/...
 ```
 
 `go install .` first. `phpscript test` runs the binary on `PATH`. A run against an edited runtime nobody installs tests the state of its last install.

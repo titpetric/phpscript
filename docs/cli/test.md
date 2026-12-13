@@ -76,16 +76,16 @@ phpscript test --cover=func --include vendor/autoload.php
 Use `--output FILE` (`-o`) to write the same tables to a file as Markdown while the terminal output continues as normal. The file ends with a summary table of per-folder totals. `--matrix`, `--profile`, `--count` and `--time` all contribute their columns to it.
 
 ```bash
-phpscript test --matrix -o docs/test-fixtures.md tests/fixtures/...
+phpscript test --matrix --skip-php=false -o docs/test-fixtures.md tests/fixtures/...
 ```
 
-Use `--skip-php` with `--matrix` to leave the `php` binary out and report the two built-in runtimes alone. The column leaves the table. No `SKIP` appears per row. A skipped column says the machine has no `php`. This flag says do not ask. `test.skip_php` is the configuration key.
+`--skip-php` is the default: a matrix reports the two built-in runtimes and leaves the `php` binary out. The column leaves the table. No `SKIP` appears per row. `--skip-php=false` runs the `php` oracle and its column returns. A skipped column says the machine has no `php`. This flag says do not ask. `test.skip_php` is the configuration key.
 
-Use `--matrix` to run every fixture through every runtime (the flat bytecode engine, the default interpreter and the `php` binary), reporting one row per fixture with a cell per runtime. The matrix honors all other `test` flags, and the benchmarking flags add their columns after the runtime columns. Those numbers are the default runtime's: a row reports one cost column across three runtimes. Per-runtime cost stays available in `--json`. The matrix reports `SKIP` for a fixture that opts out of a runtime and for a runtime that is not installed. Anything else that is not a pass fails the run, and the command exits non-zero.
+Use `--matrix` to run every fixture through every runtime (the flat bytecode engine and the default interpreter, plus the `php` binary under `--skip-php=false`), reporting one row per fixture with a cell per runtime. The matrix honors all other `test` flags, and the benchmarking flags add their columns after the runtime columns. Those numbers are the default runtime's: a row reports one cost column across three runtimes. Per-runtime cost stays available in `--json`. The matrix reports `SKIP` for a fixture that opts out of a runtime and for a runtime that is not installed. Anything else that is not a pass fails the run, and the command exits non-zero.
 
 ```bash
-phpscript test --matrix tests/fixtures/...
-phpscript test --matrix -v tests/fixtures/...
+phpscript test --matrix --skip-php=false tests/fixtures/...
+phpscript test --matrix --skip-php=false -v tests/fixtures/...
 ```
 
 | arrays              | Flat stack | Runtime | PHP  |

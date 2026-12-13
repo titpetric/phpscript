@@ -43,7 +43,7 @@ test:
     teardown: ""
   parallel: 1
   cache: worker
-  skip_php: false
+  skip_php: true
 
 server:
   addr: ":8080"
@@ -529,7 +529,7 @@ A `phpscript.yml` found in the fixture tree marks a **suite root**, the director
 | `hooks.teardown` |     none | suite root | File run once after them.                                  |
 | `parallel`       |      `1` | run        | Fixtures of one area running at once, `--parallel`.        |
 | `cache`          | `worker` | run        | How far a parsed include travels, `--cache`.               |
-| `skip_php`       |  `false` | run        | Leave the `php` binary out of a matrix run, `--skip-php`.  |
+| `skip_php`       |   `true` | run        | Leave the `php` binary out of a matrix run, `--skip-php`. `--skip-php=false` runs it. |
 
 The flag wins over the file. A configuration describes a tree. A flag records the operator's intent for this run. `-p 1` on a file naming four sets the run to one at a time.
 

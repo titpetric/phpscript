@@ -47,8 +47,8 @@ func (o *Options) fromConfig(test config.Test) {
 	if !o.given("cache") && test.Cache != "" {
 		o.Cache = test.Cache
 	}
-	if !o.given("skip-php") && test.SkipPHP {
-		o.SkipPHP = true
+	if !o.given("skip-php") {
+		o.SkipPHP = test.SkipPHP
 	}
 }
 

@@ -26,7 +26,7 @@ func NewCommand(cfg *config.Config, globals *flags.Options) *cli.Command {
 			bound = fs
 			fs.BoolVar(&opts.JSON, "json", false, "Write machine-readable JSON to stdout")
 			fs.BoolVar(&opts.Matrix, "matrix", false, "Run every fixture through all runtimes and report a matrix")
-			fs.BoolVar(&opts.SkipPHP, "skip-php", false, "With --matrix, leave the php binary out: the built-in runtimes alone")
+			fs.BoolVar(&opts.SkipPHP, "skip-php", true, "With --matrix, leave the php binary out: the built-in runtimes alone. Pass --skip-php=false to run php")
 			fs.IntVarP(&opts.Parallel, "parallel", "p", 1, "Run up to N fixtures concurrently")
 			fs.IntVarP(&opts.Count, "count", "c", 0, "Run each test N times; with --time, produce N benchmark samples")
 			fs.DurationVarP(&opts.Time, "time", "t", 0, "Run each test for this duration per benchmark sample (e.g. 10s)")
