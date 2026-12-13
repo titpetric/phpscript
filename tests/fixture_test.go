@@ -108,6 +108,7 @@ func TestFixtures(t *testing.T) {
 				})
 				results = append(results, result{area.Name, fx.Name, passed})
 			}
+			harness.ReleaseGroup(area.Fixtures)
 		})
 	}
 

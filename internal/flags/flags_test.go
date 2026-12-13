@@ -269,7 +269,7 @@ func TestOptions_Check(t *testing.T) {
 		if err := opts.Check(); err != nil {
 			t.Fatalf("Validate: %v", err)
 		}
-		if opts.Covering() || opts.Report() || opts.CoverFile != "" {
+		if opts.Covering() || opts.Report() || opts.CoverFile != "" || opts.CoverMode != "" {
 			t.Errorf("options = %+v, want coverage off", opts)
 		}
 	})

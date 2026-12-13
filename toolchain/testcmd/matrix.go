@@ -167,6 +167,7 @@ func runMatrix(ctx context.Context, groups []fixtureGroup, opts Options, report 
 			Engines:  engineOrder(opts.runners(), groupEngines),
 		}
 		sinks.closeGroup(totals)
+		tests.ReleaseGroup(group.Fixtures)
 		folders = append(folders, folderSummary{groupTotals: totals})
 		passedCount += groupPassed
 		failedCount += groupFailed
