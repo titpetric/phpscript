@@ -195,6 +195,80 @@ The compile path took the same exit: `runner/expr/direct.go::CompileExpr` walks 
 | the transpile pipeline                                                                                                                                                                                                                                                                                                                                                                                                                                                 |  28 us |       187 |
 | `ExprCache.byExpr` shares compiles across runtimes by node identity. With the direct compiler covering the whole expression vocabulary, a full fixture-suite profile holds zero expr-lang frames, and the tree keeps no pipeline: no transpiler, no type env, no bytecode VM and no expr-lang dependency. The `.phpt` fixtures, whose expected output is php's own and whose matrix runs every fixture on the interpreter, flatstack and php, are the semantic oracle. |        |           |
 
+## The fixture suite
+
+A worker parses a folder once, registers each runtime once and runs the fixtures. One worker at `GOMAXPROCS=1`, the restriction a php process holds too, covers the 329 fixtures in 26 folders.
+
+Four costs sat between the worker and the fixtures:
+
+- `Runtime.Reset` cleared the include and expression caches between fixtures. The precompile pass reached the first fixture and each later body and include parsed again. `Runtime.ResetSession` clears declarations and keeps the caches.
+- `Precompiler` ran two collections per pass to fill `IncludeCache.Precompiled()`, a heap figure no fixture run reads. `Precompiler.SkipAccount` skips the pair and leaves the figure at zero.
+- A plain run normalized an empty `--covermode` to `count`. The command reads a non-empty mode as an implicit `--cover`, and each fixture ran on the covered engine.
+- `suites.resolve` compared suite directories with `filepath.Abs`, a call into `os.Getwd` and a stat of the path, once per suite per directory level per fixture. The suite precomputes the absolute directories once.
+
+A worker keeps one runtime across folders. `Runtime.RebindRoot` swaps the filesystem, cache and class map. `tests.ReleaseGroup` drops the folder's caches at its end.
+
+The before column builds `HEAD` in a snapshot directory. The after column is this tree. Both run `tests/fixtures/...` at `GOMAXPROCS=1`.
+
+| Measure                                    | Before  | After   |
+|--------------------------------------------|--------:|--------:|
+| wall clock, no profiling                   | 0.31 s  | 0.18 s  |
+| wall clock, with the CPU and heap profiles | 0.35 s  | 0.19 s  |
+| CPU under the profile, sampled             | 310 ms  | 150 ms  |
+| fixture time, `--profile` sum              | 233 ms  | 146 ms  |
+| allocations, `--profile` sum               | 343,294 | 277,961 |
+| allocated bytes, `--profile` sum           | 60.3 MB | 38.6 MB |
+| peak RSS, no profiling                     | 47 MB   | 38 MB   |
+| engine a plain run selects                 | covered | runtime |
+
+The `--profile` sum reports a per-fixture share:
+
+| Per fixture       | After  |
+|-------------------|-------:|
+| allocations       |    845 |
+| allocated bytes   | 117 KB |
+
+The remaining CPU frames are the fixtures' own work:
+
+| Frame                              | Flat  |
+|------------------------------------|------:|
+| `blowfish.encryptBlock`            | 20 ms |
+| `go-yaml` frontmatter decoding     | 20 ms |
+| `argon2.blamkaSSE4`                | 10 ms |
+
+The password fixtures own the first and third. A body parses once per folder, the floor for a run that reads them all.
+
+The worker cache against a clean run:
+
+| Cache scope | Wall clock |
+|-------------|-----------:|
+| `worker`    |     0.19 s |
+| `off`       |     0.23 s |
+
+The cache saves a second parse where a folder's fixtures share an include. The precompile fills one cache for the folder.
+
+The fixture benchmarks price both paths:
+
+| Benchmark                     | ns/op     | B/op    | allocs/op |
+|-------------------------------|----------:|--------:|----------:|
+| `BenchmarkFixtureRunRuntime`  |    39,500 | 9.97 KB |       195 |
+| `BenchmarkSingleShotRuntime`  |   282,000 |  136 KB |     1,596 |
+| `BenchmarkSuiteGroupRuntime`  | 10,400,000 | 4.26 MB |    48,650 |
+
+A fixture on a warm worker costs less than one on a fresh runtime. The runtime build and the parse happen once.
+
+### The php column
+
+Plain `phpscript test` runs the interpreter alone. `--matrix` adds flatstack and the `php` binary, one process per fixture. `test.skip_php` defaults to true. `--matrix` reports the two built-in engines unless `--skip-php=false` names php. One matrix run of the suite:
+
+| Matrix column | Time   |
+|---------------|-------:|
+| flatstack     | 166 ms |
+| interpreter   | 136 ms |
+| php           | 5,900 ms |
+
+The php column dominates the matrix run. An application pipeline passing `--matrix` keeps the default and leaves php out.
+
 ## How to measure
 
 The binding benchmarks define one binding per return shape, assert the semantics and measure the cost at three levels:
