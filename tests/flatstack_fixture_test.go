@@ -28,6 +28,7 @@ func TestFlatstackFixtures(t *testing.T) {
 					}
 				})
 			}
+			harness.ReleaseGroup(area.Fixtures)
 		})
 	}
 	if selected == 0 {

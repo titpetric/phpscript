@@ -2,6 +2,7 @@ package runner
 
 import (
 	"fmt"
+	"io/fs"
 	"maps"
 	"path"
 	goruntime "runtime"
@@ -40,6 +41,29 @@ func (rt *Runtime) SetCoverage(c *coverage.Collector) { rt.coverage = c }
 
 // SetIncludeCache installs a cache shared by the runtimes of one source root.
 func (rt *Runtime) SetIncludeCache(cache *IncludeCache) { rt.includeCache = cache }
+
+// RebindRoot sets the source filesystem and cache, and drops the caches the old tree filled.
+func (rt *Runtime) RebindRoot(fsys fs.FS, includes *IncludeCache) error {
+	rt.opts.RootFS = fsys
+	rt.includeCache = includes
+	switch {
+	case rt.opts.ClassMap != nil:
+		rt.classMap = rt.opts.ClassMap
+	case rt.opts.SkipClassMap:
+		rt.classMap = nil
+	default:
+		classMap, err := LoadClassMap(fsys, ClassMapName)
+		if err != nil {
+			return err
+		}
+		rt.classMap = classMap
+	}
+	clear(rt.compiled)
+	clear(rt.sourceSpans)
+	rt.lookupScanned = false
+	rt.symbols = nil
+	return nil
+}
 
 // SetExprCache installs a source-keyed cache any runtime may share.
 func (rt *Runtime) SetExprCache(cache *ExprCache) { rt.exprCache = cache }

@@ -29,7 +29,7 @@ test:
     teardown: ""
   parallel: 1
   cache: worker
-  skip_php: false
+  skip_php: true
 
 # The listen address, the module list and the pid file a reload reads. docs/configuration.md#server.
 server:

@@ -38,3 +38,31 @@ func BenchmarkSingleShotFlatstack(b *testing.B) {
 func BenchmarkSingleShotRuntime(b *testing.B) {
 	benchSingleShot(b, "fixtures/arrays/array_stack.phpt", harness.RunnerRuntime)
 }
+
+func BenchmarkFixtureRunRuntime(b *testing.B) {
+	fx := benchFixture(b, "fixtures/arrays/array_stack.phpt")
+	defer harness.ReleaseGroup([]*harness.Fixture{fx})
+	b.ReportAllocs()
+	for b.Loop() {
+		if res := harness.RunFixtureOn(b.Context(), fx, harness.RunnerRuntime); !res.Passed {
+			b.Fatalf("fixture failed: %s", res.FailureReason)
+		}
+	}
+}
+
+func BenchmarkSuiteGroupRuntime(b *testing.B) {
+	fixtures, err := harness.FindFixtures([]string{"fixtures/arrays"})
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer harness.ReleaseGroup(fixtures)
+	b.ReportAllocs()
+	for b.Loop() {
+		for _, fx := range fixtures {
+			if res := harness.RunFixtureOn(b.Context(), fx, harness.RunnerRuntime); !res.Passed {
+				b.Fatalf("%s failed: %s", fx.Name, res.FailureReason)
+			}
+		}
+		harness.ReleaseGroup(fixtures)
+	}
+}

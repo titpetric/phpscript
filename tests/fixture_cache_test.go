@@ -24,6 +24,33 @@ func TestShareSources(t *testing.T) {
 	}
 }
 
+func TestReleaseGroup(t *testing.T) {
+	first, err := harness.ParseFixture([]byte("name: first\ndescription: first\n---\n<?php\necho \"one\";\n---\none"), "fixtures/group/first.phpt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := harness.ParseFixture([]byte("name: second\ndescription: second\n---\n<?php\necho \"two\";\n---\ntwo"), "fixtures/group/second.phpt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fixtures := []*harness.Fixture{first, second}
+	harness.ShareSources(fixtures)
+
+	for _, fx := range fixtures {
+		if res := harness.RunFixtureOn(t.Context(), fx, harness.RunnerRuntime); !res.Passed {
+			t.Fatalf("%s failed: %s", fx.Name, res.FailureReason)
+		}
+	}
+	harness.ReleaseGroup(fixtures)
+
+	// A released folder builds its caches again.
+	for _, fx := range fixtures {
+		if res := harness.RunFixtureOn(t.Context(), fx, harness.RunnerRuntime); !res.Passed {
+			t.Fatalf("%s failed after release: %s", fx.Name, res.FailureReason)
+		}
+	}
+}
+
 func TestRunnerKind(t *testing.T) {
 	var runner harness.Runner = harness.RunnerRuntime
 	if runner != harness.RunnerRuntime {

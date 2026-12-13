@@ -30,11 +30,14 @@ func (f *Fixture) load(rt programLoader) (*model.Program, error) {
 	return prog, nil
 }
 
-// Release drops the parsed program and seals the coverage after the last run.
+// Release drops the parsed program, the runtimes and the sealed coverage after the last run.
 func (f *Fixture) Release() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.prog = nil
+	f.interp = nil
+	f.flatRT = nil
+	f.flatExpr = nil
 	if f.coverage != nil {
 		f.coverage.Seal()
 	}
@@ -65,6 +68,7 @@ func executeFixturePHP(ctx context.Context, f *Fixture) (string, runner.Context,
 	}
 
 	var out strings.Builder
+	out.Grow(len(f.Expected) + 64)
 	reqCtx := buildFixtureRequestContext(f)
 	rt, built, err := f.acquireRuntime(ctx, &out)
 	if err != nil {
@@ -119,6 +123,7 @@ func executeFlatstack(ctx context.Context, f *Fixture, covered bool) (string, ru
 	}
 
 	var out strings.Builder
+	out.Grow(len(f.Expected) + 64)
 	reqCtx := buildFixtureRequestContext(f)
 	rt, expr, built, err := f.acquireFlatRuntime(ctx, &out)
 	if err != nil {

@@ -60,6 +60,7 @@ func isFixturePath(name string) bool {
 func embeddedFixtures() ([]fixtureArea, error) {
 	index := map[string]int{}
 	var areas []fixtureArea
+	cwd, _ := os.Getwd()
 
 	err := fs.WalkDir(fixturesFS, "fixtures", func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -96,6 +97,7 @@ func embeddedFixtures() ([]fixtureArea, error) {
 			return fmt.Errorf("sub %s: %w", dir, err)
 		}
 		fx.SetRootFS(root)
+		fx.cwd = cwd
 
 		name := path.Base(dir)
 		if _, ok := index[name]; !ok {
@@ -228,6 +230,7 @@ func FindFixtures(paths []string) ([]*Fixture, error) {
 
 	var fixtures []*Fixture
 	seen := make(map[string]bool)
+	cwd, _ := os.Getwd()
 
 	for _, p := range paths {
 		p = filepath.Clean(p)
@@ -253,6 +256,7 @@ func FindFixtures(paths []string) ([]*Fixture, error) {
 				if err != nil {
 					return nil, err
 				}
+				fx.cwd = cwd
 				fixtures = append(fixtures, fx)
 			}
 			continue
@@ -274,6 +278,7 @@ func FindFixtures(paths []string) ([]*Fixture, error) {
 				if err != nil {
 					return err
 				}
+				fx.cwd = cwd
 				fixtures = append(fixtures, fx)
 			}
 			return nil
@@ -299,6 +304,7 @@ func FindFixturesFS(fsys fs.FS, paths []string) ([]*Fixture, error) {
 
 	var fixtures []*Fixture
 	seen := make(map[string]bool)
+	cwd, _ := os.Getwd()
 
 	for _, p := range paths {
 		p = path.Clean(p)
@@ -324,6 +330,7 @@ func FindFixturesFS(fsys fs.FS, paths []string) ([]*Fixture, error) {
 				if err != nil {
 					return nil, err
 				}
+				fx.cwd = cwd
 				fixtures = append(fixtures, fx)
 			}
 			continue
@@ -345,6 +352,7 @@ func FindFixturesFS(fsys fs.FS, paths []string) ([]*Fixture, error) {
 				if err != nil {
 					return err
 				}
+				fx.cwd = cwd
 				fixtures = append(fixtures, fx)
 			}
 			return nil
