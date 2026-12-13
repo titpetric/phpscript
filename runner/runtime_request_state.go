@@ -29,3 +29,11 @@ func (rt *Runtime) EndRequest(saved RequestState) {
 	rt.client, rt.clientDone, rt.ignoreAbort, rt.inRequest = saved.client, saved.clientDone, saved.ignoreAbort, saved.inRequest
 	rt.refreshDeadlineArmed()
 }
+
+func (rt *Runtime) requestGlobal(name string) any {
+	if !rt.requestBound {
+		return nil
+	}
+	c, _ := rt.ctx.Value(requestContextKey{}).(Context)
+	return c.autoGlobal(name)
+}

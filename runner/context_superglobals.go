@@ -18,13 +18,15 @@ import (
 
 // Register seeds the request superglobals and puts the request itself on the runtime context. After this, PHP reads $_GET, $_POST and $_REQUEST from this Context, and the request-aware functions find it.
 func (c Context) Register(rt *Runtime) {
-	// The request has crossed into the runtime: fold its host-side size into
-	// the memory baseline for the rest of this request's lifetime.
-	rt.AccountRequest(c)
+	// The request's footprint folds into the memory baseline on the first walk.
 	// Make request cookies and staged response headers available to bindings
 	// whose methods receive the runtime lifecycle context. The value joins the
 	// context SetContext derived; rebinding here would cancel and watch it again.
+	if !rt.contextBound {
+		rt.SetContext(rt.ctx)
+	}
 	rt.requestBound = true
+	rt.foldFootprint = true
 	rt.ctx = context.WithValue(rt.ctx, requestContextKey{}, c)
 
 	// Superglobals bind on their first read. Every superglobal is a view over

@@ -282,7 +282,7 @@ func (h *handler) run(w http.ResponseWriter, r *http.Request, filename string, r
 	}
 	request.Register(rt)
 	// The parsed request and the response writer live for this request too;
-	// Register accounted the Context, these are the host structures around it.
+	// The first memory walk accounts the Context; these are the host structures around it.
 	rt.AccountRequest(r, w)
 
 	prog, err := rt.LoadFile(filename)

@@ -76,6 +76,11 @@ type Runtime struct {
 	// lazyGlobals answers a superglobal only while a request is bound.
 	requestBound bool
 
+	// contextBound is set by SetContext. Register binds the request to a
+	// context a host installed; a runtime no host touched still needs the
+	// derived one, and binds nothing else.
+	contextBound bool
+
 	// auto holds the request superglobals in fixed fields; see
 	// phpval.AutoGlobals for why they are not globals map entries.
 	auto phpval.AutoGlobals
@@ -291,7 +296,10 @@ type Runtime struct {
 	frames    []*Scope
 	vmWalkers []func(yield func(any))
 
-	memBase int64 // host request overhead, accounted by AccountRequest
+	memBase int64 // host request overhead, accounted by AccountRequest and the first walk
+	// foldFootprint marks a bound request whose Context the first walk adds
+	// to memBase; a script that never asks pays nothing for the walk.
+	foldFootprint bool
 	// infoSections are the blocks phpinfo() prints after the runtime's own,
 	// contributed by whatever holds memory across requests.
 	infoSections []namedInfoSection
@@ -438,14 +446,6 @@ func newRuntime(w io.Writer, opts Options) *Runtime {
 	return rt
 }
 
-func (rt *Runtime) requestGlobal(name string) any {
-	if !rt.requestBound {
-		return nil
-	}
-	c, _ := rt.ctx.Value(requestContextKey{}).(Context)
-	return c.autoGlobal(name)
-}
-
 // FreezeStdlib snapshots constants and the environment after host registration.
 func (rt *Runtime) FreezeStdlib() {
 	rt.frozenConsts = rt.constants
@@ -505,6 +505,7 @@ func (rt *Runtime) resetExecution(out io.Writer, stdin io.Reader) {
 	clear(rt.globals)
 	rt.auto.Reset()
 	rt.requestBound = false
+	rt.foldFootprint = false
 	// The scratch containers stay for the next Register, emptied now so a
 	// reset session retains nothing of the last request's values.
 	for _, arr := range rt.sgScratch {
@@ -561,6 +562,7 @@ func (rt *Runtime) SetContext(ctx context.Context) {
 	rt.host, rt.client = ctx, ctx
 	rt.clientDone = watchEnd(ctx)
 	rt.bindContext()
+	rt.contextBound = true
 	for _, observer := range rt.observers {
 		observer.UpdateStatus(rt.ctx, rt.status)
 	}

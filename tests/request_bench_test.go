@@ -36,6 +36,56 @@ func BenchmarkRequestSetup(b *testing.B) {
 	})
 }
 
+func BenchmarkAccountRequest(b *testing.B) {
+	req := httptest.NewRequest("GET", "/search?q=hi&page=2", nil)
+	req.Header.Set("Cookie", "sid=abc123")
+	w := httptest.NewRecorder()
+	rt := testutil.Runtime(b, io.Discard, runner.Options{})
+
+	b.ReportAllocs()
+	for b.Loop() {
+		rt.AccountRequest(req, w)
+	}
+}
+
+func BenchmarkRegister(b *testing.B) {
+	req := httptest.NewRequest("GET", "/search?q=hi&page=2", nil)
+	req.Header.Set("Cookie", "sid=abc123")
+	ctx := runner.FromRequest(req)
+	rt := testutil.Runtime(b, io.Discard, runner.Options{})
+
+	b.ReportAllocs()
+	for b.Loop() {
+		ctx.Register(rt)
+	}
+}
+
+func BenchmarkMemoryAccounting(b *testing.B) {
+	prog, err := parser.Parse(`<?php
+$total = 0;
+for ($i = 0; $i < 1000; $i++) {
+	$total = $total + $i;
+}
+echo $total;`)
+	if err != nil {
+		b.Fatal(err)
+	}
+	run := func(b *testing.B, opts runner.Options) {
+		rt := testutil.Runtime(b, io.Discard, opts)
+		stdlib.Register(rt)
+		b.ReportAllocs()
+		b.ResetTimer()
+		for b.Loop() {
+			rt.ResetSession(io.Discard, nil)
+			if err := rt.Run(prog); err != nil {
+				b.Fatal(err)
+			}
+		}
+	}
+	b.Run("off", func(b *testing.B) { run(b, runner.Options{}) })
+	b.Run("limit", func(b *testing.B) { run(b, runner.Options{MemoryLimit: 1 << 30}) })
+}
+
 func BenchmarkRequestCycle(b *testing.B) {
 	prog, err := parser.Parse(`<?php echo $_GET["q"], ":", $_SERVER["REQUEST_METHOD"], ":", $_REQUEST["q"];`)
 	if err != nil {

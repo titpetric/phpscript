@@ -598,9 +598,25 @@ func TestRequestContext(t *testing.T) {
 	if got := registered.GetMap()["page"]; got != "2" {
 		t.Errorf("the registered context reads page = %q, want 2", got)
 	}
+	if rt.Context().Done() == nil {
+		t.Error("Register left a fresh runtime without the derived cancellation context")
+	}
 
 	if _, ok := runner.RequestContext(context.Background()); ok {
 		t.Error("RequestContext answered true for a context carrying no request")
+	}
+}
+
+func TestRegisterFootprint(t *testing.T) {
+	t.Parallel()
+	rt := mustRuntime(t, io.Discard, runner.Options{})
+	before := rt.MemoryUsage()
+	r := httptest.NewRequest("GET", "/?page=2", nil)
+	r.Header.Set("X-Wide", strings.Repeat("a", 1024))
+	runner.FromRequest(r).Register(rt)
+
+	if got := rt.MemoryUsage(); got <= before {
+		t.Errorf("MemoryUsage() = %d after Register, want it above the %d baseline", got, before)
 	}
 }
 

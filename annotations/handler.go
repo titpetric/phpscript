@@ -114,7 +114,7 @@ func (h *handler) serve(w http.ResponseWriter, r *http.Request, file string) {
 	defer h.config.cover(rt)()
 
 	// The parsed request and the response writer live for this request too;
-	// Register accounted the Context, these are the host structures around it.
+	// The first memory walk accounts the Context; these are the host structures around it.
 	rt.AccountRequest(r, w)
 
 	program, err := rt.LoadFile(file)

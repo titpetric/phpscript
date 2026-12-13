@@ -44,6 +44,12 @@ func (rt *Runtime) AccountRequest(values ...any) {
 // MemoryWalk recomputes live usage from the roots: the interpreter frame stack, globals, class statics, and any running flat VM's live values.
 func (rt *Runtime) MemoryWalk() int64 {
 	visited := newVisitedSet()
+	if rt.foldFootprint {
+		rt.foldFootprint = false
+		if c, ok := rt.ctx.Value(requestContextKey{}).(Context); ok {
+			rt.memBase += c.memoryFootprint(visited)
+		}
+	}
 	total := runtimeBaseline + rt.memBase
 	for _, scope := range rt.frames {
 		for name, val := range scope.vars {
