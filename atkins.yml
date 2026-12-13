@@ -193,6 +193,7 @@ tasks:
     cmds:
       - task: bench:pinned
       - task: bench:parallel
+      - task: bench:memory
       - benchstat "bench-go-${SIDE:-sweep}.txt"
 
   bench:pinned:
@@ -206,6 +207,7 @@ tasks:
         CGO_ENABLED: "0"
         PARALLEL: 'BenchmarkLookup$|BenchmarkLookupHandler|BenchmarkFlatstackParallelHostBridge'
     cmds:
+      - test "$(awk '/MemAvailable/ {printf "%d", $2 / 1024}' /proc/meminfo)" -ge 2048
       - ': > "bench-go-memory-${SIDE:-sweep}.txt"'
       - /usr/bin/time -v flock -w 3600 /tmp/phpscript-measure.lock taskset -c 3 nice -n -20 go test -p 1 -run XXX -bench . -skip "$PARALLEL" -benchmem -count 6 ./... 2>> "bench-go-memory-${SIDE:-sweep}.txt" | tee "bench-go-${SIDE:-sweep}.txt"
 
@@ -220,8 +222,22 @@ tasks:
         CGO_ENABLED: "0"
         PARALLEL: 'BenchmarkLookup$|BenchmarkLookupHandler|BenchmarkFlatstackParallelHostBridge'
     cmds:
+      - test "$(awk '/MemAvailable/ {printf "%d", $2 / 1024}' /proc/meminfo)" -ge 2048
       - go env GOMAXPROCS
       - /usr/bin/time -v flock -w 3600 /tmp/phpscript-measure.lock nice -n -20 go test -p 1 -run XXX -bench "$PARALLEL" -benchmem -count 10 ./tests/runner ./tests/flatstack 2>> "bench-go-memory-${SIDE:-sweep}.txt" | tee -a "bench-go-${SIDE:-sweep}.txt"
+
+  bench:memory:
+    desc: "Record the request path's heap profile and print its top sites"
+    timeout: 2400s
+    passthru: true
+    env:
+      vars:
+        GOMEMLIMIT: 1GiB
+        GOGC: "100"
+        CGO_ENABLED: "0"
+    cmds:
+      - go test -run XXX -bench 'BenchmarkTestServerRoute|BenchmarkRequestCycle' -benchmem -benchtime=3s -memprofile="bench-mem-${SIDE:-sweep}.pprof" ./tests
+      - go tool pprof -top -alloc_space -nodecount=20 "bench-mem-${SIDE:-sweep}.pprof"
 
   lint:
     desc: "Lint the Go source, the markdown and the prose in both"
