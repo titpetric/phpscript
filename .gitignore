@@ -20,6 +20,12 @@ vendor
 /cover/*
 !/cover/.gitkeep
 
+# A local profile run writes its merged profile and splint report here.
+/coverage/
+
+# The run log atkins keeps beside the pipeline; skills stay tracked.
+.atkins/atkins.db*
+
 # The matrix runner writes a hidden temp script next to each fixture for the
 # php runner, and the filesystem fixture writes into its own area folder.
 tests/fixtures/**/.*.php

@@ -14,9 +14,7 @@
 import "net"
 import "net/http"
 import "encoding/json"
-import "os"
 import "time"
-import "fmt"
 
 class Server {
 	function config(): array {
@@ -54,7 +52,7 @@ GET  /             this page ('{\$}' anchors it; a bare
 GET  /hello        a greeting
 GET  /users/{id}   reads a path value
 POST /echo         reports the request it was given
-GET  /slow         holds the connection, and notices if you leave
+GET  /slow         holds the connection for two seconds
 GET  /info         reports the runtime
 "
 		echo $body
@@ -86,18 +84,12 @@ GET  /info         reports the runtime
 	}
 
 	function slow(http.ResponseWriter $w, *http.Request $r) {
+		// ctx.Err() returns a Go error, and a Go error return throws here.
+		// This runtime reads no cancellation value and the handler runs on.
 		$ticks = 0
 		while ($ticks < 20) {
 			time.Sleep("100ms")
 			$ticks++
-			if ($r->context()->err() != null) {
-				break
-			}
-		}
-
-		if ($r->context()->err() != null) {
-			fmt.Fprintf(os.Stderr, "aborted after %d ticks, response skipped\n", $ticks)
-			return
 		}
 
 		$w->header()->set("Content-Type", "text/plain; charset=utf-8")
