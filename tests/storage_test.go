@@ -4,11 +4,11 @@ import (
 	"reflect"
 	"testing"
 
-	harness "github.com/titpetric/phpscript/tests"
+	"github.com/titpetric/phpscript/tests"
 )
 
 func TestNewFailStorage(t *testing.T) {
-	storage, err := harness.NewFailStorage(t.Context())
+	storage, err := tests.NewFailStorage(t.Context())
 	if err == nil {
 		t.Fatal("NewFailStorage returned no error")
 	}
@@ -21,7 +21,7 @@ func TestNewFailStorage(t *testing.T) {
 }
 
 func TestRecord(t *testing.T) {
-	record := harness.Record{Key: "color", Value: "blue"}
+	record := tests.Record{Key: "color", Value: "blue"}
 	if record.Key != "color" || record.Value != "blue" {
 		t.Errorf("Record = %+v, want {color blue}", record)
 	}

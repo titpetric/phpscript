@@ -10,7 +10,7 @@ A change to language or runtime behavior lands with a `.phpt` fixture. A Go test
 
 A Go test file takes the name of the file it covers: `dispatch_test.go` beside `dispatch.go`. That is the pairing the `pairing` linter reads. Two test files covering one source stay one test file. A suite reaching the package only through the public API names no file. A behaviour table over the engine, a benchmark arrangement, a regression per issue goes under [`tests/`](../tests) in a separate folder: `tests/runner`, `tests/flatstack`, `tests/model`, `tests/github`. No file there takes a source file's name, and the linter excuses the directory.
 
-Tests are black box. Every `_test.go` declares the external package, `parser_test` in the `parser` directory, and reaches the code through its exported API. Cover an unexported helper through the exported call that reads it, or not at all: a test of the internal spelling pins an implementation detail and fails on a refactor that changes no behaviour. `ruleslint` fails a `_test.go` whose package name lacks the `_test` suffix. The root [`tests` package](../tests) holds the shared utilities and the fixture harness. Its `_test` files cover the harness behaviour a fixture cannot.
+Tests are black box. Every `_test.go` declares the external package, `parser_test` in the `parser` directory, and reaches the code through the exported API. Cover an unexported helper through the exported call that reads it, or not at all: a test of the internal spelling pins an implementation detail and fails on a refactor that changes no behaviour. `ruleslint` fails a `_test.go` whose package name lacks the `_test` suffix. The root [`tests` package](../tests) holds the shared utilities and the fixture harness. Its `_test` files cover the harness behaviour a fixture cannot.
 
 One subject takes one test function named for it, `TestNameService`, with a struct of the same name holding the inputs and subtests for the cases. A second function over the same subject splits one contract and reads as two.
 
@@ -178,7 +178,7 @@ throw new Exception("boom");
 Internal Server Error
 ```
 
-A fixture that needs a tree phpscript does not embed names one with `root:`, resolved against the fixture's own directory. The runtime then reads that tree from disk in place of the embedded copy. The `php` runner executes there too. All three runners still agree. This lets a fixture load a composer `vendor/autoload.php`:
+A fixture that needs a tree outside its own folder names one with `root:`, resolved against the fixture's own directory. The runtime then reads that tree from disk in place of the fixture's folder. The `php` runner executes there too. All three runners still agree. This lets a fixture load a composer `vendor/autoload.php`:
 
 ```phpt
 name: renders a template
@@ -190,7 +190,7 @@ root: ..
 require 'vendor/autoload.php';
 ```
 
-The include root keys the caches. A cache keys on the path as the script wrote it. Two roots can both hold a `code/functions.php`. A fixture reaching a different tree must not get a program cached for the embedded copy. The key is absolute: the relative spelling is ambiguous once the working directory moves.
+The include root keys the caches. A cache keys on the path as the script wrote it. Two roots can both hold a `code/functions.php`. A fixture reaching a different tree must not get a program cached for a file at the same relative path under another root. The key is absolute: the relative spelling is ambiguous once the working directory moves.
 
 `--cache` controls the reach of a cached program. The default, `worker`, keeps one set of caches plus one runtime per worker loop. That worker reuses them across the fixtures it runs serially. A run's memory scales with `--parallel`, not with the fixture count. `--cache=off` builds a set for each fixture run. It drops the set and its runtime when the run ends. A fixture's parsed or declared state does not reach the next run. That flag suits a fixture that passes alone and fails in the suite.
 

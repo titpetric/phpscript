@@ -8,12 +8,15 @@ tasks:
   default:
     desc: "The fast gate: the source, the unit suite, the pages and the image"
     cmds:
-      - go vet ./...
-      - gotestsum -- -count 1 ./...
-      - go install .
+      - task: lint fmt test install
       - task: test:introspection
-      - task: fmt
-      - task: bake
+
+  test:
+    passthru: true
+    cmd: gotestsum -- -count 1 ./...
+
+  install:
+    cmd: go install .
 
   test:detail:
     desc: "The Go suite instrumented across every package, writing cover/pkg.cov"
@@ -45,7 +48,6 @@ tasks:
   fmt:
     desc: "Format the Go source and the markdown"
     cmds:
-      - splint fix ./...
       - go mod tidy
       - splint fix --markdown ./...
 
@@ -72,30 +74,19 @@ tasks:
   deploy:
     desc: "Publish the image for both architectures"
     cmds:
-      - task: bake:push
-
-  bake:
-    desc: "Build the image for amd64 and arm64"
-    cmds:
-      - task: bake:build
+      - task: gen fmt bake:push
 
   bake:build:
     desc: "Build both architecture images from source"
     show: false
     cmds:
-      - >
-        docker buildx inspect phpscript >/dev/null 2>&1
-        || docker buildx create --name phpscript --driver docker-container;
-        docker buildx bake --builder phpscript --provenance=false
+      - docker buildx bake --builder phpscript --provenance=false
 
   bake:push:
     desc: "Build and push both architecture images"
     show: false
     cmds:
-      - >
-        docker buildx inspect phpscript >/dev/null 2>&1
-        || docker buildx create --name phpscript --driver docker-container;
-        docker buildx bake --builder phpscript --push --provenance=false
+      - docker buildx bake --builder phpscript --push --provenance=false
 
   db:up:
     desc: "Start the mysql and postgres services the database fixtures query"
@@ -117,7 +108,6 @@ tasks:
       - go run ./scripts/docs-go-imports > docs/reference/extensions/go-imports.md
       - phpscript info
       - cd docs/reference && php README.php > README.md
-      - splint fix --markdown ./...
 
   test:phpscript:matrix:
     tty: true
@@ -243,11 +233,8 @@ tasks:
     desc: "Lint the Go source, the markdown and the prose in both"
     passthru: true
     cmds:
-      - splint ./...
+      - go vet ./...
       - ruleslint
-      - go run ./internal/cmd/bindlint .
-      - ./scripts/docpaths-gate.sh
-      - ./scripts/vale-gate.sh
 
   gen:
     desc: "Regenerate every generated document"

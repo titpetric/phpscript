@@ -303,8 +303,8 @@ Runtime-specific syntax and APIs that are not part of the PHP language reference
 - [Runtime areas](extensions/runtime-areas.md) - The Runtime\PS, Runtime\PX and Runtime\Go namespaces that group the bindings, and the configuration that selects them.
   - [One table declares the areas](extensions/runtime-areas.md#one-table-declares-the-areas)
   - [The overlay installs last](extensions/runtime-areas.md#the-overlay-installs-last)
-  - [Calling a function through its area](extensions/runtime-areas.md#calling-a-function-through-its-area)
-  - [Reaching a class through its area](extensions/runtime-areas.md#reaching-a-class-through-its-area)
+  - [Calling a function by area name](extensions/runtime-areas.md#calling-a-function-by-area-name)
+  - [Reaching a class by area name](extensions/runtime-areas.md#reaching-a-class-by-area-name)
   - [Configuring the default runtime](extensions/runtime-areas.md#configuring-the-default-runtime)
   - [Go's standard library, opt-in](extensions/runtime-areas.md#gos-standard-library-opt-in)
   - [Writing an area](extensions/runtime-areas.md#writing-an-area)

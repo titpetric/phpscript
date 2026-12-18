@@ -221,21 +221,21 @@ func run(ctx context.Context, args, paths []string, found suites, opts Options, 
 		if opts.Cover != "" {
 			runner = tests.RunnerCovered
 		}
-		fixtureRuns := mapFixtures(group.Fixtures, opts.Parallel, func(worker, _ int, fx *tests.Fixture) []*fixtureRun {
-			runs := runFixtureSamples(tests.WithWorker(ctx, worker), fx, runner, opts)
-			fx.Release()
+		fixtureRuns := mapFixtures(group.Fixtures, opts.Parallel, func(worker, _ int, item *tests.Fixture) []*fixtureRun {
+			runs := runFixtureSamples(tests.WithWorker(ctx, worker), item, runner, opts)
+			item.Release()
 			return runs
 		})
-		for i, fx := range group.Fixtures {
+		for i, item := range group.Fixtures {
 			var fixtureResult *tests.TestResult
 			var firstFailedRun *fixtureRun
 			for _, fr := range fixtureRuns[i] {
 				fr.DisplayPath = group.Paths[i]
 				fr.Label = group.Labels[i]
-				fr.Fixture = fx
+				fr.Fixture = item
 				sinks.writeResult(fr)
 				jsonRows = append(jsonRows, jsonFixture{
-					Name:        fx.Name,
+					Name:        item.Name,
 					Path:        fr.DisplayPath,
 					Runner:      string(fr.Result.Runner),
 					Passed:      fr.Result.Passed,

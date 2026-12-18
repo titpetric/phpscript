@@ -6,23 +6,23 @@ import (
 	"strings"
 	"testing"
 
-	harness "github.com/titpetric/phpscript/tests"
+	"github.com/titpetric/phpscript/tests"
 )
 
 func TestWriteReport(t *testing.T) {
 	t.Run("json", func(t *testing.T) {
 		var out strings.Builder
-		results := []*harness.TestResult{
-			{Name: "one", Path: "one.phpt", Passed: true, DurationMs: 3, Runner: harness.RunnerRuntime},
+		results := []*tests.TestResult{
+			{Name: "one", Path: "one.phpt", Passed: true, DurationMs: 3, Runner: tests.RunnerRuntime},
 			{Name: "two", Path: "two.phpt", FailureReason: "output differs"},
 		}
-		if err := harness.WriteJSONReport(&out, results); err != nil {
+		if err := tests.WriteJSONReport(&out, results); err != nil {
 			t.Fatal(err)
 		}
 
 		var report struct {
-			Total   int                   `json:"total"`
-			Results []*harness.TestResult `json:"results"`
+			Total   int                 `json:"total"`
+			Results []*tests.TestResult `json:"results"`
 		}
 		if err := json.Unmarshal([]byte(out.String()), &report); err != nil {
 			t.Fatalf("the report is not json: %v", err)
@@ -37,12 +37,12 @@ func TestWriteReport(t *testing.T) {
 
 	t.Run("html", func(t *testing.T) {
 		var out strings.Builder
-		results := []*harness.TestResult{
+		results := []*tests.TestResult{
 			{Name: "one", Path: "one.phpt", Passed: true, DurationMs: 3},
 			{Name: "two", Path: "two.phpt", FailureReason: "output differs"},
 			{Name: "three", Path: "three.phpt", FailureReason: "want <script>alpha</script>"},
 		}
-		if err := harness.WriteHTMLReport(&out, results); err != nil {
+		if err := tests.WriteHTMLReport(&out, results); err != nil {
 			t.Fatal(err)
 		}
 

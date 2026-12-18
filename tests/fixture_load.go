@@ -1,11 +1,8 @@
 package tests
 
 import (
-	"context"
-	"embed"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"path"
@@ -13,38 +10,11 @@ import (
 	"reflect"
 	"sort"
 	"strings"
-	"sync"
 
 	yaml "github.com/goccy/go-yaml"
 
-	"github.com/titpetric/phpscript/config"
 	"github.com/titpetric/phpscript/runner"
 )
-
-//go:embed all:fixtures
-var fixturesFS embed.FS
-
-var phpFS fs.FS
-
-var phpFSOnce sync.Once
-
-func testPHPFS() fs.FS {
-	phpFSOnce.Do(func() {
-		var err error
-		phpFS, err = fs.Sub(fixturesFS, "fixtures")
-		if err != nil {
-			panic(err)
-		}
-	})
-	return phpFS
-}
-
-// fixtureArea is one area's fixtures in discovery order, with its suite.
-type fixtureArea struct {
-	Name     string
-	Fixtures []*Fixture
-	Suite    *Suite
-}
 
 func isFixturePath(name string) bool {
 	if strings.HasSuffix(name, ".phpt") {
@@ -55,93 +25,6 @@ func isFixturePath(name string) bool {
 	}
 	_, err := os.Stat(goldenOutput(name))
 	return err == nil
-}
-
-func embeddedFixtures() ([]fixtureArea, error) {
-	index := map[string]int{}
-	var areas []fixtureArea
-
-	err := fs.WalkDir(fixturesFS, "fixtures", func(p string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if d.IsDir() {
-			return nil
-		}
-		golden := strings.HasSuffix(p, GoldenSuffix)
-		if !golden && !strings.HasSuffix(p, ".phpt") {
-			return nil
-		}
-
-		data, err := fixturesFS.ReadFile(p)
-		if err != nil {
-			return fmt.Errorf("read %s: %w", p, err)
-		}
-		var fx *Fixture
-		if golden {
-			expected, err := fixturesFS.ReadFile(goldenOutput(p))
-			if err != nil {
-				// No expected output next to the body means a php file in
-				// the tree, and no fixture.
-				return nil
-			}
-			fx = ParseGolden(data, expected, p)
-		} else if fx, err = ParseFixture(data, p); err != nil {
-			return fmt.Errorf("parse %s: %w", p, err)
-		}
-
-		dir := path.Dir(p)
-		root, err := fs.Sub(fixturesFS, dir)
-		if err != nil {
-			return fmt.Errorf("sub %s: %w", dir, err)
-		}
-		fx.SetRootFS(root)
-
-		name := path.Base(dir)
-		if _, ok := index[name]; !ok {
-			suite, err := LoadSuiteFS(fixturesFS, dir, config.New())
-			if err != nil {
-				return fmt.Errorf("%s: %w", dir, err)
-			}
-			index[name] = len(areas)
-			areas = append(areas, fixtureArea{Name: name, Suite: suite})
-		}
-		at := index[name]
-		if suite := areas[at].Suite; suite != nil {
-			// A suite that declares no prelude leaves the app root unset:
-			// the area's own directory is the fixture's include root
-			// already, and naming it twice would layer the same filesystem
-			// over itself. Any suite that declares one names that directory as
-			// the app root. The prelude resolves there.
-			fx.SetDatabase(suite.Provider())
-			fx.SetMail(suite.Mail())
-			if include := suite.Include(); include != "" {
-				fx.SetAppRoot(dir, include)
-			}
-		}
-		areas[at].Fixtures = append(areas[at].Fixtures, fx)
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	for _, area := range areas {
-		ShareSources(area.Fixtures)
-	}
-	return areas, nil
-}
-
-func setupAreas(ctx context.Context, areas []fixtureArea, out io.Writer) (func() error, error) {
-	suites := make([]*Suite, 0, len(areas))
-	for _, area := range areas {
-		if area.Suite != nil {
-			suites = append(suites, area.Suite)
-		}
-	}
-	if err := RunSetup(ctx, suites, out); err != nil {
-		return func() error { return nil }, err
-	}
-	return func() error { return RunTeardown(ctx, suites, out) }, nil
 }
 
 func errorChainContains(err error, substr string) bool {

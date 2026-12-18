@@ -22,6 +22,7 @@ func TestMain(m *testing.M) {
 
 func TestRunCommandJSON(t *testing.T) {
 	ctx := context.Background()
+	writeTree(t, map[string]string{"fixtures/one.phpt": passingFixture})
 
 	old := os.Stdout
 	r, w, err := os.Pipe()
@@ -29,7 +30,7 @@ func TestRunCommandJSON(t *testing.T) {
 		t.Fatal(err)
 	}
 	os.Stdout = w
-	errRun := testcmd.New(os.DirFS("../../tests")).Run(ctx, []string{"fixtures/exceptions/die_exit.phpt"}, testcmd.Options{JSON: true})
+	errRun := testcmd.New(os.DirFS(".")).Run(ctx, []string{"fixtures/one.phpt"}, testcmd.Options{JSON: true})
 	w.Close()
 	os.Stdout = old
 	var buf bytes.Buffer
@@ -95,6 +96,10 @@ func TestRunCommandEmptySelectionFails(t *testing.T) {
 }
 
 func TestRunCommandOutputFile(t *testing.T) {
+	writeTree(t, map[string]string{
+		"fixtures/exceptions/die_exit.phpt": passingFixture,
+		"fixtures/arrays/sort.phpt":         passingFixture,
+	})
 	reportPath := filepath.Join(t.TempDir(), "report.md")
 
 	old := os.Stdout
@@ -103,7 +108,7 @@ func TestRunCommandOutputFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	os.Stdout = w
-	errRun := testcmd.New(os.DirFS("../../tests")).Run(context.Background(), []string{
+	errRun := testcmd.New(os.DirFS(".")).Run(context.Background(), []string{
 		"fixtures/exceptions/die_exit.phpt",
 		"fixtures/arrays/sort.phpt",
 	}, testcmd.Options{JSON: true, Output: reportPath, Parallel: 2})

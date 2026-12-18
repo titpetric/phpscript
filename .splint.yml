@@ -8,9 +8,12 @@ comments:
   test-files: none
 
 # A go binding registers a standard library symbol. tests/fixtures/stdlib/go covers it.
+# The fixture harness runs only through `phpscript test`. Its Go tests hold the in-memory parsing cases alone.
 pairing:
   allow:
     - stdlib/go/bindings
+    - stdlib/ps/bindings
+    - tests
 
 # Four paths take a higher limit, argued in docs/testing.md.
 filecheck:

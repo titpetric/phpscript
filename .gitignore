@@ -1,4 +1,5 @@
 vendor
+/agents
 /phpscript
 !/phpscript/
 /docs/data

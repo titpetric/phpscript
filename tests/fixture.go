@@ -203,7 +203,7 @@ func (f *Fixture) runnerOptions() runner.Options {
 		options.RootFS = unionFS{os.DirFS(f.RootDir()), os.DirFS(f.appRoot)}
 	}
 	if options.RootFS == nil {
-		options.RootFS = testPHPFS()
+		options.RootFS = fstest.MapFS{}
 	}
 	options.RootFS = f.sourceFS(options.RootFS)
 	options.Stdin = f.stdin()

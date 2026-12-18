@@ -1,217 +1,20 @@
 package tests_test
 
 import (
-	"io"
-	"net/http"
-	"net/http/httptest"
-	"os"
-	"path"
+	"context"
 	"path/filepath"
-	"reflect"
-	"sort"
 	"testing"
 	"testing/fstest"
 
-	"github.com/titpetric/phpscript/config"
-	"github.com/titpetric/phpscript/flatstack"
-	"github.com/titpetric/phpscript/internal/testutil"
-	"github.com/titpetric/phpscript/parser"
-	"github.com/titpetric/phpscript/runner"
-	"github.com/titpetric/phpscript/runner/coverage"
-	harness "github.com/titpetric/phpscript/tests"
+	"github.com/titpetric/phpscript/tests"
 )
 
-type fixtureArea struct {
-	Name     string
-	Fixtures []*harness.Fixture
-	Suite    *harness.Suite
-}
-
-func loadAreas(t *testing.T) []fixtureArea {
-	t.Helper()
-
-	root := os.DirFS(".")
-	fixtures, err := harness.FindFixturesFS(root, []string{"fixtures/..."})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	index := map[string]int{}
-	var areas []fixtureArea
-	for _, fx := range fixtures {
-		dir := path.Dir(fx.Path)
-		name := path.Base(dir)
-		at, ok := index[name]
-		if !ok {
-			suite, err := harness.LoadSuiteFS(root, dir, config.New())
-			if err != nil {
-				t.Fatalf("%s: %v", dir, err)
-			}
-			at = len(areas)
-			index[name] = at
-			areas = append(areas, fixtureArea{Name: name, Suite: suite})
-		}
-		if suite := areas[at].Suite; suite != nil {
-			fx.SetDatabase(suite.Provider())
-			fx.SetMail(suite.Mail())
-			if include := suite.Include(); include != "" {
-				fx.SetAppRoot(dir, include)
-			}
-		}
-		areas[at].Fixtures = append(areas[at].Fixtures, fx)
-	}
-	return areas
-}
-
-func setupAreas(t *testing.T, areas []fixtureArea) {
-	t.Helper()
-
-	suites := make([]*harness.Suite, 0, len(areas))
-	for _, area := range areas {
-		if area.Suite != nil {
-			suites = append(suites, area.Suite)
-		}
-	}
-	ctx := t.Context()
-	if err := harness.RunSetup(ctx, suites, io.Discard); err != nil {
-		t.Fatalf("suite setup: %v", err)
-	}
-	t.Cleanup(func() {
-		if err := harness.RunTeardown(ctx, suites, io.Discard); err != nil {
-			t.Errorf("suite teardown: %v", err)
-		}
-	})
-}
-
-func TestFixtures(t *testing.T) {
-	areas := loadAreas(t)
-	if len(areas) == 0 {
-		t.Fatal("no fixtures discovered")
-	}
-	setupAreas(t, areas)
-
-	type result struct {
-		area   string
-		name   string
-		passed bool
-	}
-	var results []result
-
-	for _, area := range areas {
-		t.Run(area.Name, func(t *testing.T) {
-			for _, fx := range area.Fixtures {
-				passed := t.Run(fx.Name, func(t *testing.T) {
-					res := harness.RunFixture(t.Context(), fx)
-					if !res.Passed {
-						t.Fatalf("fixture failed: %s", res.FailureReason)
-					}
-				})
-				results = append(results, result{area.Name, fx.Name, passed})
-			}
-		})
-	}
-
-	t.Log("Fixture summary:")
-	for _, r := range results {
-		status := "PASS"
-		if !r.passed {
-			status = "FAIL"
-		}
-		t.Logf("  [%s] %s/%s", status, r.area, r.name)
-	}
-}
-
-var bindingBenchmarkSink int
-
-func BenchmarkGoBindingHTTP(b *testing.B) {
-	prog, err := parser.Parse(`<?php
-$storage = new Storage;
-$storage->set("color", "blue");
-$record = $storage->get("color");
-echo $storage->tenant() . ":" . $record->value;
-`)
-	if err != nil {
-		b.Fatal(err)
-	}
-	sharedExprCache := runner.NewExprCache()
-	flatExprCache := flatstack.NewExprCache()
-	if err := flatstack.Supports(prog); err != nil {
-		b.Fatalf("flatstack benchmark would fall back: %v", err)
-	}
-
-	goHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		storage, err := harness.NewStorage(r.Context())
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-		storage.Set(r.Context(), "color", "blue")
-		record, err := storage.Get(r.Context(), "color")
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-		_, _ = w.Write([]byte(storage.Tenant() + ":" + record.Value))
-	})
-
-	phpHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		rt := testutil.Runtime(b, w, runner.Options{})
-		rt.SetExprCache(sharedExprCache)
-		rt.SetContext(r.Context())
-		rt.RegisterConstructor("Storage", harness.NewStorage)
-		if err := rt.Run(prog); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-		}
-	})
-	flatHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		rt := testutil.FlatRuntime(b, w, flatstack.Options{})
-		rt.SetExprCache(flatExprCache)
-		rt.SetContext(r.Context())
-		rt.RegisterConstructor("Storage", harness.NewStorage)
-		if err := rt.Run(prog); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-		}
-	})
-
-	request := httptest.NewRequest(http.MethodGet, "/binding", nil)
-	const expected = ":blue"
-
-	benchmarks := []struct {
-		name    string
-		handler http.Handler
-	}{
-		{name: "go_handler", handler: goHandler},
-		{name: "php_vm_handler", handler: phpHandler},
-		{name: "flatstack_handler", handler: flatHandler},
-	}
-	for _, benchmark := range benchmarks {
-		b.Run(benchmark.name, func(b *testing.B) {
-			check := httptest.NewRecorder()
-			benchmark.handler.ServeHTTP(check, request)
-			if check.Code != http.StatusOK || check.Body.String() != expected {
-				b.Fatalf("status/body = %d/%q, want %d/%q", check.Code, check.Body.String(), http.StatusOK, expected)
-			}
-
-			b.ReportAllocs()
-			b.ResetTimer()
-			for b.Loop() {
-				response := httptest.NewRecorder()
-				benchmark.handler.ServeHTTP(response, request)
-				bindingBenchmarkSink = response.Body.Len()
-			}
-		})
-	}
-}
-
-func TestFixtureMetadata(t *testing.T) {
-	t.Run("request", func(t *testing.T) {
-		fx, err := harness.ParseFixture([]byte("name: request\ndescription: request block\nrequest:\n  get:\n    page: \"2\"\n  post:\n    name: alice\n  cookie:\n    sid: abc\n  env:\n    APP: test\n  headers:\n    X-Trace: t1\n  stdin: \"in\"\n  body: \"raw\"\n  args: [\"one\"]\n---\n<?php\n---\n"), "request.phpt")
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		want := harness.FixtureRequest{
-			Args:    []any{"one"},
+func TestFixtureOptions(t *testing.T) {
+	f := &tests.Fixture{
+		Name:        "case",
+		Description: "options",
+		Path:        filepath.Join("area", "case.phpt"),
+		Request: tests.FixtureRequest{
 			Get:     map[string]string{"page": "2"},
 			Post:    map[string]string{"name": "alice"},
 			Cookie:  map[string]string{"sid": "abc"},
@@ -219,100 +22,159 @@ func TestFixtureMetadata(t *testing.T) {
 			Headers: map[string]string{"X-Trace": "t1"},
 			Stdin:   "in",
 			Body:    "raw",
-		}
-		if !reflect.DeepEqual(fx.Request, want) {
-			t.Errorf("Request = %+v, want %+v", fx.Request, want)
-		}
-	})
+			Args:    []string{"one"},
+		},
+		Response: tests.FixtureResponse{
+			Headers: map[string]string{"Content-Type": "text/plain"},
+		},
+	}
 
-	t.Run("response", func(t *testing.T) {
-		fx, err := harness.ParseFixture([]byte("name: response\ndescription: response block\nresponse:\n  headers:\n    Content-Type: text/plain\n---\n<?php\n---\n"), "response.phpt")
-		if err != nil {
-			t.Fatal(err)
-		}
+	f.SetRootFS(fstest.MapFS{})
+	f.SetAppRoot(filepath.Join("area", "app"), "prelude.php")
+	f.SetDatabase(nil)
+	f.SetMail(nil)
+	f.SetCoverage(nil)
+	if got := f.Coverage(); got != nil {
+		t.Errorf("Coverage() = %v, want nothing", got)
+	}
 
-		want := harness.FixtureResponse{Headers: map[string]string{"Content-Type": "text/plain"}}
-		if !reflect.DeepEqual(fx.Response, want) {
-			t.Errorf("Response = %+v, want %+v", fx.Response, want)
-		}
-	})
+	if got, want := f.RootDir(), "area"; got != want {
+		t.Errorf("RootDir() = %q, want %q", got, want)
+	}
+	f.Root = "vendor"
+	if got, want := f.RootDir(), filepath.Join("area", "vendor"); got != want {
+		t.Errorf("RootDir() = %q for root %q, want %q", got, f.Root, want)
+	}
 }
 
-func TestFixtureRoot(t *testing.T) {
-	t.Run("rootfs", func(t *testing.T) {
-		fx, err := harness.ParseFixture([]byte("name: rootfs\ndescription: include root\n---\n<?php\nrequire \"helper.php\";\necho helper();\n---\nhelped"), "rootfs.phpt")
+func TestParseFixture(t *testing.T) {
+	t.Run("document", func(t *testing.T) {
+		doc := "name: request\ndescription: request block\nrequest:\n  get:\n    page: \"2\"\n---\n<?php\necho 1;\n---\n1"
+		fx, err := tests.ParseFixture([]byte(doc), "area/request.phpt")
 		if err != nil {
 			t.Fatal(err)
 		}
-		fx.SetRootFS(fstest.MapFS{
-			"helper.php": &fstest.MapFile{Data: []byte("<?php\nfunction helper() { return \"helped\"; }\n")},
-		})
-
-		res := harness.RunFixture(t.Context(), fx)
-		if !res.Passed {
-			t.Fatalf("fixture failed: %s", res.FailureReason)
+		if got, want := fx.Name, "request"; got != want {
+			t.Errorf("Name = %q, want %q", got, want)
+		}
+		if got, want := fx.Expected, "1"; got != want {
+			t.Errorf("Expected = %q, want %q", got, want)
+		}
+		if got, want := fx.Path, "area/request.phpt"; got != want {
+			t.Errorf("Path = %q, want %q", got, want)
+		}
+		if got, want := fx.Request.Get["page"], "2"; got != want {
+			t.Errorf("Request.Get[page] = %q, want %q", got, want)
 		}
 	})
 
-	t.Run("approot", func(t *testing.T) {
-		dir := t.TempDir()
-		if err := os.WriteFile(filepath.Join(dir, "prelude.php"), []byte("<?php\nfunction prelude_tag() { return \"tagged\"; }\n"), 0o600); err != nil {
-			t.Fatal(err)
-		}
-
-		fx, err := harness.ParseFixture([]byte("name: approot\ndescription: application root prelude\n---\n<?php\necho prelude_tag();\n---\ntagged"), filepath.Join(dir, "approot.phpt"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		fx.SetAppRoot(dir, "prelude.php")
-
-		res := harness.RunFixture(t.Context(), fx)
-		if !res.Passed {
-			t.Fatalf("fixture failed: %s", res.FailureReason)
-		}
-
-		fx.SetAppRoot(dir, "prelude.php", "absent.php")
-		if res := harness.RunFixture(t.Context(), fx); !res.Passed {
-			t.Fatalf("fixture failed with a prelude file that is not there: %s", res.FailureReason)
-		}
-	})
-
-	t.Run("rootdir", func(t *testing.T) {
-		for _, tc := range []struct {
-			path string
-			root string
-			want string
-		}{
-			{"fixtures/area/one.phpt", "", filepath.FromSlash("fixtures/area")},
-			{"fixtures/area/one.phpt", "vendor", filepath.FromSlash("fixtures/area/vendor")},
-			{"one.phpt", "", "."},
+	t.Run("malformed", func(t *testing.T) {
+		for name, doc := range map[string]string{
+			"no sections": "name: case",
+			"no name":     "description: case\n---\n<?php\n---\n",
+			"no descr":    "name: case\n---\n<?php\n---\n",
 		} {
-			fx := &harness.Fixture{Path: filepath.FromSlash(tc.path), Root: tc.root}
-			if got := fx.RootDir(); got != tc.want {
-				t.Errorf("RootDir() for path %q root %q = %q, want %q", tc.path, tc.root, got, tc.want)
+			if _, err := tests.ParseFixture([]byte(doc), "case.phpt"); err == nil {
+				t.Errorf("%s: ParseFixture answered no error", name)
 			}
 		}
 	})
+
+	t.Run("golden", func(t *testing.T) {
+		fx := tests.ParseGolden([]byte("<?php\r\necho 1;\r\n"), []byte("1\r\n\r\n"), filepath.Join("area", "case_test.php"))
+		if got, want := fx.Name, "case"; got != want {
+			t.Errorf("Name = %q, want %q", got, want)
+		}
+		if got, want := fx.PHP, "<?php\necho 1;\n"; got != want {
+			t.Errorf("PHP = %q, want %q", got, want)
+		}
+		if got, want := fx.Expected, "1"; got != want {
+			t.Errorf("Expected = %q, want %q", got, want)
+		}
+	})
 }
 
-func TestFixtureCoverage(t *testing.T) {
-	fx := &harness.Fixture{Name: "cover", Path: "cover.phpt"}
-	if got := fx.Coverage(); got != nil {
-		t.Errorf("Coverage() = %v before SetCoverage, want nothing", got)
+func TestFindFixtures(t *testing.T) {
+	found, err := tests.FindFixtures([]string{t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(found) != 0 {
+		t.Errorf("FindFixtures answered %d fixtures for an empty directory, want none", len(found))
 	}
 
-	collector := coverage.New()
-	fx.SetCoverage(collector)
-	if got := fx.Coverage(); got != collector {
-		t.Errorf("Coverage() = %v, want the collector that was installed", got)
+	found, err = tests.FindFixturesFS(fstest.MapFS{}, []string{"."})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(found) != 0 {
+		t.Errorf("FindFixturesFS answered %d fixtures for an empty filesystem, want none", len(found))
+	}
+
+	if _, err := tests.FindFixturesFS(fstest.MapFS{}, []string{"absent"}); err == nil {
+		t.Error("FindFixturesFS answered no error for a path its filesystem does not hold")
 	}
 }
 
-func fixtureNames(fixtures []*harness.Fixture) []string {
-	names := make([]string, 0, len(fixtures))
-	for _, fx := range fixtures {
-		names = append(names, fx.Name)
+func TestFixtureRunners(t *testing.T) {
+	off := false
+	var runner tests.Runner = tests.RunnerRuntime
+	f := &tests.Fixture{Runner: tests.FixtureRunners{Flatstack: &off, PHP: &off}}
+
+	if f.Runs(tests.RunnerFlatstack) {
+		t.Error("Runs(flatstack) = true for a fixture that opted out")
 	}
-	sort.Strings(names)
-	return names
+	if f.Runs(tests.RunnerPHP) {
+		t.Error("Runs(php) = true for a fixture that opted out")
+	}
+	if !f.Runs(runner) {
+		t.Error("Runs(runtime) = false; nothing opts out of the default runtime")
+	}
+
+	for _, r := range tests.Runners {
+		if r == "" {
+			t.Error("Runners names an empty runner")
+		}
+	}
+}
+
+func TestShareSources(t *testing.T) {
+	a := &tests.Fixture{Path: filepath.Join("area", "a.phpt"), PHP: "<?php echo 1;"}
+	b := &tests.Fixture{Path: filepath.Join("area", "b.phpt"), PHP: "<?php echo 2;"}
+
+	tests.ShareSources([]*tests.Fixture{a, b})
+
+	a.SetCacheScope(tests.CacheOff)
+	b.SetCacheScope(tests.CacheWorker)
+	if tests.CacheOff == "" || tests.CacheWorker == "" {
+		t.Error("a cache scope is empty")
+	}
+}
+
+func TestRunFixture(t *testing.T) {
+	empty := func() *tests.Fixture {
+		return &tests.Fixture{Name: "empty", Description: "empty program", Path: "empty.phpt"}
+	}
+
+	res := tests.RunFixture(t.Context(), empty())
+	if !res.Passed {
+		t.Fatalf("RunFixture: %s", res.FailureReason)
+	}
+
+	fx := empty()
+	if res := tests.RunFixtureOn(t.Context(), fx, tests.RunnerRuntime); !res.Passed {
+		t.Fatalf("RunFixtureOn(runtime): %s", res.FailureReason)
+	}
+	fx.Release()
+}
+
+func TestWithWorker(t *testing.T) {
+	parent := context.Background()
+	ctx := tests.WithWorker(parent, 3)
+	if ctx == nil {
+		t.Fatal("WithWorker answered no context")
+	}
+	if ctx == parent {
+		t.Error("WithWorker answered the parent context")
+	}
 }

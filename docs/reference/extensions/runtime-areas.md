@@ -36,7 +36,7 @@ A host overlay adds `Runtime\PX` areas through `runner.RegisterArea`, and `stdli
 
 Every `Runtime\PS` area installs first, in registration order. Every `Runtime\PX` area installs second, in registration order. A `Runtime\PX` binding that registers a name `Runtime\PS` already defines replaces it. Replaces records the binding in the listing. The order follows the namespace and does not depend on which Go package initialised first.
 
-## Calling a function through its area
+## Calling a function by area name
 
 An area is a namespace. A function answers through the area and the bare name:
 
@@ -47,7 +47,7 @@ var_dump(function_exists('Runtime\PS\Core\Strings\strlen')); // bool(true)
 
 The area must define the function or replace it. `Runtime\PS\Core\Arrays\strlen` names nothing. Both runtimes resolve the name the same way. php has no `Runtime` namespace, and source that must also run on php calls the bare name.
 
-## Reaching a class through its area
+## Reaching a class by area name
 
 A class answers through the area the same way. The area's last segment and the class name decide the spelling:
 
