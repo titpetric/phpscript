@@ -14,14 +14,15 @@ func TestGenerateAreas(t *testing.T) {
 	t.Parallel()
 	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	rt.RegisterFunc("probe_area_fn", func() int { return 1 })
-	page, err := pkg.GenerateAreas(rt, "../..", pkg.Owners{Funcs: map[string]string{"probe_area_fn": `Runtime\PS\Test\Probe`}})
+	srcRoot := t.TempDir()
+	page, err := pkg.GenerateAreas(rt, srcRoot, pkg.Owners{Funcs: map[string]string{"probe_area_fn": `Runtime\PS\Test\Probe`}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(page, "### Runtime\\PS\\Test\\Probe\n") || !strings.Contains(page, "function probe_area_fn(): int") {
 		t.Errorf("page lacks the area heading or the function")
 	}
-	plain, err := pkg.Generate(rt, "../..")
+	plain, err := pkg.Generate(rt, srcRoot)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -27,7 +27,7 @@ function grid($im, $w, $h) {
 // pixels. A ported script keeps the area it drew under GD.
 func TestDrawFilledRectangle(t *testing.T) {
 	t.Parallel()
-	_, out := runScript(t, gridHelper+`
+	_, out := runGDScript(t, gridHelper+`
 $im = imagecreatetruecolor(3, 3);
 $red = imagecolorallocate($im, 255, 0, 0);
 var_export(imagefilledrectangle($im, 0, 0, 1, 1, $red));
@@ -47,7 +47,7 @@ echo grid($im, 3, 3);
 // need not sort them.
 func TestDrawFilledRectangleNormalisesCorners(t *testing.T) {
 	t.Parallel()
-	_, out := runScript(t, gridHelper+`
+	_, out := runGDScript(t, gridHelper+`
 $im = imagecreatetruecolor(2, 2);
 $red = imagecolorallocate($im, 255, 0, 0);
 imagefilledrectangle($im, 1, 1, 0, 0, $red);
@@ -92,7 +92,7 @@ func TestDrawLine(t *testing.T) {
 		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			_, out := runScript(t, gridHelper+`
+			_, out := runGDScript(t, gridHelper+`
 $im = imagecreatetruecolor(3, 3);
 $red = imagecolorallocate($im, 255, 0, 0);
 var_export(`+test.call+`);
@@ -110,7 +110,7 @@ echo grid($im, 3, 3);
 // need not clip them itself.
 func TestDrawLineClipsToTheImage(t *testing.T) {
 	t.Parallel()
-	_, out := runScript(t, gridHelper+`
+	_, out := runGDScript(t, gridHelper+`
 $im = imagecreatetruecolor(2, 2);
 $red = imagecolorallocate($im, 255, 0, 0);
 var_export(imageline($im, -5, 0, 5, 0, $red));
@@ -128,7 +128,7 @@ echo grid($im, 2, 2);
 // colour alone.
 func TestDrawFill(t *testing.T) {
 	t.Parallel()
-	_, out := runScript(t, gridHelper+`
+	_, out := runGDScript(t, gridHelper+`
 $im = imagecreatetruecolor(3, 3);
 $red = imagecolorallocate($im, 255, 0, 0);
 $blue = imagecolorallocate($im, 0, 0, 255);
@@ -152,7 +152,7 @@ echo grid($im, 3, 3);
 // stays true and imagefill paints nothing.
 func TestDrawFillOutsideTheImage(t *testing.T) {
 	t.Parallel()
-	_, out := runScript(t, gridHelper+`
+	_, out := runGDScript(t, gridHelper+`
 $im = imagecreatetruecolor(2, 2);
 $red = imagecolorallocate($im, 255, 0, 0);
 var_export(imagefill($im, 9, 9, $red));
@@ -170,7 +170,7 @@ echo grid($im, 2, 2);
 // no area.
 func TestDrawCopyResampled(t *testing.T) {
 	t.Parallel()
-	_, out := runScript(t, gridHelper+`
+	_, out := runGDScript(t, gridHelper+`
 $src = imagecreatetruecolor(2, 2);
 $red = imagecolorallocate($src, 255, 0, 0);
 imagefilledrectangle($src, 0, 0, 1, 1, $red);

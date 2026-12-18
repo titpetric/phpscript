@@ -6,6 +6,7 @@ import (
 	stdhttp "net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -225,7 +226,12 @@ func TestClientDoesNotFollowRedirects(t *testing.T) {
 }
 
 func TestClientParallel(t *testing.T) {
+	t.Parallel()
 	var inFlight, peak atomic.Int64
+	arrived := make(chan struct{}, 3)
+	release := make(chan struct{})
+	var releaseOnce sync.Once
+	releaseAll := func() { releaseOnce.Do(func() { close(release) }) }
 	server := httptest.NewServer(stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		current := inFlight.Add(1)
 		for {
@@ -234,11 +240,15 @@ func TestClientParallel(t *testing.T) {
 				break
 			}
 		}
-		time.Sleep(30 * time.Millisecond)
+		arrived <- struct{}{}
+		<-release
 		inFlight.Add(-1)
 		w.Write([]byte(r.URL.Path))
 	}))
-	defer server.Close()
+	t.Cleanup(func() {
+		releaseAll()
+		server.Close()
+	})
 
 	ctx := context.Background()
 	client, err := ps.NewClient(ctx, map[string]any{"base_url": server.URL})
@@ -255,11 +265,30 @@ func TestClientParallel(t *testing.T) {
 		requests[name] = request
 	}
 
-	start := time.Now()
-	results, err := client.Parallel(ctx, requests)
-	elapsed := time.Since(start)
-	if err != nil {
-		t.Fatalf("Parallel: %v", err)
+	var results map[string]*ps.Response
+	var parallelErr error
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		results, parallelErr = client.Parallel(ctx, requests)
+	}()
+
+	for range 3 {
+		select {
+		case <-arrived:
+		case <-time.After(5 * time.Second):
+			t.Fatal("the requests did not overlap")
+		}
+	}
+	releaseAll()
+
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("Parallel did not return")
+	}
+	if parallelErr != nil {
+		t.Fatalf("Parallel: %v", parallelErr)
 	}
 
 	if len(results) != 3 {
@@ -276,9 +305,6 @@ func TestClientParallel(t *testing.T) {
 
 	if got := peak.Load(); got < 2 {
 		t.Errorf("peak concurrent requests = %d, want at least 2", got)
-	}
-	if elapsed > 80*time.Millisecond {
-		t.Errorf("Parallel took %v for three 30ms requests, want them overlapped", elapsed)
 	}
 }
 

@@ -13,7 +13,7 @@ import (
 // colours with ==.
 func TestColorAllocateRoundTrip(t *testing.T) {
 	t.Parallel()
-	_, out := runScript(t, `<?php
+	_, out := runGDScript(t, `<?php
 $im = imagecreatetruecolor(2, 2);
 $red = imagecolorallocate($im, 255, 0, 0);
 $grey = imagecolorallocate($im, 10, 20, 30);
@@ -44,7 +44,7 @@ func TestColorsForIndexSplitsThePackedValue(t *testing.T) {
 		{name: "fully transparent", packed: "0x7F000000", want: "0 0 0 127"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			_, out := runScript(t, `<?php
+			_, out := runGDScript(t, `<?php
 $im = imagecreatetruecolor(1, 1);
 $c = imagecolorsforindex($im, `+test.packed+`);
 echo $c["red"] . " " . $c["green"] . " " . $c["blue"] . " " . $c["alpha"];
@@ -61,7 +61,7 @@ echo $c["red"] . " " . $c["green"] . " " . $c["blue"] . " " . $c["alpha"];
 // alone, the behaviour a PHP script sees with imagealphablending on.
 func TestColorAlphaBlends(t *testing.T) {
 	t.Parallel()
-	_, out := runScript(t, `<?php
+	_, out := runGDScript(t, `<?php
 $im = imagecreatetruecolor(1, 1);
 $red = imagecolorallocate($im, 255, 0, 0);
 imagefilledrectangle($im, 0, 0, 0, 0, $red);
@@ -81,7 +81,7 @@ echo " " . imagecolorat($im, 0, 0);
 // test.
 func TestColorAtOutsideTheImage(t *testing.T) {
 	t.Parallel()
-	_, out := runScript(t, `<?php
+	_, out := runGDScript(t, `<?php
 $im = imagecreatetruecolor(2, 2);
 var_export(imagecolorat($im, 2, 0));
 var_export(imagecolorat($im, 0, -1));
@@ -97,7 +97,7 @@ var_export(imagecolorat($im, 1, 1));
 // an argument the engine refuses. The script would run on past the mistake.
 func TestColorAllocateRejectsAComponentOutOfRange(t *testing.T) {
 	t.Parallel()
-	_, out := runScript(t, `<?php
+	_, out := runGDScript(t, `<?php
 $im = imagecreatetruecolor(1, 1);
 try {
 	imagecolorallocate($im, 300, 0, 0);

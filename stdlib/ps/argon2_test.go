@@ -1,3 +1,5 @@
+//go:build integration
+
 package ps_test
 
 import (

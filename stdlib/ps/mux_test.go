@@ -156,6 +156,7 @@ $mux = new HTTP\Mux();
 $mux->handle("GET /slow", function ($w, $r) {
 	// Without this the handler stops on the statement after the client goes.
 	ignore_user_abort(true);
+	report("started");
 	$ticks = 0;
 	while ($ticks < 200) {
 		usleep(5000);
@@ -187,7 +188,14 @@ define("MUX", $mux);
 		handler.ServeHTTP(httptest.NewRecorder(), request)
 	}()
 
-	time.Sleep(50 * time.Millisecond)
+	select {
+	case got := <-reported:
+		if got != "started" {
+			t.Fatalf("handler reported %q before its loop", got)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the handler never started")
+	}
 	disconnect()
 
 	select {
@@ -216,8 +224,10 @@ func TestMuxBindingObservesDisconnect(t *testing.T) {
 	rt.SetContext(context.Background())
 
 	reported := make(chan string, 4)
+	entered := make(chan struct{}, 1)
 	rt.RegisterFunc("report", func(what string) { reported <- what })
 	rt.RegisterFunc("wait_for_client", func(ctx context.Context) string {
+		entered <- struct{}{}
 		select {
 		case <-ctx.Done():
 			return "client gone"
@@ -251,7 +261,11 @@ define("MUX", $mux);
 		handler.ServeHTTP(httptest.NewRecorder(), request)
 	}()
 
-	time.Sleep(50 * time.Millisecond)
+	select {
+	case <-entered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the handler never entered the binding")
+	}
 	disconnect()
 
 	select {
@@ -273,12 +287,14 @@ func TestMuxIgnoreUserAbortKeepsBindingWork(t *testing.T) {
 	rt.SetContext(context.Background())
 
 	reported := make(chan string, 4)
+	entered := make(chan struct{}, 1)
 	rt.RegisterFunc("report", func(what string) { reported <- what })
 	rt.RegisterFunc("finish_work", func(ctx context.Context) string {
+		entered <- struct{}{}
 		select {
 		case <-ctx.Done():
 			return "cancelled"
-		case <-time.After(400 * time.Millisecond):
+		case <-time.After(20 * time.Millisecond):
 			return "finished"
 		}
 	})
@@ -309,7 +325,11 @@ define("MUX", $mux);
 		handler.ServeHTTP(httptest.NewRecorder(), request)
 	}()
 
-	time.Sleep(50 * time.Millisecond)
+	select {
+	case <-entered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the handler never entered the binding")
+	}
 	disconnect()
 
 	select {
@@ -448,14 +468,10 @@ define("SERVER", $server);
 		t.Fatalf("shutdown: %v", err)
 	}
 
-	deadline := time.Now().Add(3 * time.Second)
-	for time.Now().Before(deadline) {
-		if _, err := nethttp.Get("http://" + bound + "/ping"); err != nil {
-			return
-		}
-		time.Sleep(50 * time.Millisecond)
+	if response, err := nethttp.Get("http://" + bound + "/ping"); err == nil {
+		_ = response.Body.Close()
+		t.Error("the server was still answering after its shutdown callback ran")
 	}
-	t.Error("the server was still answering after its shutdown callback ran")
 }
 
 func formRequest(target, body string) *nethttp.Request {
@@ -831,7 +847,7 @@ func TestMuxQueuesBeyondItsWorkers(t *testing.T) {
 	program, err := rt.Load(`<?php
 $mux = new HTTP\Mux();
 $mux->handle("GET /slow", function ($w, $r) {
-	usleep(150000);
+	usleep(20000);
 	$w->write("done");
 });
 define("MUX", $mux);
@@ -873,7 +889,7 @@ define("MUX", $mux);
 		t.Fatalf("failed requests = %d", got)
 	}
 	elapsed := time.Since(started)
-	if elapsed > 800*time.Millisecond {
+	if elapsed > 200*time.Millisecond {
 		t.Errorf("%d requests took %s, which is one at a time", requests, elapsed)
 	}
 }

@@ -107,7 +107,7 @@ func TestExceptionCatchHierarchy(t *testing.T) {
 try {
     $s = "";
     for ($i = 0; $i < 100000; $i++) {
-        $s = $s . str_repeat("y", 1000);
+        $s = $s . str_repeat("y", 400000);
     }
     echo "unreachable";
 } catch (Exception $e) {

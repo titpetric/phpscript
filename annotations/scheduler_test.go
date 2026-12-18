@@ -8,6 +8,7 @@ import (
 	"sync/atomic"
 	"testing"
 	"testing/fstest"
+	"testing/synctest"
 	"time"
 
 	"github.com/titpetric/phpscript/annotations"
@@ -62,28 +63,29 @@ func TestScheduleNext(t *testing.T) {
 }
 
 func TestSchedulerRunsWithArgv(t *testing.T) {
-	root := fstest.MapFS{
-		"job.php": {Data: []byte("<?php\n// @schedule every 1 seconds -- prune\necho $argv[1];\n")},
-	}
-	var out syncBuffer
-	s := annotations.NewScheduler(root, annotations.WithOutput(&out))
-	if err := s.Start(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	defer func() {
-		if err := s.Stop(context.Background()); err != nil {
-			t.Errorf("stop: %v", err)
+	synctest.Test(t, func(t *testing.T) {
+		root := fstest.MapFS{
+			"job.php": {Data: []byte("<?php\n// @schedule every 1 seconds -- prune\necho $argv[1];\n")},
 		}
-	}()
+		var out syncBuffer
+		s := annotations.NewScheduler(root, annotations.WithOutput(&out))
+		if err := s.Start(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		defer func() {
+			if err := s.Stop(context.Background()); err != nil {
+				t.Errorf("stop: %v", err)
+			}
+		}()
 
-	deadline := time.Now().Add(3 * time.Second)
-	for time.Now().Before(deadline) {
-		if out.String() == "prune" {
-			return
+		for range 30 {
+			if out.String() == "prune" {
+				return
+			}
+			time.Sleep(100 * time.Millisecond)
 		}
-		time.Sleep(50 * time.Millisecond)
-	}
-	t.Fatalf("output = %q, want prune", out.String())
+		t.Fatalf("output = %q, want prune", out.String())
+	})
 }
 
 type syncBuffer struct {
@@ -108,34 +110,40 @@ func TestSchedulerStartScansFS(t *testing.T) {
 		"plain.php": {Data: []byte("<?php echo 1;")},
 		"cron.php":  {Data: []byte("<?php\n// @schedule daily\n")},
 	}
-	if err := annotations.NewScheduler(fs.FS(root)).Start(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-}
-
-func TestSchedulerStopEndsItsJobs(t *testing.T) {
-	var runs atomic.Int64
-
-	root := fstest.MapFS{
-		"cron.php": {Data: []byte("<?php\n// @schedule every 1 seconds\n")},
-	}
-
-	scheduler := annotations.NewScheduler(fs.FS(root), annotations.WithRuntimeFunc(func(rt *runner.Runtime) {
-		runs.Add(1)
-	}))
-
+	scheduler := annotations.NewScheduler(fs.FS(root))
 	if err := scheduler.Start(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	if err := scheduler.Stop(context.Background()); err != nil {
 		t.Fatal(err)
 	}
+}
 
-	time.Sleep(50 * time.Millisecond)
-	settled := runs.Load()
+func TestSchedulerStopEndsItsJobs(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var runs atomic.Int64
 
-	time.Sleep(1200 * time.Millisecond)
-	if after := runs.Load(); after != settled {
-		t.Fatalf("jobs ran %d more times after Stop", after-settled)
-	}
+		root := fstest.MapFS{
+			"cron.php": {Data: []byte("<?php\n// @schedule every 1 seconds\n")},
+		}
+
+		scheduler := annotations.NewScheduler(fs.FS(root), annotations.WithRuntimeFunc(func(rt *runner.Runtime) {
+			runs.Add(1)
+		}))
+
+		if err := scheduler.Start(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		if err := scheduler.Stop(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+
+		synctest.Wait()
+		settled := runs.Load()
+
+		time.Sleep(1200 * time.Millisecond)
+		if after := runs.Load(); after != settled {
+			t.Fatalf("jobs ran %d more times after Stop", after-settled)
+		}
+	})
 }
