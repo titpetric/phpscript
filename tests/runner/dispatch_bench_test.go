@@ -30,7 +30,11 @@ func BenchmarkDispatchFast(b *testing.B) {
 }
 
 func BenchmarkDispatchReflect(b *testing.B) {
-	benchCalls(b, `str_repeat("a", 3);`)
+	benchCalls(b, `dirname("/a/b/c");`)
+}
+
+func BenchmarkDispatchStrPos(b *testing.B) {
+	benchCalls(b, `strpos("hello world", "world");`)
 }
 
 func BenchmarkDispatchBaseline(b *testing.B) {

@@ -37,9 +37,9 @@ func (rt *Runtime) HandlerFunc(callable *Callable) nethttp.HandlerFunc {
 }
 
 func (rt *Runtime) httpWorkers() *Pool {
-	if rt.handlerPool == nil {
+	rt.handlerPoolOnce.Do(func() {
 		rt.handlerPool = NewPool(rt, 0, 0, nil)
-	}
+	})
 	return rt.handlerPool
 }
 

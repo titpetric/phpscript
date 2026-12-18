@@ -188,7 +188,7 @@ Two shapes the secrets work must keep when it lands, since the rest of this page
 
 ## The class name on a refused write
 
-A write refused by `writable_paths` throws, and `get_class($e)` on it reports `errorString`, a Go internal type name reaching a script. A script can catch the error. The message is correct. A script catching `Exception` runs unchanged, but one that discriminates on the class name compares it to a Go identifier. Every error a binding raises as a Go value, without constructing a PHP class, answers the same way. It follows from [one type for all throwables](design.md#exceptions-without-a-hierarchy) and is not specific to this path.
+A write refused by `writable_paths` throws, and `get_class($e)` on it reports `Exception`, the class a catch clause without a more specific name already takes it for. A script catching `Exception` or `Throwable` runs unchanged and reads a stable class name. Every error a binding raises as a Go value, without constructing a PHP class, answers the same way. It follows from [one type for all throwables](design.md#exceptions-without-a-hierarchy) and is not specific to this path.
 
 ## Where to go next
 

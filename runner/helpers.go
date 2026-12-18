@@ -293,41 +293,52 @@ func (rt *Runtime) helperNew(ref *scopeRef) func(classValue any, args ...any) (a
 			}
 			return v, nil
 		}
-		c, ok := rt.lookupClass(class)
-		if !ok {
-			return nil, fmt.Errorf("new: undefined class %q", class)
+		obj, ctor, err := rt.instantiatePHP(class, scope)
+		if err != nil {
+			return nil, err
 		}
-		obj := model.NewObject(c)
-		defaults := rt.classDefaultScope(c, scope)
-		for _, f := range c.Fields {
-			var def any
-			if f.Default != nil {
-				v, err := rt.Eval(f.Default, defaults)
-				if err != nil {
-					return nil, err
-				}
-				def = v
-			}
-			obj.SetProp(f.Name, def)
-		}
-		// Constructor: prefer the modern __construct, fall back to the PHP4-style
-		// method named after the class.
-		ctor, ok := c.Methods["__construct"]
-		if !ok {
-			ctor, ok = c.Methods[class]
-		}
-		if !ok {
-			// PHP4-style constructor named after the class's short name (the
-			// part after the last namespace separator).
-			if i := strings.LastIndexByte(class, '\\'); i >= 0 {
-				ctor, ok = c.Methods[class[i+1:]]
-			}
-		}
-		if ok {
+		if ctor != nil {
 			if _, err := rt.invokeMethod(obj, ctor, args, scope); err != nil {
 				return nil, err
 			}
 		}
 		return obj, nil
 	}
+}
+
+func (rt *Runtime) instantiatePHP(class string, scope *Scope) (*model.Object, *model.FuncDecl, error) {
+	c, ok := rt.lookupClass(class)
+	if !ok {
+		return nil, nil, fmt.Errorf("new: undefined class %q", class)
+	}
+	obj := model.NewObject(c)
+	var defaults *Scope
+	for _, f := range c.Fields {
+		var def any
+		if f.Default != nil {
+			if defaults == nil {
+				defaults = rt.classDefaultScope(c, scope)
+			}
+			v, err := rt.Eval(f.Default, defaults)
+			if err != nil {
+				return nil, nil, err
+			}
+			def = v
+		}
+		obj.SetProp(f.Name, def)
+	}
+	// Constructor: prefer the modern __construct, fall back to the PHP4-style
+	// method named after the class.
+	ctor, ok := c.Methods["__construct"]
+	if !ok {
+		ctor, ok = c.Methods[class]
+	}
+	if !ok {
+		// PHP4-style constructor named after the class's short name (the
+		// part after the last namespace separator).
+		if i := strings.LastIndexByte(class, '\\'); i >= 0 {
+			ctor, ok = c.Methods[class[i+1:]]
+		}
+	}
+	return obj, ctor, nil
 }

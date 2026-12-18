@@ -31,6 +31,30 @@ func (h *flatHost) pullScope(scope *Scope) {
 	h.frame.WriteBack(scope.vars)
 }
 
+func (h *flatHost) InstantiatePHP(class string) (any, bool, error) {
+	class = strings.TrimPrefix(class, "\\")
+	if _, ok := h.runtime.lookupConstructor(class); ok {
+		return nil, false, nil
+	}
+	var scope *Scope
+	if decl, ok := h.runtime.lookupClass(class); ok {
+		for _, field := range decl.Fields {
+			if field.Default != nil {
+				scope = h.boundScope()
+				break
+			}
+		}
+	}
+	obj, _, err := h.runtime.instantiatePHP(class, scope)
+	if scope != nil {
+		h.pullScope(scope)
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	return obj, true, nil
+}
+
 func (h *flatHost) Construct(class string, args []any) (any, error) {
 	scope := h.boundScope()
 	result, err := h.runtime.helperNew(&scopeRef{scope: scope})(strings.TrimPrefix(class, "\\"), args...)

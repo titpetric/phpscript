@@ -7,7 +7,7 @@ description: >
 ---
 <?php
 
-$big = str_repeat("c", 100000);
+$big = str_repeat("c", 1000);
 $u = memory_get_usage();
 unset($big);
 $peak = memory_get_peak_usage();

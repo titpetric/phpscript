@@ -57,6 +57,10 @@ func instanceOfClass(value any) string {
 		if class, isThrowable := throwableClassOf(err); isThrowable {
 			return class
 		}
+		// A Go binding's error has no PHP class of its own. A catch clause
+		// takes it for Exception, and get_class names that same class rather
+		// than leaking the Go type name.
+		return "Exception"
 	}
 	return goTypeName(value)
 }

@@ -78,9 +78,6 @@ func compile(ast *model.Program, cover, coverAtomic bool) (program *Program, err
 				if method == nil {
 					continue
 				}
-				if method.Name == "__construct" || method.Name == class.Name {
-					continue
-				}
 				if err := c.classMethod(class.Name, method, "class."+class.Name+"."+method.Name); err != nil {
 					return nil, err
 				}
@@ -403,9 +400,6 @@ func (c *compiler) include(node *model.Include, path string) error {
 }
 
 func (c *compiler) tryStmt(node *model.Try, path string) error {
-	if len(node.Catches) == 0 {
-		return unsupported(path, "try without catch")
-	}
 	group := len(c.program.catchGroups)
 	pendingSlot := c.slot(fmt.Sprintf("\x00try-pending-%d", group))
 	clauses := make([]catchClause, len(node.Catches))

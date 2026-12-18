@@ -53,6 +53,14 @@ type (
 	dispatchPinStrStrRetAnyErr       func(string, string) (any, error)
 	dispatchPinStrBoolRetAnyErr      func(string, bool) (any, error)
 	dispatchPinStrRetFunc            func(string) func(any)
+	dispatchPinIntRetStr             func(int64) string
+	dispatchPinStrIntRetStr          func(string, int64) string
+	dispatchPinStrIntRetInt          func(string, int64) int64
+	dispatchPinStrIntRetBool         func(string, int64) bool
+	dispatchPinStrIntRetAny          func(string, int64) any
+	dispatchPinStrIntVarAnyRetStr    func(string, int64, ...any) string
+	dispatchPinAnyStrRetBool         func(any, string) bool
+	dispatchPinStrStrVarIntRetAny    func(string, string, ...int64) any
 )
 
 var dispatchPinErr = errors.New("dispatch pin: forced failure")
@@ -479,6 +487,54 @@ func TestDispatchPinFastReflectParity(t *testing.T) {
 			slow:    dispatchPinStrRetFunc(func(s string) func(any) { return dispatchPinSink }),
 			argSets: [][]any{{}, {"k"}, {int64(65)}},
 		},
+		{
+			name:    "func(int64) string",
+			fast:    func(n int64) string { return fmt.Sprint(n) },
+			slow:    dispatchPinIntRetStr(func(n int64) string { return fmt.Sprint(n) }),
+			argSets: [][]any{{}, {int64(65)}, {"65"}, {true}},
+		},
+		{
+			name:    "func(string, int64) string",
+			fast:    func(s string, n int64) string { return s + fmt.Sprint(n) },
+			slow:    dispatchPinStrIntRetStr(func(s string, n int64) string { return s + fmt.Sprint(n) }),
+			argSets: [][]any{{}, {"a"}, {"a", int64(3)}, {int64(65), "3"}, {"a", int64(2), "surplus"}},
+		},
+		{
+			name:    "func(string, int64) int64",
+			fast:    func(s string, n int64) int64 { return int64(len(s)) + n },
+			slow:    dispatchPinStrIntRetInt(func(s string, n int64) int64 { return int64(len(s)) + n }),
+			argSets: [][]any{{}, {"abc"}, {"abc", int64(2)}, {int64(65), "2"}},
+		},
+		{
+			name:    "func(string, int64) bool",
+			fast:    func(s string, n int64) bool { return int64(len(s)) == n },
+			slow:    dispatchPinStrIntRetBool(func(s string, n int64) bool { return int64(len(s)) == n }),
+			argSets: [][]any{{}, {"abc", int64(3)}, {"abc", "3"}},
+		},
+		{
+			name:    "func(string, int64) any",
+			fast:    func(s string, n int64) any { return int64(len(s)) + n },
+			slow:    dispatchPinStrIntRetAny(func(s string, n int64) any { return int64(len(s)) + n }),
+			argSets: [][]any{{}, {"abc", int64(3)}, {"abc", "3"}},
+		},
+		{
+			name:    "func(string, int64, ...any) string",
+			fast:    func(s string, n int64, rest ...any) string { return s + fmt.Sprint(n) + dispatchPinArgs(rest...) },
+			slow:    dispatchPinStrIntVarAnyRetStr(func(s string, n int64, rest ...any) string { return s + fmt.Sprint(n) + dispatchPinArgs(rest...) }),
+			argSets: [][]any{{}, {"a"}, {"a", int64(2)}, {"a", int64(2), nil, "x"}, {"a", "2"}},
+		},
+		{
+			name:    "func(any, string) bool",
+			fast:    func(v any, s string) bool { return dispatchPinArgs(v) == s },
+			slow:    dispatchPinAnyStrRetBool(func(v any, s string) bool { return dispatchPinArgs(v) == s }),
+			argSets: [][]any{{}, {int64(5), "5(int64)"}, {"a", nil}},
+		},
+		{
+			name:    "func(string, string, ...int64) any",
+			fast:    func(a, b string, rest ...int64) any { return a + b + fmt.Sprint(rest) },
+			slow:    dispatchPinStrStrVarIntRetAny(func(a, b string, rest ...int64) any { return a + b + fmt.Sprint(rest) }),
+			argSets: [][]any{{}, {"a", "b"}, {"a", "b", int64(1), int64(2)}, {"a", "b", "1"}},
+		},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -867,5 +923,25 @@ echo probe(65), "\n";
 	nsWant := "[66]\n"
 	if got := dispatchPinRun(t, r, &out, "<?php echo \\App\\caller(), \"\\n\";"); got != nsWant {
 		t.Fatalf("namespaced fallback: got %q, want %q", got, nsWant)
+	}
+}
+
+func TestDispatchFastPathAllocationBudget(t *testing.T) {
+	r := mustNew(t, io.Discard, rt.Options{})
+	fast := func(s string, n int64) int64 { return int64(len(s)) + n }
+	slow := dispatchPinStrIntRetInt(func(s string, n int64) int64 { return int64(len(s)) + n })
+	callFast, ok := r.Callable(fast)
+	if !ok {
+		t.Fatal("fast callable did not resolve")
+	}
+	callSlow, ok := r.Callable(slow)
+	if !ok {
+		t.Fatal("slow callable did not resolve")
+	}
+	// AllocsPerRun reads process-wide counters, so this test stays serial.
+	fastAllocs := testing.AllocsPerRun(200, func() { _, _ = callFast("ab", int64(3)) })
+	slowAllocs := testing.AllocsPerRun(200, func() { _, _ = callSlow("ab", int64(3)) })
+	if fastAllocs >= slowAllocs {
+		t.Fatalf("fast dispatch allocated %v, reflect dispatch %v; the string,int64 signature fell off the fast path", fastAllocs, slowAllocs)
 	}
 }

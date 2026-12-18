@@ -80,11 +80,11 @@ The index comes first, the markdown second. The index is a Go file the next buil
 
 `.gitignore` names three more. They travel as release assets: each changes on every run, and generating them inside a correctness run dirtied the tree on every invocation.
 
-| File                                | Written by            | Reads                     |
-|-------------------------------------|-----------------------|---------------------------|
-| `docs/test-fixtures.md`             | `atkins gen:fixtures` | a matrix run of the suite |
-| `docs/coverage/phpscript.md`        | `atkins cover`        | `cover/pkg.cov`           |
-| `docs/coverage/phpscript-detail.md` | `atkins cover`        | `cover/pkg.cov`           |
+| File                                | Written by            | Reads                                 |
+|-------------------------------------|-----------------------|---------------------------------------|
+| `docs/test-fixtures.md`             | `atkins gen:fixtures` | a matrix run of the suite             |
+| `docs/coverage/phpscript.md`        | `atkins cover`        | `cover/pkg.cov`, `cover/fixtures.cov` |
+| `docs/coverage/phpscript-detail.md` | `atkins cover`        | `cover/pkg.cov`, `cover/fixtures.cov` |
 
 `atkins gen` writes each, `atkins release:docs` attaches them, and `atkins publish` runs both halves. Do not commit one.
 
@@ -92,7 +92,7 @@ The index comes first, the markdown second. The index is a Go file the next buil
 
 `test:phpscript:cover` builds the binary with `-cover` and runs the fixtures with `GOCOVERDIR` set. The Go code a fixture reaches lands in `cover/fixtures.cov`. `test:detail` covers the suite. The fixtures cover the bindings and runtime code a script drives.
 
-The Go coverage pair reads the `cover/pkg.cov` that `test:detail` wrote, through the `.md.tpl` template beside each document. `splint coverage` answers this. splint reads the Go source alongside the profile, which lets a row hold the cognitive complexity and the line count next to the percentage, sorted, in markdown tables. Two documents: a reader scans the per-package summary, while the per-function detail serves somebody hunting the gap. Each is the same command with the other template.
+The Go coverage pair reads the `cover/pkg.cov` that `test:detail` wrote and, when present, the `cover/fixtures.cov` that `test:phpscript:cover` wrote, through the `.md.tpl` template beside each document. Merging both profiles keeps fixture-driven bindings visible in the package report. `splint coverage` answers this. splint reads the Go source alongside the profile, which lets a row hold the cognitive complexity and the line count next to the percentage, sorted, in markdown tables. Two documents: a reader scans the per-package summary, while the per-function detail serves somebody hunting the gap. Each is the same command with the other template.
 
 A tree without a measurement leaves the documents alone and writes no empty report. The coverage pair needs `atkins test:detail`. It names the missing input and exits 0.
 

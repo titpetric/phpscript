@@ -83,7 +83,7 @@ func TestMemoryLimitExhaustion(t *testing.T) {
 	src := `<?php
 try {
     $a = [];
-    for ($i = 0; $i < 100000; $i++) {
+    for ($i = 0; $i < 1000; $i++) {
         $a[] = str_repeat("x", 1000);
     }
     echo "unreachable";
@@ -91,7 +91,7 @@ try {
     echo "caught_runtime: " . get_class($e);
 }
 `
-	limit, _ := runner.ParseSize("1M")
+	limit := runner.Size(64 << 10)
 	out, err := runInternalsScript(t, src, runner.Options{MemoryLimit: limit})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -106,15 +106,15 @@ func TestExceptionCatchHierarchy(t *testing.T) {
 	src := `<?php
 try {
     $s = "";
-    for ($i = 0; $i < 100000; $i++) {
-        $s = $s . str_repeat("y", 400000);
+    for ($i = 0; $i < 1000; $i++) {
+        $s = $s . str_repeat("y", 10000);
     }
     echo "unreachable";
 } catch (Exception $e) {
     echo "caught_by_exception_base: " . get_class($e);
 }
 `
-	limit, _ := runner.ParseSize("1M")
+	limit := runner.Size(64 << 10)
 	out, err := runInternalsScript(t, src, runner.Options{MemoryLimit: limit})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -128,12 +128,12 @@ func TestMemoryLimitUncaught(t *testing.T) {
 	t.Parallel()
 	src := `<?php
 $a = [];
-for ($i = 0; $i < 100000; $i++) {
+for ($i = 0; $i < 1000; $i++) {
     $a[] = str_repeat("x", 1000);
 }
 echo "unreachable";
 `
-	limit, _ := runner.ParseSize("1M")
+	limit := runner.Size(64 << 10)
 	out, err := runInternalsScript(t, src, runner.Options{MemoryLimit: limit})
 	if err == nil {
 		t.Fatalf("expected a memory limit error, got output %q", out)
@@ -147,7 +147,7 @@ func TestFrameRelease(t *testing.T) {
 	t.Parallel()
 	src := `<?php
 function eat() {
-    $x = str_repeat("a", 100000);
+    $x = str_repeat("a", 1000);
     return 1;
 }
 $m0 = memory_get_usage();
@@ -171,7 +171,7 @@ func TestAliasCountedOnce(t *testing.T) {
 	src := `<?php
 $a = [];
 for ($i = 0; $i < 100; $i++) {
-    $a[] = str_repeat("z", 1000);
+    $a[] = str_repeat("z", 100);
 }
 $u1 = memory_get_usage();
 $b = $a;
@@ -190,7 +190,7 @@ echo ($u2 - $u1 < 1000) ? "ok" : "double counted: " . ($u2 - $u1);
 func TestMemoryPeak(t *testing.T) {
 	t.Parallel()
 	src := `<?php
-$big = str_repeat("c", 100000);
+$big = str_repeat("c", 1000);
 $u = memory_get_usage();
 unset($big);
 $peak = memory_get_peak_usage();

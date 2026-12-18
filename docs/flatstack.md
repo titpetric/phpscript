@@ -162,9 +162,6 @@ The complete program atomically selects fallback when it contains any unsupporte
 - By-reference closure captures `use (&$x)`, closure parameter defaults, and variadic or by-reference closure parameters
 - `func_get_args()`, refused by name at every call site. A compiled frame seeds its declared parameters into slots and keeps no argument list and an argument past the last parameter is not in the frame to report. It names the single entry in `runner.ScopeBuiltins`, and the first-class reference `func_get_args(...)` is not refused, having no frame to read: the function table resolves that name and holds no scope builtin. Both engines report the same undefined function
 - Anonymous classes, `new class { ... }`. The bytecode stores a class name where an anonymous class stores its declaration
-- `try` without a `catch` clause
-- Casts
-- PHP constructors (`__construct`) still run in the interpreter
 - Nested `class` declarations (no-op, same as the interpreter hoist, but PHP registers them at runtime)
 - Included files still execute through the interpreter
 - A `net/http` handler registration: `$mux->handle(...)`, `$mux->handleFunc(...)`, `http.Serve` and `http.ListenAndServe`. The handler crosses to a worker fork as a `*runner.Callable`. A bytecode closure is a Go function value and holds no declaration the fork can run. The compiler refuses the call by name whenever the file imports net/http, since it cannot tell a PHP callable from a Go handler. The program runs on the interpreter
@@ -272,13 +269,11 @@ go test ./tests -run '^$' -fuzz '^FuzzFlatstackImportSwapFallback$' -fuzztime=30
 The highest-value next steps are:
 
 1. Compile included files to bytecode, where the interpreter runs them today.
-2. Compile PHP constructors on the native path.
-3. Nested `class` declarations at runtime (PHP semantics).
-4. Complete exception `finally` semantics for `return`/`throw`, plus the remaining lvalue/cast forms.
-5. Add instruction, call-depth, and deadline budgets to native execution.
-6. Cache native-rejection decisions and use a structural cache key where callers need to reparse identical source frequently.
-7. Let `annotations.Route` and CLI/server entry points select a runtime factory so they can opt into flatstack, where they always construct `runner.New` today.
-8. Track native-versus-fallback execution in diagnostics so production users can measure bytecode coverage without calling `Supports` separately.
+2. Nested `class` declarations at runtime (PHP semantics).
+3. Complete exception `finally` semantics for `return`/`throw`, plus the remaining lvalue forms.
+4. Add instruction and call-depth budgets to native execution.
+5. Cache native-rejection decisions and use a structural cache key where callers need to reparse identical source frequently.
+6. Track native-versus-fallback execution in diagnostics so production users can measure bytecode coverage without calling `Supports` separately.
 
 The run's exec state pools operand, local, iterator, handler and call-frame storage, user-function frames reuse stashed slabs, a call borrows its arguments off the operand stack for its duration, and the frame handle above references the host locals in place of a copy: a precompiled loop runs at zero allocations per run. A host call in a loop adds nothing beyond the callee's own work. `TestFlatstackPrecompiledAllocationBudget` fails, not skips, when any of that regresses.
 

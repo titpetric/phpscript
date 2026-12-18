@@ -108,6 +108,11 @@ func classNameOf(value any) string {
 			return class
 		}
 	}
+	// A Go binding error has no PHP class of its own. A catch clause takes it
+	// for Exception, so get_class names that same class.
+	if _, ok := value.(error); ok {
+		return "Exception"
+	}
 	// A callable value - a closure, a method bound to its receiver, a declared
 	// function - is php's Closure, which is the class php answers for a
 	// first-class callable.

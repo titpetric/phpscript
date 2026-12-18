@@ -232,6 +232,7 @@ $sorter = function ($rows) {
 		t.Fatalf("File returned an error: %v", err)
 	}
 	want := []string{
+		`funcs.php:11: function conditional() inside a block is never declared: only top-level functions run; hoist it to the file`,
 		`funcs.php:3: call to undefined function undefined_function()`,
 		`funcs.php:14: call to undefined function undefined_in_closure()`,
 	}
@@ -303,6 +304,7 @@ class Holder {
 		t.Fatalf("File returned an error: %v", err)
 	}
 	want := []string{
+		`redeclare.php:7: function str_contains() inside a block is never declared: only top-level functions run; hoist it to the file`,
 		`redeclare.php:4: Cannot redeclare function twice() (previously declared on line 3)`,
 		`redeclare.php:5: Cannot redeclare function strlen()`,
 	}

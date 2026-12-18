@@ -223,6 +223,75 @@ func fastInvoker(ft reflect.Type, fn any) func([]any) (any, error) {
 		}
 	case func(string) func(any):
 		return func(args []any) (any, error) { return f(phpString(argAt(args, 0))), nil }
+	case func(int64) string:
+		slow := reflectInvoker(ft, fn)
+		return func(args []any) (any, error) {
+			if n, ok := argAt(args, 0).(int64); ok {
+				return f(n), nil
+			}
+			return slow(nil, args)
+		}
+	case func(string, int64) string:
+		slow := reflectInvoker(ft, fn)
+		return func(args []any) (any, error) {
+			if n, ok := argAt(args, 1).(int64); ok {
+				return f(phpString(argAt(args, 0)), n), nil
+			}
+			return slow(nil, args)
+		}
+	case func(string, int64) int64:
+		slow := reflectInvoker(ft, fn)
+		return func(args []any) (any, error) {
+			if n, ok := argAt(args, 1).(int64); ok {
+				return f(phpString(argAt(args, 0)), n), nil
+			}
+			return slow(nil, args)
+		}
+	case func(string, int64) bool:
+		slow := reflectInvoker(ft, fn)
+		return func(args []any) (any, error) {
+			if n, ok := argAt(args, 1).(int64); ok {
+				return f(phpString(argAt(args, 0)), n), nil
+			}
+			return slow(nil, args)
+		}
+	case func(string, int64) any:
+		slow := reflectInvoker(ft, fn)
+		return func(args []any) (any, error) {
+			if n, ok := argAt(args, 1).(int64); ok {
+				return f(phpString(argAt(args, 0)), n), nil
+			}
+			return slow(nil, args)
+		}
+	case func(string, int64, ...any) string:
+		slow := reflectInvoker(ft, fn)
+		return func(args []any) (any, error) {
+			if n, ok := argAt(args, 1).(int64); ok {
+				return f(phpString(argAt(args, 0)), n, argsTail2(args)...), nil
+			}
+			return slow(nil, args)
+		}
+	case func(any, string) bool:
+		return func(args []any) (any, error) {
+			return f(argAt(args, 0), phpString(argAt(args, 1))), nil
+		}
+	case func(string, string, ...int64) any:
+		slow := reflectInvoker(ft, fn)
+		return func(args []any) (any, error) {
+			rest := argsTail2(args)
+			if len(rest) == 0 {
+				return f(phpString(argAt(args, 0)), phpString(argAt(args, 1))), nil
+			}
+			tail := make([]int64, len(rest))
+			for i, value := range rest {
+				n, ok := value.(int64)
+				if !ok {
+					return slow(nil, args)
+				}
+				tail[i] = n
+			}
+			return f(phpString(argAt(args, 0)), phpString(argAt(args, 1)), tail...), nil
+		}
 	}
 	return nil
 }

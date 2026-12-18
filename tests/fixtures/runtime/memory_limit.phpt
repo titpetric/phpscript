@@ -1,6 +1,6 @@
 name: memory limit enforcement
 options:
-  memory_limit: 1M
+  memory_limit: 65536
 runner:
   php: false
 description: >
@@ -11,7 +11,7 @@ description: >
 
 try {
     $a = [];
-    for ($i = 0; $i < 100000; $i++) {
+    for ($i = 0; $i < 1000; $i++) {
         $a[] = str_repeat("x", 1000);
     }
     echo "unreachable\n";

@@ -44,6 +44,16 @@ func TestFlatstackCatchClauseSelection(t *testing.T) {
 			want:   "finally:outer",
 		},
 		{
+			name:   "try finally without catch runs finally",
+			source: `<?php try { echo "try"; } finally { echo "-finally"; }`,
+			want:   "try-finally",
+		},
+		{
+			name:   "try finally without catch propagates after finally",
+			source: `<?php try { try { throw new RuntimeException("boom"); } finally { echo "finally:"; } } catch (RuntimeException $e) { echo $e->getMessage(); }`,
+			want:   "finally:boom",
+		},
+		{
 			name:   "finally runs when a clause matched",
 			source: `<?php try { throw new RuntimeException("x"); } catch (RuntimeException $e) { echo "caught:"; } finally { echo "finally"; }`,
 			want:   "caught:finally",

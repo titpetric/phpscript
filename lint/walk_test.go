@@ -118,3 +118,34 @@ class Circle {
 		}
 	}
 }
+
+func TestFileReportsNestedFunctionDeclarations(t *testing.T) {
+	t.Parallel()
+	src := `<?php
+function top() {
+	function nested() {
+		return 1;
+	}
+	return nested();
+}
+if (true) {
+	function guarded() { return 2; }
+}
+`
+	diags, err := lint.File("nested.php", src)
+	if err != nil {
+		t.Fatalf("File returned an error: %v", err)
+	}
+	want := []string{
+		"nested.php:3: function nested() inside a block is never declared: only top-level functions run; hoist it to the file",
+		"nested.php:9: function guarded() inside a block is never declared: only top-level functions run; hoist it to the file",
+	}
+	if len(diags) != len(want) {
+		t.Fatalf("diagnostics = %v, want %d findings", diags, len(want))
+	}
+	for i, w := range want {
+		if got := diags[i].String(); got != w {
+			t.Errorf("diagnostic %d = %q, want %q", i, got, w)
+		}
+	}
+}

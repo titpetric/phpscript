@@ -140,7 +140,7 @@ Functions:
 
 - Declaring a function twice, or redeclaring a name the runtime registers, raises a catchable `Exception`. PHP treats it as a compile-time fatal error no `catch` can reach. A script that includes a file which redeclares can answer for it here. There it cannot. `memory_limit` and an undefined constant diverge the same way. The first declaration stands and the program keeps running, while `phpscript lint` reports the condition before the file is ever hoisted.
 - The message is PHP's, word for word, except for the paths in it. PHP prints host paths (`/srv/app/lib/helpers.php`), where a runtime that may serve its scripts out of an `fs.FS` has no host path to print. Both paths are the ones the script named, resolved against the root the host binds the shims to, including each subdirectory. `__FILE__` and `__DIR__` answer the same way and for the same reason.
-- The runtime honours only a declaration written at the top level of a file. A `function` inside an `if` body or another function parses and confers nothing and `if (!function_exists('f')) { function f() {} }` leaves `f` undefined. The linter does not report this yet.
+- The runtime honours only a declaration written at the top level of a file. A `function` inside an `if` body or another function parses and confers nothing and `if (!function_exists('f')) { function f() {} }` leaves `f` undefined. `phpscript lint` reports the declaration before the run.
 
 Processes:
 

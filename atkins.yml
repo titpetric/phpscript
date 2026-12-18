@@ -171,18 +171,20 @@ tasks:
 
   cover:
     aliases: [gen:coverage:phpscript]
-    desc: "Generate docs/coverage/phpscript*.md from the test run's coverage profile"
+    desc: "Generate docs/coverage/phpscript*.md from the test and fixture coverage profiles"
     cmds:
       - >
         test -s cover/pkg.cov
         || { echo "cover/pkg.cov is missing; run 'atkins test:detail' first" >&2; exit 0; }
       - mkdir -p docs/coverage
       - >
-        test -s cover/pkg.cov || exit 0;
-        splint coverage --append-coverage=cover/pkg.cov --template=docs/coverage/phpscript.md.tpl ./... > docs/coverage/phpscript.md
+        profiles="--append-coverage=cover/pkg.cov";
+        test -s cover/fixtures.cov && profiles="$profiles --append-coverage=cover/fixtures.cov";
+        splint coverage $profiles --template=docs/coverage/phpscript.md.tpl ./... > docs/coverage/phpscript.md
       - >
-        test -s cover/pkg.cov || exit 0;
-        splint coverage --append-coverage=cover/pkg.cov --template=docs/coverage/phpscript-detail.md.tpl ./... > docs/coverage/phpscript-detail.md
+        profiles="--append-coverage=cover/pkg.cov";
+        test -s cover/fixtures.cov && profiles="$profiles --append-coverage=cover/fixtures.cov";
+        splint coverage $profiles --template=docs/coverage/phpscript-detail.md.tpl ./... > docs/coverage/phpscript-detail.md
 
   bench:
     desc: "Run both benchmark halves into bench-go-$SIDE.txt and summarise it"

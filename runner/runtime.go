@@ -242,7 +242,8 @@ type Runtime struct {
 	helpers      map[string]func(...any) (any, error)
 
 	// handlerPool holds the forks an http handler runs PHP on. See HandlerFunc.
-	handlerPool *Pool
+	handlerPool     *Pool
+	handlerPoolOnce sync.Once
 
 	// envMu guards envFree, the free list of reusable evaluation environments,
 	// and scopeFree, the free list of call scopes user-function invocations

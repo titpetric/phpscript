@@ -10,7 +10,7 @@ description: >
 
 $a = [];
 for ($i = 0; $i < 100; $i++) {
-    $a[] = str_repeat("z", 1000);
+    $a[] = str_repeat("z", 100);
 }
 $u1 = memory_get_usage();
 $b = $a;

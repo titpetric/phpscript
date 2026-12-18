@@ -9,7 +9,7 @@ description: >
 
 function eat()
 {
-    $x = str_repeat("a", 100000);
+    $x = str_repeat("a", 1000);
     return 1;
 }
 

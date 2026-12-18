@@ -16,9 +16,10 @@ func lintStmts(file string, prog *model.Program, out *[]Diagnostic) {
 }
 
 type stmtWalker struct {
-	file string
-	prog *model.Program
-	out  *[]Diagnostic
+	file  string
+	prog  *model.Program
+	out   *[]Diagnostic
+	depth int
 }
 
 func (w *stmtWalker) walk(stmts []model.Stmt) {
@@ -30,46 +31,59 @@ func (w *stmtWalker) walk(stmts []model.Stmt) {
 			w.lintGlobal(n)
 		case *model.If:
 			lintCondition(w.file, n.Cond, w.out)
-			w.walk(n.Then)
-			w.walk(n.Else)
+			w.walkNested(n.Then)
+			w.walkNested(n.Else)
 		case *model.For:
 			if n.Init != nil {
-				w.walk([]model.Stmt{n.Init})
+				w.walkNested([]model.Stmt{n.Init})
 			}
 			if n.Cond != nil {
 				lintCondition(w.file, n.Cond, w.out)
 			}
 			if n.Post != nil {
-				w.walk([]model.Stmt{n.Post})
+				w.walkNested([]model.Stmt{n.Post})
 			}
-			w.walk(n.Body)
+			w.walkNested(n.Body)
 		case *model.Foreach:
-			w.walk(n.Body)
+			w.walkNested(n.Body)
 		case *model.DoWhile:
 			lintCondition(w.file, n.Cond, w.out)
-			w.walk(n.Body)
+			w.walkNested(n.Body)
 		case *model.FuncDecl:
-			w.walk(n.Body)
+			if n.Class == "" && w.depth > 0 {
+				*w.out = append(*w.out, Diagnostic{
+					File:    w.file,
+					Line:    w.prog.SourceSpans[n].Start,
+					Message: fmt.Sprintf("function %s() inside a block is never declared: only top-level functions run; hoist it to the file", n.Name),
+				})
+			}
+			w.walkNested(n.Body)
 		case *model.ClassDecl:
 			w.lintExtends(n)
 			w.lintAbstract(n)
 			w.lintMagicMethods(n)
 			for _, m := range n.Methods {
-				w.walk(m.Body)
+				w.walkNested(m.Body)
 			}
 		case *model.Try:
-			w.walk(n.Body)
+			w.walkNested(n.Body)
 			for _, c := range n.Catches {
-				w.walk(c.Body)
+				w.walkNested(c.Body)
 			}
-			w.walk(n.Finally)
+			w.walkNested(n.Finally)
 		case *model.Switch:
 			for _, c := range n.Cases {
-				w.walk(c.Body)
+				w.walkNested(c.Body)
 			}
-			w.walk(n.Default)
+			w.walkNested(n.Default)
 		}
 	}
+}
+
+func (w *stmtWalker) walkNested(stmts []model.Stmt) {
+	w.depth++
+	w.walk(stmts)
+	w.depth--
 }
 
 func (w *stmtWalker) lintGlobal(n *model.Global) {

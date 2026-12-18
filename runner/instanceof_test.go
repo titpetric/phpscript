@@ -1,6 +1,7 @@
 package runner_test
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/titpetric/phpscript/model"
@@ -73,6 +74,7 @@ func TestInstanceOf(t *testing.T) {
 			{"an array", model.NewArray(), "array", false},
 			{"a callable", &rt.Callable{}, "Closure", true},
 			{"a throwable", &rt.TypeError{}, "TypeError", true},
+			{"a Go binding error", errors.New("boom"), "Exception", true},
 			{"a host value", scopeValue, "Scope", true},
 		} {
 			if got := matches(t, tc.value, tc.class); got != tc.want {
