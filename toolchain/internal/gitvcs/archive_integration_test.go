@@ -1,3 +1,5 @@
+//go:build integration
+
 package gitvcs_test
 
 import (
