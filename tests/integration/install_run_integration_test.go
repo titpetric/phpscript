@@ -1,19 +1,46 @@
 //go:build integration
 
-package installcmd_test
+package integration_test
 
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/goccy/go-yaml"
+
 	pkg "github.com/titpetric/phpscript/toolchain/installcmd"
-	"github.com/titpetric/phpscript/toolchain/internal/autoload"
-	"github.com/titpetric/phpscript/toolchain/internal/sumfile"
 )
+
+type sumEntry struct {
+	Reference string `yaml:"reference"`
+	VCS       string `yaml:"vcs"`
+	VCSPath   string `yaml:"vcs_path"`
+	VCSRef    string `yaml:"vcs_ref"`
+}
+
+func readSum(t *testing.T, path string) map[string]sumEntry {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var document struct {
+		Packages []sumEntry `yaml:"packages"`
+	}
+	if err := yaml.Unmarshal(data, &document); err != nil {
+		t.Fatal(err)
+	}
+	entries := map[string]sumEntry{}
+	for _, entry := range document.Packages {
+		entries[entry.Reference] = entry
+	}
+	return entries
+}
 
 func readReferences(t *testing.T) []string {
 	t.Helper()
@@ -33,7 +60,7 @@ func readReferences(t *testing.T) []string {
 	return refs
 }
 
-func TestRunGit(t *testing.T) {
+func TestInstallRunGit(t *testing.T) {
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
 	dir := t.TempDir()
 	opts := pkg.Options{Sum: filepath.Join(dir, "phpscript.sum"), Ext: filepath.Join(dir, "ext")}
@@ -43,20 +70,13 @@ func TestRunGit(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	sum, err := sumfile.Load(opts.Sum)
-	if err != nil {
-		t.Fatal(err)
-	}
-	installed := map[string]sumfile.Package{}
-	for _, entry := range sum.Packages {
-		installed[entry.Reference] = entry
-	}
+	installed := readSum(t, opts.Sum)
 	minitpl := installed["github.com/titpetric/minitpl"]
-	if minitpl.VCS != sumfile.VCSGit || minitpl.VCSPath != "code" || !strings.HasPrefix(minitpl.VCSRef, "v") {
+	if minitpl.VCS != "git" || minitpl.VCSPath != "code" || !strings.HasPrefix(minitpl.VCSRef, "v") {
 		t.Fatalf("minitpl = %+v, want a release tag and the code path", minitpl)
 	}
 	mdedit := installed["git.cdn.si/titpetric/mdedit"]
-	if mdedit.VCS != sumfile.VCSGit || mdedit.VCSPath != "." || !strings.HasPrefix(mdedit.VCSRef, "v") {
+	if mdedit.VCS != "git" || mdedit.VCSPath != "." || !strings.HasPrefix(mdedit.VCSRef, "v") {
 		t.Fatalf("mdedit = %+v, want a release tag and the repository root", mdedit)
 	}
 
@@ -69,12 +89,18 @@ func TestRunGit(t *testing.T) {
 		}
 	}
 
-	classes, err := autoload.Scan(opts.Ext)
+	data, err := os.ReadFile(filepath.Join(opts.Ext, "autoload.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if classes["minitpl\\compiler"] == "" || classes["mdedit"] == "" {
-		t.Fatalf("classes = %v, want both packages", classes)
+	var document struct {
+		Classes map[string]string `json:"classes"`
+	}
+	if err := json.Unmarshal(data, &document); err != nil {
+		t.Fatal(err)
+	}
+	if document.Classes["minitpl\\compiler"] == "" || document.Classes["mdedit"] == "" {
+		t.Fatalf("classes = %v, want both packages", document.Classes)
 	}
 	if !strings.Contains(out.String(), "wrote autoload.php with") {
 		t.Fatalf("output = %q", out.String())

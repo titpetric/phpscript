@@ -1,6 +1,6 @@
 //go:build integration
 
-package ps_test
+package integration_test
 
 import (
 	"crypto/hmac"
