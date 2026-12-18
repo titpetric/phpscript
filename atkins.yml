@@ -16,9 +16,9 @@ tasks:
     cmd: gotestsum -- -count 1 ./...
 
   test:integration:
-    desc: "The tagged Go suite, in an environment that provides git and the rest"
+    desc: "The tagged Go suite in tests/integration, in an environment that provides git and the rest"
     passthru: true
-    cmd: gotestsum -- -count 1 -tags integration ./...
+    cmd: gotestsum -- -count 1 -tags integration ./tests/integration
 
   install:
     cmd: go install .
