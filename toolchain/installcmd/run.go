@@ -14,7 +14,7 @@ import (
 	"github.com/titpetric/phpscript/internal/flags"
 	"github.com/titpetric/phpscript/toolchain/internal/autoload"
 	"github.com/titpetric/phpscript/toolchain/internal/sumfile"
-	"github.com/titpetric/phpscript/toolchain/internal/vendoring"
+	"github.com/titpetric/phpscript/toolchain/vendoring"
 )
 
 // Name is the command title.

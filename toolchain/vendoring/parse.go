@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/titpetric/phpscript/toolchain/gitvcs"
 	"github.com/titpetric/phpscript/toolchain/internal/archive"
-	"github.com/titpetric/phpscript/toolchain/internal/gitvcs"
 	"github.com/titpetric/phpscript/toolchain/internal/sumfile"
 )
 

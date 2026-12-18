@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	pkg "github.com/titpetric/phpscript/toolchain/internal/gitvcs"
+	pkg "github.com/titpetric/phpscript/toolchain/gitvcs"
 )
 
 func TestCacheDir(t *testing.T) {

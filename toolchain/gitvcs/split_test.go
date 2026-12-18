@@ -3,7 +3,7 @@ package gitvcs_test
 import (
 	"testing"
 
-	pkg "github.com/titpetric/phpscript/toolchain/internal/gitvcs"
+	pkg "github.com/titpetric/phpscript/toolchain/gitvcs"
 )
 
 func TestSplit(t *testing.T) {

@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/titpetric/phpscript/toolchain/internal/sumfile"
-	pkg "github.com/titpetric/phpscript/toolchain/internal/vendoring"
+	pkg "github.com/titpetric/phpscript/toolchain/vendoring"
 )
 
 func TestParse(t *testing.T) {

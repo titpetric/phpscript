@@ -12,7 +12,7 @@ import (
 
 	"github.com/titpetric/phpscript/toolchain/internal/archive"
 	"github.com/titpetric/phpscript/toolchain/internal/sumfile"
-	pkg "github.com/titpetric/phpscript/toolchain/internal/vendoring"
+	pkg "github.com/titpetric/phpscript/toolchain/vendoring"
 )
 
 func TestRefreshUnknownVCS(t *testing.T) {
