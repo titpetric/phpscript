@@ -418,27 +418,29 @@ tests/github/issue_062_test.go   Test_Issue062, the check that fails on a regres
 
 `go test ./...` builds and runs the base test binary. The binary is assumed to run on a machine that provides nothing beyond itself: no Go toolchain, no git, php or docker binary, no database server, no service.
 
-A test needing one of those takes the `integration` build tag as the file's first line:
+A test that leaves the process takes the `integration` build tag as the file's first line:
 
 ```text
 //go:build integration
 ```
 
+Every tagged test lives in [`tests/integration`](../tests/integration), package `integration_test`, with the `.phpt` fixtures it covers. A test that leaves the process through a file, the network, a subprocess or a database, or that computes too long for the fast gate, belongs there. `go test ./...` skips the directory because every file carries the tag. `go test -tags integration ./tests/integration` runs it.
+
 The tag selects a second binary. The base binary holds no reference to the tool. `t.Skip` and `exec.LookPath` are the wrong mechanism: they keep the reference in the base binary and decide at run time what the build decides.
 
-The integration environment extends the base with the tools it names. The tagged binary runs there. `go test -c` writes either binary for a machine that has no Go toolchain:
+The integration environment extends the base with the tools it names. The tagged binary runs there. `go test -c -tags integration ./tests/integration` writes it for a machine that has no Go toolchain:
 
 ```bash
-GOOS=linux GOARCH=amd64 go test -c -tags integration -o vendoring.test ./toolchain/internal/vendoring
+GOOS=linux GOARCH=amd64 go test -c -tags integration -o integration.test ./tests/integration
 ```
 
-A tagged file is named `<source>_integration_test.go`. `splint`'s `integration` linter checks the name. Two things take the tag: a tool the base lacks (git) and compute too heavy for the fast gate (argon2 and password hashing).
+Two things put a test in that directory: a resource the base lacks (git, a port, a database, a file) and compute too heavy for the fast gate (argon2 and password hashing).
 
 ## The pipeline
 
 `atkins` runs the fast gate: `go vet`, the Go suite, `go install`, the introspection step that regenerates documentation, the formatter over the source and the markdown, and `bake` for both architectures. It needs a Go toolchain and docker. It runs no php and pushes nothing.
 
-`atkins test:integration` runs the tagged Go suite with `-tags integration`. Its environment supplies the tools the base lacks. `atkins ci:daily` includes it.
+`atkins test:integration` runs `tests/integration` with `-tags integration`. Its environment supplies the tools the base lacks. `atkins ci:daily` includes it.
 
 `atkins test:detail` runs the Go suite with `-cover -coverpkg=./...` and writes `cover/pkg.cov`. Instrumenting every package costs a full rebuild. The gate leaves it for `atkins cover` and `atkins gen`.
 
