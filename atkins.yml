@@ -15,6 +15,11 @@ tasks:
     passthru: true
     cmd: gotestsum -- -count 1 ./...
 
+  test:integration:
+    desc: "The tagged Go suite, in an environment that provides git and the rest"
+    passthru: true
+    cmd: gotestsum -- -count 1 -tags integration ./...
+
   install:
     cmd: go install .
 
@@ -63,6 +68,7 @@ tasks:
       - task: sca:vuln
       - task: deploy
       - task: test:detail
+      - task: test:integration
       - task: db:down
         deferred: true
       - task: db:up
