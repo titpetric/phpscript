@@ -24,7 +24,6 @@ func TestTraceLevel(t *testing.T) {
 		}
 		for _, test := range tests {
 			t.Run(string(test.level), func(t *testing.T) {
-				t.Parallel()
 				if got := test.level.Off(); got != test.off {
 					t.Errorf("Off() = %v, want %v", got, test.off)
 				}
