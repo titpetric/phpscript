@@ -2177,6 +2177,11 @@ function is_writable(string $filename): bool
 ```
 
 ```php
+// lstat returns the Unix stat fields of $filename without following a symlink, or false when nothing is there.
+function lstat(string $filename): mixed
+```
+
+```php
 /**
  * mkdir creates $directory and any missing parents; it ignores
  * $permissions and $recursive, and refuses a path outside writable_paths.
@@ -2250,6 +2255,11 @@ function rewind(resource $stream): bool
  * "." and ".." first as php does; false when $directory is not a directory.
  */
 function scandir(string $directory): mixed
+```
+
+```php
+// stat returns the Unix stat fields of $filename under numeric and string keys, or false when nothing is there.
+function stat(string $filename): mixed
 ```
 
 ```php

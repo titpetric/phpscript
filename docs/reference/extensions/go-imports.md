@@ -194,14 +194,38 @@ Each area with every name it binds, in the order `phpscript list --bindings` pri
 
 ### `Runtime\Go\Os` (`os`)
 
-| Kind     | Name                                           | Signature                  |
-|----------|------------------------------------------------|----------------------------|
-| function | [`Getenv`](https://pkg.go.dev/os#Getenv)       | `Getenv(string): string`   |
-| constant | [`Interrupt`](https://pkg.go.dev/os#Interrupt) | `interrupt`                |
-| constant | [`Stderr`](https://pkg.go.dev/os#Stderr)       | `*os.File`                 |
-| constant | [`Stdin`](https://pkg.go.dev/os#Stdin)         | `*os.File`                 |
-| constant | [`Stdout`](https://pkg.go.dev/os#Stdout)       | `*os.File`                 |
-| class    | [`File`](https://pkg.go.dev/os#File)           | `new Runtime\Go\Os\File()` |
+| Kind     | Name                                                     | Signature                        |
+|----------|----------------------------------------------------------|----------------------------------|
+| function | [`Getenv`](https://pkg.go.dev/os#Getenv)                 | `Getenv(string): string`         |
+| function | [`IsExist`](https://pkg.go.dev/os#IsExist)               | `IsExist(object): bool`          |
+| function | [`IsNotExist`](https://pkg.go.dev/os#IsNotExist)         | `IsNotExist(object): bool`       |
+| function | [`IsPermission`](https://pkg.go.dev/os#IsPermission)     | `IsPermission(object): bool`     |
+| function | [`Lstat`](https://pkg.go.dev/os#Lstat)                   | `Lstat(string): object`          |
+| function | [`SameFile`](https://pkg.go.dev/os#SameFile)             | `SameFile(object, object): bool` |
+| function | [`Stat`](https://pkg.go.dev/os#Stat)                     | `Stat(string): object`           |
+| constant | [`ErrExist`](https://pkg.go.dev/os#ErrExist)             | `file already exists`            |
+| constant | [`ErrNotExist`](https://pkg.go.dev/os#ErrNotExist)       | `file does not exist`            |
+| constant | [`ErrPermission`](https://pkg.go.dev/os#ErrPermission)   | `permission denied`              |
+| constant | [`Interrupt`](https://pkg.go.dev/os#Interrupt)           | `interrupt`                      |
+| constant | [`ModeAppend`](https://pkg.go.dev/os#ModeAppend)         | `a---------`                     |
+| constant | [`ModeCharDevice`](https://pkg.go.dev/os#ModeCharDevice) | `c---------`                     |
+| constant | [`ModeDevice`](https://pkg.go.dev/os#ModeDevice)         | `D---------`                     |
+| constant | [`ModeDir`](https://pkg.go.dev/os#ModeDir)               | `d---------`                     |
+| constant | [`ModeExclusive`](https://pkg.go.dev/os#ModeExclusive)   | `l---------`                     |
+| constant | [`ModeIrregular`](https://pkg.go.dev/os#ModeIrregular)   | `?---------`                     |
+| constant | [`ModeNamedPipe`](https://pkg.go.dev/os#ModeNamedPipe)   | `p---------`                     |
+| constant | [`ModePerm`](https://pkg.go.dev/os#ModePerm)             | `-rwxrwxrwx`                     |
+| constant | [`ModeSetgid`](https://pkg.go.dev/os#ModeSetgid)         | `g---------`                     |
+| constant | [`ModeSetuid`](https://pkg.go.dev/os#ModeSetuid)         | `u---------`                     |
+| constant | [`ModeSocket`](https://pkg.go.dev/os#ModeSocket)         | `S---------`                     |
+| constant | [`ModeSticky`](https://pkg.go.dev/os#ModeSticky)         | `t---------`                     |
+| constant | [`ModeSymlink`](https://pkg.go.dev/os#ModeSymlink)       | `L---------`                     |
+| constant | [`ModeTemporary`](https://pkg.go.dev/os#ModeTemporary)   | `T---------`                     |
+| constant | [`ModeType`](https://pkg.go.dev/os#ModeType)             | `dLDpSc?---------`               |
+| constant | [`Stderr`](https://pkg.go.dev/os#Stderr)                 | `*os.File`                       |
+| constant | [`Stdin`](https://pkg.go.dev/os#Stdin)                   | `*os.File`                       |
+| constant | [`Stdout`](https://pkg.go.dev/os#Stdout)                 | `*os.File`                       |
+| class    | [`File`](https://pkg.go.dev/os#File)                     | `new Runtime\Go\Os\File()`       |
 
 ### `Runtime\Go\Os\Exec` (`os/exec`)
 
