@@ -74,3 +74,7 @@ echo $shm->count("requests");
 ```
 
 The Go store synchronizes concurrent access and many request runtimes can safely share one instance. Despite its name, this is not operating-system shared memory: its contents are not shared between processes, and the host process drops them when it exits. Use a database or external cache when state must be durable or shared by more than one application process.
+
+## APCu functions
+
+The `apcu_*` functions use the runtime's `SharedMemory` binding: `apcu_store`, `apcu_fetch`, `apcu_add`, `apcu_exists`, `apcu_delete`, `apcu_inc`, `apcu_dec`, `apcu_cas`, `apcu_entry`, `apcu_clear_cache`, `apcu_enabled`, `apcu_cache_info`, `apcu_key_info` and `apcu_sma_info`. A host-bound store receives every write, and each runtime without one keeps a process-local store of its own. Values are copied on store and fetch, and a positive `$ttl` expires an entry after that many seconds.

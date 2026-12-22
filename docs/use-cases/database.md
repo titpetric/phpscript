@@ -259,7 +259,7 @@ $db->close();
 
 A date column is the sole place a Go value crosses into PHP without a written conversion: the driver scans it into a `time.Time`. The [time binding](../design.md#dates-and-times) returns the same value to a script. One rule follows:
 
-**store the offset.** Prefer the column type that stores one. Write RFC 3339 (`2026-08-26T14:48:00+02:00`) wherever the column is text. `json_encode` already emits RFC 3339 for a `Time`. One spelling covers database columns, JSON payloads and Go bindings. The layout has a name: `$t->format(TIME_RFC3339)`.
+**store the offset.** Prefer the column type that stores one. Write RFC 3339 (`2026-08-26T14:48:00+02:00`) wherever the column is text. `json_encode` already emits RFC 3339 for a `Time`. One format covers database columns, JSON payloads and Go bindings. The layout has a name: `$t->format(TIME_RFC3339)`.
 
 ### Column types, per dialect
 

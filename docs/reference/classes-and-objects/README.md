@@ -62,9 +62,9 @@ echo count(Registry::all());          // 1
 echo Registry::class;                 // Registry
 ```
 
-`self::` and `static::` resolve to the class of the running method. There is no inheritance: late static binding has nothing to bind late to, and the two spellings resolve to the same class. Inside an instance method, calling a non-static method through `self::method()` forwards the current instance just like `$this->method()` and the called method can read and write `$this`. A genuinely static method still runs without a receiver: `$this` is unbound in its body, as in PHP.
+`self::` and `static::` resolve to the class of the running method. There is no inheritance: late static binding has nothing to bind late to, and `self::` and `static::` resolve to the same class. Inside an instance method, calling a non-static method through `self::method()` forwards the current instance just like `$this->method()` and the called method can read and write `$this`. A genuinely static method still runs without a receiver: `$this` is unbound in its body, as in PHP.
 
-`new self()` and `new static()` are not resolved: both fail loudly as an undefined class, a won't-build recorded in [Design decisions](../../design.md). Spell the class name, `new Registry()`, the only class either keyword could name here.
+`new self()` and `new static()` are not resolved: both fail loudly as an undefined class, a won't-build recorded in [Design decisions](../../design.md). Name the class explicitly, `new Registry()`, the only class either keyword could name here.
 
 `Class::method` is also a callable value. `array($object, "method")`, `"Class::method"` and `Closure::fromCallable(...)` all resolve through the same lookup. See [Functions](../functions/README.md).
 

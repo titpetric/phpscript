@@ -12,7 +12,7 @@
 
 ## Defining functions
 
-The portable spelling is `function`:
+Write `function` for a portable declaration:
 
 ```php
 function greet($name = "world") {
@@ -20,7 +20,7 @@ function greet($name = "world") {
 }
 ```
 
-phpscript also accepts `func` and `fn` as aliases. All three require a brace-delimited body. See [Function keyword aliases](../extensions/README.md#function-keyword-aliases) for the incompatibility with PHP arrow functions.
+phpscript also accepts `func` and `fn` as aliases. Each requires a brace-delimited body. See [Function keyword aliases](../extensions/README.md#function-keyword-aliases) for the incompatibility with PHP arrow functions.
 
 ## Anonymous functions
 
@@ -59,11 +59,11 @@ $handlers["render"]($argument);
 $this->callback($argument);
 ```
 
-Every PHP callable spelling resolves: a closure, `"function_name"`, `"Class::method"`, `array($object, "method")`, `array("Class", "method")`, and an object with `__invoke`. `Closure::fromCallable()` turns any of them into a closure. `Closure::bind()` accepts a null `$newThis` and returns the closure unchanged, since phpscript enforces no property visibility that a scope change could affect. Rebinding `$this` raises an error. It never becomes a silent no-op.
+Every callable PHP accepts resolves: a closure, `"function_name"`, `"Class::method"`, `array($object, "method")`, `array("Class", "method")`, and an object with `__invoke`. `Closure::fromCallable()` turns any of them into a closure. `Closure::bind()` accepts a null `$newThis` and returns the closure unchanged, since phpscript enforces no property visibility that a scope change could affect. Rebinding `$this` raises an error. It never becomes a silent no-op.
 
 ## First-class callable syntax
 
-`callable(...)` is the call site with the call not made: it answers the callable the site names. The ellipsis is literal, and each of the four call forms takes it.
+`callable(...)` is the call site with the call not made: it answers the callable the site names. The ellipsis is literal, and every call form takes it.
 
 ```php
 $fn = greet(...);                 // a declared function, or a registered binding
@@ -72,16 +72,16 @@ $method = $obj->method(...);      // a method bound to the receiver it was read 
 $again = $closure(...);           // a value that is callable already
 ```
 
-The value is php's `Closure`: `get_class()` answers `Closure`, `is_callable()` returns true, and any parameter an API declares as callable takes it. Resolution matches the call's. A name reaches a declared function, a registered binding or a host static registered with the whole `Class::method` spelling. Taking the callable resolves the name a variable holds. The call does not. Taking the callable reports a name nothing answers for, with the message the call reports: `nosuch(...)` raises "call to undefined function nosuch()".
+The value is php's `Closure`: `get_class()` answers `Closure`, `is_callable()` returns true, and any parameter an API declares as callable takes it. Resolution matches the call's. A name reaches a declared function, a registered binding or a host static registered with the whole `Class::method` name. Taking the callable resolves the name a variable holds. The call does not. Taking the callable reports a name nothing answers for, with the message the call reports: `nosuch(...)` raises "call to undefined function nosuch()".
 
-`(...)` over an already-callable value answers that value, without a wrapper, and `$fn(...) === $fn` for a Closure the syntax produced, as in php. A closure literal is the only value the two engines disagree about. See [Closure identity](../../flatstack.md#closure-identity).
+`(...)` over an already-callable value answers that value, without a wrapper, and `$fn(...) === $fn` for a Closure the syntax produced, as in php. A closure literal is the only value the engines disagree about. See [Closure identity](../../flatstack.md#closure-identity).
 
 `new C(...)` is a parse error, as in php: a construction names no callable to take.
 
-Both engines compile the syntax, with nothing about it sending a program to the interpreter. [tests/fixtures/functions/first_class_callable.phpt](../../../tests/fixtures/functions/first_class_callable.phpt) holds php's own output for every spelling.
+Both engines compile the syntax, with nothing about it sending a program to the interpreter. [tests/fixtures/functions/first_class_callable.phpt](../../../tests/fixtures/functions/first_class_callable.phpt) holds php's own output for every callable form.
 
-`$obj->method` without parentheses answers the same bound callable in a shorter spelling that php does not have. See [Known divergences](../../README.md#known-divergences-from-php).
+`$obj->method` without parentheses answers the same bound callable in a shorter form that php does not have. See [Known divergences](../../README.md#known-divergences-from-php).
 
 ## Calling functions
 
-Unqualified calls in a namespace first resolve in that namespace, then fall back to a global function. Wherever an API takes a callable, every spelling above fills it, `usort()`, `array_map()` or a Go binding's callback alike. See [Callbacks](../extensions/bindings.md#callbacks) for the declaration a binding makes to receive one.
+Unqualified calls in a namespace first resolve in that namespace, then fall back to a global function. Wherever an API takes a callable, every form above fills it, `usort()`, `array_map()` or a Go binding's callback alike. See [Callbacks](../extensions/bindings.md#callbacks) for the declaration a binding makes to receive one.

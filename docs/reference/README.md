@@ -119,7 +119,7 @@ The supported error model and values supplied by the runtime or request host.
   - [Introduction](predefined-interfaces-and-classes/classes/Traversable.md#introduction)
   - [Interface synopsis](predefined-interfaces-and-classes/classes/Traversable.md#interface-synopsis)
   - [Status](predefined-interfaces-and-classes/classes/Traversable.md#status)
-- [The Iterator interface](predefined-interfaces-and-classes/classes/Iterator.md) - foreach's five methods, the lack of dispatch, and the flattened workaround.
+- [The Iterator interface](predefined-interfaces-and-classes/classes/Iterator.md) - foreach's methods, the lack of dispatch, and the flattened workaround.
   - [Introduction](predefined-interfaces-and-classes/classes/Iterator.md#introduction)
   - [Interface synopsis](predefined-interfaces-and-classes/classes/Iterator.md#interface-synopsis)
   - [Methods](predefined-interfaces-and-classes/classes/Iterator.md#methods)
@@ -260,6 +260,8 @@ Runtime-specific syntax and APIs that are not part of the PHP language reference
   - [What an import binds](extensions/go-imports.md#what-an-import-binds)
   - [The packages](extensions/go-imports.md#the-packages)
   - [The bindings](extensions/go-imports.md#the-bindings)
+    - [`Runtime\Go\Bufio` (`bufio`)](extensions/go-imports.md#runtimegobufio-bufio)
+    - [`Runtime\Go\Bytes` (`bytes`)](extensions/go-imports.md#runtimegobytes-bytes)
     - [`Runtime\Go\Database\SQL` (`database/sql`)](extensions/go-imports.md#runtimegodatabasesql-databasesql)
     - [`Runtime\Go\Encoding\JSON` (`encoding/json`)](extensions/go-imports.md#runtimegoencodingjson-encodingjson)
     - [`Runtime\Go\Errors` (`errors`)](extensions/go-imports.md#runtimegoerrors-errors)
@@ -271,6 +273,7 @@ Runtime-specific syntax and APIs that are not part of the PHP language reference
     - [`Runtime\Go\Os\Exec` (`os/exec`)](extensions/go-imports.md#runtimegoosexec-osexec)
     - [`Runtime\Go\Os\Signal` (`os/signal`)](extensions/go-imports.md#runtimegoossignal-ossignal)
     - [`Runtime\Go\Path` (`path`)](extensions/go-imports.md#runtimegopath-path)
+    - [`Runtime\Go\Path\Filepath` (`path/filepath`)](extensions/go-imports.md#runtimegopathfilepath-pathfilepath)
     - [`Runtime\Go\Strconv` (`strconv`)](extensions/go-imports.md#runtimegostrconv-strconv)
     - [`Runtime\Go\Strings` (`strings`)](extensions/go-imports.md#runtimegostrings-strings)
     - [`Runtime\Go\Syscall` (`syscall`)](extensions/go-imports.md#runtimegosyscall-syscall)
@@ -283,7 +286,7 @@ Runtime-specific syntax and APIs that are not part of the PHP language reference
     - [A package this build does not link](extensions/go-imports.md#a-package-this-build-does-not-link)
   - [What stays out](extensions/go-imports.md#what-stays-out)
 - [Regular expressions](extensions/regexp.md) - How phpscript compiles PCRE patterns. The differences between PHP's PCRE and Go's RE2.
-  - [Two engines](extensions/regexp.md#two-engines)
+  - [Engines](extensions/regexp.md#engines)
   - [What still differs from PCRE](extensions/regexp.md#what-still-differs-from-pcre)
   - [Go's regexp, under its own name](extensions/regexp.md#gos-regexp-under-its-own-name)
   - [Writing portable patterns](extensions/regexp.md#writing-portable-patterns)
@@ -329,6 +332,7 @@ Runtime-specific syntax and APIs that are not part of the PHP language reference
       - [Runtime\PS\Core\Output](extensions/implemented-apis.md#runtimepscoreoutput)
       - [Runtime\PS\Core\Platform](extensions/implemented-apis.md#runtimepscoreplatform)
       - [Runtime\PS\Core\Reflect](extensions/implemented-apis.md#runtimepscorereflect)
+      - [Runtime\PS\Core\SharedMemory](extensions/implemented-apis.md#runtimepscoresharedmemory)
       - [Runtime\PS\Core\Shutdown](extensions/implemented-apis.md#runtimepscoreshutdown)
       - [Runtime\PS\Core\Sleep](extensions/implemented-apis.md#runtimepscoresleep)
       - [Runtime\PS\Core\Strings](extensions/implemented-apis.md#runtimepscorestrings)

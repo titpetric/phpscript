@@ -6,7 +6,7 @@
 
 Interface the engine applies to backed enumerations: one whose cases hold a scalar value.
 
-It adds the two mappings from a scalar to a case, and inherits `cases()` from [UnitEnum](UnitEnum.md).
+It adds the mappings from a scalar to a case, and inherits `cases()` from [UnitEnum](UnitEnum.md).
 
 ## Interface synopsis
 

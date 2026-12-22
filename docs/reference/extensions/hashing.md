@@ -10,13 +10,13 @@
 | `hash_equals`                                  | n/a                 | Compare two digests without leaking where they differ |
 | `password_hash`, `password_verify`             | n/a                 | Store a password                                      |
 
-`hash_algos()` answers the seven names this build registers: `md5`, `sha1`, `sha224`, `sha256`, `sha384`, `sha512` and `crc32b`. The list is a seventh of php's. A script that lets a user pick an algorithm reads it. `password_algos()` answers php's three, in php's order: `2y`, `argon2i` and `argon2id`.
+`hash_algos()` answers the names this build registers: `md5`, `sha1`, `sha224`, `sha256`, `sha384`, `sha512` and `crc32b`. The list is a seventh of php's. A script that lets a user pick an algorithm reads it. `password_algos()` answers php's, in php's order: `2y`, `argon2i` and `argon2id`.
 
 The wider security posture - secrets, key handling, vhost reach - is issue #139's remaining scope. [security.md](../../security.md) documents it.
 
 ## Checksums, digests, keyed digests and password hashes
 
-These four make four different claims. A function that makes one of them guarantees nothing about the other three.
+Each makes its own claim. A function that makes one guarantees nothing about the others.
 
 **A checksum** detects accidental corruption. `crc32` does this: 32 bits, a few cycles per byte, no claim against anyone wanting two inputs to agree. CRC-32 is linear over GF(2) and an attacker who can append four bytes to a message sets its checksum to any value they like, in constant time, without a search. Use it for a transport check, a cache bucket or an ETag over content you produced yourself. An attacker who chooses the input defeats it.
 
@@ -195,7 +195,7 @@ Set the parameters from a measurement on the hardware that will serve, taken wit
 | an argon2 1.0 hash      |  341 ns |         4 |
 | php 8.5.4, `""`         |   31 ns |       n/a |
 
-`password_verify($password, "")` is the spelling an application uses when a user lookup found nothing. It spends no derivation. A missing account answers in a different time from a wrong password. Closing that gap belongs to rate limiting: limit attempts for each address and account, which bounds the timing signal. A fixed-cost decoy bounds nothing. It pays one algorithm at one parameter set while the real path pays whatever the stored hash records.
+`password_verify($password, "")` is the call an application uses when a user lookup found nothing. It spends no derivation. A missing account answers in a different time from a wrong password. Closing that gap belongs to rate limiting: limit attempts for each address and account, which bounds the timing signal. A fixed-cost decoy bounds nothing. It pays one algorithm at one parameter set while the real path pays whatever the stored hash records.
 
 ## Implementation
 

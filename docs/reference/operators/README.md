@@ -7,7 +7,7 @@
 | Assignment                     | Compatibility         | `=` and every compound form; see [Mutation](#mutation).                                      |
 | Comparison                     | Partial compatibility | `<`, `<=`, `>`, `>=`, `==`, `!=`, `===`, `!==` and `<=>` work, with simplified coercion.     |
 | Logical                        | Compatibility         | `!`, `&&`, `\|\|` and the word forms `and`, `or` and `xor`, which bind looser than assignment. |
-| Bitwise                        | Compatibility         | The five binary operators and `~`, at PHP's precedence and with PHP's string semantics.      |
+| Bitwise                        | Compatibility         | The binary operators and `~`, at PHP's precedence and with PHP's string semantics.      |
 | String                         | Compatibility         | `.` and `.=` concatenate values.                                                             |
 | Type                           | Compatibility         | `instanceof` compares the class name, and an interface name against what the class declared. |
 | Array                          | Compatibility         | `+` on two arrays is their union, keeping the left entry where both hold a key.              |
@@ -44,13 +44,13 @@ This is PHP's own grouping: `1 | 2 == 2` folds the comparison first and is 1, an
 
 `**` is right-associative and binds tighter than unary minus and `2 ** 3 ** 2` is 512 and `-2 ** 2` is -4. `instanceof` binds tighter than `!` and `!$e instanceof LogicException` negates the test.
 
-`$ok = f() or g()` assigns first and then tests the result, because the word forms are looser than `=`. `and` and `or` stop at the left operand when it decides the result and `xor` always runs both. All three answer a bool.
+`$ok = f() or g()` assigns first and then tests the result, because the word forms are looser than `=`. `and` and `or` stop at the left operand when it decides the result and `xor` always runs both. Each answers a bool.
 
 ## Null coalescing
 
 `$a ?? $b` answers `$a` unless `$a` is null or unset, and reads `$b` only then. A missing array key, a missing property, a property of null, a string offset past the end: all count as unset, at any depth. The values `false`, `0` and `""` count as set. The operator is right associative: `$a ?? $b ?? $c` answers the first operand holding a value.
 
-A string holds nothing at an offset past the end, a negative offset before its start, or a key spelling no integer. `isset()`, `empty()` and `??` read all three as unset. A plain read of one answers null where php answers the empty string and raises a warning.
+A string holds nothing at an offset past the end, a negative offset before its start, or a key that is not an integer. `isset()`, `empty()` and `??` treat each as unset. A plain read of one answers null where php answers the empty string and raises a warning.
 
 `$a ??= $b` assigns `$b` where `$a` is null or unset, leaving `$a` alone otherwise. It stores nothing when the target holds something: `$s[0] ??= "z"` leaves the string as it stands. The target resolves once on both engines, whether the store happens or not: `$a[k()] ??= 1` calls `k` once, `$t[$i++] ??= 1` steps `$i` once, and `f()->p ??= 1` calls `f` once. `$a[] ??= 1` is a parse error here and in php, where an append slot is write-only. Used as a value, `??=` answers the value the target holds afterwards, whether the store ran or not.
 
@@ -60,7 +60,7 @@ A write to a string offset is not implemented, `??=` included. Both `$s[1] = "Z"
 
 `$a <=> $b` is -1, 0 or 1 by the same ordering `<` reads, with PHP's results for arrays, numeric strings, null and bool. A NAN operand answers 1 from either side. Both operands run once, left to right. See [tests/fixtures/syntax/spaceship_operator.phpt](../../../tests/fixtures/syntax/spaceship_operator.phpt).
 
-Two instances of one class compare property by property over the left operand's order. Two classes that differ answer 1, php's answer for a pair it cannot order. An instance is greater than an array or a string. A null on the other side takes the pair into the bool domain. A bool or a null reads an array as its emptiness. `[] == false` holds, and `[1] == true` holds. [tests/fixtures/comparison/objects.phpt](../../../tests/fixtures/comparison/objects.phpt) pins the two kinds. `==`, `<` and `sort` read the same table.
+Two instances of one class compare property by property over the left operand's order. Two classes that differ answer 1, php's answer for a pair it cannot order. An instance is greater than an array or a string. A null on the other side takes the pair into the bool domain. A bool or a null reads an array as its emptiness. `[] == false` holds, and `[1] == true` holds. [tests/fixtures/comparison/objects.phpt](../../../tests/fixtures/comparison/objects.phpt) pins them. `==`, `<` and `sort` read the same table.
 
 One pairing still differs: `1 <=> $instance` answers -1 where php casts the instance to int, answers 0 and raises a notice.
 

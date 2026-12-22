@@ -34,7 +34,7 @@ func registerEncoding(rt *runner.Runtime) {
 	// leaving an incomplete '%' sequence literal.
 	rt.RegisterFunc("rawurldecode", phpRawURLDecode)
 	// http_build_query joins $data into a query string, urlencoding both
-	// halves of every pair and spelling a nested array as key[sub]=value; the
+	// halves of every pair and writing a nested array as key[sub]=value; the
 	// $numeric_prefix, $arg_separator and $encoding_type parameters are not
 	// supported.
 	rt.RegisterFunc("http_build_query", phpHTTPBuildQuery)
@@ -42,11 +42,25 @@ func registerEncoding(rt *runner.Runtime) {
 	// bracket syntax so a[b]=1 arrives as a nested array; it inverts
 	// http_build_query and is the decoder behind $_GET and $_POST.
 	rt.RegisterFunc("parse_str", phpParseStr)
-	// bin2hex returns $string spelled as lowercase hexadecimal, two digits per byte.
+	// bin2hex returns $string as lowercase hexadecimal, two digits per byte.
 	rt.RegisterFunc("bin2hex", phpBin2hex)
 	// hex2bin decodes the hexadecimal $string back into bytes, returning
 	// false for an odd-length string or a non-hex character.
 	rt.RegisterFunc("hex2bin", phpHex2bin)
+	rt.RegisterFunc("parse_url", phpParseURL)
+	rt.RegisterFunc("serialize", phpSerialize)
+	rt.RegisterFunc("unserialize", func(data string, options ...any) (any, error) {
+		return phpUnserialize(rt, data, options...)
+	})
+
+	rt.SetConst("PHP_URL_SCHEME", int64(0))
+	rt.SetConst("PHP_URL_HOST", int64(1))
+	rt.SetConst("PHP_URL_PORT", int64(2))
+	rt.SetConst("PHP_URL_USER", int64(3))
+	rt.SetConst("PHP_URL_PASS", int64(4))
+	rt.SetConst("PHP_URL_PATH", int64(5))
+	rt.SetConst("PHP_URL_QUERY", int64(6))
+	rt.SetConst("PHP_URL_FRAGMENT", int64(7))
 }
 
 func phpBin2hex(str string) string {

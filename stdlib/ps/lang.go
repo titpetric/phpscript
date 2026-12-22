@@ -205,9 +205,9 @@ func registerLang(rt *runner.Runtime) {
 	rt.RegisterFunc("is_int", isInt)
 	// is_float reports whether $value is a float.
 	rt.RegisterFunc("is_float", isFloat)
-	// is_double reports whether $value is a float, php's older spelling of
+	// is_double reports whether $value is a float, php's older name for
 	// is_float(). registerLang registers both. A script written for php uses
-	// whichever spelling its author learned.
+	// whichever name its author learned.
 	rt.RegisterFunc("is_double", isFloat)
 	// gettype returns $value's type under PHP's legacy names: "integer",
 	// "double", "boolean", "string", "array", "object" or "NULL".

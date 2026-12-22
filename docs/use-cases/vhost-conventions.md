@@ -71,7 +71,7 @@ Wowza uses the same shape. `conf/VHosts.xml` names a `ConfigDir` per host. Each 
 
 ## What the web servers do
 
-In phpscript the root `phpscript.yml` is the set-level file. Each `sites/<name>/phpscript.yml` is the per-site block. The other servers split the same two jobs differently.
+In phpscript the root `phpscript.yml` is the set-level file. Each `sites/<name>/phpscript.yml` is the per-site block. The other servers split the same jobs differently.
 
 | Server   | Per-site configuration                                              | Document root              | Fallback                                | Upload or content       |
 |----------|---------------------------------------------------------------------|----------------------------|-----------------------------------------|-------------------------|
@@ -80,7 +80,7 @@ In phpscript the root `phpscript.yml` is the set-level file. Each `sites/<name>/
 | lighttpd | `conf-available/10-*.conf` or upstream `vhosts.d`                   | `server.document-root`     | the base configuration                  | an application path     |
 | Wowza    | `conf/VHosts.xml` names a `ConfigDir`                               | `content/` under the vhost | none, binding is by IP and port         | `content/<application>` |
 
-The three web servers map a URL prefix to a filesystem path. None of them decides what a site stores or who may read it. The decision belongs to the application and its request policy.
+The web servers map a URL prefix to a filesystem path. None of them decides what a site stores or who may read it. The decision belongs to the application and its request policy.
 
 ## Where to go next
 

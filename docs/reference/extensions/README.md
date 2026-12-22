@@ -89,7 +89,7 @@ Constructing throws when the name is not a configured server, catching a typo be
 
 ### `mail()`
 
-`mail($recipient, $subject, $body)` sends through the host's `default` server. The registration installs it on every runtime: without a configured server it still exists and throws catchably. Calling code keeps one spelling, plus a fallback.
+`mail($recipient, $subject, $body)` sends through the host's `default` server. The registration installs it on every runtime: without a configured server it still exists and throws catchably. Calling code keeps one call, plus a fallback.
 
 PHP's `$additional_headers` and `$additional_params` are not accepted.
 
@@ -152,7 +152,7 @@ foreach ($users->users() as $row) {
 }
 ```
 
-`authenticate()` answers a record or `null`. A wrong password, an unknown name, a name in the wrong case are the same `null`. A record answers two things: `get_id()`, a ULID computed from the username, and its string form, the username. A `string` parameter reads the name. `echo $user` does the same, with nothing spelled at the call site.
+`authenticate()` answers a record or `null`. A wrong password, an unknown name, a name in the wrong case are the same `null`. A record answers `get_id()`, a ULID computed from the username, and its string form, the username. A `string` parameter reads the name. `echo $user` does the same, with nothing passed at the call site.
 
 The key follows from the name. No column holds the key. The file is a table other tables can reference: removing an account takes its row and leaves the rest. Adding the same name back answers the same key. `exists()` reports whether a file exists. A default store does not fail a tree holding no accounts. `users()` lists the file as keys and names.
 
@@ -160,7 +160,7 @@ No hash reaches a script, by construction: the store holds a path, every call re
 
 ## Function keyword aliases
 
-All three declarations below mean the same thing to phpscript:
+The declarations below mean the same thing to phpscript:
 
 ```php
 function one() { return 1; }
@@ -186,7 +186,7 @@ Standard PHP requires the parentheses. Parenthesized forms remain supported. Use
 
 ## Go runtime
 
-`import` selects the go runtime for the file that writes it and binds go's builtins: `make`, `append`, `len`, `cap`, `delete`, `clear`, `panic`, `println`, go's builtin type names as width conversions, and the `[]T` type php has no spelling for. A file that imports nothing keeps the surface php defines, and `function_exists("make")` reports false there.
+`import` selects the go runtime for the file that writes it and binds go's builtins: `make`, `append`, `len`, `cap`, `delete`, `clear`, `panic`, `println`, go's builtin type names as width conversions, and the `[]T` type php has no name for. A file that imports nothing keeps the surface php defines, and `function_exists("make")` reports false there.
 
 ```php
 import "fmt";
@@ -204,7 +204,7 @@ See the generated [implemented API inventory](implemented-apis.md) for the funct
 
 Use `get_defined_functions()`, `get_declared_classes()`, and `get_defined_constants()` to inspect the exact APIs registered by a host.
 
-New bindings follow the [naming conventions](../../naming-conventions.md): PHP's own spelling where PHP defines the call, otherwise a class named for the subject a script works with, for example `Database` and `Session\Manager`.
+New bindings follow the [naming conventions](../../naming-conventions.md): PHP's own name where PHP defines the call, otherwise a class named for the subject a script works with, for example `Database` and `Session\Manager`.
 
 ## Runtime registration
 

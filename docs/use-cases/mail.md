@@ -1,6 +1,6 @@
 # Mail bindings
 
-`mail()` and `Mail` send through a mail server the host configured. A script names a server, never spells one and cannot read one back.
+`mail()` and `Mail` send through a mail server the host configured. A script names a server, never configures one and cannot read one back.
 
 That split is the whole design. Connection settings are operator configuration, the same way database credentials are. The [`mail` block](../configuration.md#mail-servers) holds them. They reach a script only as a name it may construct against.
 
@@ -8,7 +8,7 @@ Both bindings are part of the standard library. A script includes nothing to rea
 
 ## Sending one message
 
-`mail()` is PHP's own spelling and uses the server called `default`:
+`mail()` is PHP's own name and uses the server called `default`:
 
 ```php
 <?php
@@ -32,7 +32,7 @@ Use `mail()` when the application keeps a single server. Use `Mail` when it send
 
 ## HTML and a Reply-To
 
-`send()` takes two more arguments, both optional: `$html`, sent beside `$body` as the alternative a mail client prefers, and `$reply_to`, the address a reply goes to in place of the server's `from`:
+`send()` also takes optional `$html`, sent beside `$body` as the alternative a mail client prefers, and `$reply_to`, the address a reply goes to in place of the server's `from`:
 
 ```php
 <?php
@@ -174,7 +174,7 @@ provider := mail.NewProviderFunc(func(config mail.Config, recipient, subject, bo
 options.Mail = provider
 ```
 
-A `Deliver` reads three parts of a plain-text message. A provider built on that interface refuses a message with an HTML part or a Reply-To and names why, never delivering the text alone. The same holds for a host's `model.MailProvider`, whose `Send` is plain text. It sends the rest once it also declares `SendMessage(ctx context.Context, message mail.Message) error`. `mail.Provider` and `mail.Memory` do.
+A `Deliver` reads the parts of a plain-text message. A provider built on that interface refuses a message with an HTML part or a Reply-To and names why, never delivering the text alone. The same holds for a host's `model.MailProvider`, whose `Send` is plain text. It sends the rest once it also declares `SendMessage(ctx context.Context, message mail.Message) error`. `mail.Provider` and `mail.Memory` do.
 
 `mail.NewMemory(names...)` is a provider that queues messages and sends nothing and tests and dry runs capture mail without a mail server. Naming no servers configures every name. Each queued `mail.Message` holds the HTML part and the Reply-To as the script sent them.
 

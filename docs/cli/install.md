@@ -47,7 +47,7 @@ packages:
 
 ## The class map
 
-The command scans every `.php` file below `ext/` and below each local root [`phpscript use code`](use.md) recorded, and maps each class and interface name to its file. It writes two files. `ext/autoload.json` is the map the runtime reads. `ext/autoload.php` holds the same map as literal PHP and registers one `spl_autoload_register` callback:
+The command scans every `.php` file below `ext/` and below each local root [`phpscript use code`](use.md) recorded, and maps each class and interface name to its file. It writes `ext/autoload.json`, the map the runtime reads, and `ext/autoload.php`, the same map as literal PHP, which registers one `spl_autoload_register` callback:
 
 ```php
 require 'ext/autoload.php';

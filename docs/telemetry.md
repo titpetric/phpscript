@@ -105,7 +105,7 @@ Span names are stable and low cardinality: a name is an identity. The specifics 
 
 `query_type` is the keyword the statement starts with, lowercased. `query_comment` is the text of a `/* */` comment before the statement: a query written as `/* userGet */ SELECT * FROM user ...` records `select` for the type and `userGet` for the comment. Both group a trace by the query. The statement text alone does not. The comment stays in the statement sent to the server. `SHOW PROCESSLIST` and the slow query log show the same tag as the trace.
 
-`args` records the values bound to the statement, positional ones as a list and named ones as the map they came from. A placeholder query names no row and the values are the point. They are as sensitive as the columns they filter on, which is a reason to set `Options.Authorize` before exposing the front end. Message bodies and session IDs are the two things never recorded: the size of a body alone, no part of a session ID.
+`args` records the values bound to the statement, positional ones as a list and named ones as the map they came from. A placeholder query names no row and the values are the point. They are as sensitive as the columns they filter on, which is a reason to set `Options.Authorize` before exposing the front end. Message bodies and session IDs are never recorded: the size of a body alone, no part of a session ID.
 
 `server` on a `mail` span holds the mail server's configured name. Its hostname is not recorded. An operator reads the trace by that name, the only thing the binding knows: the provider hands out no part of a credential, hostname included. No username or password reaches a mail span.
 
@@ -140,6 +140,6 @@ Go memory statistics are process-wide and concurrent requests include one anothe
 
 The front end is not authenticated, and `phpscript server` has no setting that changes it. oida gates every route it serves, assets included, behind `Options.Authorize`. That field takes a Go function. A value fits nowhere. No configuration file holds a function. The bundled server never sets one.
 
-For a service run with `phpscript server`, that leaves three options: keep the listener away from a public interface, put a proxy that authenticates in front of `/debug/oida`, or set `telemetry.enabled` to `false`. Traces record the values bound to database queries and the page is as sensitive as the columns those queries filter on.
+For a service run with `phpscript server`, keep the listener away from a public interface, put a proxy that authenticates in front of `/debug/oida`, or set `telemetry.enabled` to `false`. Traces record the values bound to database queries and the page is as sensitive as the columns those queries filter on.
 
 A Go host that embeds the platform, in place of running the bundled server, sets `Authorize` on the options it hands `platform.New`.

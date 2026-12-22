@@ -10,6 +10,11 @@ type Server struct {
 	// Addr is the address the HTTP server listens on.
 	Addr string `yaml:"addr"`
 
+	// RoutePrefix mounts an application tree under the main server's URL space
+	// instead of listening on its own address. The root phpscript.yml keeps
+	// the only listener; child trees name the prefix they answer on.
+	RoutePrefix string `yaml:"route_prefix"`
+
 	// Quiet turns down platform lifecycle logging.
 	Quiet bool `yaml:"quiet"`
 

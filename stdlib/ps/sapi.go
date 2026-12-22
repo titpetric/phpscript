@@ -25,7 +25,7 @@ func RegisterRequest(rt *runner.Runtime) {
 		}
 		return request.GetAllHeaders()
 	})
-	// get_all_headers is an alias spelling of getallheaders.
+	// get_all_headers is an alias for getallheaders.
 	rt.RegisterFunc("get_all_headers", func() *model.Array {
 		request, ok := runner.RequestContext(rt.Context())
 		if !ok {

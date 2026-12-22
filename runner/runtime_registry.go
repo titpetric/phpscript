@@ -290,6 +290,36 @@ func (rt *Runtime) ClassExists(name string, autoload bool) (bool, error) {
 	return rt.hasClass(name), nil
 }
 
+// LookupClass returns the declared class for name, without autoloading.
+func (rt *Runtime) LookupClass(name string) (*model.Class, bool) {
+	return rt.lookupClass(strings.TrimPrefix(name, "\\"))
+}
+
+// NewObject returns a new instance of class name with declared field defaults applied, without calling a constructor.
+func (rt *Runtime) NewObject(name string) (*model.Object, error) {
+	class, ok := rt.LookupClass(name)
+	if !ok {
+		return nil, fmt.Errorf("class %q not declared", name)
+	}
+	obj := model.NewObject(class)
+	var defaults *Scope
+	for _, f := range class.Fields {
+		var value any
+		if f.Default != nil {
+			if defaults == nil {
+				defaults = rt.classDefaultScope(class, nil)
+			}
+			evaluated, err := rt.Eval(f.Default, defaults)
+			if err != nil {
+				return nil, err
+			}
+			value = evaluated
+		}
+		obj.SetProp(f.Name, value)
+	}
+	return obj, nil
+}
+
 // MethodExists reports whether a declared PHP class has a method of the same name.
 func (rt *Runtime) MethodExists(class, method string) bool {
 	decl, ok := rt.lookupClass(strings.TrimPrefix(class, "\\"))

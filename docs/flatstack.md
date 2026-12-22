@@ -144,7 +144,7 @@ It supports these expressions:
 - Static calls `Class::method(...)` and static properties `Class::$name`, dispatched through the host bridge onto the interpreter's resolution
 - Function statics `static $x = ...` in named functions and methods, against the same per-statement storage the interpreter uses
 - Invoking a callable held in a value: `$fn($x)`, where a string naming a compiled function takes a VM frame and everything else resolves through the host
-- First-class callable syntax, `callable(...)`, in each of the four call forms. The host resolves the callable and the value is the same Closure the interpreter builds, and the declaration it names runs there on call
+- First-class callable syntax, `callable(...)`, in every call form. The host resolves the callable and the value is the same Closure the interpreter builds, and the declaration it names runs there on call
 - Property reads, writes and `unset($obj->prop)`
 - String concatenation with `.`
 - Anonymous functions, including a by-value `use (...)` capture list, a `$this` kept from an enclosing method, and `static function () {}`
@@ -172,7 +172,7 @@ These are not called "unsupported programs" at the public runtime boundary: they
 
 ### Closure identity
 
-A closure the bytecode engine creates is a Go function value, where the interpreter's is a `runner.Callable`. A Go function value has no identity `===` can read - Go cannot compare two such values, and `reflect.DeepEqual` calls every non-nil pair unequal - so `$a = function () {}; $b = $a; $a === $b;` is false here and true on the interpreter and in php. That is the single documented disagreement between the two engines. The first-class callable syntax differs: `greet(...)` and the other three spellings answer a callable value on each engine, and `$fn(...) === $fn` holds.
+A closure the bytecode engine creates is a Go function value, where the interpreter's is a `runner.Callable`. A Go function value has no identity `===` can read - Go cannot compare two such values, and `reflect.DeepEqual` calls every non-nil pair unequal - so `$a = function () {}; $b = $a; $a === $b;` is false here and true on the interpreter and in php. That is the single documented disagreement between the two engines. The first-class callable syntax differs: `greet(...)` and the other callable forms answer a callable value on each engine, and `$fn(...) === $fn` holds.
 
 Fixing it means the engine's closure value holds an identity. That identity needs a value type both packages can see in place of a bare `func(...any) (any, error)`, plus a case for it everywhere the host resolves a callable. Comparing the function pointer is no fix: two closures built from one literal share the pointer, and would answer true where php answers false.
 
@@ -236,7 +236,6 @@ The test suite contains:
 Run the normal and race suites with:
 
 ```bash
-set -a; . ./.env.testing; set +a
 go test ./...
 go test -race ./flatstack ./runner
 ```

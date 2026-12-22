@@ -11,7 +11,7 @@
 
 Values are dynamically typed. The runtime performs PHP-like truthiness and numeric/string coercion for its supported operators, but does not cover PHP's conversion rules in full.
 
-A file that imported `Runtime\Go` holds one type php cannot spell: a [typed value](../extensions/go-runtime.md#typed-values), a number with one of go's sized widths. `int8(300)` answers an int8 holding 44, arithmetic wraps at the width, and `var_dump` names the width.
+A file that imported `Runtime\Go` holds one type php has no name for: a [typed value](../extensions/go-runtime.md#typed-values), a number with one of go's sized widths. `int8(300)` answers an int8 holding 44, arithmetic wraps at the width, and `var_dump` names the width.
 
 ## Scalar types
 
@@ -38,7 +38,7 @@ $float = 1.5e3;     // 1500.0
 
 A single-quoted literal holds the characters between the quotes, and only `\'` and `\\` are escapes. A double-quoted literal decodes the C-style escapes and the numeric forms (`\x41`, `\101`, `\u{1F600}`), and evaluates the variables written into it.
 
-Two spellings embed an expression. Simple syntax is a bare `$name`, a `$name[key]` subscript, or one level of `$name->prop`:
+An expression embeds directly in simple syntax: a bare `$name`, a `$name[key]` subscript, or one level of `$name->prop`:
 
 ```php
 $name = "Ada";
@@ -60,7 +60,7 @@ echo "call {$user->label()}\n";
 
 The braces close on the matching brace, and a key holding one is safe: `"{$rows['}']}"` reads the key `}`. A dollar sign that starts no name is literal text, `\$` is a dollar, and a single-quoted literal never interpolates. The runtime converts each embedded expression to a string the way `.` converts the expression. An interpolated literal and the matching concatenation produce the same string.
 
-The forms `${name}` and `${name[$k]}` read as a variable reference. The `${expression}` form does not: in PHP it names the variable the expression returns, which needs `$$name`. That spelling is a decision against. PHP deprecated both spellings in 8.2 and removes them in 9. `{$name}` keeps working.
+The forms `${name}` and `${name[$k]}` read as a variable reference. The `${expression}` form does not: in PHP it names the variable the expression returns, which needs `$$name`. That form is refused by decision. PHP deprecated `${name}` and `${name[$k]}` in 8.2 and removes them in 9. `{$name}` keeps working.
 
 ## Arrays
 
@@ -76,7 +76,7 @@ $extended = {"name" => "Ada"}; // phpscript only
 
 An array key is an int or a string, and a value a script writes between the brackets becomes one of the two, as in PHP. `null` is the empty string, `true` and `false` are `1` and `0`, and a float truncates toward zero: `$a[1.7]` and `$a[1]` are a single entry.
 
-A string becomes an int key only when it spells that integer canonically, which means it reads back identically from the integer it would become:
+A string becomes an int key only when it writes that integer canonically, which means it reads back identically from the integer it would become:
 
 | Key                     | Stored as | Why                       |
 |-------------------------|-----------|---------------------------|

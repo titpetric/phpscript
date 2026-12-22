@@ -15,6 +15,7 @@ func TestCoreAreasRegisterThemselves(t *testing.T) {
 	stdlib.Register(rt)
 
 	for file, name := range map[string]string{
+		"apcu.go":            "apcu_fetch",
 		"arrays.go":          "array_merge",
 		"arrays_sets.go":     "array_fill",
 		"arrays_sort.go":     "ksort",

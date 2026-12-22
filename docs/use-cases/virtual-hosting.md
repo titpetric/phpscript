@@ -182,7 +182,7 @@ domain: shop.example.com www.shop.example.com
 
 The first name is primary: errors and module names report it.
 
-Matching is exact, but the host mux compares a `Host` lowercased, without a port and without a trailing dot. All three reach `shop`:
+Matching is exact, but the host mux compares a `Host` lowercased, without a port and without a trailing dot. Each reaches `shop`:
 
 ```sh
 curl -H 'Host: SHOP.Example.com.' http://127.0.0.1:8080/

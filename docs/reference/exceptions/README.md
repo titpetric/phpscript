@@ -48,7 +48,7 @@ try {
 
 The suffix separates a fault in the program from a condition it raised, and agrees with PHP for every built-in name: `ErrorException` is an `Exception`, `TypeError` and `AssertionError` are `Error`s.
 
-Three things follow from the absent hierarchy, and differ from PHP:
+Without a hierarchy, these differ from PHP:
 
 - `catch (LogicException $e)` does not take an `InvalidArgumentException`.
 - `catch (Exception $e)` takes a user-defined class named `NotFound`. `catch (Error $e)` takes one named `MyError`.
@@ -70,7 +70,7 @@ The method set answers on whatever reached the catch, including an error a Go bi
 
 ## Errors from Go
 
-An error a Go function returned, plus a panic recovered at the host-call boundary, enters the same catch path as an explicit `throw`. The two values are not instances of a PHP class. Every clause takes the value. A binding failure reaches the `catch (Exception $e)` a script already wrote around the call. Lacking a matching `try`/`catch`, the runtime returns the error to the embedding host.
+An error a Go function returned, plus a panic recovered at the host-call boundary, enters the same catch path as an explicit `throw`. Neither value is an instance of a PHP class. Every clause takes the value. A binding failure reaches the `catch (Exception $e)` a script already wrote around the call. Lacking a matching `try`/`catch`, the runtime returns the error to the embedding host.
 
 ## References
 

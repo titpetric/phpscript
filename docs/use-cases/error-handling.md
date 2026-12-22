@@ -165,7 +165,7 @@ An `include` resolves against the application root. The document root is a diffe
 
 `$_GET`, `$_COOKIE` and the rest of `$_SERVER` are the failed request's. A page may set its status, and the call's status is only the default. The server logs a page that fails. The request falls back to the plain status, dispatching no page behind it.
 
-Whether the page also gets `$_POST`, `$_FILES` and `php://input` depends on which of the two things went wrong. The rule is not a policy:
+Whether the page also gets `$_POST`, `$_FILES` and `php://input` depends on which failure happened. The rule is not a policy:
 
 - **The request matched nothing.** No file answered, no script ran and nothing read the body. The page gets it whole. This lets `404.php` dispatch a site's own routes: a form posting to a URL no file backs arrives as its target endpoint would see it. That page answers `http_response_code(200)` and includes the route target.
 - **A script failed.** It had already read the body by the time it threw, leaving nothing further. `$_POST` and `$_FILES` are empty, and `php://input` reads nothing.
@@ -185,7 +185,7 @@ if ($path === "/article" && $_SERVER["REQUEST_METHOD"] === "POST") {
 
 ### Who gets one
 
-An error page is a website's answer. An API on the same server excludes this page. The path cannot distinguish the two: `phpscript server` mounts one catch-all and an unrouted `/api/users/99` and an unrouted `/blog/old-post` arrive the same way. The server reads the request and the script instead, and renders a page only when all three hold:
+An error page is a website's answer. An API on the same server excludes this page. The path cannot distinguish the two: `phpscript server` mounts one catch-all and an unrouted `/api/users/99` and an unrouted `/blog/old-post` arrive the same way. The server reads the request and the script instead, and renders a page only when every condition holds:
 
 1. **The request names HTML in its accept header.** A browser navigating sends `text/html` in `Accept` and names `Sec-Fetch-Dest: document`. A `fetch()`, an XHR, curl, an `<img>`, a stylesheet, a `HEAD` request do not. `*/*` matches everything and is not a request for HTML.
 2. **The script wrote no body.** A script that echoed something has answered, and its answer stands.
@@ -204,7 +204,7 @@ echo json_encode(["error" => "no such user"]);
 
 There is no path prefix to configure, no list to keep in step with the routes, and an API that moves from `/api` to `/v1` needs no change.
 
-Two things never get a page. A `Host` no virtual host claims gets a bare 404, because no site exists and so no document root to look in. The server also serves a `.php` file in a `writable_paths` directory as bytes, never running it. That covers error pages: a `404.php` arriving by upload cannot execute.
+A `Host` no virtual host claims gets a bare 404, because no site exists and so no document root to look in. The server also serves a `.php` file in a `writable_paths` directory as bytes, never running it. That covers error pages: a `404.php` arriving by upload cannot execute.
 
 ## References
 

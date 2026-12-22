@@ -30,7 +30,7 @@ An entry names the area, the profile that mounts it and the installer that fills
 
 A host overlay adds `Runtime\PX` areas through `runner.RegisterArea`, and `stdlib/go/bindings` holds every `Runtime\Go` area, one file per import path. Neither reads the `ps.Areas` table.
 
-`stdlib` itself installs two areas outside the table, ahead of every binding package: `Runtime\PS\Exceptions` holds `Exception` and the SPL exception classes, and `Runtime\PS\Errors` holds `Error`, `TypeError`, `ValueError`, `ArithmeticError`, `DivisionByZeroError` and `ArgumentCountError`. They install on every mount, `Runtime\None` included, since a runtime holding no binding still throws. `runner.runtime: go` is the only mount that installs neither: its errors are go's `error` and it names no throwable class.
+`stdlib` itself installs areas outside the table, ahead of every binding package: `Runtime\PS\Exceptions` holds `Exception` and the SPL exception classes, and `Runtime\PS\Errors` holds `Error`, `TypeError`, `ValueError`, `ArithmeticError`, `DivisionByZeroError` and `ArgumentCountError`. They install on every mount, `Runtime\None` included, since a runtime holding no binding still throws. `runner.runtime: go` is the only mount that installs neither: its errors are go's `error` and it names no throwable class.
 
 ## The overlay installs last
 
@@ -49,7 +49,7 @@ The area must define the function or replace it. `Runtime\PS\Core\Arrays\strlen`
 
 ## Reaching a class by area name
 
-A class answers through the area the same way. The area's last segment and the class name decide the spelling:
+A class answers through the area the same way. The area's last segment and the class name decide the name:
 
 | Area                    | Class                       | Also answers to                          |
 |-------------------------|-----------------------------|------------------------------------------|
@@ -60,7 +60,7 @@ A class answers through the area the same way. The area's last segment and the c
 | `Runtime\PS\Exceptions` | `RuntimeException`          | `Runtime\PS\Exceptions\RuntimeException` |
 | `Runtime\PS\Errors`     | `TypeError`                 | `Runtime\PS\Errors\TypeError`            |
 
-`runner.AreaName` builds the spelling. A class named exactly like the area's last segment takes the area. A class whose name opens on that segment drops it. Everything else hangs off the area whole.
+`runner.AreaName` builds the name. A class named exactly like the area's last segment takes the area. A class whose name opens on that segment drops it. Everything else hangs off the area whole.
 
 Both comparisons are exact where the lookup that follows folds case. A folded comparison would resolve `Runtime\PX\Datetime` to the class `DateTime`, and the area a namespace page documents would be a class page as well. `DateTime`, `DateInterval`, `DateTimeImmutable`, `DateTimeZone` each keep a segment in the area for that reason.
 
@@ -112,7 +112,7 @@ The default runtime installs none of these names. The import installs the area o
 
 The mapping continues down go's import paths. `net/http` maps to `Runtime\Go\Net\HTTP`. `path/filepath` maps to `Runtime\Go\Path\Filepath`. An area that reaches outside the sandbox, such as a network client, registers under a separate profile, as `Runtime\PS\Exec` does. A host serving untrusted scripts leaves that profile out.
 
-A file writes the go spelling of the import, which resolves to the same area: `import "net/http";` then `http.Get($url)`. [Go imports](go-imports.md) is that statement, the packages it reaches, and the way a binding package declares one.
+A file writes the go `import`, which resolves to the same area: `import "net/http";` then `http.Get($url)`. [Go imports](go-imports.md) is that statement, the packages it reaches, and the way a binding package declares one.
 
 ## Writing an area
 

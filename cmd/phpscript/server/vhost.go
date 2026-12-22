@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"github.com/titpetric/phpscript/annotations"
@@ -49,6 +50,90 @@ func normalizeHost(host string) string {
 	host = strings.TrimPrefix(host, "[")
 	host = strings.TrimSuffix(host, "]")
 	return strings.ToLower(strings.TrimSuffix(host, "."))
+}
+
+type prefixModule struct {
+	ZeroModule
+	prefix  string
+	handler http.Handler
+}
+
+func newPrefixModule(prefix string, handler http.Handler) *prefixModule {
+	return &prefixModule{
+		ZeroModule: *newZeroModule("phproute:" + strings.TrimPrefix(prefix, "/")),
+		prefix:     prefix,
+		handler:    handler,
+	}
+}
+
+// Mount registers the site beneath its URL prefix.
+func (m *prefixModule) Mount(_ context.Context, r Router) error {
+	handler := prefixHandler(m.prefix, m.handler)
+	if m.prefix == "/" {
+		r.Handle("/*", handler)
+		return nil
+	}
+	r.Handle(m.prefix, handler)
+	r.Handle(m.prefix+"/*", handler)
+	return nil
+}
+
+func prefixHandler(prefix string, handler http.Handler) http.Handler {
+	if prefix == "/" {
+		return handler
+	}
+	stripped := http.StripPrefix(prefix, handler)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == prefix {
+			target := prefix + "/"
+			if r.URL.RawQuery != "" {
+				target += "?" + r.URL.RawQuery
+			}
+			http.Redirect(w, r, target, http.StatusTemporaryRedirect)
+			return
+		}
+		stripped.ServeHTTP(w, r)
+	})
+}
+
+func registerRouteHosts(ctx context.Context, svc *Service, appConfig config.Config, observers []runner.Observer, globals *flags.Options, cover *coverageModule, root string) error {
+	if err := appConfig.CheckVirtualHosts(); err != nil {
+		return err
+	}
+	hosts := append([]config.VirtualHost(nil), appConfig.VirtualHost...)
+	sort.SliceStable(hosts, func(i, j int) bool {
+		return len(hosts[i].Normalize().RoutePrefix) > len(hosts[j].Normalize().RoutePrefix)
+	})
+	for _, host := range hosts {
+		host = host.Normalize()
+		siteConfig, err := host.Load(appConfig)
+		if err != nil {
+			return err
+		}
+		handler, modules, err := newVirtualHost(ctx, host, siteConfig, globals, cover)
+		if err != nil {
+			return err
+		}
+		svc.Register(newPrefixModule(host.RoutePrefix, handler))
+		for _, module := range modules {
+			svc.Register(module)
+		}
+	}
+	for _, host := range hosts {
+		if host.Normalize().RoutePrefix == "/" {
+			return nil
+		}
+	}
+	if root == "" {
+		root = "."
+	}
+	documentRoot := documentRoot(appConfig)
+	if info, err := os.Stat(filepath.Join(root, documentRoot)); err == nil && info.IsDir() {
+		if err := registerSite(svc, appConfig, observers, root, globals, cover); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func registerVirtualHosts(ctx context.Context, svc *Service, appConfig config.Config, globals *flags.Options, cover *coverageModule) error {
@@ -101,6 +186,11 @@ func withSites(appConfig config.Config, filename, root string) (config.Config, b
 	if err != nil {
 		return appConfig, false, err
 	}
+	prefixes, err := config.LoadRoutePrefixes(appConfig, dir)
+	if err != nil {
+		return appConfig, false, err
+	}
+	hosts = append(hosts, prefixes...)
 	if len(hosts) > 0 {
 		appConfig.VirtualHost = hosts
 		return appConfig, true, nil

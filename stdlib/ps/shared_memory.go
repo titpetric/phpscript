@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strconv"
 	"sync"
+	"time"
 
 	"github.com/titpetric/phpscript/runner"
 )
@@ -13,16 +14,22 @@ type sharedMemoryKey struct{}
 
 // SharedMemory is a thread-safe in-memory key-value and atomic counter store.
 type SharedMemory struct {
-	mu       sync.Mutex
-	data     map[string]string
-	counters map[string]int64
+	mu         sync.Mutex
+	data       map[string]string
+	counters   map[string]int64
+	cache      map[string]cacheEntry
+	cacheHits  int64
+	cacheMiss  int64
+	cacheStart time.Time
 }
 
 // NewSharedMemory returns a new empty SharedMemory instance.
 func NewSharedMemory() *SharedMemory {
 	return &SharedMemory{
-		data:     make(map[string]string),
-		counters: make(map[string]int64),
+		data:       make(map[string]string),
+		counters:   make(map[string]int64),
+		cache:      make(map[string]cacheEntry),
+		cacheStart: time.Now(),
 	}
 }
 
@@ -46,6 +53,7 @@ func NewSharedMemoryBinding(ctx context.Context) (*SharedMemory, error) {
 func RegisterSharedMemory(rt *runner.Runtime) {
 	rt.RegisterConstructor("SharedMemory", NewSharedMemoryBinding)
 	rt.RegisterInfo("SharedMemory", sharedMemoryInfo)
+	registerAPCu(rt)
 }
 
 func sharedMemoryInfo(rt *runner.Runtime) []runner.InfoField {
@@ -71,7 +79,10 @@ func (s *SharedMemory) Usage() (entries, counters int, bytes int64) {
 	for key := range s.counters {
 		bytes += int64(len(key)) + 8
 	}
-	return len(s.data), len(s.counters), bytes
+	for key, entry := range s.cache {
+		bytes += int64(len(key)) + int64(runner.EstimateValueSize(entry.value))
+	}
+	return len(s.data) + len(s.cache), len(s.counters), bytes
 }
 
 // Set stores a string value.

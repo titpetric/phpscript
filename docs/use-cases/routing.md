@@ -38,17 +38,20 @@ $shm = new SharedMemory;
 echo $shm->get($_REQUEST["key"]);
 ```
 
-A route without a method registers both GET and POST. The annotation spells explicit methods such as PUT or DELETE. HEAD and OPTIONS get no specific handling. Bind them explicitly.
+A route without a method registers both GET and POST. The annotation names explicit methods such as PUT or DELETE. HEAD and OPTIONS get no specific handling. Bind them explicitly.
 
 ### Path parameters
 
-Three spellings, each arriving in `$_REQUEST` with the name it declares:
+Each of these forms arrives in `$_REQUEST` under the declared name, except `{$}`, which matches the end of the path:
 
-| Spelling        | Matches                          | `$_REQUEST`                                                   |
+| Form            | Matches                          | `$_REQUEST`                                                   |
 |-----------------|----------------------------------|---------------------------------------------------------------|
 | `{key}`         | one path segment                 | `$_REQUEST["key"]`                                            |
 | `{pathname...}` | the remaining segments, joined   | `$_REQUEST["pathname"]` is `docs/2026/report.pdf`             |
 | `{id:[0-9]+}`   | one segment matching the pattern | `$_REQUEST["id"]`, and a segment that does not match is a 404 |
+| `{$}`           | only the end of the URL          | none                                                          |
+
+`{$}` is the end-of-path terminator from [`net/http`](https://pkg.go.dev/net/http): "The special wildcard {$} matches only the end of the URL. For example, the pattern "/{$}" matches only the path "/", whereas the pattern "/" matches every path." An `http.ServeMux` host adds it to a bare `// @route GET /` route; any other pattern that must end there writes it out.
 
 A name is letters, digits and underscores. The scan refuses anything else: the route is not registered, the server logs it at boot with the file it came from, and `phpscript lint` reports it with a line number. There is no default-value syntax and `{module=users}` is an authoring error.
 
@@ -146,4 +149,5 @@ if err := routes.Mount(ctx, router); err != nil {
 ## References
 
 - [`annotations.Route`](https://pkg.go.dev/github.com/titpetric/phpscript@main/annotations#Route)
+- [`http.ServeMux`](https://pkg.go.dev/net/http#ServeMux)
 - [Route fixtures](../../tests/fixtures/routing)

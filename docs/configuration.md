@@ -10,7 +10,7 @@ phpscript server -f config.yml ./my-app
 
 Without `-f`, phpscript uses the [`config/config.yml`](../config/config.yml) compiled into the binary. It does not search the working directory for a configuration file. A path passed with `-f` must exist and contain valid YAML. Otherwise the command exits with an error.
 
-Two commands read a second file called `phpscript.yml`, discovered by its position in the tree. A [virtual host](#virtual-hosts) reads the file in the application root its entry points name. [`phpscript test`](#test-suites) reads those it finds in the fixture tree. Both layer over whatever `-f` produced, as that file layers over the embedded defaults.
+A second file called `phpscript.yml` is discovered by its position in the tree. A [virtual host](#virtual-hosts) reads the file in the application root its entry points name. [`phpscript test`](#test-suites) reads those it finds in the fixture tree. Both layer over whatever `-f` produced, as that file layers over the embedded defaults.
 
 ## Complete example
 
@@ -227,12 +227,13 @@ Set `flatstack.enabled` to `true` to select the experimental flat-stack bytecode
 
 `server` configures the [platform](https://github.com/titpetric/platform) that `phpscript server` runs on. It applies to that command only.
 
-| Key        | Default | Purpose                                                             |
-|------------|--------:|---------------------------------------------------------------------|
-| `addr`     | `:8080` | Address the HTTP server listens on.                                 |
-| `quiet`    | `false` | Turn down platform lifecycle logging.                               |
-| `modules`  |    `[]` | Load only the platform modules named here. An empty list loads all. |
-| `pid_file` |    `""` | File the server records its process id in. Empty writes none.       |
+| Key            | Default | Purpose                                                             |
+|----------------|--------:|---------------------------------------------------------------------|
+| `addr`         | `:8080` | Address the HTTP server listens on.                                 |
+| `route_prefix` |    `""` | Mount a child tree under this URL prefix on the main server.        |
+| `quiet`        | `false` | Turn down platform lifecycle logging.                               |
+| `modules`      |    `[]` | Load only the platform modules named here. An empty list loads all. |
+| `pid_file`     |    `""` | File the server records its process id in. Empty writes none.       |
 
 `pid_file` makes a running server reachable. [`phpscript -s reload`](cli/server.md#reloading) reads the pid back out of it. `kill -HUP $(cat ...)` reads the same pid. An empty path writes no file. A reload then has no pid to read. The file holds the decimal pid, then a newline. A clean shutdown removes the file. A file left behind means the process did not get a pid. The path resolves against the working directory. `-s reload` then needs the same `-w` as the running server. A service unit names an absolute path.
 
@@ -314,7 +315,7 @@ $app = new Database("app");
 $reporting = new Database("reporting");
 ```
 
-An `env` item in `PLATFORM_DB_<NAME>=<dsn>` form registers the same connection, and a name in the `database` block overrides one the `env` list declares. Actual process environment variables named `PLATFORM_DB_*` are also registered when phpscript starts. phpscript reads all three into the registry and does not add the entries to the process environment or PHP variables.
+An `env` item in `PLATFORM_DB_<NAME>=<dsn>` form registers the same connection, and a name in the `database` block overrides one the `env` list declares. Actual process environment variables named `PLATFORM_DB_*` are also registered when phpscript starts. phpscript reads all of them into the registry and does not add the entries to the process environment or PHP variables.
 
 In a virtual host, a relative sqlite path resolves against the site's application root and `sqlite://data/app.db` in a site's `phpscript.yml` names the `data/` directory of that site whatever directory the server runs in. phpscript takes absolute paths, memory databases and `file:` URIs as written. Outside virtual hosts, a CLI run or a single application root, a relative path resolves against the process working directory.
 
@@ -362,13 +363,13 @@ phpscript compares names lowercased. The constructor refuses a server the config
 no configuration found for mail server: transactional
 ```
 
-Without a configured server, `mail()` and `new Mail` still exist and fail the same catchable way. Naming `default` keeps one spelling and its fallback.
+Without a configured server, `mail()` and `new Mail` still exist and fail the same catchable way. Naming `default` keeps one call and its fallback.
 
 The client upgrades the connection with STARTTLS whenever the server advertises it. `insecure: true` accepts the certificate without verifying its chain or names, as a host with a self-signed certificate requires, or a certificate without a `subjectAltName`. The session stays encrypted and open to a man in the middle. Prefer a certificate the host can verify.
 
 ### Credentials stay with the host
 
-A script names a server. It cannot spell one or read one back:
+A script names a server. It cannot configure one or read one back:
 
 - The constructor takes a name. No binding accepts a host or a password.
 - The object it returns holds no properties. `$mail->password`, `get_object_vars($mail)`, `var_dump`, `print_r` and `json_encode` all find nothing.
@@ -399,7 +400,9 @@ The root file names no site. It may set `server`, `database`, `mail`, `env`, `te
 |-----------------|---------:|------------------------------------------------------------------------------------------------|
 | `domain`        | required | In `sites/<name>/phpscript.yml`: the `Host` headers the site answers for, separated by spaces. |
 | `document_root` | `public` | Directory beneath the site folder served over HTTP.                                            |
-| `server`        |        - | The listener. In the root file; a site may not set it.                                         |
+| `server`        |        - | The listener. In the root file; a site may only set `route_prefix`.                            |
+
+A child tree may instead set `server.route_prefix: /path` in its `phpscript.yml`. The main server mounts that tree under the prefix, stripping it before routing inside the tree. Child folders under the root configuration directory that declare a route prefix are discovered automatically, and the root application continues to serve `/` when its document root exists. A prefix ending without a slash redirects to the slash form; route annotations and `public/` files resolve beneath the prefix.
 
 ```yaml
 # phpscript.yml, beside sites/

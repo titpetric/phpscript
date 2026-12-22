@@ -34,7 +34,7 @@ $client = new HTTP\Client(array(
 | `headers`          | Sent with every request the client makes                                                                    |
 | `insecure`         | Disables certificate verification, for a test server and not for a service                                  |
 
-A client always has a timeout. A request without a deadline is a failure a script cannot recover from. No spelling turns it off.
+A client always has a timeout. A request without a deadline is a failure a script cannot recover from. No option turns it off.
 
 An unrecognised key throws and the constructor reports a typo where the script writes it, before a request goes out:
 

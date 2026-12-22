@@ -50,7 +50,7 @@ func rootDir(root string) string {
 }
 
 func checkedRoot(appConfig config.Config, filename, root string, discovered bool) string {
-	if len(appConfig.VirtualHost) > 0 {
+	if len(appConfig.VirtualHost) > 0 && !appConfig.HasRoutePrefixes() {
 		if root != "" && rootIsHost(filename, root, discovered) {
 			return ""
 		}

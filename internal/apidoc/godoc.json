@@ -214,7 +214,7 @@
       "comment": [
         "Mail sends through one of the mail servers the host configured,",
         "selected by $name; `new Mail` selects \"default\". The credentials stay",
-        "with the host: a script names a server and never spells, or reads back,",
+        "with the host: a script names a server and never configures, or reads back,",
         "a host, a username or a password. The constructor throws when $name is",
         "not a configured server.",
         "",

@@ -6,6 +6,41 @@ import (
 
 const wholeString = -1
 
+func TestVersionCompare(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		a, b string
+		want int64
+	}{
+		{a: "1.0", b: "1.0.0", want: -1},
+		{a: "1.2", b: "1.10", want: -1},
+		{a: "1.0RC1", b: "1.0", want: -1},
+		{a: "1.0dev", b: "1.0alpha", want: -1},
+		{a: "1.0alpha", b: "1.0-beta", want: -1},
+		{a: "1.0-beta", b: "1.0-rc", want: -1},
+		{a: "1.0pl1", b: "1.0", want: 1},
+		{a: "1.0.0-p1", b: "1.0.0-pl1", want: 0},
+		{a: "1.0.0RC1", b: "1.0.0rc1", want: 0},
+		{a: "1.0_1", b: "1.0.1", want: 0},
+		{a: "1.0foo", b: "1.0bar", want: -1},
+		{a: "1.0bar", b: "1.0foo", want: 1},
+	} {
+		if got := callPHP(t, "version_compare", tc.a, tc.b); got != tc.want {
+			t.Errorf("version_compare(%q, %q) = %#v, want %d", tc.a, tc.b, got, tc.want)
+		}
+	}
+	if got := callPHP(t, "version_compare", "1.2", "1.10", "<"); got != true {
+		t.Errorf("version_compare(..., \"<\") = %#v, want true", got)
+	}
+	if got := callPHP(t, "version_compare", "1.2", "1.10", "ne"); got != true {
+		t.Errorf("version_compare(..., \"ne\") = %#v, want true", got)
+	}
+	got := runPHP(t, `<?php try { version_compare("1", "1", "bad"); } catch (ValueError $e) { echo $e->getMessage(); }`)
+	if got != "version_compare(): Argument #3 ($operator) must be a valid comparison operator" {
+		t.Errorf("invalid operator reported %q", got)
+	}
+}
+
 func TestStringCompare(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {

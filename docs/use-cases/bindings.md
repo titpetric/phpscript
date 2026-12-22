@@ -48,7 +48,7 @@ The PHP runtime is request driven. The standard library registers a concurrency-
 - `func (m *SharedMemory) Set(_ context.Context, key, value string)`
 - `func (m *SharedMemory) Get(_ context.Context, key string) string`
 
-Two utility functions bind the same instance to more than one runtime:
+These utility functions bind the same instance to more than one runtime:
 
 - `core.SharedMemoryContext(context.Context, *core.SharedMemory) context.Context`
 - `core.NewSharedMemoryBinding(ctx context.Context) (*core.SharedMemory, error)`

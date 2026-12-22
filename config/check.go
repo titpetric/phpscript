@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"path/filepath"
 )
 
 // Check reports whatever would stop a server from starting under this configuration, checking nothing that would start one.
@@ -17,10 +18,31 @@ func (c Config) Check(filename, root string) error {
 	}
 
 	if len(c.VirtualHost) > 0 {
-		if root != "" {
-			return ErrRootWithVirtualHosts(root)
+		if !c.HasRoutePrefixes() {
+			if root != "" {
+				return ErrRootWithVirtualHosts(root)
+			}
+			return c.CheckVirtualHosts()
 		}
-		return c.CheckVirtualHosts()
+		if err := c.CheckVirtualHosts(); err != nil {
+			return err
+		}
+		if root == "" {
+			root = "."
+		}
+		for _, host := range c.VirtualHost {
+			if host.Normalize().RoutePrefix == "/" {
+				return nil
+			}
+		}
+		documentRoot := c.DocumentRoot
+		if documentRoot == "" {
+			documentRoot = "public"
+		}
+		if err := statDir(filepath.Join(root, documentRoot)); err == nil {
+			return c.CheckRoot(root)
+		}
+		return nil
 	}
 
 	if root == "" {
