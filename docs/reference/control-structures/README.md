@@ -8,7 +8,7 @@
 | `switch`                       | Compatibility         | Cases fall through until `break`.                                                                                         |
 | `break`, `continue`            | Partial compatibility | Each targets the nearest loop/switch only; numeric levels are unavailable.                                                |
 | `return`                       | Compatibility         | A value is optional.                                                                                                      |
-| `include`, `require`           | Compatibility         | All four keywords run, and the `*_once` pair executes a file only when it has not run yet.                                |
+| `include`, `require`           | Compatibility         | Each keyword runs, and the `*_once` pair executes a file only when it has not run yet.                                |
 | `declare`                      | Parsed, ignored       | The parser drops a directive it reads; a block form runs its body. See [Basic syntax](../basic-syntax/README.md#declare). |
 | `goto`                         | Won't build           | A decision. See [Design decisions](../../design.md#wont-build).                                                           |
 | Alternate syntax               | Not implemented       | `endif`, `endforeach` and the rest are a parse error.                                                                     |
@@ -52,7 +52,7 @@ do {
 
 `foreach` assignment targets may be variables, indexes, or properties. `list(...)` destructuring works in ordinary assignment but not as a `foreach` target.
 
-`foreach ($a as &$v)` binds the element itself. Writing to `$v` edits `$a`. Only the value half may take `&`. A key cannot. See [Value semantics](../types/value-semantics.md#foreach-binds-a-copy-or-the-element) for the cost of the two spellings and where they stop matching PHP.
+`foreach ($a as &$v)` binds the element itself. Writing to `$v` edits `$a`. Only the value half may take `&`. A key cannot. See [Value semantics](../types/value-semantics.md#foreach-binds-a-copy-or-the-element) for the cost of the copy and the element binding and where they stop matching PHP.
 
 ## Switch
 

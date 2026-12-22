@@ -10,9 +10,9 @@ This document states the guideline and its reasoning, with a checklist of every 
 
 All numbers from the binding benchmarks on an Intel N150, Go 1.27. The "call" benchmarks drive the real reflection return path (`runner.invokeAny` -> `runner.firstReturn`) and the floor the table reports is `reflect.Value.Call` itself. That floor applies only to signatures outside the `invokeFast` type switch, which covers the shapes a runtime survey finds the stdlib registers most - `func(string) any`, `func(string) bool`, `func(string) int64` and including the trim/sprintf variadic families. A covered shape dispatches directly, paying no reflect allocations.
 
-The switch matches a whole signature and **adding an error return moves a binding off the fast path** unless the switch lists the error-returning spelling too. That change is invisible at the call site. No test fails for it: `sprintf` declares `func(string, ...any) (string, error)` since it stopped handing its arguments to `fmt`. A spelling the switch does not list dispatches through `reflect.Value.Call`. A change to a registered function's arity is a change to its dispatch path, which `BenchmarkDispatchSprintf` against `BenchmarkDispatchBaseline` prices.
+The switch matches a whole signature and **adding an error return moves a binding off the fast path** unless the switch lists the error-returning signature too. That change is invisible at the call site. No test fails for it: `sprintf` declares `func(string, ...any) (string, error)` since it stopped handing its arguments to `fmt`. A signature the switch does not list dispatches through `reflect.Value.Call`. A change to a registered function's arity is a change to its dispatch path, which `BenchmarkDispatchSprintf` against `BenchmarkDispatchBaseline` prices.
 
-Same five-element list, five representations:
+Representations of the same list:
 
 | Return shape                 | B/op | allocs/op | ns/op |
 |------------------------------|-----:|----------:|------:|
@@ -23,7 +23,7 @@ Same five-element list, five representations:
 | `*model.Array`               |  408 |        11 |   724 |
 | `any` holding `*model.Array` |  424 |        12 |   814 |
 
-Five rows of two columns, the database shape:
+The database shape:
 
 | Return shape                     | B/op | allocs/op | ns/op |
 |----------------------------------|-----:|----------:|------:|
@@ -71,7 +71,7 @@ rt.RegisterFunc("explode", func(delim, s string) *model.Array {
 
 **3. `any` versus a concrete return type does not matter.** `firstReturn` calls `reflect.Value.Interface()` either way. The `bind_int` and `bind_int_any` rows in the table differ by one word, and neither allocates. For a slice the difference is a single 16-byte allocation. Declare whichever reads better. Use `any` when the value is genuinely polymorphic, as with PHP's `strpos` returning `false|int`.
 
-**4. Return `*model.Array` for exactly three reasons.**
+**4. Return `*model.Array` for these reasons.**
 
 - **The script appends to a returned value.** A Go slice cannot grow through the interface value holding it, which makes `$a[] = "x"` on a returned slice an error. Element writes (`$a[0] = "x"`) and map key writes (`$m["k"] = "x"`, including new keys) do work. See `TestBindingCollectionsAreWritableInPlace`. `unset($m["k"])` on a returned map works too, while `unset($a[0])` on a returned slice renumbers what follows. See `TestBindingCollectionsUnset`.
 - **Insertion order is part of the contract.** A Go map re-randomises on every `foreach`. If a script iterates a value more than once and the output must match, that value needs an `*model.Array`. That is why `json_decode` returns one for JSON objects, and the introspection listings keep theirs for the same reason.
@@ -79,9 +79,9 @@ rt.RegisterFunc("explode", func(delim, s string) *model.Array {
 
 Every remaining case (projections, listings, query results, regex captures) is a read-only collection the script walks once.
 
-**5. Take arguments as `any`.** A collection reaches a binding in two shapes: the `*model.Array` the interpreter builds for an array literal, and the Go slice or map another binding returned. `coerceArg` converts neither shape into the other. Any parameter typed `*model.Array` answers a `TypeError` for the `[]string` a script passed from `array_keys`, while one typed `[]string` answers a `TypeError` for the array literal. Read arguments through `modelutil.RangeValues` / `modelutil.LenValues` / `modelutil.IsCollection`, which handle `*Array`, slices and maps with typed fast paths. `modelutil.Keys`, `modelutil.Values`, `modelutil.Map` and `modelutil.Typed[T]` are the same read collected into a slice or a map, for a binding whose body needs the whole collection in hand.
+**5. Take arguments as `any`.** A collection reaches a binding as the `*model.Array` the interpreter builds for an array literal, or as the Go slice or map another binding returned. `coerceArg` converts neither shape into the other. Any parameter typed `*model.Array` answers a `TypeError` for the `[]string` a script passed from `array_keys`, while one typed `[]string` answers a `TypeError` for the array literal. Read arguments through `modelutil.RangeValues` / `modelutil.LenValues` / `modelutil.IsCollection`, which handle `*Array`, slices and maps with typed fast paths. `modelutil.Keys`, `modelutil.Values`, `modelutil.Map` and `modelutil.Typed[T]` are the same read collected into a slice or a map, for a binding whose body needs the whole collection in hand.
 
-A narrowing inside the binding is the same mistake one line later. `value.(*model.Array)` answers for the array a literal wrote and takes the other path, silently, for the map another binding returned: `setcookie` read an options bag as the positional argument list, `password_hash` refused the call outright, `strtr` returned the subject unreplaced, and `get_object_vars` and `property_exists` answered for an interpreted object and for no Go value. A narrowing needs one of four reasons the code states: a type switch with a case for the native shape, a call that reads every shape anyway, a capability a Go-native value has not got (`Append`, `Set`, `Clear`, `Int64List`: a slice behind an interface cannot grow, and `arrayTarget` holds the four mutators to the single type that can), and an error that refuses the value loudly.
+A narrowing inside the binding is the same mistake one line later. `value.(*model.Array)` answers for the array a literal wrote and takes the other path, silently, for the map another binding returned: `setcookie` read an options bag as the positional argument list, `password_hash` refused the call outright, `strtr` returned the subject unreplaced, and `get_object_vars` and `property_exists` answered for an interpreted object and for no Go value. A narrowing needs a reason the code states: a type switch with a case for the native shape, a call that reads every shape anyway, a capability a Go-native value has not got (`Append`, `Set`, `Clear`, `Int64List`: a slice behind an interface cannot grow, and `arrayTarget` holds the four mutators to the single type that can), and an error that refuses the value loudly.
 
 `go run ./internal/cmd/bindlint .` reports a parameter of either shape and an unreasoned narrowing across every registered function, constructor and class method in the tree, with the reason it did not accept. `atkins lint` runs it and `TestRunTree` fails on a finding, keeping the tree at zero.
 
@@ -114,7 +114,7 @@ Sources: [Stack Allocations and Escape Analysis](https://goperf.dev/01-common-pa
 
 The size of the function table is not the dominant cost. `runner.baseEnv` once rebuilt the expression environment on every `Eval`, allocating one closure per registered function. The tree holds no such symbol.
 
-`runner` does three things that keep the table off the per-`Eval` path:
+`runner` keeps the table off the per-`Eval` path:
 
 - pools evaluation environments per `Runtime` (`acquireEnv` / `releaseEnv`) and reaches the registered function's scope through a `scopeRef` indirection, with one environment serving every `Eval`.
 - populates an environment with the functions an expression calls, on demand (`Runtime.installFunc`, fed by `Transpiler.Calls`), leaving the rest of the table out.
@@ -141,7 +141,7 @@ So the env stays while expr-lang compiles anything, and the per-compile cost of 
 
 `Pool.Submit` runs the job on the goroutine that submitted it, borrowing one of the pre-built runtimes. The pool starts no worker goroutine per run: the submitter blocks until a runtime is free and then runs the handler itself, on the request goroutine `net/http` already started. The `free` channel holds the idle runtimes, and `slots` holds workers plus queue so a full pool blocks the caller. The worker returns to the channel after `resetExecution`.
 
-The worker goroutine paid two costs: the context switches between the submitter and the worker, and the completion channel the submitter waited on. With the run on the caller's goroutine the call that submits it returns when the run ends. The pool reads no channel from a job.
+The worker goroutine paid in context switches between the submitter and the worker, and in the completion channel the submitter waited on. With the run on the caller's goroutine the call that submits it returns when the run ends. The pool reads no channel from a job.
 
 The free list is still the channel itself, which keeps the old refusal: a run dropped before it takes a runtime holds none, while a run once started lives to its end on the caller's goroutine. The caller sees a disconnect through `connection_aborted`, the same way a handler does.
 
@@ -263,7 +263,7 @@ The key-preserving half of the sort family. `sort`, `rsort` and `usort` only per
 
 Cost is a single `[]arrayEntry` of `n` pairs per call, plus the map and key slice if the sorted key order pushes the array out of list mode. The sort orders the snapshot, not the live storage, and the rewrite never iterates the region it overwrites. `array_shift` snapshots for the same reason.
 
-All six require a `*model.Array` and error on a native Go slice, following `arrayTarget` (`array_splice`, `array_shift`). A Go slice has no keys to preserve, and sorting a slice would be `sort()` under another name.
+These functions require a `*model.Array` and error on a native Go slice, following `arrayTarget` (`array_splice`, `array_shift`). A Go slice has no keys to preserve, and sorting a slice would be `sort()` under another name.
 
 | Binding  | Returns                                           | Status                                                                                       |
 |----------|---------------------------------------------------|----------------------------------------------------------------------------------------------|

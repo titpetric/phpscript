@@ -2,7 +2,7 @@
 
 The standard runtime registers the Go-backed `HTTP\Mux` and `HTTP\Server` classes. They wrap `net/http`'s `ServeMux` and `Server`. A PHP program can itself be the server: it builds the router, listens, and owns the process until it stops.
 
-Two ways to serve exist. The other is `phpscript server`, which scans a source tree for `// @route` comments and runs a file per request: see [routing.md](routing.md). Choose that one for an application laid out as pages and endpoints. Choose this one when the program is the server: a service with a handful of routes, a test server, something that starts and stops at will.
+The other way to serve is `phpscript server`, which scans a source tree for `// @route` comments and runs a file per request: see [routing.md](routing.md). Choose that one for an application laid out as pages and endpoints. Choose this one when the program is the server: a service with a handful of routes, a test server, something that starts and stops at will.
 
 The testdata tree holds a working example of everything below, the same routes in Go beside it, and a service that repeats the API through route annotations under [`phpscript server`](../cli/server.md).
 
@@ -34,9 +34,9 @@ $http->wait();
 
 ## What a handler is
 
-A handler is a callable, in five spellings:
+A handler is a callable, in any of these forms:
 
-| Spelling                        | Written as                                                      |
+| Form                            | Written as                                                      |
 |---------------------------------|-----------------------------------------------------------------|
 | A closure                       | `$mux->handle("GET /x", function ($w, $r) { ... })`             |
 | A method bound to its receiver  | `$mux->handle("GET /x", $this->index)` or `$this->index(...)`   |
@@ -44,7 +44,7 @@ A handler is a callable, in five spellings:
 | The name of a declared function | `$mux->handle("GET /x", "handle_index")` or `handle_index(...)` |
 | A static method                 | `$mux->handle("GET /x", "Site::index")` or `Site::index(...)`   |
 
-`$this->fnName` reads the method without calling it. That is the [first-class callable syntax](../reference/functions/README.md#first-class-callable-syntax) `$this->fnName(...)` in a shorter spelling. Both spellings parse and answer the same bound method, but the shorter one diverges: php reads it as an undefined property. A server written as a class registers it:
+`$this->fnName` reads the method without calling it. That is the [first-class callable syntax](../reference/functions/README.md#first-class-callable-syntax) `$this->fnName(...)` in a shorter form. Both forms parse and answer the same bound method, but the shorter one diverges: php reads it as an undefined property. A server written as a class registers it:
 
 ```php
 class Server {
@@ -62,7 +62,7 @@ class Server {
 
 An `__invoke` is that same binding under php's reserved name. A static method names no receiver at all: the runtime builds an empty instance per call, and `self::` resolves. Two requests share nothing.
 
-`array($object, "method")` and `array("Class", "method")` are not accepted here. They stay callable everywhere else - `call_user_func`, `usort`, a Go binding's callback and the rest take them. This router keeps refusing them. A handler is a function of its arguments. Wrapping one in an array to name a method is a spelling this router leaves out, and `(...)` now writes the same thing. The refusal names the spelling and its replacement. A route registered with one fails on that line, ahead of the first request.
+`array($object, "method")` and `array("Class", "method")` are not accepted here. They stay callable everywhere else - `call_user_func`, `usort`, a Go binding's callback and the rest take them. This router keeps refusing them. A handler is a function of its arguments. Wrapping one in an array to name a method is a form this router leaves out, and `(...)` now writes the same thing. The refusal names the refused form and its replacement. A route registered with one fails on that line, ahead of the first request.
 
 ## Patterns
 
@@ -229,5 +229,5 @@ register_shutdown_function(function () use ($http) {
 |-------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | A closure as a handler with `flatstack.enabled: true` | Refused on the line registering the route: the bytecode engine compiles a closure literal to a call on the VM that built it rather than to a callable value. `$this->fnName` and the name of a declared function both work there. |
 | A handler writing to what it captured                 | Two requests writing to one value. The engine does not copy a receiver and read-only is the contract.                                                                                                                             |
-| `array($object, "method")` as a handler               | Refused on the line registering the route. Every other callable spelling takes it.                                                                                                                                                |
+| `array($object, "method")` as a handler               | Refused on the line registering the route. Every other callable form takes it.                                                                                                                                                |
 | A runtime per worker                                  | Forking installs the whole standard library and the cost lands at `listen()` rather than per request, and the worker count is memory as well as parallelism.                                                                      |

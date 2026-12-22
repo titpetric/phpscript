@@ -29,7 +29,7 @@ Three flags decide the build's record.
 |------|--------------|
 | `-cover` | Instruments the program. Without it the other flags do nothing. |
 | `-covermode=set\|count\|atomic` | `set` records whether a statement ran, `count` how many times, `atomic` counts safely across goroutines. Use `atomic` for an interpreter that runs fixtures in parallel. The default is `set`. |
-| `-coverpkg=./...` | Names the packages to instrument. The default is the main module's packages. Spell it out to state the scope, and widen it to a list of import paths to put a dependency in the profile. |
+| `-coverpkg=./...` | Names the packages to instrument. The default is the main module's packages. State it explicitly to set the scope, and widen it to a list of import paths to put a dependency in the profile. |
 
 The usual form:
 
@@ -64,7 +64,7 @@ GOCOVERDIR=cover/phpscript-test bin/phpscript-test test --matrix ./tests/...
 ls cover/phpscript-test
 ```
 
-The directory holds two kinds of file: `covmeta.<hash>`, which describes the program, and `covcounters.<hash>.<pid>.<time>`, a file per process that ran. Run the binary again with the same variable and more counter files appear. The runtime overwrites no file. One directory holds a whole pipeline of runs.
+The directory holds `covmeta.<hash>`, which describes the program, and `covcounters.<hash>.<pid>.<time>`, a file per process that ran. Run the binary again with the same variable and more counter files appear. The runtime overwrites no file. One directory holds a whole pipeline of runs.
 
 If the variable is not set the binary still runs and prints:
 

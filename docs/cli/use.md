@@ -23,7 +23,7 @@ The tree stays in place. No step copies into `ext/`. `./app` and `app` record on
 
 ## The class map
 
-`phpscript use`, `phpscript install` and `phpscript update` write two files over `ext/` and every local root:
+`phpscript use`, `phpscript install` and `phpscript update` write the class map over `ext/` and every local root:
 
 - `ext/autoload.json` holds `roots` and `classes`. The runtime reads it for every program.
 - `ext/autoload.php` holds the same map as literal PHP, for `php` and for a tree without phpscript.

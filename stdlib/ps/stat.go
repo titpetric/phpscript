@@ -102,7 +102,7 @@ func registerStat(rt *runner.Runtime, r filesRoot) {
 	// realpath returns $path written from the root, after resolving . and ..,
 	// or false when nothing is there. php answers a host path. A runtime that
 	// may serve its scripts out of an embedded tree has no host path to answer
-	// with. This answers the spelling getcwd() and __DIR__ use.
+	// with. This answers the path getcwd() and __DIR__ use.
 	rt.RegisterFunc("realpath", func(path string) any {
 		if _, ok := r.stat(path); !ok {
 			return false

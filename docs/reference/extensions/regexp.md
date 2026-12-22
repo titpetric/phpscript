@@ -4,7 +4,7 @@
 |---------------------------------------|-----------------------|------------------------------------------------------------------------------|
 | `preg_match`, `preg_match_all`        | Compatibility         | Both take `$flags` and `$offset`.                                            |
 | `PREG_*` match flags                  | Compatibility         | Pattern order, set order, offset capture and unmatched-as-null.              |
-| `preg_split`                          | Compatibility         | `$limit` and the three `PREG_SPLIT_*` flags.                                 |
+| `preg_split`                          | Compatibility         | `$limit` and the `PREG_SPLIT_*` flags.                                 |
 | `preg_replace_callback`               | Partial compatibility | String pattern and subject only; no pattern arrays.                          |
 | `preg_replace`                        | Partial compatibility | String pattern, replacement and subject only; no arrays, no `$limit`.        |
 | `preg_quote`                          | Compatibility         | Escapes the PCRE metacharacters plus an optional delimiter.                  |
@@ -14,9 +14,9 @@
 | The `U` (ungreedy) modifier           | Partial compatibility | Honoured by RE2; dropped when a pattern also needs the backtracking engine.  |
 | Named groups `(?<name>...)`           | Partial compatibility | The group matches and takes a number; `$matches["name"]` is not populated.   |
 
-PHP's regular expressions are PCRE. Go's standard `regexp` is RE2, a different engine with a different bargain: RE2 guarantees a match runs in time linear in the length of the subject, and pays for that by leaving out every construct that would require backtracking. Two such omissions show up in ordinary PHP code.
+PHP's regular expressions are PCRE. Go's standard `regexp` is RE2, a different engine with a different bargain: RE2 guarantees a match runs in time linear in the length of the subject, and pays for that by leaving out every construct that would require backtracking. Such omissions show up in ordinary PHP code.
 
-## Two engines
+## Engines
 
 phpscript compiles each pattern with whichever engine can express it:
 
@@ -38,11 +38,11 @@ Without this, the gap is worse than a missing feature: a pattern RE2 cannot comp
 
 ## What still differs from PCRE
 
-**Delimiters and modifiers.** A pattern uses the PHP spelling, `/body/flags`. Any of `( { [ <` may open it, with the matching bracket closing. phpscript translates the modifiers `s`, `m`, `i`, `x` and `U`, accepting and ignoring anything else (`u`, `D`, `A`, `S`). Both engines match over UTF-8 already and `u` is redundant except in one place: PCRE's `u` also makes `\w`, `\d` and `\b` Unicode-aware, and RE2 keeps them ASCII-only. `/(\w)/u` matches `ä` in PHP and does not here.
+**Delimiters and modifiers.** A pattern uses PHP's delimiters, `/body/flags`. Any of `( { [ <` may open it, with the matching bracket closing. phpscript translates the modifiers `s`, `m`, `i`, `x` and `U`, accepting and ignoring anything else (`u`, `D`, `A`, `S`). Both engines match over UTF-8 already and `u` is redundant except in one place: PCRE's `u` also makes `\w`, `\d` and `\b` Unicode-aware, and RE2 keeps them ASCII-only. `/(\w)/u` matches `ä` in PHP and does not here.
 
 **Escape sequences.** `\_` and an escaped space are rewritten to the bare character, because both engines reject them as unknown classes where PCRE accepts them.
 
-**Replacements.** `preg_replace` accepts both PHP spellings of a group reference in the replacement (`\1`, `$1`), then normalises them to `${1}`, so that a reference followed by a digit, `\1` before a literal `0`, still names group 1.
+**Replacements.** `preg_replace` accepts both PHP forms of a group reference in the replacement (`\1`, `$1`), then normalises them to `${1}`, so that a reference followed by a digit, `\1` before a literal `0`, still names group 1.
 
 **Return shapes.** `preg_match` fills `$matches` with the first match's groups. `preg_match_all` fills it in `PREG_PATTERN_ORDER` by default. `$matches[0]` holds every whole match, and `$matches[n]` holds every capture of group n. `PREG_SET_ORDER` transposes that to one entry per match. Both drop the trailing groups that matched nothing, as PHP does, unless `PREG_UNMATCHED_AS_NULL` keeps them as nulls.
 
@@ -67,7 +67,7 @@ foreach ($rx->find_all_string_submatch($subject, -1) as $match) {
 }
 ```
 
-Both are constructors over the package function of the same name and an expression that does not parse throws the error `regexp.Compile` returned, catchable by any clause. The value is a `*regexp.Regexp`. Every exported method of that type is callable as PHP spells it: `find_string`, `find_all_string_submatch`, `replace_all_string`, `split`, `num_subexp`, `subexp_names`. `get_class()` answers `Regexp`, which is the Go type behind the value.
+Both are constructors over the package function of the same name and an expression that does not parse throws the error `regexp.Compile` returned, catchable by any clause. The value is a `*regexp.Regexp`. Every exported method of that type is callable under PHP's name: `find_string`, `find_all_string_submatch`, `replace_all_string`, `split`, `num_subexp`, `subexp_names`. `get_class()` answers `Regexp`, which is the Go type behind the value.
 
 Three differences from `preg_*` make it worth using. It reports named groups: `$rx->subexp_names()` and `$rx->subexp_index("host")` answer what `$matches["name"]` does not hold. The constructor compiles a pattern once, where the `preg_*` cache keys on pattern text per runtime. And `Regexp\CompilePOSIX` has no `preg_*` counterpart at all: it takes the leftmost-longest match and `a|ab` finds `ab` where the Perl-syntax engines find `a`.
 
@@ -89,6 +89,6 @@ preg_match_all("/\{(block|inline) (\w+)\}(.*?)\{\/\\1\}/s", $template, $matches)
 
 `preg_*` belongs to the [`Runtime\PS\Compat` area](implemented-apis.md#runtimepscompat), with the rest of the PHP surface whose behaviour follows from interpreter execution, not computation. The area is one line in `ps.Areas`, and `stdlib/ps/bindings` registers the table. A host needing a different surface mounts a smaller set.
 
-`compilePCRE` makes the engine choice. The `pattern` type in the same file is the only thing the shims talk to and the two engines are indistinguishable from PHP.
+`compilePCRE` makes the engine choice. The `pattern` type in the same file is the only thing the shims talk to and both engines are indistinguishable from PHP.
 
 `Regexp\` is the separate `Runtime\PS\Regexp` area, because it depends on nothing the interpreter does. It shares no code with the PCRE translation: it registers `regexp.Compile` and `regexp.CompilePOSIX` in closures that name their argument.

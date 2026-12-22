@@ -74,7 +74,7 @@ PHP's per-form `MAX_FILE_SIZE` field is unavailable. The `UPLOAD_ERR_FORM_SIZE` 
 
 ## `$_COOKIE`
 
-Contains one value per cookie sent with the request, keyed by cookie name. Setting a cookie is `setcookie()`, or `header("Set-Cookie: ...")` for a header this runtime spells differently.
+Contains one value per cookie sent with the request, keyed by cookie name. Setting a cookie is `setcookie()`, or `header("Set-Cookie: ...")` for a header this runtime writes differently.
 
 ## `$_SERVER`
 
@@ -114,14 +114,14 @@ Filled by `phpscript run` the way the php CLI fills them: `$argv[0]` is the scri
 
 ## `$_REQUEST`
 
-Contains the query, form and cookie fields merged the way PHP's default `request_order` merges them (`$_GET`, then `$_POST`, then `$_COOKIE`, with each later source overwriting the earlier), and then the values captured by the matched route pattern, such as `{id}` or `{rest...}`, written over all three.
+Contains the query, form and cookie fields merged the way PHP's default `request_order` merges them (`$_GET`, then `$_POST`, then `$_COOKIE`, with each later source overwriting the earlier), and then the values captured by the matched route pattern, such as `{id}` or `{rest...}`, written over each.
 
 ```php
 // @route GET /users/{id}
 $id = $_REQUEST["id"];
 ```
 
-The path values are the sole divergence from PHP, whose `$_REQUEST` lists no route parameters: a path parameter is request input here. It arrives under PHP's own name. A request field spelled like a path parameter is overwritten by it. `/users/42?id=abc` answers `"42"`.
+The path values are the sole divergence from PHP, whose `$_REQUEST` lists no route parameters: a path parameter is request input here. It arrives under PHP's own name. A request field named like a path parameter is overwritten by it. `/users/42?id=abc` answers `"42"`.
 
 `$_REQUEST` is a separate array, as in PHP: writing to it changes none of the arrays merged into it. Writes to those arrays do not appear in it.
 
@@ -129,4 +129,4 @@ The path values arrive in `$_REQUEST`. There is no `$_PATH`.
 
 ## Request headers
 
-Request headers reach a script two ways: as `HTTP_*` keys in `$_SERVER`, or through `getallheaders()`, `get_all_headers()`, and `apache_request_headers()`, which return them with canonical names.
+Request headers reach a script as `HTTP_*` keys in `$_SERVER`, or through `getallheaders()`, `get_all_headers()`, and `apache_request_headers()`, which return them with canonical names.

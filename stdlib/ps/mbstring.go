@@ -82,7 +82,7 @@ func registerMultibyte(rt *runner.Runtime) {
 	})
 	// mb_substr_count returns the number of non-overlapping occurrences of
 	// $needle in $haystack, the whole string, $offset and $length not being
-	// arguments PHP's mb_ spelling takes.
+	// arguments PHP's mb_substr_count takes.
 	rt.RegisterFunc("mb_substr_count", func(haystack, needle string, _ ...any) int64 {
 		if needle == "" {
 			return 0

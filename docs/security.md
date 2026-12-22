@@ -15,11 +15,11 @@ The order these go in is the order a mistake in them costs the most.
 5. **Name `writable_paths`.** An empty list, the default, allows every write inside the root. A named list also stops the server executing a `.php` file that lands in one. Annotation scanning there stops too.
 6. **Mount the writable volume from outside, and keep durable state out of the tree.** A sqlite file belongs at an absolute DSN. Uploads belong in a directory the operator bind-mounts. See [Writable storage](#writable-storage).
 7. **Decide the capability set, and start the server with `--stdlib=secure`.** The server installs `exec`, gd, the HTTP client and disk session storage by default. Each binding widens a tenant's reach. Today the flag drops only `exec`. See [Virtual host capabilities](#what-a-virtual-host-can-do).
-8. **Decide who reaches the site dashboard.** A site that enables `telemetry` mounts an unauthenticated front end on the site domain. Its traces record the values bound to database queries. [Access control](telemetry.md#access-control) names three ways to answer that, none of which the configuration file sets.
+8. **Decide who reaches the site dashboard.** A site that enables `telemetry` mounts an unauthenticated front end on the site domain. Its traces record the values bound to database queries. [Access control](telemetry.md#access-control) names the ways to answer that, none of which the configuration file sets.
 
 [Virtual hosting](use-cases/virtual-hosting.md) works a two site server through in full, and [Configuration](configuration.md#virtual-hosts) is the reference for every key named above. [Virtual host conventions](use-cases/vhost-conventions.md) records which settings belong to the host, the site, the request policy and the data folder. A shared credential stays in the host file or an external store. The site file names the resource.
 
-## Credentials a script cannot spell
+## Credentials a script cannot name
 
 A script names connections and mail servers, never describes their settings. The server builds both providers per site from that site's configuration. They hold no more than that. A name another site configured does not resolve, and nothing refuses it.
 
@@ -55,7 +55,7 @@ The constructor refuses a file that exists but is unreadable, naming the line th
 | plain text, crypt DES          | `htpasswd -p`, `htpasswd -d`   | Refused                                                       |
 | `$2$`, bcrypt with no revision | bcrypt before the 2a revision  | Refused                                                       |
 
-The refusal of the last two rows is a decision. Apache reads a plain password on some platforms. A line no format claims also resembles a truncated or corrupted hash, and accepting the class would make a damaged file authenticate. The bcrypt row reads exactly the four revision markers php's crypt reads: for `$2$`, the 1997 spelling without a minor revision, php answers the failure string `*0`, where Go's implementation still verifies the body, while a `$2$` line would sign a user in here and nowhere else. `password_verify` answers false for it in both runtimes (`tests/fixtures/stdlib/password_bcrypt_revisions.phpt` settles that against the php binary). The two weak rows record no cost parameter worth anything. This build reads them for compatibility with files that already exist. Write files with `htpasswd -B`. [Hashing](reference/extensions/hashing.md#what-a-derivation-costs) prices the first two.
+The refusal of the last two rows is a decision. Apache reads a plain password on some platforms. A line no format claims also resembles a truncated or corrupted hash, and accepting the class would make a damaged file authenticate. The bcrypt row reads exactly the four revision markers php's crypt reads: for `$2$`, the 1997 form without a minor revision, php answers the failure string `*0`, where Go's implementation still verifies the body, while a `$2$` line would sign a user in here and nowhere else. `password_verify` answers false for it in both runtimes (`tests/fixtures/stdlib/password_bcrypt_revisions.phpt` settles that against the php binary). The two weak rows record no cost parameter worth anything. This build reads them for compatibility with files that already exist. Write files with `htpasswd -B`. [Hashing](reference/extensions/hashing.md#what-a-derivation-costs) prices the first two.
 
 A file the parse accepts can still hold no account: an operator stages a file of comments, or sweeps the last user out of one. `exists()` answers false for it, as for a missing file. A login page then says there are no accounts, where a form refusing every password would name no cause.
 
@@ -108,7 +108,7 @@ The flag names the binding areas the process installs. `secure` covers every bin
 
 ## The filesystem boundary
 
-Every path a script names resolves against the root the bindings hold. No spelling escapes the root. A path written from `/` names the root itself, the spelling `getcwd()`, `realpath()`, `__DIR__` and `__FILE__` all answer with. phpscript collapses a `..` against the root and leaves no way out. There is no spelling for a host path:
+Every path a script names resolves against the root the bindings hold. No path escapes the root. A path written from `/` names the root itself, the path `getcwd()`, `realpath()`, `__DIR__` and `__FILE__` all answer with. phpscript collapses a `..` against the root and leaves no way out. There is no way to name a host path:
 
 ```php
 file_get_contents("/etc/hostname");   // false
@@ -116,7 +116,7 @@ file_exists("/etc/hostname");         // false
 scandir("/");                         // the site's own root
 ```
 
-Writes are additionally held to `writable_paths`. A refused write throws, where an operating system refusal returns `false`. Two properties of that list contradict the name:
+Writes are additionally held to `writable_paths`. A refused write throws, where an operating system refusal returns `false`. The list contradicts its name:
 
 - **An empty list allows every write inside the root.** The list is not deny-by-default. A site that names no `writable_paths` may write anywhere in the site tree.
 - **The list accepts an absolute entry that then matches nothing.** `WritableRoots` keeps the entry verbatim, but the check compares it to a path already joined onto the root. The entry can never match. The write throws exactly as a missing entry would. No way grants a write outside the root.
@@ -125,15 +125,15 @@ Writes are additionally held to `writable_paths`. A refused write throws, where 
 
 ### Where phpscript leaves the root behind
 
-Three places reach the host filesystem directly, and all three are decisions.
+These places reach the host filesystem directly, by decision.
 
 | Place                                    | Status                                                                                                                                            |
 |------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------|
-| `exec` and the three functions beside it | By design. A command is a process, and the root only decides where it starts                                                                      |
+| `exec` and the functions beside it      | By design. A command is a process, and the root only decides where it starts                                                                      |
 | An uploaded part                         | By design. Written to the system temporary directory, readable back only through the request's own registry                                       |
 | `Session\Storage\Disk` with no path      | By design. A directory of this application's own below the host's temporary directory, named after a digest of the root and no script can name it |
 
-Two more rows belong to this table's history and not to the list above. `Session\Storage\Disk($path)` resolves the path a script names through the runtime's rule and holds it to `writable_paths`. gd does the same for an image path. Every binding resolves an absolute path to the root, and `file_exists()` agrees with its neighbours. [tests/fixtures/bindings/session_disk_root.phpt](../tests/fixtures/bindings/session_disk_root.phpt) pins the session half.
+`Session\Storage\Disk($path)` resolves the path a script names through the runtime's rule and holds it to `writable_paths`. gd does the same for an image path. Both belong to this table's history and not to the list above. Every binding resolves an absolute path to the root, and `file_exists()` agrees with its neighbours. [tests/fixtures/bindings/session_disk_root.phpt](../tests/fixtures/bindings/session_disk_root.phpt) pins the session half.
 
 ### Writable storage
 
@@ -146,7 +146,7 @@ These work today until the mapping exists:
 
 Both hold whether the tree came from the operator or from a deployment that replaces it wholesale. A site that keeps durable files inside the site root loses them when the root is rebuilt. The configuration cannot express the alternative: a write cannot leave the root, and an absolute `writable_paths` entry pointing outside the root matches nothing.
 
-The root is also not hidden from the script. `$_SERVER["DOCUMENT_ROOT"]` and `$_SERVER["SCRIPT_FILENAME"]` hold the real host path of the site's tree, and are the only place that spelling reaches PHP. Everything else - `getcwd()`, `realpath()`, `__DIR__`, a path in an error message - answers in the script's own.
+The root is also not hidden from the script. `$_SERVER["DOCUMENT_ROOT"]` and `$_SERVER["SCRIPT_FILENAME"]` hold the real host path of the site's tree, and are the only place that path reaches PHP. Everything else - `getcwd()`, `realpath()`, `__DIR__`, a path in an error message - answers in the script's own.
 
 ## Isolation between sites
 
@@ -164,17 +164,17 @@ What is per site, and not per process:
 
 The two caches form a pair per site, created with the site's file handler and shared between its routed endpoints and its document root. One precompile pass covers both. Sites share no cache.
 
-A site's accounts belong to it, for the same reason its files do: `Auth\Storage\PasswordFile` resolves against the root the bindings hold. `new Session\Manager` across two sites reads two files. Neither can name the other's. Two sites that share a tree share their accounts, one more thing a parent root of another root gets wrong.
+A site's accounts belong to it, for the same reason its files do: `Auth\Storage\PasswordFile` resolves against the root the bindings hold. `new Session\Manager` across two sites reads two files. Neither can name the other's. Sites that share a tree share their accounts, one more thing a parent root of another root gets wrong.
 
 Session storage on disk uses one directory per application root, keyed by a digest of the absolute root. `Session\Storage\Disk::prune` takes an age and ignores IDs. When every root shared one directory, `new Session\Storage\Disk` followed by `prune()` on any site deleted each other site's sessions. Rooting the path a script names does not reach this. A script naming no path never writes one down.
 
 `SharedMemory` is the exception, and not in the direction its name suggests. No host in this tree binds a store into a runtime context and `new SharedMemory` hands every caller a fresh empty store that lives as long as the object. Sites share no state because `SharedMemory` shares none, which is also why the `SharedMemory` section of `phpinfo()` never prints under `phpscript server`. Collapsing the caches behind a `runtime.Cache` and defining a per-site store are issue 139's third and fourth items.
 
-Isolation stops at the process. One site's `exec`, `HTTP\Server` and unbounded memory share the operating system process of the other sites. A reload rebuilds every site. Updating one tenant re-runs the `@startup` jobs of each neighbour. Two tenants that must not share a fault domain need two processes.
+Isolation stops at the process. One site's `exec`, `HTTP\Server` and unbounded memory share the operating system process of the other sites. A reload rebuilds every site. Updating one tenant re-runs the `@startup` jobs of each neighbour. Tenants that must not share a fault domain need separate processes.
 
 ## Not implemented yet
 
-Each of these is a design in issue 139 with nothing behind it in the code. A document that read as a description of today would be wrong about all five.
+Each of these is a design in issue 139 with nothing behind it in the code. A document that read as a description of today would be wrong about every one.
 
 | Intended                                                           | Issue 139 item | State                                                 |
 |--------------------------------------------------------------------|----------------|-------------------------------------------------------|
@@ -184,7 +184,7 @@ Each of these is a design in issue 139 with nothing behind it in the code. A doc
 | `config/phpscript.yml` as a second location for a site's file      | 3              | The runtime reads no second location                  |
 | A writable volume presented to a site as `/data`                   | 1              | No mapping. See [Writable storage](#writable-storage) |
 
-Two shapes the secrets work must keep when it lands, since the rest of this page depends on those shapes. A secret decrypted for a request stays in a local. No holder outliving the call retains it. Mail credentials already work that way. `get_secret()` names a secret the way `new Database` names a connection: a site's secrets belong to the site, no listing call exists. A name another site declared does not resolve.
+The shapes the secrets work must keep when it lands, since the rest of this page depends on them. A secret decrypted for a request stays in a local. No holder outliving the call retains it. Mail credentials already work that way. `get_secret()` names a secret the way `new Database` names a connection: a site's secrets belong to the site, no listing call exists. A name another site declared does not resolve.
 
 ## The class name on a refused write
 

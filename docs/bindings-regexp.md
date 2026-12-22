@@ -8,7 +8,7 @@ The reference for the mechanism is [Go bindings](reference/extensions/bindings.m
 
 ## What the binding is
 
-Two constructors, no others:
+These constructors, no others:
 
 ```php
 $rx = new Regexp\Compile('(\w+)@(\w+)\.com');
@@ -44,7 +44,7 @@ The area table names it, and `stdlib/ps/bindings` is the hook point that registe
 {Name: `Runtime\PS\Regexp`, Profile: runner.ProfileSecure, Installer: RegisterRegexp},
 ```
 
-Four conventions apply:
+These conventions apply:
 
 - A namespace is a backslash inside a Go string. `"Regexp\\Compile"` is the name a script types. Lookup ignores case and strips a leading `\`. Thus `new \Regexp\compile($e)` resolves the same registration.
 - The registration wraps `regexp.Compile` in a closure that names the argument. Its signature is `func(string) (*Regexp, error)`, the shape the bridge wants: the bridge omits a return slot declared exactly `error` from what PHP sees, and throws a non-nil value in that slot.
@@ -70,10 +70,10 @@ $rx = new Regexp\Compile('(\w+)@(\w+)\.com');
 echo $rx->find_string("mail tit@example.com now");   // tit@example.com
 ```
 
-Four behaviours, stated here so nobody hunts for them:
+These behaviours are stated here so nobody hunts for them:
 
 - **The class name is the Go type name.** `get_class($rx)` is `Regexp`, `$rx instanceof Regexp` is true, and `$rx instanceof Regexp\Regexp` is false. The runtime takes a host-backed value's class from the Go type behind it, with the pointer stripped and `HTTP\Request` answers `Request` for the same reason. `Regexp\Regexp` is the name this document uses for the type. The Go type's name is `Regexp` so that the name a script can test for is the right one.
-- **Method names are the Go names as PHP spells them.** Lookup tries the exact name, then case-insensitively, then with underscores removed and `FindAllStringSubmatch` is `find_all_string_submatch` and `NumSubexp` is `num_subexp`.
+- **Method names are the Go names as PHP writes them.** Lookup tries the exact name, then case-insensitively, then with underscores removed and `FindAllStringSubmatch` is `find_all_string_submatch` and `NumSubexp` is `num_subexp`.
 - **A bad pattern is a throw.** The throwable is the error `regexp.Compile` returned. It belongs to no PHP class. Every `catch` clause takes it, with `getMessage()` as Go's text.
 - **Two Go results arrive as a PHP list.** `LiteralPrefix` returns `(string, bool)` and `list($prefix, $complete) = $rx->literal_prefix();` reads both. The bridge removes only a slot declared exactly `error`.
 
@@ -338,7 +338,7 @@ atkins                       # the fast gate: format, test, generated docs
 
 `atkins` rewrites the two generated documents in `docs/reference/`. A new registration shows up there. It goes into the commit. It does not write `docs/test-fixtures.md` or `docs/coverage/`: `.gitignore` lists those, which `atkins gen` writes outside the default target. A new package leaves those files stale, along with `docs/assets/*.svg`, until someone runs `atkins gen` by hand.
 
-The generated class entry lists the method set `*regexp.Regexp` published: every method minus the six names `apidoc` treats as host plumbing (`Error`, `String`, `GoString`, `SetID`, `MarshalJSON`, `UnmarshalJSON`). `apidoc` hides those from the reference. A script still calls them.
+The generated class entry lists the method set `*regexp.Regexp` published: every method minus the names `apidoc` treats as host plumbing (`Error`, `String`, `GoString`, `SetID`, `MarshalJSON`, `UnmarshalJSON`). `apidoc` hides those from the reference. A script still calls them.
 
 ## What publishing a raw Go type costs
 

@@ -146,20 +146,20 @@ The context injected into a free function also contains the active PHP scope, wh
 
 ## Callbacks
 
-A binding may take a callable. PHP has six spellings for one. Each fills a Go function parameter on a registered function, on a method of a bound Go value, and on a constructor alike:
+A binding may take a callable. PHP accepts a callable in each of the forms below. Each fills a Go function parameter on a registered function, on a method of a bound Go value, and on a constructor alike:
 
-| Spelling                   | Written as                              | Reaches                                        |
+| Form                       | Written as                              | Reaches                                        |
 |----------------------------|-----------------------------------------|------------------------------------------------|
 | A closure                  | `function ($s) { ... }`                 | The declaration, with its `use (...)` values   |
 | A declared function's name | `"strtoupper"`                          | The runtime's function table, binding included |
 | A static method            | `"Caser::quiet"`                        | The declaration, against an empty instance     |
 | A method on its receiver   | `array($obj, "method")`, `$obj->method` | The declaration, with that receiver            |
-| A class's static method    | `array("Caser", "quiet")`               | As the string spelling                         |
+| A class's static method    | `array("Caser", "quiet")`               | As the string form                             |
 | An object with `__invoke`  | `$obj`                                  | That method, with that receiver                |
 
 [First-class callable syntax](../functions/README.md#first-class-callable-syntax) adds no row: `strtoupper(...)` and `$obj->method(...)` resolve to the Closure of the first row. A binding receives that Closure.
 
-A binding declares the parameter in one of two shapes. `Runtime.Callable` answers the uniform shape. The runtime invokes it everywhere:
+A binding declares the parameter as `Runtime.Callable` or as a typed Go function. `Runtime.Callable` answers the uniform shape. The runtime invokes it everywhere:
 
 ```go
 rt.RegisterFunc("each_word", func(s string, visit func(...any) (any, error)) error {
@@ -178,9 +178,9 @@ The other is Go's own terms, the shape a library's method set already has - `reg
 rt.RegisterFunc("map_word", func(s string, fn func(string) string) string { return fn(s) })
 ```
 
-Two rules apply to the declared signature. It returns one value or none. PHP's closure answers one. Two results have no source. The bridge refuses the argument as a type error. The signature is not variadic, apart from the uniform shape. The bridge fits the callable's answer to the declared result through the same conversion table an argument takes. A string result reads the value as PHP renders it in a string context. A `bool` result takes a bool. No int coerces to it.
+The declared signature returns one value or none. PHP's closure answers one. A second result has no source. The bridge refuses the argument as a type error. The signature is not variadic, apart from the uniform shape. The bridge fits the callable's answer to the declared result through the same conversion table an argument takes. A string result reads the value as PHP renders it in a string context. A `bool` result takes a bool. No int coerces to it.
 
-Errors differ between the two shapes. Prefer the uniform one for anything that can fail. A signature with an `error` slot gets the error the callback reported. A signature without that slot leaves it nowhere to go. The error crosses the intervening Go frames as a panic. The host boundary unwraps it into the throwable the script threw: a `catch` around the call takes the script's exception. A host panic naming a Go type never reaches the script. A binding between the callback and the boundary must not recover a panic it did not raise.
+Errors differ between the shapes. Prefer the uniform one for anything that can fail. A signature with an `error` slot gets the error the callback reported. A signature without that slot leaves it nowhere to go. The error crosses the intervening Go frames as a panic. The host boundary unwraps it into the throwable the script threw: a `catch` around the call takes the script's exception. A host panic naming a Go type never reaches the script. A binding between the callback and the boundary must not recover a panic it did not raise.
 
 A callable belongs to the runtime making the call. A comparator or a handler built before an HTTP server started runs on the worker answering the request, as [program re-entry](../../design.md#program-re-entry) explains.
 
@@ -196,7 +196,7 @@ if err != nil {
 result, err := callable.Invoke(worker, w, r)
 ```
 
-`AsCallable` is the narrower of the two, needing a declaration to store. It refuses the two array spellings by decision. A handler is a function of its arguments. Wrapping one in an array to name a method is a spelling this API leaves out. They stay callable everywhere else. It refuses a Go func for a different reason: the func has no declaration. A host holding one already holds the call. The error names the refused spelling and its alternative.
+`AsCallable` is the narrower of the two, needing a declaration to store. It refuses both array forms by decision. A handler is a function of its arguments. Wrapping one in an array to name a method is a form this API leaves out. They stay callable everywhere else. It refuses a Go func for a different reason: the func has no declaration. A host holding one already holds the call. The error names the refused form and its alternative.
 
 `Callable.Captures` reports whether the value holds anything from its defining scope: a closure's `use (...)` list, the `$this` binding a method writes, or a bound method's receiver. Captures stay read-only and shared by each runtime that runs them. Declared functions capture nothing. A static method captures nothing too. Both run anywhere.
 
@@ -208,7 +208,7 @@ The table is a package-level variable, not part of this API. A host binding decl
 
 ## Context propagation
 
-Two similarly named context types have separate responsibilities:
+The similarly named context types have separate responsibilities:
 
 - `context.Context` is the Go lifecycle/request context. Set it with `Runtime.SetContext`. The runtime injects it only when the callable's **first** parameter is exactly `context.Context`.
 - `runner.Context` is phpscript's HTTP data adapter. `runner.FromRequest(r)` builds it. The `Register` method installs the request superglobals and the header functions. See [Predefined variables](../predefined-variables/README.md).
@@ -236,7 +236,7 @@ Arguments remain dynamically typed on the PHP side. At the Go boundary the refle
 4. uses Go reflection conversion when the source type is convertible, and
 5. otherwise passes the original value to reflection, which fails at runtime if its type does not match the Go signature.
 
-The bridge pads omitted trailing arguments with their Go zero values, for constructors, registered functions and methods alike. A Go binding has no optional parameters. Padding spells PHP's optional arguments.
+The bridge pads omitted trailing arguments with their Go zero values, for constructors, registered functions and methods alike. A Go binding has no optional parameters. Padding supplies PHP's optional arguments.
 
 The bridge refuses a call passing more arguments than a non-variadic callable declares. The throwable names the callable: `strlen() expects at most 1 argument, 2 given`. Both numbers are the script's. An injected `context.Context` is no PHP parameter. A binding declaring one reports the parameters a script may fill and the arguments it wrote. The longer Go signature stays hidden. PHP raises `ArgumentCountError` for the same call. Its wording is `expects exactly 1 argument`. The wording differs: padding makes every parameter after the first omitted one optional. An error a binding returns belongs to no PHP class. Every clause takes that error. The caught value answers `getMessage()` and the rest of the `Throwable` methods. See [Exceptions](../exceptions/README.md).
 
@@ -248,7 +248,7 @@ A collection parameter takes `any`. One argument takes the array a literal wrote
 
 A `[]byte` is the exception to that, and is a PHP string: PHP's strings are byte strings, and half of Go's text API takes byte slices. `echo`, `strlen`, `var_dump`, `gettype`, `is_string`, `===`, an offset read and truthiness all read a returned `[]byte` as its text, `is_array` is false, and `foreach` across one iterates zero times. A `[][]byte` is still a list, of strings. `phpval.Bytes` is the test, and [Regexp bindings](../../bindings-regexp.md) lists where the runtime applies it.
 
-A binding may declare its callback in Go terms, in place of the uniform `func(...any) (any, error)`. `regexp.Regexp.ReplaceAllStringFunc` declares `func(string) string`. Every spelling PHP calls a callable fills it. Spellings include a closure, a declared function by name, `Class::method`, `array($object, "method")`. A Go function type without an error slot leaves a callback no place to report one. Errors the PHP callable raises cross the intervening Go frames as a panic and arrive at the caller as the throwable the script threw. A callback target must return one value or none. It must not be variadic.
+A binding may declare its callback in Go terms, in place of the uniform `func(...any) (any, error)`. `regexp.Regexp.ReplaceAllStringFunc` declares `func(string) string`. Every form PHP calls a callable fills it. Those forms include a closure, a declared function by name, `Class::method`, `array($object, "method")`. A Go function type without an error slot leaves a callback no place to report one. Errors the PHP callable raises cross the intervening Go frames as a panic and arrive at the caller as the throwable the script threw. A callback target must return one value or none. It must not be variadic.
 
 Bindings run in-process and may expose mutable Go pointers. Their lifetime, thread safety, authorization, and transaction boundaries remain the host application's responsibility.
 

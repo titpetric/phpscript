@@ -1,10 +1,10 @@
 # Go runtime
 
-A binding is a Go function. The values it takes and returns are Go's: a slice, a map, an integer of a stated width. An `import` selects the go runtime for the file that writes it and spells those values in php source. `make` allocates the slice a binding reads. `uint8($n)` stays a uint8 across an assignment or a return, and `len` counts either side's collection. The configuration key `runner.runtime: go` selects the namespace for the whole runtime. No file writes the statement.
+A binding is a Go function. The values it takes and returns are Go's: a slice, a map, an integer of a stated width. An `import` selects the go runtime for the file that writes it and writes those values in php source. `make` allocates the slice a binding reads. `uint8($n)` stays a uint8 across an assignment or a return, and `len` counts either side's collection. The configuration key `runner.runtime: go` selects the namespace for the whole runtime. No file writes the statement.
 
-The import binds go's builtin functions and type names, which [godoc](https://pkg.go.dev/builtin) documents: `make`, `append`, `len`, `cap`, `copy`, `delete`, `clear`, `min`, `max`, `panic`, `print`, `println`, and go's type names for booleans, strings and numbers. They answer bare for the rest of the file. Qualified names `Go\make` and `Runtime\Go\make` work wherever the alias reaches. Two further names belong to this runtime: `getenv` answers the variable's value, null for a name the process does not hold, and `numcpu` answers `runtime.NumCPU` without an import. The import also admits the `[]T` and `*T` types, the `pkg.Type` selector its imports spell, the `[...]` and `{...}` composite literals, and the `&x` and `*p` operators. php has no spelling for those.
+The import binds go's builtin functions and type names, which [godoc](https://pkg.go.dev/builtin) documents: `make`, `append`, `len`, `cap`, `copy`, `delete`, `clear`, `min`, `max`, `panic`, `print`, `println`, and go's type names for booleans, strings and numbers. They answer bare for the rest of the file. Qualified names `Go\make` and `Runtime\Go\make` work wherever the alias reaches. Two further names belong to this runtime: `getenv` answers the variable's value, null for a name the process does not hold, and `numcpu` answers `runtime.NumCPU` without an import. The import also admits the `[]T` and `*T` types, the `pkg.Type` selector its imports name, the `[...]` and `{...}` composite literals, and the `&x` and `*p` operators. php has no name for those.
 
-An import is the more specific name. `min`, `max`, `copy` and `getenv` shadow php's functions of those names in the importing file. `\min([3, 1, 2])` is php's, the way `\strlen($s)` is php's whatever the file imported. `MAKE()` reaches php, which folds a function's case where this binds one spelling.
+An import is the more specific name. `min`, `max`, `copy` and `getenv` shadow php's functions of those names in the importing file. `\min([3, 1, 2])` is php's, the way `\strlen($s)` is php's whatever the file imported. `MAKE()` reaches php, which folds a function's case where this binds only `make`.
 
 php's own `use` imports a name, not a function: `Go\make()` aliases `Runtime\Go\make()` while a bare `min()` stays php's. The go runtime binds the builtins bare as well, on the precedent of php's `use function Acme\min;`, which makes the short name the import and leaves `\min` to php.
 
@@ -45,7 +45,7 @@ Each builtin behaves as go's. Where php holds a value in the same place, this is
 | `getenv($name)`             | The process environment, null for a name it does not hold.   |
 | `numcpu()`                  | The logical CPUs the process can use.                        |
 
-`new`, `recover`, `close` and the complex family stay unbound: php writes `new` and `catch`. The rest need [channels](#no-channels) or a value php has no spelling for.
+`new`, `recover`, `close` and the complex family stay unbound: php writes `new` and `catch`. The rest need [channels](#no-channels) or a value php has no type for.
 
 ## Errors
 
@@ -91,7 +91,7 @@ The go runtime keeps php's output buffers for templates: `ob_start`, `ob_get_lev
 
 In a server the output is the request's response writer. A handler echoes its body to the writer. `header("Name: value")` stages a response header ahead of the first write. A second echo writes a fragment rendered into a string into the page. An echo before a throw has already begun the response. Outside a server the output is the process's standard output, where `print` and `println` write as well. `echo` reaches the response writer's `WriteString`, which takes the string without a copy.
 
-A go-runtime file writes member and method names in lowerCamelCase, as `$r->url->query()->get($name)` and `$r->pathValue($name)` show. The names resolve whatever their case. `phpscript fmt` rewrites them to this spelling.
+A go-runtime file writes member and method names in lowerCamelCase, as `$r->url->query()->get($name)` and `$r->pathValue($name)` show. The names resolve whatever their case. `phpscript fmt` rewrites them to lowerCamelCase.
 
 ## Conversions
 
@@ -112,7 +112,7 @@ var_dump(float32(0.5));         // float32(0.5)
 var_dump(int64(5));             // int(5)
 ```
 
-Arithmetic keeps the width and wraps in it, as go's does. Three rules decide the width of a result:
+Arithmetic keeps the width and wraps in it, as go's does. The width of a result follows these rules:
 
 - two values of one width answer that width.
 - a typed value with one of php's numbers answers the typed width, the way go reads an untyped constant.
@@ -186,7 +186,7 @@ $users = make([]User, 1);       // one null
 $widths = make([]int8, 2);      // two int8 zeroes
 ```
 
-A length over the capacity throws a `RuntimeException`. A spelling that names no slice throws the same.
+A length over the capacity throws a `RuntimeException`. Any other value throws the same.
 
 `[]uint8` and `[]byte` are a single type in go. phpscript reads it as php's string: it renders as text, takes a string offset, and iterates zero times. `[]int16` is the narrowest slice whose elements read back as numbers.
 
@@ -206,6 +206,6 @@ class Row
 
 ## No channels
 
-[Channels](https://go.dev/ref/spec#Channel_types) stay out. The decision stands. A channel is a rendezvous between goroutines, and a phpscript program starts no goroutine. The `go` statement has no spelling here, `select` waits on no case. A channel with one end is a deadlock behind an API.
+[Channels](https://go.dev/ref/spec#Channel_types) stay out. The decision stands. A channel is a rendezvous between goroutines, and a phpscript program starts no goroutine. The `go` statement does not exist here, `select` waits on no case. A channel with one end is a deadlock behind an API.
 
 Concurrency here is the server. Each request answers on a [separate runtime](../../use-cases/http-server.md). Two requests share state through [`SharedMemory`](../../use-cases/shared-memory.md), a database, or a queue a binding owns. A binding whose Go side runs goroutines keeps the channels on that side and returns the result.

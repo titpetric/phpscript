@@ -70,7 +70,7 @@ runner.Lookup[http.HandlerFunc](rt, "Handler\\index")      // by segment
 runner.Lookup[http.HandlerFunc](rt, "index")               // by name
 ```
 
-The last one is an error if two namespaces declare an `index`. `*runner.LookupError` lists the names that matched. A host binding its handlers at startup reads which spelling to use, and serves no handler on a guess.
+The last one is an error if two namespaces declare an `index`. `*runner.LookupError` lists the names that matched. A host binding its handlers at startup reads which name to use, and serves no handler on a guess.
 
 ## Signatures
 
@@ -129,7 +129,7 @@ mux.Handle("GET /", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request
 }))
 ```
 
-`BenchmarkLookupHandler` runs the same PHP handler four ways, `go` being a native Go handler doing the same work as the floor:
+`BenchmarkLookupHandler` runs the same PHP handler through each path, `go` being a native Go handler doing the same work as the floor:
 
 ```
                              │ sec/op   │ B/op     │ allocs/op │

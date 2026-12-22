@@ -59,7 +59,7 @@ The table is php's own list, in the order the [language reference](https://www.p
 | Name            | Status        | Answers                                                                                                                         |
 |-----------------|---------------|---------------------------------------------------------------------------------------------------------------------------------|
 | `__LINE__`      | Compatibility | The line it appears on.                                                                                                         |
-| `__FILE__`      | Divergence    | The path the file reads under, which is the source filesystem's spelling.                                                       |
+| `__FILE__`      | Divergence    | The path the file reads under, in the source filesystem.                                                                       |
 | `__DIR__`       | Divergence    | The directory of that path, by the same rule.                                                                                   |
 | `__FUNCTION__`  | Compatibility | The enclosing function, namespace-qualified; a method's bare name inside one.                                                   |
 | `__CLASS__`     | Compatibility | The enclosing class, namespace-qualified. Empty outside one.                                                                    |
@@ -69,7 +69,7 @@ The table is php's own list, in the order the [language reference](https://www.p
 | `__PROPERTY__`  | Won't build   | No answer. There are no property hooks for it to name.                                                                          |
 | `::class`       | Partial       | The class name, namespace-qualified. `Name::class`, `self::class` and `static::class` resolve; `$object::class` does not parse. |
 
-A name in the last three rows is an ordinary undefined constant: reading `__TRAIT__` throws `Undefined constant "__TRAIT__"`, the same as any name nothing declares.
+A name in the last rows is an ordinary undefined constant: reading `__TRAIT__` throws `Undefined constant "__TRAIT__"`, the same as any name nothing declares.
 
 ### What defined() sees
 
@@ -84,7 +84,7 @@ The name and the string are separate. `define("__FILE__", "x")` declares an ordi
 
 ### Where the path constants differ
 
-`__FILE__` and `__DIR__` name the path the file reads under, which is the source filesystem's spelling and not the host's: `/public/index.php` where php says `/srv/site/public/index.php`. See [Known divergences](../../README.md).
+`__FILE__` and `__DIR__` name the path the file reads under, which is a path in the source filesystem and not the host's: `/public/index.php` where php says `/srv/site/public/index.php`. See [Known divergences](../../README.md).
 
 Source passed to the runtime as a string, without a file behind it, has no path to compile. In that case `__FILE__` and `__DIR__` fall back to the runtime's entrypoint. The other magic constants never fall back, because the compiler knows the line, the function, the class either way.
 
@@ -106,20 +106,20 @@ class Widget {
 echo (new Widget)->instance();   // instance|Widget|Widget::instance
 ```
 
-At the top level all three are empty strings. The fixture that holds each of these to php's own output is `tests/fixtures/paths/api/magic_scope_test.php`.
+At the top level each is an empty string. The fixture that holds each of these to php's own output is `tests/fixtures/paths/api/magic_scope_test.php`.
 
 ## Predefined constants
 
 Registering the standard library installs the platform constants a PHP library branches on. The set: `PHP_VERSION`, `PHP_VERSION_ID`, `PHP_MAJOR_VERSION` plus its siblings, `PHP_SAPI`, `PHP_EOL`, `PHP_OS`, `PHP_OS_FAMILY`, `PHP_INT_MAX` / `PHP_INT_MIN` / `PHP_INT_SIZE`, the `PHP_FLOAT_*` set, `INF`, `NAN`, `DIRECTORY_SEPARATOR`, `PATH_SEPARATOR`, `STDIN` / `STDOUT` / `STDERR`, the `ENT_*` escaping flags, the `FILTER_VALIDATE_*` filters, the `E_*` error levels, the `T_*` tokenizer ids.
 
-`INF` and `NAN` are the two float values without a numeric spelling. `NAN` compares equal to nothing, itself included, and `$x !== $x` is the test for it. `tests/fixtures/arithmetic/float_inf_nan.phpt` holds both to php's output.
+`INF` and `NAN` are the two float values with no numeric literal. `NAN` compares equal to nothing, itself included, and `$x !== $x` is the test for it. `tests/fixtures/arithmetic/float_inf_nan.phpt` holds both to php's output.
 
 `PHP_VERSION` reports the PHP language version whose semantics the fixtures hold phpscript to. The number claims no full compatibility with that release, and library code reads it to decide which language features it may use.
 
 ### Time layouts
 
-`TIME_RFC3339`, `TIME_RFC3339_NANO`, `TIME_DATETIME`, `TIME_DATE_ONLY` and `TIME_TIME_ONLY` hold the [Go layouts](https://pkg.go.dev/time#pkg-constants) of the same names, for `$t->format()`, `DateTime::parse()`. A script can spell any of them out, since a layout is an ordinary string. These are the ones worth naming.
+`TIME_RFC3339`, `TIME_RFC3339_NANO`, `TIME_DATETIME`, `TIME_DATE_ONLY` and `TIME_TIME_ONLY` hold the [Go layouts](https://pkg.go.dev/time#pkg-constants) of the same names, for `$t->format()`, `DateTime::parse()`. A script can write out any of them, since a layout is an ordinary string. These are the ones worth naming.
 
 `TIME_RFC3339` is the default choice. Alone among the layouts here it includes the UTC offset and it survives a round trip through a database column or a JSON payload, and `json_encode` already emits it for a `Time`. See [Dates and times](../../use-cases/database.md#dates-and-times).
 
-The names are flat: a namespaced constant does not parse in this runtime. The classes are `Time\Duration`, `Time\Location`, but a constant spells that prefix `TIME_`.
+The names are flat: a namespaced constant does not parse in this runtime. The classes are `Time\Duration`, `Time\Location`, but a constant carries that prefix `TIME_`.

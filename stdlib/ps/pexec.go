@@ -41,6 +41,6 @@ func registerProcess(rt *runner.Runtime) {
 	// posix_getpid returns the process id of the running interpreter.
 	rt.RegisterFunc("posix_getpid", pid)
 
-	// getmypid returns the process id of the running interpreter, the core spelling of posix_getpid.
+	// getmypid returns the process id of the running interpreter, the same id posix_getpid reports.
 	rt.RegisterFunc("getmypid", pid)
 }

@@ -99,7 +99,7 @@ echo implode(",", $a);            // phpscript: 1,2,3    PHP: 1,2,2
 
 ## `&` elsewhere does not create a reference
 
-Outside `foreach`, `&` has no work to do. No part of the value model expresses "the storage another name uses". The parser consumes `&` wherever PHP allows it, then discards it. Source written for PHP still parses, and every spelling binds by value:
+Outside `foreach`, `&` has no work to do. No part of the value model expresses "the storage another name uses". The parser consumes `&` wherever PHP allows it, then discards it. Source written for PHP still parses, and every `&` form binds by value:
 
 ```php
 $a = 1;
@@ -144,4 +144,4 @@ preg_match_all($p, $s, $matches)   ->   preg_match_all($p, $s, __ref("matches"))
 
 `__ref` is `Runtime.helperRef`, a function returning a `func(any)` closed over the calling scope. The Go shim receives that closure as its trailing argument and calls it with whatever the variable should hold. The closure writes the name back into the frame. It captures the scope by value, not through the evaluation's scope reference. A shim may call the setter after the expression that produced it has finished.
 
-Two things follow from doing this at compile time. An argument that is not a plain variable, such as `preg_match($p, $s, $rows["m"])`, arrives by value like any other expression, because there is no name to write back to. And the table is a package-level variable in `model`, not part of the host API. A binding outside the standard library declares no output parameter, and one with more than one value to send back returns a collection. See [Bindings](../extensions/bindings.md).
+Doing this at compile time means an argument that is not a plain variable, such as `preg_match($p, $s, $rows["m"])`, arrives by value like any other expression, because there is no name to write back to. The table is a package-level variable in `model`, not part of the host API. A binding outside the standard library declares no output parameter, and one with more than one value to send back returns a collection. See [Bindings](../extensions/bindings.md).

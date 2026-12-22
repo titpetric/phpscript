@@ -2,7 +2,7 @@
 
 Two naming systems meet in a phpscript tree. The runtime reads a small set of names at fixed positions: the document root, the site configuration, the password file. A site may put anything else wherever it likes. The Go and PHP names the runtime registers are a separate contract, recorded in [Naming conventions](../naming-conventions.md).
 
-## The three names a site relies on
+## The names a site relies on
 
 These are the names an operator or a site author meets first. Each is a default in the implementation. No template invented it.
 
@@ -32,7 +32,7 @@ A site that already calls its web root `web` sets the key and leaves the tree al
 document_root: web
 ```
 
-Nothing above `public/` has a URL. `phpscript.yml`, `routes/`, `templates/`, `vendor/` and `tests/` are outside the document root. The server keeps all five unpublished. A site that stores uploads below `public/upload` names it in `runner.writable_paths`. The server then serves a `.php` file in that directory as bytes and never executes it.
+Nothing above `public/` has a URL. `phpscript.yml`, `routes/`, `templates/`, `vendor/` and `tests/` are outside the document root. The server keeps all of them unpublished. A site that stores uploads below `public/upload` names it in `runner.writable_paths`. The server then serves a `.php` file in that directory as bytes and never executes it.
 
 ## The password file: `.htpasswd`
 
@@ -114,4 +114,4 @@ The names below are conventions, not requirements. A site needs only a document 
 
 ## Names the runtime registers
 
-The names a script calls are a compatibility surface, and the rules that settle them are in the [naming conventions](../naming-conventions.md) for the Go and PHP surface. A name PHP already defines keeps PHP's spelling and behaviour. Everything else is a class named for the subject a script works with, such as `Database`, `Session\Manager` or `SharedMemory`. A single call registers a function, not a class, and takes PHP's lowercase spelling whether PHP defines it or not.
+The names a script calls are a compatibility surface, and the rules that settle them are in the [naming conventions](../naming-conventions.md) for the Go and PHP surface. A name PHP already defines keeps PHP's name and behaviour. Everything else is a class named for the subject a script works with, such as `Database`, `Session\Manager` or `SharedMemory`. A single call registers a function, not a class, and takes PHP's lowercase name whether PHP defines it or not.

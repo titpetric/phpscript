@@ -32,7 +32,7 @@ The module root holds one package per responsibility. Each package is a pipeline
 
 ### The validation a type declares
 
-`Valid() error` is the structural check a type makes of itself, for callers that fill a value without reading the grammar: a decoded request, a generated registration, a hand-written table. The declaration types hold theirs in the model package, and the two types that own a check keep it beside their declaration.
+`Valid() error` is the structural check a type makes of itself, for callers that fill a value without reading the grammar: a decoded request, a generated registration, a hand-written table. The declaration types hold theirs in the model package, and the types that own a check keep it beside their declaration.
 
 Each reports the first fault it finds and names the declaration. None reads a body, resolves a name in a program or reaches another declaration: the whole-tree checks are `modelutil`'s. `CheckInterfaces` shows the shape.
 
@@ -42,7 +42,7 @@ A package goes in `internal/` when no caller outside the phpscript module uses i
 
 The root level stays closed. A change that needs somewhere to live goes into an existing package, or into a subdirectory of the package that owns the area: `stdlib/ps/<area>` for anything a script calls, `flatstack/engine` for the bytecode backend, `cmd/phpscript/<command>` for a subcommand.
 
-A new root package answers four questions:
+A new root package earns its place by answering:
 
 1. Which existing package would hold this? What breaks if it does?
 2. Which packages import it? Exactly one importer makes a package part of that importer.
@@ -87,7 +87,7 @@ Each entry names the area, its profile and the installer that fills it. A host t
 
 An area is a namespace path. [Runtime areas](reference/extensions/runtime-areas.md) names the namespaces, their install order, the `runner.areas` configuration and the `Runtime\Go` bindings.
 
-A binding that reaches outside the runtime's sandbox - a process, where the filesystem root and `writable_paths` cannot follow - names a separate profile in its table entry. `stdlib.Register` installs every area, and `stdlib.Mount(rt, stdlib.Secure|stdlib.Exec)` installs the areas the bitmask names. A host serving untrusted scripts mounts `stdlib.Default` (the secure surface) and spells every insecure area it grants at the call site. A name outside the mounted profile stays undefined. `function_exists` answers false. A call, a callable and `call_user_func` reach nothing, on both engines.
+A binding that reaches outside the runtime's sandbox - a process, where the filesystem root and `writable_paths` cannot follow - names a separate profile in its table entry. `stdlib.Register` installs every area, and `stdlib.Mount(rt, stdlib.Secure|stdlib.Exec)` installs the areas the bitmask names. A host serving untrusted scripts mounts `stdlib.Default` (the secure surface) and names every insecure area it grants at the call site. A name outside the mounted profile stays undefined. `function_exists` answers false. A call, a callable and `call_user_func` reach nothing, on both engines.
 
 Inside `stdlib/ps`, a file takes its name from its subject, and a multi-file subject uses `<subject>_<aspect>.go`, sorted together by the subject. A subject that spans areas keeps its prefix.
 
@@ -103,7 +103,7 @@ A registered name is the text a script types. The name is a compatibility surfac
 
 ### The rule
 
-**A name PHP already defines keeps PHP's spelling and behaviour.** `json_encode`, `preg_match`, `ob_get_clean`, `Exception`. These go in `stdlib/ps`, in the area whose behaviour they match, or in `stdlib` itself. [Runtime areas](reference/extensions/runtime-areas.md) names the areas. Where the implementation cannot match PHP, the reference records the difference under PHP's name: `preg_*` compiles with RE2 or a backtracking engine depending on the pattern, and is still called `preg_match`.
+**A name PHP already defines keeps PHP's name and behaviour.** `json_encode`, `preg_match`, `ob_get_clean`, `Exception`. These go in `stdlib/ps`, in the area whose behaviour they match, or in `stdlib` itself. [Runtime areas](reference/extensions/runtime-areas.md) names the areas. Where the implementation cannot match PHP, the reference records the difference under PHP's name: `preg_*` compiles with RE2 or a backtracking engine depending on the pattern, and is still called `preg_match`.
 
 Taking PHP's name claims behaviour, settled by a `.phpt` fixture. Its expected output comes from running the same source through `php`, not through phpscript. Until that diff is empty the binding matches PHP only by intention. Where it cannot match, the fixture records the output a script sees. The `description` states why and puts the difference on the record. `docs/testing.md` has the procedure.
 
@@ -111,15 +111,15 @@ A binding with no PHP counterpart to compare against leaves the fixture to defin
 
 A PHP-named call still gets its own table entry when it needs one. The Go file houses the code, while the name a script types does not change with it.
 
-**Everything else is a class named for the subject a script works with.** `Database`, `Session\Manager`, `SharedMemory`, `Mail`. The name states the subject a script uses. Implementation stays hidden. `Database` is the canonical client: a script's handle reaches a database through the Go package and driver behind that name. No project-wide prefix applies to a registered name. The Go package is an implementation detail and does not appear: no registered name spells the file that installs it. A binding that moves between files keeps the name a script types.
+**Everything else is a class named for the subject a script works with.** `Database`, `Session\Manager`, `SharedMemory`, `Mail`. The name states the subject a script uses. Implementation stays hidden. `Database` is the canonical client: a script's handle reaches a database through the Go package and driver behind that name. No project-wide prefix applies to a registered name. The Go package is an implementation detail and does not appear: no registered name names the file that installs it. A binding that moves between files keeps the name a script types.
 
 A second segment names a family beneath a subject, only when one exists. `Session\Storage\Memory` and `Session\Storage\Disk` are implementations of one subject, and `Session\Storage` earns a segment. `Database\Migrate` is a distinct object from the same subject. A subject with a single class stays flat. `SharedMemory` takes one word, not `Memory\Shared`.
 
 A binding of a single call, holding no object, registers a function, not a class: `mail`, `defer`, `register_shutdown_function`, `start_span`. These take PHP's naming style, lowercase with underscores, whether PHP defines them or not.
 
-Methods are the Go method spelled as PHP writes methods. Dispatch is case-insensitive. Go's `Query` reaches a script as `$db->query()`. Go's `Incr` reaches it as `$shm->incr()`. A multi-word Go method takes underscores, like `$span->set_attribute()`.
+Methods are the Go method written the way PHP writes methods. Dispatch is case-insensitive. Go's `Query` reaches a script as `$db->query()`. Go's `Incr` reaches it as `$shm->incr()`. A multi-word Go method takes underscores, like `$span->set_attribute()`.
 
-The two cases have an order: PHP compatibility comes first. A call PHP already has gets no class, even when the Go side models a class.
+Those cases have an order: PHP compatibility comes first. A call PHP already has gets no class, even when the Go side models a class.
 
 Registering a namespace takes escaped Go strings: `rt.RegisterConstructor("Session\\Storage\\Disk", NewSessionStorageDisk)`.
 
@@ -175,7 +175,7 @@ An area not in this table is not in scope. Adding one is a decision about the sc
 
 No registered name changes when a binding moves. That is the rule the layout below relies on.
 
-**PHP's own library is `stdlib/ps`.** The functions PHP defines split two ways on a behavioural line. The `Runtime\PS\Compat` area holds the surface whose behaviour is the interpreter's: output buffering, `preg_*`, the date functions, each defined by the engine, not by its computation. The `Runtime\PS\Core` areas hold the surface that computes: `strlen`, `array_merge`, `json_encode`. Either way `stdlib` keeps only `Register`, `RegisterFS` and the exception type.
+**PHP's own library is `stdlib/ps`.** The functions PHP defines split on a behavioural line. The `Runtime\PS\Compat` area holds the surface whose behaviour is the interpreter's: output buffering, `preg_*`, the date functions, each defined by the engine, not by its computation. The `Runtime\PS\Core` areas hold the surface that computes: `strlen`, `array_merge`, `json_encode`. Either way `stdlib` keeps only `Register`, `RegisterFS` and the exception type.
 
 The exception type stays because `Register` installs it before anything else, and moving the registration into the area table would make a cycle.
 
@@ -187,6 +187,6 @@ Renaming a registered class is the expensive change, hence the rule applies befo
 
 ## Documentation
 
-A doc names a script-visible name or links the generated reference. It spells no source file, line number or Go symbol: files move, packages reorganize, a class grows a method, and no linter reads prose against the tree. `scripts/docpaths-gate.sh` fails a document that names a source file in an inline code span or a relative link. A doc that discusses a name links [the implemented API inventory](reference/extensions/implemented-apis.md), [the Go imports inventory](reference/extensions/go-imports.md) or the generated page.
+A doc names a script-visible name or links the generated reference. It names no source file, line number or Go symbol: files move, packages reorganize, a class grows a method, and no linter reads prose against the tree. `scripts/docpaths-gate.sh` fails a document that names a source file in an inline code span or a relative link. A doc that discusses a name links [the implemented API inventory](reference/extensions/implemented-apis.md), [the Go imports inventory](reference/extensions/go-imports.md) or the generated page.
 
 A behaviour claim belongs in a fixture, a Go test or a generated document. Prose repeats the claim only with a link to the artifact that holds it. A statement no test, linter or generator checks ages into a wrong one. Cut it or add the check first.
