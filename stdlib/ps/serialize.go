@@ -10,12 +10,7 @@ import (
 	"github.com/titpetric/phpscript/internal/phpval"
 	"github.com/titpetric/phpscript/model"
 	"github.com/titpetric/phpscript/modelutil"
-	"github.com/titpetric/phpscript/runner"
 )
-
-func registerSerialize(rt *runner.Runtime) {
-	rt.RegisterFunc("serialize", phpSerialize)
-}
 
 type serializeError struct {
 	message string

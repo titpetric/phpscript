@@ -611,6 +611,10 @@ function rawurlencode(string $str): string
 ```
 
 ```php
+function serialize(mixed $value): string
+```
+
+```php
 /**
  * urldecode decodes the application/x-www-form-urlencoded $string,
  * turning '+' into a space and leaving an incomplete '%' sequence
@@ -867,10 +871,6 @@ function isset(mixed ...$args): bool
 ```php
 // php_sapi_name returns the name of the SAPI the script runs under, such as "cli".
 function php_sapi_name(): string
-```
-
-```php
-function serialize(mixed $value): string
 ```
 
 ```php

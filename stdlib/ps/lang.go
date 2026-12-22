@@ -304,8 +304,6 @@ func registerLang(rt *runner.Runtime) {
 	// die terminates the script exactly like exit; it prints a string $status
 	// before exiting with code 0, and an int $status becomes the exit code.
 	rt.RegisterFunc("die", terminate)
-
-	registerSerialize(rt)
 }
 
 func phpCallUserFuncArray(fn func(...any) (any, error), args any) (any, error) {

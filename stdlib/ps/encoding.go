@@ -48,6 +48,7 @@ func registerEncoding(rt *runner.Runtime) {
 	// false for an odd-length string or a non-hex character.
 	rt.RegisterFunc("hex2bin", phpHex2bin)
 	rt.RegisterFunc("parse_url", phpParseURL)
+	rt.RegisterFunc("serialize", phpSerialize)
 
 	rt.SetConst("PHP_URL_SCHEME", int64(0))
 	rt.SetConst("PHP_URL_HOST", int64(1))
