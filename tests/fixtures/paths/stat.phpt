@@ -1,10 +1,12 @@
 name: the questions a script asks about a path
 description: >
-  is_file, is_dir, filesize, filetype, realpath, scandir and pathinfo, against
-  the fixture's own folder. They resolve a path the way file_get_contents
-  resolves it, so the answers agree with what a read of the same name would
-  reach. pathinfo is the one that never touches the filesystem, so it answers
-  about a path that is not there.
+  is_file, is_dir, filesize, filetype, realpath, scandir, pathinfo, stat and
+  lstat, against the fixture's own folder. They resolve a path the way
+  file_get_contents resolves it, so the answers agree with what a read of the
+  same name would reach. pathinfo is the one that never touches the filesystem,
+  so it answers about a path that is not there. stat and lstat carry both the
+  numeric and string key sets php defines, with equal values under both
+  spellings.
 ---
 <?php
 
@@ -40,6 +42,36 @@ var_dump(scandir("nothing-here"));
 print_r(pathinfo("/var/www/html/index.inc.php"));
 print_r(pathinfo("noext"));
 print_r(pathinfo("dir/"));
+
+// stat answers the thirteen fields under both numeric and string keys.
+// Timestamps, inode and device numbers vary by machine, so the stable shape
+// and the values shared with the filesystem shims are what the fixture pins.
+$st = stat("stat.phpt");
+var_dump(is_array($st), count($st));
+echo implode(",", array_keys($st)), "\n";
+$names = ["dev", "ino", "mode", "nlink", "uid", "gid", "rdev", "size", "atime", "mtime", "ctime", "blksize", "blocks"];
+$same = true;
+$allInt = true;
+foreach ($names as $i => $name) {
+    $same = $same && $st[$i] === $st[$name];
+    $allInt = $allInt && is_int($st[$i]);
+}
+var_dump($same, $allInt);
+var_dump($st["size"] === filesize("stat.phpt"));
+var_dump($st["mtime"] === filemtime("stat.phpt"));
+var_dump(($st["mode"] & 0170000) === 0100000);
+$dir = stat(".");
+var_dump(($dir["mode"] & 0170000) === 0040000);
+var_dump(@stat("nothing-here"));
+
+$lst = lstat("stat.phpt");
+var_dump(is_array($lst), count($lst));
+echo implode(",", array_keys($lst)), "\n";
+var_dump($lst["size"] === filesize("stat.phpt"));
+var_dump(($lst["mode"] & 0170000) === 0100000);
+$ldir = lstat(".");
+var_dump(($ldir["mode"] & 0170000) === 0040000);
+var_dump(@lstat("nothing-here"));
 ?>
 ---
 bool(true)
@@ -75,3 +107,20 @@ Array
     [basename] => dir
     [filename] => dir
 )
+bool(true)
+int(26)
+0,1,2,3,4,5,6,7,8,9,10,11,12,dev,ino,mode,nlink,uid,gid,rdev,size,atime,mtime,ctime,blksize,blocks
+bool(true)
+bool(true)
+bool(true)
+bool(true)
+bool(true)
+bool(true)
+bool(false)
+bool(true)
+int(26)
+0,1,2,3,4,5,6,7,8,9,10,11,12,dev,ino,mode,nlink,uid,gid,rdev,size,atime,mtime,ctime,blksize,blocks
+bool(true)
+bool(true)
+bool(true)
+bool(false)

@@ -31,6 +31,47 @@ echo "[", filesize("missing.php") === false ? "false" : "other", ",", filetype("
 	}
 }
 
+func TestStatReturnsBothKeySets(t *testing.T) {
+	t.Parallel()
+	out := runFS(t, statRoot(t), nil, `<?php
+$st = stat("pages/index.php");
+echo "[", count($st), "][", implode(",", array_keys($st)), "]";
+$names = ["dev", "ino", "mode", "nlink", "uid", "gid", "rdev", "size", "atime", "mtime", "ctime", "blksize", "blocks"];
+$same = true;
+$allInt = true;
+foreach ($names as $i => $name) {
+	$same = $same && $st[$i] === $st[$name];
+	$allInt = $allInt && is_int($st[$i]);
+}
+echo "[", $same ? "same" : "diff", "][", $allInt ? "int" : "other", "]";
+echo "[", $st["size"], "][", $st["size"] === filesize("pages/index.php") ? "size" : "nosize", "]";
+echo "[", ($st["mode"] & 0170000) === 0100000 ? "reg" : "notreg", "]";
+$dir = stat("pages");
+echo "[", ($dir["mode"] & 0170000) === 0040000 ? "dir" : "notdir", "]";
+echo "[", @stat("missing.php") === false ? "false" : "other", "]";`)
+	want := "[26][0,1,2,3,4,5,6,7,8,9,10,11,12,dev,ino,mode,nlink,uid,gid,rdev,size,atime,mtime,ctime,blksize,blocks][same][int][5][size][reg][dir][false]"
+	if out != want {
+		t.Errorf("output = %q, want %q", out, want)
+	}
+}
+
+func TestLstatDoesNotFollowSymlink(t *testing.T) {
+	t.Parallel()
+	root := statRoot(t)
+	if err := os.Symlink("pages/index.php", filepath.Join(root, "link.php")); err != nil {
+		t.Skipf("symlink unavailable: %v", err)
+	}
+	out := runFS(t, root, nil, `<?php
+$st = stat("link.php");
+$lst = lstat("link.php");
+echo "[", ($st["mode"] & 0170000) === 0100000 ? "file" : "other", "]";
+echo "[", ($lst["mode"] & 0170000) === 0120000 ? "link" : "other", "]";
+echo "[", $lst["size"], "][", @lstat("missing.php") === false ? "false" : "other", "]";`)
+	if want := "[file][link][15][false]"; out != want {
+		t.Errorf("output = %q, want %q", out, want)
+	}
+}
+
 func TestStatResolvesThroughTheBoundRoot(t *testing.T) {
 	t.Parallel()
 	out := runFS(t, statRoot(t), nil, `<?php
