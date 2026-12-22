@@ -15,6 +15,58 @@ import (
 	"github.com/titpetric/phpscript/stdlib"
 )
 
+func TestResetSessionKeepsIncludeCache(t *testing.T) {
+	t.Parallel()
+	fsys := fstest.MapFS{"main.php": {Data: []byte(`<?php echo "one";`)}}
+	var out strings.Builder
+	r := mustNew(t, &out, rt.Options{RootFS: fsys, Precompile: true})
+
+	first, err := r.LoadFile("main.php")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.ResetSession(io.Discard, nil)
+	second, err := r.LoadFile("main.php")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first != second {
+		t.Fatal("ResetSession re-parsed an entrypoint the include cache held")
+	}
+}
+
+func TestRuntime_RebindRoot(t *testing.T) {
+	t.Parallel()
+	first := fstest.MapFS{"main.php": {Data: []byte(`<?php echo "one";`)}}
+	second := fstest.MapFS{"main.php": {Data: []byte(`<?php echo "two";`)}}
+	var out strings.Builder
+	r := mustNew(t, &out, rt.Options{RootFS: first, Precompile: true})
+
+	firstProg, err := r.LoadFile("main.php")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := r.RebindRoot(second, rt.NewIncludeCache()); err != nil {
+		t.Fatal(err)
+	}
+	secondProg, err := r.LoadFile("main.php")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if firstProg == secondProg {
+		t.Fatal("RebindRoot served the old root's program")
+	}
+
+	var run strings.Builder
+	r.ResetSession(&run, nil)
+	if err := r.Run(secondProg); err != nil {
+		t.Fatal(err)
+	}
+	if run.String() != "two" {
+		t.Fatalf("output = %q, want the new root's program", run.String())
+	}
+}
+
 func coverageBlock(t *testing.T, blocks []coverage.Block, file string, line int) coverage.Block {
 	t.Helper()
 	for _, b := range blocks {

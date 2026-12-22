@@ -59,6 +59,7 @@ type Fixture struct {
 	rootFS      fs.FS
 	sources     fstest.MapFS
 	rootKey     string
+	cwd         string
 	runtimeKeyS string
 	mu          sync.Mutex
 	prog        *model.Program

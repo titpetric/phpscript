@@ -35,6 +35,9 @@ type Precompiler struct {
 
 	// GoRuntime parses every file as though it imported Runtime\Go.
 	GoRuntime bool
+
+	// SkipAccount leaves Precompiled unset, for a caller that reads no heap figure.
+	SkipAccount bool
 }
 
 // Run parses and compiles the tree, and reports how many files it cached. The pass records the heap it added on the include cache, where opcache_get_status() reads it.
@@ -53,8 +56,11 @@ func (p Precompiler) Run() int {
 	// memory the process holds because of the pass. Both reads follow a
 	// collection. The figure is live heap on each side, and leaves out whatever
 	// the collector has yet to sweep.
-	before := liveHeap()
-	defer func() { p.Includes.Account(liveHeap() - before) }()
+	var before int64
+	if !p.SkipAccount {
+		before = liveHeap()
+		defer func() { p.Includes.Account(liveHeap() - before) }()
+	}
 
 	workers := p.Workers
 	if workers <= 0 {

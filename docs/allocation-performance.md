@@ -195,6 +195,25 @@ The compile path took the same exit: `runner/expr/direct.go::CompileExpr` walks 
 | the transpile pipeline                                                                                                                                                                                                                                                                                                                                                                                                                                                 |  28 us |       187 |
 | `ExprCache.byExpr` shares compiles across runtimes by node identity. With the direct compiler covering the whole expression vocabulary, a full fixture-suite profile holds zero expr-lang frames, and the tree keeps no pipeline: no transpiler, no type env, no bytecode VM and no expr-lang dependency. The `.phpt` fixtures, whose expected output is php's own and whose matrix runs every fixture on the interpreter, flatstack and php, are the semantic oracle. |        |           |
 
+## The fixture suite
+
+A worker parses a folder once, registers each runtime once and runs the fixtures. One worker at `GOMAXPROCS=1`, the restriction a php process holds too, covers the fixture tree.
+
+Four costs sat between the worker and the fixtures:
+
+- `Runtime.Reset` cleared the include and expression caches between fixtures. The precompile pass reached the first fixture and each later body and include parsed again. `Runtime.ResetSession` clears declarations and keeps the caches.
+- `Precompiler` ran two collections per pass to fill `IncludeCache.Precompiled()`, a heap figure no fixture run reads. `Precompiler.SkipAccount` skips the pair and leaves the figure at zero.
+- A plain run normalized an empty `--covermode` to `count`. The command reads a non-empty mode as an implicit `--cover`, and each fixture ran on the covered engine.
+- `suites.resolve` compared suite directories with `filepath.Abs`, a call into `os.Getwd` and a stat of the path, once per suite per directory level per fixture. The suite precomputes the absolute directories once.
+
+A worker keeps one runtime across folders. `Runtime.RebindRoot` swaps the filesystem, cache and class map. `tests.ReleaseGroup` drops the folder's caches at its end.
+
+The cache saves a second parse where a folder's fixtures share an include: the precompile fills one cache for the folder, and a body parses once per folder. A fixture on a warm worker costs less than one on a fresh runtime, because the runtime build and the parse happen once.
+
+### The php column
+
+Plain `phpscript test` runs the interpreter alone. `--matrix` adds flatstack and the `php` binary, one process per fixture. `test.skip_php` defaults to true, and `--matrix` reports the two built-in engines unless `--skip-php=false` names php. The php column dominates a matrix run, so it is opt-in: an application pipeline passing `--matrix` leaves php out by default, while a phpscript compatibility run passes `--skip-php=false` to check the fixtures against php.
+
 ## How to measure
 
 The binding benchmarks define one binding per return shape, assert the semantics and measure the cost at three levels:

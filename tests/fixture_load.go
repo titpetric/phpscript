@@ -111,6 +111,7 @@ func FindFixtures(paths []string) ([]*Fixture, error) {
 
 	var fixtures []*Fixture
 	seen := make(map[string]bool)
+	cwd, _ := os.Getwd()
 
 	for _, p := range paths {
 		p = filepath.Clean(p)
@@ -136,6 +137,7 @@ func FindFixtures(paths []string) ([]*Fixture, error) {
 				if err != nil {
 					return nil, err
 				}
+				fx.cwd = cwd
 				fixtures = append(fixtures, fx)
 			}
 			continue
@@ -157,6 +159,7 @@ func FindFixtures(paths []string) ([]*Fixture, error) {
 				if err != nil {
 					return err
 				}
+				fx.cwd = cwd
 				fixtures = append(fixtures, fx)
 			}
 			return nil
@@ -182,6 +185,7 @@ func FindFixturesFS(fsys fs.FS, paths []string) ([]*Fixture, error) {
 
 	var fixtures []*Fixture
 	seen := make(map[string]bool)
+	cwd, _ := os.Getwd()
 
 	for _, p := range paths {
 		p = path.Clean(p)
@@ -207,6 +211,7 @@ func FindFixturesFS(fsys fs.FS, paths []string) ([]*Fixture, error) {
 				if err != nil {
 					return nil, err
 				}
+				fx.cwd = cwd
 				fixtures = append(fixtures, fx)
 			}
 			continue
@@ -228,6 +233,7 @@ func FindFixturesFS(fsys fs.FS, paths []string) ([]*Fixture, error) {
 				if err != nil {
 					return err
 				}
+				fx.cwd = cwd
 				fixtures = append(fixtures, fx)
 			}
 			return nil

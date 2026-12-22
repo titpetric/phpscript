@@ -43,7 +43,7 @@ test:
     teardown: ""
   parallel: 1
   cache: worker
-  skip_php: false
+  skip_php: true
 
 server:
   addr: ":8080"
@@ -533,15 +533,15 @@ A single application server, without a `sites/` tree, keeps a failing `@startup`
 
 A `phpscript.yml` found in the fixture tree marks a **suite root**, the directory governing the fixtures. Each fixture resolves the nearest such file at or above its directory. The run resolves the nearest one at or above the working directory. A tree holding none behaves as it always did.
 
-| Key              | Default  | Scope      | Purpose                                                    |
-|------------------|---------:|------------|------------------------------------------------------------|
-| `include`        |     none | suite root | File included ahead of every fixture below the suite root. |
-| `exclude`        |     none | suite root | Directories below the root whose fixtures the run skips.   |
-| `hooks.setup`    |     none | suite root | File run once before those fixtures.                       |
-| `hooks.teardown` |     none | suite root | File run once after them.                                  |
-| `parallel`       |      `1` | run        | Fixtures of one area running at once, `--parallel`.        |
-| `cache`          | `worker` | run        | How far a parsed include travels, `--cache`.               |
-| `skip_php`       |  `false` | run        | Leave the `php` binary out of a matrix run, `--skip-php`.  |
+| Key              | Default  | Scope      | Purpose                                                                               |
+|------------------|---------:|------------|---------------------------------------------------------------------------------------|
+| `include`        |     none | suite root | File included ahead of every fixture below the suite root.                            |
+| `exclude`        |     none | suite root | Directories below the root whose fixtures the run skips.                              |
+| `hooks.setup`    |     none | suite root | File run once before those fixtures.                                                  |
+| `hooks.teardown` |     none | suite root | File run once after them.                                                             |
+| `parallel`       |      `1` | run        | Fixtures of one area running at once, `--parallel`.                                   |
+| `cache`          | `worker` | run        | How far a parsed include travels, `--cache`.                                          |
+| `skip_php`       |   `true` | run        | Leave the `php` binary out of a matrix run, `--skip-php`. `--skip-php=false` runs it. |
 
 The flag wins over the file. A configuration describes a tree. A flag records the operator's intent for this run. `-p 1` on a file naming four sets the run to one at a time.
 

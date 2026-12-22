@@ -101,6 +101,21 @@ func TestPrecompilerBrokenEntrypointStillFails(t *testing.T) {
 	}
 }
 
+func TestPrecompilerSkipAccount(t *testing.T) {
+	t.Parallel()
+	includes := runner.NewIncludeCache()
+	cached := runner.Precompiler{Root: precompileFS, Includes: includes, SkipAccount: true}.Run()
+	if cached != 2 {
+		t.Fatalf("cached = %d, want 2", cached)
+	}
+	if got := includes.Precompiled(); got != 0 {
+		t.Fatalf("a pass that skips the account reports %d bytes, want 0", got)
+	}
+	if includes.Len() != 2 {
+		t.Fatalf("include cache holds %d, want 2", includes.Len())
+	}
+}
+
 func TestPrecompilerAccountsItsHeap(t *testing.T) {
 	sources := fstest.MapFS{}
 	for i := range 200 {
