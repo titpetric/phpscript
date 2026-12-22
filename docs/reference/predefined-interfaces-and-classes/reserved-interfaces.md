@@ -48,7 +48,7 @@ This holds of every row and is not repeated in each: **phpscript declares none o
 | `UnitEnum`                | Interface | PHP 8 >= 8.1.0                      | Not implemented      | [UnitEnum.md](classes/UnitEnum.md)                               |
 | `BackedEnum`              | Interface | PHP 8 >= 8.1.0                      | Not implemented      | [BackedEnum.md](classes/BackedEnum.md)                           |
 | `SensitiveParameterValue` | Class     | PHP 8 >= 8.2.0                      | Not implemented      | [SensitiveParameterValue.md](classes/SensitiveParameterValue.md) |
-| `__PHP_Incomplete_Class`  | Class     | PHP 4 >= 4.0.1, PHP 5, PHP 7, PHP 8 | Not implemented      | [__PHP_Incomplete_Class.md](classes/__PHP_Incomplete_Class.md)   |
+| `__PHP_Incomplete_Class`  | Class     | PHP 4 >= 4.0.1, PHP 5, PHP 7, PHP 8 | Object only          | [__PHP_Incomplete_Class.md](classes/__PHP_Incomplete_Class.md)   |
 
 ## Reading the phpscript column
 
@@ -57,14 +57,15 @@ This holds of every row and is not repeated in each: **phpscript declares none o
 | Implemented          | phpscript declares the name and it behaves as PHP's does, within the divergences the document records.               |
 | Catch clause only    | The parser recognises the name in one position only, not as a declared type.                                         |
 | Value only, no class | The runtime value exists; the class wrapping it in PHP does not.                                                     |
+| Object only          | `unserialize()` returns an object named for the class; no class declaration exists.                                  |
 | Won't build          | A decision recorded in [Design decisions](../../design.md), not a gap.                                               |
 | Not implemented      | The name is not declared. Some are gaps, some rest on a feature that is itself a decision; each document says which. |
 
 ## Interfaces that use extends
 
-PHP declares four of the interfaces above with `extends`: [Iterator](classes/Iterator.md) and [IteratorAggregate](classes/IteratorAggregate.md) extend [Traversable](classes/Traversable.md), [Throwable](classes/Throwable.md) extends [Stringable](classes/Stringable.md), and [BackedEnum](classes/BackedEnum.md) extends [UnitEnum](classes/UnitEnum.md).
+PHP's interfaces above use `extends`: [Iterator](classes/Iterator.md) and [IteratorAggregate](classes/IteratorAggregate.md) extend [Traversable](classes/Traversable.md), [Throwable](classes/Throwable.md) extends [Stringable](classes/Stringable.md), and [BackedEnum](classes/BackedEnum.md) extends [UnitEnum](classes/UnitEnum.md).
 
-`interface A extends B` parses here and the parser records the extended names, and `instanceof` answers them, and no method moves across. A class implementing the child must declare every method both name. Where the parent declares no method, as Traversable does, flattening the two costs nothing, and [Iterator](classes/Iterator.md#status) shows the flattened form.
+`interface A extends B` parses here and the parser records the extended names, and `instanceof` answers them, and no method moves across. A class implementing the child must declare every method both name. Where the parent declares no method, as Traversable does, flattening them costs nothing, and [Iterator](classes/Iterator.md#status) shows the flattened form.
 
 ## See also
 

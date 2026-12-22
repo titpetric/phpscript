@@ -19,6 +19,6 @@ final class __PHP_Incomplete_Class {
 
 ## Status
 
-- phpscript declares no `__PHP_Incomplete_Class`.
-- `unserialize()` is not implemented. No path needs a placeholder for a class it could not build.
-- Decode with `json_decode()`, which raises an error on input it cannot read, and returns no value standing for the failure.
+- phpscript declares no `__PHP_Incomplete_Class` class.
+- `unserialize()` returns an object named `__PHP_Incomplete_Class` when a serialized class is undefined or excluded by `allowed_classes`. It holds `__PHP_Incomplete_Class_Name` and the serialized properties.
+- phpscript reads those stored properties directly. PHP refuses property reads on an incomplete object. `get_object_vars()` and `serialize()` return the same property set in both.

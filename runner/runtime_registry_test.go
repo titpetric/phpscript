@@ -201,6 +201,55 @@ func TestClassExistsRunsPrelude(t *testing.T) {
 	}
 }
 
+func TestRuntime_LookupClass(t *testing.T) {
+	t.Parallel()
+	r := mustNew(t, io.Discard, rt.Options{})
+	program, err := r.Load(`<?php class Point { public $x = 1; }`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Run(program); err != nil {
+		t.Fatal(err)
+	}
+	class, ok := r.LookupClass(`\point`)
+	if !ok || class.Name != "Point" {
+		t.Fatalf("LookupClass(point) = %v, %v, want Point", class, ok)
+	}
+	if _, ok := r.LookupClass("Absent"); ok {
+		t.Fatal("LookupClass found an undeclared class")
+	}
+}
+
+func TestRuntime_NewObject(t *testing.T) {
+	t.Parallel()
+	r := mustNew(t, io.Discard, rt.Options{})
+	program, err := r.Load(`<?php
+class Point {
+	public $x = 1;
+	public $y = 2;
+	public function __construct() { $this->x = 99; }
+}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Run(program); err != nil {
+		t.Fatal(err)
+	}
+	obj, err := r.NewObject("Point")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := obj.Prop("x"); got != int64(1) {
+		t.Errorf("x = %v, want the declared default 1 without running the constructor", got)
+	}
+	if got, _ := obj.Prop("y"); got != int64(2) {
+		t.Errorf("y = %v, want the declared default 2", got)
+	}
+	if _, err := r.NewObject("Absent"); err == nil {
+		t.Error("NewObject built an undeclared class")
+	}
+}
+
 func BenchmarkLookupConstructorMiss(b *testing.B) {
 	r := mustNew(b, io.Discard, rt.Options{})
 	for i := 0; i < 1000; i++ {

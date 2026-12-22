@@ -615,6 +615,10 @@ function serialize(mixed $value): string
 ```
 
 ```php
+function unserialize(string $data, mixed ...$options): mixed
+```
+
+```php
 /**
  * urldecode decodes the application/x-www-form-urlencoded $string,
  * turning '+' into a space and leaving an incomplete '%' sequence

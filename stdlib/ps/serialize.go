@@ -148,6 +148,10 @@ func appendSerializeObject(b *strings.Builder, value any, active map[uintptr]boo
 		class = "stdClass"
 	}
 	fields := objectFields(value)
+	if class == "__PHP_Incomplete_Class" {
+		class = incompleteSerializeName(value)
+		fields = incompleteSerializeFields(fields)
+	}
 	b.WriteString("O:")
 	b.WriteString(strconv.Itoa(len(class)))
 	b.WriteString(":\"")
@@ -163,6 +167,28 @@ func appendSerializeObject(b *strings.Builder, value any, active map[uintptr]boo
 	}
 	b.WriteByte('}')
 	return nil
+}
+
+func incompleteSerializeName(value any) string {
+	if object, ok := value.(*model.Object); ok {
+		if name, ok := object.Prop("__PHP_Incomplete_Class_Name"); ok {
+			if text, ok := name.(string); ok {
+				return text
+			}
+		}
+	}
+	return "__PHP_Incomplete_Class"
+}
+
+func incompleteSerializeFields(fields []objectField) []objectField {
+	out := fields[:0]
+	for _, field := range fields {
+		if field.name == "__PHP_Incomplete_Class_Name" {
+			continue
+		}
+		out = append(out, field)
+	}
+	return out
 }
 
 func serializePropertyName(value any, name string) string {
