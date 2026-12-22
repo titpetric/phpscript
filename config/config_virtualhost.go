@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"os"
+	stdpath "path"
 	"path/filepath"
 	"strings"
 )
@@ -12,6 +13,9 @@ const VirtualHostConfigFile = "phpscript.yml"
 
 // tenantKeys lists the keys a site may not set in its configuration file.
 var tenantKeys = []string{"server", "virtualhost"}
+
+// allowedServerKeys are the server keys an application tree may set itself.
+var allowedServerKeys = map[string]bool{"route_prefix": true}
 
 // tenantKeysOwner is the clause docs/configuration.md records verbatim after a rejected key.
 const tenantKeysOwner = "is set by the operator, not by the site"
@@ -28,6 +32,10 @@ type VirtualHost struct {
 	// The first name is the site's own, the name every error uses for it.
 	Domain string `yaml:"domain"`
 
+	// RoutePrefix mounts the site at a URL prefix on the main server instead
+	// of selecting it by Host. At most one of Domain and RoutePrefix is set.
+	RoutePrefix string `yaml:"route_prefix"`
+
 	// Root is the site's application root, its folder under sites/.
 	Root string `yaml:"root"`
 
@@ -37,10 +45,26 @@ type VirtualHost struct {
 	DocumentRoot string `yaml:"document_root"`
 }
 
-// Normalize rewrites Domain as the list Domains returns.
+// Normalize rewrites Domain as the list Domains returns and cleans RoutePrefix.
 func (v VirtualHost) Normalize() VirtualHost {
 	v.Domain = strings.Join(v.Domains(), " ")
+	v.RoutePrefix = normalizeRoutePrefix(v.RoutePrefix)
 	return v
+}
+
+func normalizeRoutePrefix(prefix string) string {
+	prefix = strings.TrimSpace(prefix)
+	if prefix == "" {
+		return ""
+	}
+	if !strings.HasPrefix(prefix, "/") {
+		prefix = "/" + prefix
+	}
+	prefix = stdpath.Clean(prefix)
+	if prefix == "." {
+		return "/"
+	}
+	return prefix
 }
 
 // Domains returns every name this entry answers for, in the order Domain lists them, lowercased and without a trailing dot. A Host header then compares equal to a configured name.
@@ -55,13 +79,13 @@ func (v VirtualHost) Domains() []string {
 	return domains
 }
 
-// Name returns the entry's first name, and "" for an entry listing none.
+// Name returns the entry's first domain, its route prefix, or "" for an entry naming neither.
 func (v VirtualHost) Name() string {
 	domains := v.Domains()
-	if len(domains) == 0 {
-		return ""
+	if len(domains) > 0 {
+		return domains[0]
 	}
-	return domains[0]
+	return v.RoutePrefix
 }
 
 func normalizeDomain(domain string) string {
@@ -81,8 +105,11 @@ func (v VirtualHost) load(base Config) (Config, map[string]any, error) {
 	// A missing file is an error; the operator's defaults never fill in.
 	// The file is the site's contract. A site served under settings it did not
 	// write is the failure mode worth avoiding.
-	result, declared, err := Overlay(base, filename, tenantKeys, tenantKeysOwner)
+	result, declared, err := Overlay(base, filename, []string{"virtualhost"}, tenantKeysOwner)
 	if err != nil {
+		return base, declared, fmt.Errorf("virtualhost %q: %w", name, err)
+	}
+	if err := checkSiteServer(declared, filename); err != nil {
 		return base, declared, fmt.Errorf("virtualhost %q: %w", name, err)
 	}
 
@@ -106,6 +133,52 @@ func (v VirtualHost) load(base Config) (Config, map[string]any, error) {
 	return result, declared, nil
 }
 
+// checkSiteServer allows a tree to name its route_prefix and refuses the rest of the server block.
+func checkSiteServer(declared map[string]any, filename string) error {
+	value, ok := declared["server"]
+	if !ok {
+		return nil
+	}
+	fields, ok := value.(map[string]any)
+	if !ok {
+		return fmt.Errorf("%s: %q %s", filename, "server", tenantKeysOwner)
+	}
+	for key := range fields {
+		if !allowedServerKeys[key] {
+			return fmt.Errorf("%s: %q %s", filename, "server", tenantKeysOwner)
+		}
+	}
+	return nil
+}
+
+// routePrefix returns the normalized prefix the tree declares under server.
+func routePrefix(declared map[string]any, loaded Config) string {
+	if !Declares(declared, "server", "route_prefix") {
+		return ""
+	}
+	return normalizeRoutePrefix(loaded.Server.RoutePrefix)
+}
+
+// HasRoutePrefixes reports whether any entry is mounted on a URL prefix.
+func (c Config) HasRoutePrefixes() bool {
+	for _, host := range c.VirtualHost {
+		if normalizeRoutePrefix(host.RoutePrefix) != "" {
+			return true
+		}
+	}
+	return false
+}
+
+// HasDomainHosts reports whether any entry is selected by Host.
+func (c Config) HasDomainHosts() bool {
+	for _, host := range c.VirtualHost {
+		if len(host.Domains()) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
 // CheckVirtualHosts checks the whole list before the server builds any site.
 func (c Config) CheckVirtualHosts() error {
 	if len(c.VirtualHost) == 0 {
@@ -113,13 +186,29 @@ func (c Config) CheckVirtualHosts() error {
 	}
 
 	domains := make(map[string]bool, len(c.VirtualHost))
+	prefixes := make(map[string]bool, len(c.VirtualHost))
 	storagePaths := make(map[string]string, len(c.VirtualHost))
+	hasDomains := false
+	hasPrefixes := false
 
 	for _, host := range c.VirtualHost {
 		host = host.Normalize()
 		name := host.Name()
 		if name == "" {
-			return fmt.Errorf("virtualhost: domain is required")
+			return fmt.Errorf("virtualhost: domain is required when server.route_prefix is empty")
+		}
+		if len(host.Domains()) > 0 && host.RoutePrefix != "" {
+			return fmt.Errorf("virtualhost %q: set domain or server.route_prefix, not both", name)
+		}
+		if len(host.Domains()) > 0 {
+			hasDomains = true
+		}
+		if host.RoutePrefix != "" {
+			hasPrefixes = true
+			if prefixes[host.RoutePrefix] {
+				return fmt.Errorf("virtualhost %q: server.route_prefix %q is configured twice", name, host.RoutePrefix)
+			}
+			prefixes[host.RoutePrefix] = true
 		}
 		// Every name in the list is a name like any other. Two entries cannot
 		// claim the same name, and an entry cannot list a name twice. The mux
@@ -178,6 +267,9 @@ func (c Config) CheckVirtualHosts() error {
 		}
 	}
 
+	if hasDomains && hasPrefixes {
+		return fmt.Errorf("virtualhost: cannot mix domain and server.route_prefix entries")
+	}
 	return nil
 }
 

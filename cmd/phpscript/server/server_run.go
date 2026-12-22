@@ -424,11 +424,18 @@ func setup(ctx context.Context, svc *Service, appConfig config.Config, args []st
 	}
 
 	if len(appConfig.VirtualHost) > 0 {
-		if len(args) > 0 && !rootIsHost(globals.ConfigFile, args[0], discovered) {
-			return config.ErrRootWithVirtualHosts(args[0])
-		}
-		if err := registerVirtualHosts(ctx, svc, appConfig, globals, cover); err != nil {
-			return err
+		if appConfig.HasRoutePrefixes() {
+			root := checkedRoot(appConfig, globals.ConfigFile, rootArg(args), discovered)
+			if err := registerRouteHosts(ctx, svc, appConfig, observers, globals, cover, root); err != nil {
+				return err
+			}
+		} else {
+			if len(args) > 0 && !rootIsHost(globals.ConfigFile, args[0], discovered) {
+				return config.ErrRootWithVirtualHosts(args[0])
+			}
+			if err := registerVirtualHosts(ctx, svc, appConfig, globals, cover); err != nil {
+				return err
+			}
 		}
 	} else {
 		root := checkedRoot(appConfig, globals.ConfigFile, rootArg(args), discovered)
