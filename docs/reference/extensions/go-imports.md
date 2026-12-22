@@ -57,26 +57,27 @@ The top level of the file holds the statement. The runtime installs the area fro
 
 The rows below come from the runtime this build binds: `phpscript list --runtime=go --bindings --json` prints the same inventory, and [the bindings](#the-bindings) lists every name. `Runtime\Go` holds the builtins and `Runtime\PS\Compat` the output buffers. An import reaches neither.
 
-| Import                                              | Area                       |
-|-----------------------------------------------------|----------------------------|
-| [`database/sql`](https://pkg.go.dev/database/sql)   | `Runtime\Go\Database\SQL`  |
-| [`encoding/json`](https://pkg.go.dev/encoding/json) | `Runtime\Go\Encoding\JSON` |
-| [`errors`](https://pkg.go.dev/errors)               | `Runtime\Go\Errors`        |
-| [`fmt`](https://pkg.go.dev/fmt)                     | `Runtime\Go\Fmt`           |
-| [`io`](https://pkg.go.dev/io)                       | `Runtime\Go\IO`            |
-| [`net`](https://pkg.go.dev/net)                     | `Runtime\Go\Net`           |
-| [`net/http`](https://pkg.go.dev/net/http)           | `Runtime\Go\Net\HTTP`      |
-| [`os`](https://pkg.go.dev/os)                       | `Runtime\Go\Os`            |
-| [`os/exec`](https://pkg.go.dev/os/exec)             | `Runtime\Go\Os\Exec`       |
-| [`os/signal`](https://pkg.go.dev/os/signal)         | `Runtime\Go\Os\Signal`     |
-| [`path`](https://pkg.go.dev/path)                   | `Runtime\Go\Path`          |
-| [`strconv`](https://pkg.go.dev/strconv)             | `Runtime\Go\Strconv`       |
-| [`strings`](https://pkg.go.dev/strings)             | `Runtime\Go\Strings`       |
-| [`syscall`](https://pkg.go.dev/syscall)             | `Runtime\Go\Syscall`       |
-| [`time`](https://pkg.go.dev/time)                   | `Runtime\Go\Time`          |
-| -                                                   | `Runtime\Go`               |
-| -                                                   | `Runtime\PS\Compat`        |
-| -                                                   | `Runtime\PS\HTTP\SAPI`     |
+| Import                                              | Area                       | 
+| --------------------------------------------------- | -------------------------- |
+| [`database/sql`](https://pkg.go.dev/database/sql)   | `Runtime\Go\Database\SQL`  | 
+| [`encoding/json`](https://pkg.go.dev/encoding/json) | `Runtime\Go\Encoding\JSON` | 
+| [`errors`](https://pkg.go.dev/errors)               | `Runtime\Go\Errors`        | 
+| [`fmt`](https://pkg.go.dev/fmt)                     | `Runtime\Go\Fmt`           | 
+| [`io`](https://pkg.go.dev/io)                       | `Runtime\Go\IO`            | 
+| [`net`](https://pkg.go.dev/net)                     | `Runtime\Go\Net`           | 
+| [`net/http`](https://pkg.go.dev/net/http)           | `Runtime\Go\Net\HTTP`      | 
+| [`os`](https://pkg.go.dev/os)                       | `Runtime\Go\Os`            | 
+| [`os/exec`](https://pkg.go.dev/os/exec)             | `Runtime\Go\Os\Exec`       | 
+| [`os/signal`](https://pkg.go.dev/os/signal)         | `Runtime\Go\Os\Signal`     | 
+| [`path`](https://pkg.go.dev/path)                   | `Runtime\Go\Path`          | 
+| [`strconv`](https://pkg.go.dev/strconv)             | `Runtime\Go\Strconv`       | 
+| [`strings`](https://pkg.go.dev/strings)             | `Runtime\Go\Strings`       | 
+| [`syscall`](https://pkg.go.dev/syscall)             | `Runtime\Go\Syscall`       | 
+| [`time`](https://pkg.go.dev/time)                   | `Runtime\Go\Time`          | 
+| -                                                   | `Runtime\Go`               | 
+| -                                                   | `Runtime\PS\Compat`        | 
+| -                                                   | `Runtime\PS\HTTP\SAPI`     | 
+
 
 A package var binds as a constant: `sql.ErrNoRows` arrives as the error value itself, the same value the package returns. Two reads name one value. `throw sql.ErrNoRows` passes the catch clause the error go defines.
 
@@ -90,307 +91,308 @@ Each area with every name it binds, in the order `phpscript list --bindings` pri
 
 ### `Runtime\Go\Database\SQL` (`database/sql`)
 
-| Kind     | Name                                                     | Signature                                 |
-|----------|----------------------------------------------------------|-------------------------------------------|
-| function | [`Open`](https://pkg.go.dev/database/sql#Open)           | `Open(string, string): object`            |
-| constant | [`ErrNoRows`](https://pkg.go.dev/database/sql#ErrNoRows) | `sql: no rows in result set`              |
-| class    | [`Conn`](https://pkg.go.dev/database/sql#Conn)           | `new Runtime\Go\Database\SQL\Conn()`      |
-| class    | [`DB`](https://pkg.go.dev/database/sql#DB)               | `new Runtime\Go\Database\SQL\DB()`        |
-| class    | [`DBStats`](https://pkg.go.dev/database/sql#DBStats)     | `new Runtime\Go\Database\SQL\DBStats()`   |
-| class    | [`Row`](https://pkg.go.dev/database/sql#Row)             | `new Runtime\Go\Database\SQL\Row()`       |
-| class    | [`Rows`](https://pkg.go.dev/database/sql#Rows)           | `new Runtime\Go\Database\SQL\Rows()`      |
-| class    | [`Stmt`](https://pkg.go.dev/database/sql#Stmt)           | `new Runtime\Go\Database\SQL\Stmt()`      |
-| class    | [`Tx`](https://pkg.go.dev/database/sql#Tx)               | `new Runtime\Go\Database\SQL\Tx()`        |
-| class    | [`TxOptions`](https://pkg.go.dev/database/sql#TxOptions) | `new Runtime\Go\Database\SQL\TxOptions()` |
+| Kind     | Name                                                     | Signature                                 | 
+| -------- | -------------------------------------------------------- | ----------------------------------------- |
+| function | [`Open`](https://pkg.go.dev/database/sql#Open)           | `Open(string, string): object`            | 
+| constant | [`ErrNoRows`](https://pkg.go.dev/database/sql#ErrNoRows) | `sql: no rows in result set`              | 
+| class    | [`Conn`](https://pkg.go.dev/database/sql#Conn)           | `new Runtime\Go\Database\SQL\Conn()`      | 
+| class    | [`DB`](https://pkg.go.dev/database/sql#DB)               | `new Runtime\Go\Database\SQL\DB()`        | 
+| class    | [`DBStats`](https://pkg.go.dev/database/sql#DBStats)     | `new Runtime\Go\Database\SQL\DBStats()`   | 
+| class    | [`Row`](https://pkg.go.dev/database/sql#Row)             | `new Runtime\Go\Database\SQL\Row()`       | 
+| class    | [`Rows`](https://pkg.go.dev/database/sql#Rows)           | `new Runtime\Go\Database\SQL\Rows()`      | 
+| class    | [`Stmt`](https://pkg.go.dev/database/sql#Stmt)           | `new Runtime\Go\Database\SQL\Stmt()`      | 
+| class    | [`Tx`](https://pkg.go.dev/database/sql#Tx)               | `new Runtime\Go\Database\SQL\Tx()`        | 
+| class    | [`TxOptions`](https://pkg.go.dev/database/sql#TxOptions) | `new Runtime\Go\Database\SQL\TxOptions()` | 
 
 ### `Runtime\Go\Encoding\JSON` (`encoding/json`)
 
-| Kind     | Name                                                        | Signature                                |
-|----------|-------------------------------------------------------------|------------------------------------------|
-| function | [`Marshal`](https://pkg.go.dev/encoding/json#Marshal)       | `Marshal(mixed): string`                 |
-| function | [`NewDecoder`](https://pkg.go.dev/encoding/json#NewDecoder) | `NewDecoder(object): object`             |
-| function | [`NewEncoder`](https://pkg.go.dev/encoding/json#NewEncoder) | `NewEncoder(object): object`             |
-| function | [`Unmarshal`](https://pkg.go.dev/encoding/json#Unmarshal)   | `Unmarshal(string, mixed)`               |
-| function | [`Valid`](https://pkg.go.dev/encoding/json#Valid)           | `Valid(string): bool`                    |
-| class    | [`Decoder`](https://pkg.go.dev/encoding/json#Decoder)       | `new Runtime\Go\Encoding\JSON\Decoder()` |
-| class    | [`Encoder`](https://pkg.go.dev/encoding/json#Encoder)       | `new Runtime\Go\Encoding\JSON\Encoder()` |
+| Kind     | Name                                                        | Signature                                | 
+| -------- | ----------------------------------------------------------- | ---------------------------------------- |
+| function | [`Marshal`](https://pkg.go.dev/encoding/json#Marshal)       | `Marshal(mixed): string`                 | 
+| function | [`NewDecoder`](https://pkg.go.dev/encoding/json#NewDecoder) | `NewDecoder(object): object`             | 
+| function | [`NewEncoder`](https://pkg.go.dev/encoding/json#NewEncoder) | `NewEncoder(object): object`             | 
+| function | [`Unmarshal`](https://pkg.go.dev/encoding/json#Unmarshal)   | `Unmarshal(string, mixed)`               | 
+| function | [`Valid`](https://pkg.go.dev/encoding/json#Valid)           | `Valid(string): bool`                    | 
+| class    | [`Decoder`](https://pkg.go.dev/encoding/json#Decoder)       | `new Runtime\Go\Encoding\JSON\Decoder()` | 
+| class    | [`Encoder`](https://pkg.go.dev/encoding/json#Encoder)       | `new Runtime\Go\Encoding\JSON\Encoder()` | 
 
 ### `Runtime\Go\Errors` (`errors`)
 
-| Kind     | Name                                   | Signature     |
-|----------|----------------------------------------|---------------|
-| function | [`New`](https://pkg.go.dev/errors#New) | `New(string)` |
+| Kind     | Name                                   | Signature     | 
+| -------- | -------------------------------------- | ------------- |
+| function | [`New`](https://pkg.go.dev/errors#New) | `New(string)` | 
 
 ### `Runtime\Go\Fmt` (`fmt`)
 
-| Kind     | Name                                          | Signature                                 |
-|----------|-----------------------------------------------|-------------------------------------------|
-| function | [`Errorf`](https://pkg.go.dev/fmt#Errorf)     | `Errorf(string, mixed ...)`               |
-| function | [`Fprintf`](https://pkg.go.dev/fmt#Fprintf)   | `Fprintf(object, string, mixed ...): int` |
-| function | [`Sprint`](https://pkg.go.dev/fmt#Sprint)     | `Sprint(mixed ...): string`               |
-| function | [`Sprintf`](https://pkg.go.dev/fmt#Sprintf)   | `Sprintf(string, mixed ...): string`      |
-| function | [`Sprintln`](https://pkg.go.dev/fmt#Sprintln) | `Sprintln(mixed ...): string`             |
+| Kind     | Name                                          | Signature                                 | 
+| -------- | --------------------------------------------- | ----------------------------------------- |
+| function | [`Errorf`](https://pkg.go.dev/fmt#Errorf)     | `Errorf(string, mixed ...)`               | 
+| function | [`Fprintf`](https://pkg.go.dev/fmt#Fprintf)   | `Fprintf(object, string, mixed ...): int` | 
+| function | [`Sprint`](https://pkg.go.dev/fmt#Sprint)     | `Sprint(mixed ...): string`               | 
+| function | [`Sprintf`](https://pkg.go.dev/fmt#Sprintf)   | `Sprintf(string, mixed ...): string`      | 
+| function | [`Sprintln`](https://pkg.go.dev/fmt#Sprintln) | `Sprintln(mixed ...): string`             | 
 
 ### `Runtime\Go\IO` (`io`)
 
-| Kind     | Name                                               | Signature                          |
-|----------|----------------------------------------------------|------------------------------------|
-| function | [`Copy`](https://pkg.go.dev/io#Copy)               | `Copy(object, object): int`        |
-| function | [`ReadAll`](https://pkg.go.dev/io#ReadAll)         | `ReadAll(object): string`          |
-| function | [`ReadFull`](https://pkg.go.dev/io#ReadFull)       | `ReadFull(object, string): int`    |
-| function | [`WriteString`](https://pkg.go.dev/io#WriteString) | `WriteString(object, string): int` |
+| Kind     | Name                                               | Signature                          | 
+| -------- | -------------------------------------------------- | ---------------------------------- |
+| function | [`Copy`](https://pkg.go.dev/io#Copy)               | `Copy(object, object): int`        | 
+| function | [`ReadAll`](https://pkg.go.dev/io#ReadAll)         | `ReadAll(object): string`          | 
+| function | [`ReadFull`](https://pkg.go.dev/io#ReadFull)       | `ReadFull(object, string): int`    | 
+| function | [`WriteString`](https://pkg.go.dev/io#WriteString) | `WriteString(object, string): int` | 
 
 ### `Runtime\Go\Net` (`net`)
 
-| Kind     | Name                                      | Signature                        |
-|----------|-------------------------------------------|----------------------------------|
-| function | [`Listen`](https://pkg.go.dev/net#Listen) | `Listen(string, string): object` |
+| Kind     | Name                                      | Signature                        | 
+| -------- | ----------------------------------------- | -------------------------------- |
+| function | [`Listen`](https://pkg.go.dev/net#Listen) | `Listen(string, string): object` | 
 
 ### `Runtime\Go\Net\HTTP` (`net/http`)
 
-| Kind     | Name                                                                                 | Signature                                    |
-|----------|--------------------------------------------------------------------------------------|----------------------------------------------|
-| function | [`CanonicalHeaderKey`](https://pkg.go.dev/net/http#CanonicalHeaderKey)               | `CanonicalHeaderKey(string): string`         |
-| function | [`DetectContentType`](https://pkg.go.dev/net/http#DetectContentType)                 | `DetectContentType(string): string`          |
-| function | [`Error`](https://pkg.go.dev/net/http#Error)                                         | `Error(object, string, int)`                 |
-| function | [`Get`](https://pkg.go.dev/net/http#Get)                                             | `Get(string): object`                        |
-| function | [`Head`](https://pkg.go.dev/net/http#Head)                                           | `Head(string): object`                       |
-| function | [`ListenAndServe`](https://pkg.go.dev/net/http#ListenAndServe)                       | `ListenAndServe(string, object)`             |
-| function | [`NewRequest`](https://pkg.go.dev/net/http#NewRequest)                               | `NewRequest(string, string, object): object` |
-| function | [`NewServeMux`](https://pkg.go.dev/net/http#NewServeMux)                             | `NewServeMux(): object`                      |
-| function | [`NotFound`](https://pkg.go.dev/net/http#NotFound)                                   | `NotFound(object, object)`                   |
-| function | [`ParseTime`](https://pkg.go.dev/net/http#ParseTime)                                 | `ParseTime(string): object`                  |
-| function | [`Post`](https://pkg.go.dev/net/http#Post)                                           | `Post(string, string, object): object`       |
-| function | [`Serve`](https://pkg.go.dev/net/http#Serve)                                         | `Serve(object, object)`                      |
-| function | [`StatusText`](https://pkg.go.dev/net/http#StatusText)                               | `StatusText(int): string`                    |
-| constant | [`MethodDelete`](https://pkg.go.dev/net/http#MethodDelete)                           | `"DELETE"`                                   |
-| constant | [`MethodGet`](https://pkg.go.dev/net/http#MethodGet)                                 | `"GET"`                                      |
-| constant | [`MethodHead`](https://pkg.go.dev/net/http#MethodHead)                               | `"HEAD"`                                     |
-| constant | [`MethodPatch`](https://pkg.go.dev/net/http#MethodPatch)                             | `"PATCH"`                                    |
-| constant | [`MethodPost`](https://pkg.go.dev/net/http#MethodPost)                               | `"POST"`                                     |
-| constant | [`MethodPut`](https://pkg.go.dev/net/http#MethodPut)                                 | `"PUT"`                                      |
-| constant | [`StatusBadGateway`](https://pkg.go.dev/net/http#StatusBadGateway)                   | `502`                                        |
-| constant | [`StatusBadRequest`](https://pkg.go.dev/net/http#StatusBadRequest)                   | `400`                                        |
-| constant | [`StatusCreated`](https://pkg.go.dev/net/http#StatusCreated)                         | `201`                                        |
-| constant | [`StatusForbidden`](https://pkg.go.dev/net/http#StatusForbidden)                     | `403`                                        |
-| constant | [`StatusFound`](https://pkg.go.dev/net/http#StatusFound)                             | `302`                                        |
-| constant | [`StatusInternalServerError`](https://pkg.go.dev/net/http#StatusInternalServerError) | `500`                                        |
-| constant | [`StatusMovedPermanently`](https://pkg.go.dev/net/http#StatusMovedPermanently)       | `301`                                        |
-| constant | [`StatusNoContent`](https://pkg.go.dev/net/http#StatusNoContent)                     | `204`                                        |
-| constant | [`StatusNotFound`](https://pkg.go.dev/net/http#StatusNotFound)                       | `404`                                        |
-| constant | [`StatusNotModified`](https://pkg.go.dev/net/http#StatusNotModified)                 | `304`                                        |
-| constant | [`StatusOK`](https://pkg.go.dev/net/http#StatusOK)                                   | `200`                                        |
-| constant | [`StatusServiceUnavailable`](https://pkg.go.dev/net/http#StatusServiceUnavailable)   | `503`                                        |
-| constant | [`StatusTooManyRequests`](https://pkg.go.dev/net/http#StatusTooManyRequests)         | `429`                                        |
-| constant | [`StatusUnauthorized`](https://pkg.go.dev/net/http#StatusUnauthorized)               | `401`                                        |
-| class    | [`Client`](https://pkg.go.dev/net/http#Client)                                       | `new Runtime\Go\Net\HTTP\Client()`           |
-| class    | [`Cookie`](https://pkg.go.dev/net/http#Cookie)                                       | `new Runtime\Go\Net\HTTP\Cookie()`           |
-| class    | [`HTTP2Config`](https://pkg.go.dev/net/http#HTTP2Config)                             | `new Runtime\Go\Net\HTTP\HTTP2Config()`      |
-| class    | [`Protocols`](https://pkg.go.dev/net/http#Protocols)                                 | `new Runtime\Go\Net\HTTP\Protocols()`        |
-| class    | [`Request`](https://pkg.go.dev/net/http#Request)                                     | `new Runtime\Go\Net\HTTP\Request()`          |
-| class    | [`Response`](https://pkg.go.dev/net/http#Response)                                   | `new Runtime\Go\Net\HTTP\Response()`         |
-| class    | [`ServeMux`](https://pkg.go.dev/net/http#ServeMux)                                   | `new Runtime\Go\Net\HTTP\ServeMux()`         |
-| class    | [`Server`](https://pkg.go.dev/net/http#Server)                                       | `new Runtime\Go\Net\HTTP\Server()`           |
+| Kind     | Name                                                                                 | Signature                                    | 
+| -------- | ------------------------------------------------------------------------------------ | -------------------------------------------- |
+| function | [`CanonicalHeaderKey`](https://pkg.go.dev/net/http#CanonicalHeaderKey)               | `CanonicalHeaderKey(string): string`         | 
+| function | [`DetectContentType`](https://pkg.go.dev/net/http#DetectContentType)                 | `DetectContentType(string): string`          | 
+| function | [`Error`](https://pkg.go.dev/net/http#Error)                                         | `Error(object, string, int)`                 | 
+| function | [`Get`](https://pkg.go.dev/net/http#Get)                                             | `Get(string): object`                        | 
+| function | [`Head`](https://pkg.go.dev/net/http#Head)                                           | `Head(string): object`                       | 
+| function | [`ListenAndServe`](https://pkg.go.dev/net/http#ListenAndServe)                       | `ListenAndServe(string, object)`             | 
+| function | [`NewRequest`](https://pkg.go.dev/net/http#NewRequest)                               | `NewRequest(string, string, object): object` | 
+| function | [`NewServeMux`](https://pkg.go.dev/net/http#NewServeMux)                             | `NewServeMux(): object`                      | 
+| function | [`NotFound`](https://pkg.go.dev/net/http#NotFound)                                   | `NotFound(object, object)`                   | 
+| function | [`ParseTime`](https://pkg.go.dev/net/http#ParseTime)                                 | `ParseTime(string): object`                  | 
+| function | [`Post`](https://pkg.go.dev/net/http#Post)                                           | `Post(string, string, object): object`       | 
+| function | [`Serve`](https://pkg.go.dev/net/http#Serve)                                         | `Serve(object, object)`                      | 
+| function | [`StatusText`](https://pkg.go.dev/net/http#StatusText)                               | `StatusText(int): string`                    | 
+| constant | [`MethodDelete`](https://pkg.go.dev/net/http#MethodDelete)                           | `"DELETE"`                                   | 
+| constant | [`MethodGet`](https://pkg.go.dev/net/http#MethodGet)                                 | `"GET"`                                      | 
+| constant | [`MethodHead`](https://pkg.go.dev/net/http#MethodHead)                               | `"HEAD"`                                     | 
+| constant | [`MethodPatch`](https://pkg.go.dev/net/http#MethodPatch)                             | `"PATCH"`                                    | 
+| constant | [`MethodPost`](https://pkg.go.dev/net/http#MethodPost)                               | `"POST"`                                     | 
+| constant | [`MethodPut`](https://pkg.go.dev/net/http#MethodPut)                                 | `"PUT"`                                      | 
+| constant | [`StatusBadGateway`](https://pkg.go.dev/net/http#StatusBadGateway)                   | `502`                                        | 
+| constant | [`StatusBadRequest`](https://pkg.go.dev/net/http#StatusBadRequest)                   | `400`                                        | 
+| constant | [`StatusCreated`](https://pkg.go.dev/net/http#StatusCreated)                         | `201`                                        | 
+| constant | [`StatusForbidden`](https://pkg.go.dev/net/http#StatusForbidden)                     | `403`                                        | 
+| constant | [`StatusFound`](https://pkg.go.dev/net/http#StatusFound)                             | `302`                                        | 
+| constant | [`StatusInternalServerError`](https://pkg.go.dev/net/http#StatusInternalServerError) | `500`                                        | 
+| constant | [`StatusMovedPermanently`](https://pkg.go.dev/net/http#StatusMovedPermanently)       | `301`                                        | 
+| constant | [`StatusNoContent`](https://pkg.go.dev/net/http#StatusNoContent)                     | `204`                                        | 
+| constant | [`StatusNotFound`](https://pkg.go.dev/net/http#StatusNotFound)                       | `404`                                        | 
+| constant | [`StatusNotModified`](https://pkg.go.dev/net/http#StatusNotModified)                 | `304`                                        | 
+| constant | [`StatusOK`](https://pkg.go.dev/net/http#StatusOK)                                   | `200`                                        | 
+| constant | [`StatusServiceUnavailable`](https://pkg.go.dev/net/http#StatusServiceUnavailable)   | `503`                                        | 
+| constant | [`StatusTooManyRequests`](https://pkg.go.dev/net/http#StatusTooManyRequests)         | `429`                                        | 
+| constant | [`StatusUnauthorized`](https://pkg.go.dev/net/http#StatusUnauthorized)               | `401`                                        | 
+| class    | [`Client`](https://pkg.go.dev/net/http#Client)                                       | `new Runtime\Go\Net\HTTP\Client()`           | 
+| class    | [`Cookie`](https://pkg.go.dev/net/http#Cookie)                                       | `new Runtime\Go\Net\HTTP\Cookie()`           | 
+| class    | [`HTTP2Config`](https://pkg.go.dev/net/http#HTTP2Config)                             | `new Runtime\Go\Net\HTTP\HTTP2Config()`      | 
+| class    | [`Protocols`](https://pkg.go.dev/net/http#Protocols)                                 | `new Runtime\Go\Net\HTTP\Protocols()`        | 
+| class    | [`Request`](https://pkg.go.dev/net/http#Request)                                     | `new Runtime\Go\Net\HTTP\Request()`          | 
+| class    | [`Response`](https://pkg.go.dev/net/http#Response)                                   | `new Runtime\Go\Net\HTTP\Response()`         | 
+| class    | [`ServeMux`](https://pkg.go.dev/net/http#ServeMux)                                   | `new Runtime\Go\Net\HTTP\ServeMux()`         | 
+| class    | [`Server`](https://pkg.go.dev/net/http#Server)                                       | `new Runtime\Go\Net\HTTP\Server()`           | 
 
 ### `Runtime\Go\Os` (`os`)
 
-| Kind     | Name                                                     | Signature                        |
-|----------|----------------------------------------------------------|----------------------------------|
-| function | [`Getenv`](https://pkg.go.dev/os#Getenv)                 | `Getenv(string): string`         |
-| function | [`IsExist`](https://pkg.go.dev/os#IsExist)               | `IsExist(object): bool`          |
-| function | [`IsNotExist`](https://pkg.go.dev/os#IsNotExist)         | `IsNotExist(object): bool`       |
-| function | [`IsPermission`](https://pkg.go.dev/os#IsPermission)     | `IsPermission(object): bool`     |
-| function | [`Lstat`](https://pkg.go.dev/os#Lstat)                   | `Lstat(string): object`          |
-| function | [`SameFile`](https://pkg.go.dev/os#SameFile)             | `SameFile(object, object): bool` |
-| function | [`Stat`](https://pkg.go.dev/os#Stat)                     | `Stat(string): object`           |
-| constant | [`ErrExist`](https://pkg.go.dev/os#ErrExist)             | `file already exists`            |
-| constant | [`ErrNotExist`](https://pkg.go.dev/os#ErrNotExist)       | `file does not exist`            |
-| constant | [`ErrPermission`](https://pkg.go.dev/os#ErrPermission)   | `permission denied`              |
-| constant | [`Interrupt`](https://pkg.go.dev/os#Interrupt)           | `interrupt`                      |
-| constant | [`ModeAppend`](https://pkg.go.dev/os#ModeAppend)         | `a---------`                     |
-| constant | [`ModeCharDevice`](https://pkg.go.dev/os#ModeCharDevice) | `c---------`                     |
-| constant | [`ModeDevice`](https://pkg.go.dev/os#ModeDevice)         | `D---------`                     |
-| constant | [`ModeDir`](https://pkg.go.dev/os#ModeDir)               | `d---------`                     |
-| constant | [`ModeExclusive`](https://pkg.go.dev/os#ModeExclusive)   | `l---------`                     |
-| constant | [`ModeIrregular`](https://pkg.go.dev/os#ModeIrregular)   | `?---------`                     |
-| constant | [`ModeNamedPipe`](https://pkg.go.dev/os#ModeNamedPipe)   | `p---------`                     |
-| constant | [`ModePerm`](https://pkg.go.dev/os#ModePerm)             | `-rwxrwxrwx`                     |
-| constant | [`ModeSetgid`](https://pkg.go.dev/os#ModeSetgid)         | `g---------`                     |
-| constant | [`ModeSetuid`](https://pkg.go.dev/os#ModeSetuid)         | `u---------`                     |
-| constant | [`ModeSocket`](https://pkg.go.dev/os#ModeSocket)         | `S---------`                     |
-| constant | [`ModeSticky`](https://pkg.go.dev/os#ModeSticky)         | `t---------`                     |
-| constant | [`ModeSymlink`](https://pkg.go.dev/os#ModeSymlink)       | `L---------`                     |
-| constant | [`ModeTemporary`](https://pkg.go.dev/os#ModeTemporary)   | `T---------`                     |
-| constant | [`ModeType`](https://pkg.go.dev/os#ModeType)             | `dLDpSc?---------`               |
-| constant | [`Stderr`](https://pkg.go.dev/os#Stderr)                 | `*os.File`                       |
-| constant | [`Stdin`](https://pkg.go.dev/os#Stdin)                   | `*os.File`                       |
-| constant | [`Stdout`](https://pkg.go.dev/os#Stdout)                 | `*os.File`                       |
-| class    | [`File`](https://pkg.go.dev/os#File)                     | `new Runtime\Go\Os\File()`       |
+| Kind     | Name                                                     | Signature                        | 
+| -------- | -------------------------------------------------------- | -------------------------------- |
+| function | [`Getenv`](https://pkg.go.dev/os#Getenv)                 | `Getenv(string): string`         | 
+| function | [`IsExist`](https://pkg.go.dev/os#IsExist)               | `IsExist(object): bool`          | 
+| function | [`IsNotExist`](https://pkg.go.dev/os#IsNotExist)         | `IsNotExist(object): bool`       | 
+| function | [`IsPermission`](https://pkg.go.dev/os#IsPermission)     | `IsPermission(object): bool`     | 
+| function | [`Lstat`](https://pkg.go.dev/os#Lstat)                   | `Lstat(string): object`          | 
+| function | [`SameFile`](https://pkg.go.dev/os#SameFile)             | `SameFile(object, object): bool` | 
+| function | [`Stat`](https://pkg.go.dev/os#Stat)                     | `Stat(string): object`           | 
+| constant | [`ErrExist`](https://pkg.go.dev/os#ErrExist)             | `file already exists`            | 
+| constant | [`ErrNotExist`](https://pkg.go.dev/os#ErrNotExist)       | `file does not exist`            | 
+| constant | [`ErrPermission`](https://pkg.go.dev/os#ErrPermission)   | `permission denied`              | 
+| constant | [`Interrupt`](https://pkg.go.dev/os#Interrupt)           | `interrupt`                      | 
+| constant | [`ModeAppend`](https://pkg.go.dev/os#ModeAppend)         | `a---------`                     | 
+| constant | [`ModeCharDevice`](https://pkg.go.dev/os#ModeCharDevice) | `c---------`                     | 
+| constant | [`ModeDevice`](https://pkg.go.dev/os#ModeDevice)         | `D---------`                     | 
+| constant | [`ModeDir`](https://pkg.go.dev/os#ModeDir)               | `d---------`                     | 
+| constant | [`ModeExclusive`](https://pkg.go.dev/os#ModeExclusive)   | `l---------`                     | 
+| constant | [`ModeIrregular`](https://pkg.go.dev/os#ModeIrregular)   | `?---------`                     | 
+| constant | [`ModeNamedPipe`](https://pkg.go.dev/os#ModeNamedPipe)   | `p---------`                     | 
+| constant | [`ModePerm`](https://pkg.go.dev/os#ModePerm)             | `-rwxrwxrwx`                     | 
+| constant | [`ModeSetgid`](https://pkg.go.dev/os#ModeSetgid)         | `g---------`                     | 
+| constant | [`ModeSetuid`](https://pkg.go.dev/os#ModeSetuid)         | `u---------`                     | 
+| constant | [`ModeSocket`](https://pkg.go.dev/os#ModeSocket)         | `S---------`                     | 
+| constant | [`ModeSticky`](https://pkg.go.dev/os#ModeSticky)         | `t---------`                     | 
+| constant | [`ModeSymlink`](https://pkg.go.dev/os#ModeSymlink)       | `L---------`                     | 
+| constant | [`ModeTemporary`](https://pkg.go.dev/os#ModeTemporary)   | `T---------`                     | 
+| constant | [`ModeType`](https://pkg.go.dev/os#ModeType)             | `dLDpSc?---------`               | 
+| constant | [`Stderr`](https://pkg.go.dev/os#Stderr)                 | `*os.File`                       | 
+| constant | [`Stdin`](https://pkg.go.dev/os#Stdin)                   | `*os.File`                       | 
+| constant | [`Stdout`](https://pkg.go.dev/os#Stdout)                 | `*os.File`                       | 
+| class    | [`File`](https://pkg.go.dev/os#File)                     | `new Runtime\Go\Os\File()`       | 
 
 ### `Runtime\Go\Os\Exec` (`os/exec`)
 
-| Kind     | Name                                                          | Signature                                     |
-|----------|---------------------------------------------------------------|-----------------------------------------------|
-| function | [`Command`](https://pkg.go.dev/os/exec#Command)               | `Command(string, string ...): object`         |
-| function | [`CommandContext`](https://pkg.go.dev/os/exec#CommandContext) | `CommandContext(string, string ...): object`  |
-| function | [`LookPath`](https://pkg.go.dev/os/exec#LookPath)             | `LookPath(string): string`                    |
-| constant | [`ErrNotFound`](https://pkg.go.dev/os/exec#ErrNotFound)       | `executable file not found in $PATH`          |
-| constant | [`ErrWaitDelay`](https://pkg.go.dev/os/exec#ErrWaitDelay)     | `exec: WaitDelay expired before I/O complete` |
-| class    | [`Cmd`](https://pkg.go.dev/os/exec#Cmd)                       | `new Runtime\Go\Os\Exec\Cmd()`                |
+| Kind     | Name                                                          | Signature                                     | 
+| -------- | ------------------------------------------------------------- | --------------------------------------------- |
+| function | [`Command`](https://pkg.go.dev/os/exec#Command)               | `Command(string, string ...): object`         | 
+| function | [`CommandContext`](https://pkg.go.dev/os/exec#CommandContext) | `CommandContext(string, string ...): object`  | 
+| function | [`LookPath`](https://pkg.go.dev/os/exec#LookPath)             | `LookPath(string): string`                    | 
+| constant | [`ErrNotFound`](https://pkg.go.dev/os/exec#ErrNotFound)       | `executable file not found in $PATH`          | 
+| constant | [`ErrWaitDelay`](https://pkg.go.dev/os/exec#ErrWaitDelay)     | `exec: WaitDelay expired before I/O complete` | 
+| class    | [`Cmd`](https://pkg.go.dev/os/exec#Cmd)                       | `new Runtime\Go\Os\Exec\Cmd()`                | 
 
 ### `Runtime\Go\Os\Signal` (`os/signal`)
 
-| Kind     | Name                                          | Signature           |
-|----------|-----------------------------------------------|---------------------|
-| function | [`Reset`](https://pkg.go.dev/os/signal#Reset) | `Reset(object ...)` |
+| Kind     | Name                                          | Signature           | 
+| -------- | --------------------------------------------- | ------------------- |
+| function | [`Reset`](https://pkg.go.dev/os/signal#Reset) | `Reset(object ...)` | 
 
 ### `Runtime\Go\Path` (`path`)
 
-| Kind     | Name                                     | Signature                     |
-|----------|------------------------------------------|-------------------------------|
-| function | [`Base`](https://pkg.go.dev/path#Base)   | `Base(string): string`        |
-| function | [`Clean`](https://pkg.go.dev/path#Clean) | `Clean(string): string`       |
-| function | [`Dir`](https://pkg.go.dev/path#Dir)     | `Dir(string): string`         |
-| function | [`Ext`](https://pkg.go.dev/path#Ext)     | `Ext(string): string`         |
-| function | [`IsAbs`](https://pkg.go.dev/path#IsAbs) | `IsAbs(string): bool`         |
-| function | [`Join`](https://pkg.go.dev/path#Join)   | `Join(string ...): string`    |
-| function | [`Match`](https://pkg.go.dev/path#Match) | `Match(string, string): bool` |
+| Kind     | Name                                     | Signature                     | 
+| -------- | ---------------------------------------- | ----------------------------- |
+| function | [`Base`](https://pkg.go.dev/path#Base)   | `Base(string): string`        | 
+| function | [`Clean`](https://pkg.go.dev/path#Clean) | `Clean(string): string`       | 
+| function | [`Dir`](https://pkg.go.dev/path#Dir)     | `Dir(string): string`         | 
+| function | [`Ext`](https://pkg.go.dev/path#Ext)     | `Ext(string): string`         | 
+| function | [`IsAbs`](https://pkg.go.dev/path#IsAbs) | `IsAbs(string): bool`         | 
+| function | [`Join`](https://pkg.go.dev/path#Join)   | `Join(string ...): string`    | 
+| function | [`Match`](https://pkg.go.dev/path#Match) | `Match(string, string): bool` | 
 
 ### `Runtime\Go\Strconv` (`strconv`)
 
-| Kind     | Name                                                    | Signature                                   |
-|----------|---------------------------------------------------------|---------------------------------------------|
-| function | [`Atoi`](https://pkg.go.dev/strconv#Atoi)               | `Atoi(string): int`                         |
-| function | [`FormatBool`](https://pkg.go.dev/strconv#FormatBool)   | `FormatBool(bool): string`                  |
-| function | [`FormatFloat`](https://pkg.go.dev/strconv#FormatFloat) | `FormatFloat(float, int, int, int): string` |
-| function | [`FormatInt`](https://pkg.go.dev/strconv#FormatInt)     | `FormatInt(int, int): string`               |
-| function | [`Itoa`](https://pkg.go.dev/strconv#Itoa)               | `Itoa(int): string`                         |
-| function | [`ParseBool`](https://pkg.go.dev/strconv#ParseBool)     | `ParseBool(string): bool`                   |
-| function | [`ParseFloat`](https://pkg.go.dev/strconv#ParseFloat)   | `ParseFloat(string, int): float`            |
-| function | [`ParseInt`](https://pkg.go.dev/strconv#ParseInt)       | `ParseInt(string, int, int): int`           |
+| Kind     | Name                                                    | Signature                                   | 
+| -------- | ------------------------------------------------------- | ------------------------------------------- |
+| function | [`Atoi`](https://pkg.go.dev/strconv#Atoi)               | `Atoi(string): int`                         | 
+| function | [`FormatBool`](https://pkg.go.dev/strconv#FormatBool)   | `FormatBool(bool): string`                  | 
+| function | [`FormatFloat`](https://pkg.go.dev/strconv#FormatFloat) | `FormatFloat(float, int, int, int): string` | 
+| function | [`FormatInt`](https://pkg.go.dev/strconv#FormatInt)     | `FormatInt(int, int): string`               | 
+| function | [`Itoa`](https://pkg.go.dev/strconv#Itoa)               | `Itoa(int): string`                         | 
+| function | [`ParseBool`](https://pkg.go.dev/strconv#ParseBool)     | `ParseBool(string): bool`                   | 
+| function | [`ParseFloat`](https://pkg.go.dev/strconv#ParseFloat)   | `ParseFloat(string, int): float`            | 
+| function | [`ParseInt`](https://pkg.go.dev/strconv#ParseInt)       | `ParseInt(string, int, int): int`           | 
 
 ### `Runtime\Go\Strings` (`strings`)
 
-| Kind     | Name                                                    | Signature                                      |
-|----------|---------------------------------------------------------|------------------------------------------------|
-| function | [`Contains`](https://pkg.go.dev/strings#Contains)       | `Contains(string, string): bool`               |
-| function | [`ContainsAny`](https://pkg.go.dev/strings#ContainsAny) | `ContainsAny(string, string): bool`            |
-| function | [`Count`](https://pkg.go.dev/strings#Count)             | `Count(string, string): int`                   |
-| function | [`EqualFold`](https://pkg.go.dev/strings#EqualFold)     | `EqualFold(string, string): bool`              |
-| function | [`Fields`](https://pkg.go.dev/strings#Fields)           | `Fields(string): array`                        |
-| function | [`HasPrefix`](https://pkg.go.dev/strings#HasPrefix)     | `HasPrefix(string, string): bool`              |
-| function | [`HasSuffix`](https://pkg.go.dev/strings#HasSuffix)     | `HasSuffix(string, string): bool`              |
-| function | [`Index`](https://pkg.go.dev/strings#Index)             | `Index(string, string): int`                   |
-| function | [`Join`](https://pkg.go.dev/strings#Join)               | `Join(array, string): string`                  |
-| function | [`LastIndex`](https://pkg.go.dev/strings#LastIndex)     | `LastIndex(string, string): int`               |
-| function | [`NewReader`](https://pkg.go.dev/strings#NewReader)     | `NewReader(string): object`                    |
-| function | [`Repeat`](https://pkg.go.dev/strings#Repeat)           | `Repeat(string, int): string`                  |
-| function | [`Replace`](https://pkg.go.dev/strings#Replace)         | `Replace(string, string, string, int): string` |
-| function | [`ReplaceAll`](https://pkg.go.dev/strings#ReplaceAll)   | `ReplaceAll(string, string, string): string`   |
-| function | [`Split`](https://pkg.go.dev/strings#Split)             | `Split(string, string): array`                 |
-| function | [`SplitN`](https://pkg.go.dev/strings#SplitN)           | `SplitN(string, string, int): array`           |
-| function | [`ToLower`](https://pkg.go.dev/strings#ToLower)         | `ToLower(string): string`                      |
-| function | [`ToUpper`](https://pkg.go.dev/strings#ToUpper)         | `ToUpper(string): string`                      |
-| function | [`Trim`](https://pkg.go.dev/strings#Trim)               | `Trim(string, string): string`                 |
-| function | [`TrimPrefix`](https://pkg.go.dev/strings#TrimPrefix)   | `TrimPrefix(string, string): string`           |
-| function | [`TrimSpace`](https://pkg.go.dev/strings#TrimSpace)     | `TrimSpace(string): string`                    |
-| function | [`TrimSuffix`](https://pkg.go.dev/strings#TrimSuffix)   | `TrimSuffix(string, string): string`           |
-| class    | [`Reader`](https://pkg.go.dev/strings#Reader)           | `new Runtime\Go\Strings\Reader()`              |
+| Kind     | Name                                                    | Signature                                      | 
+| -------- | ------------------------------------------------------- | ---------------------------------------------- |
+| function | [`Contains`](https://pkg.go.dev/strings#Contains)       | `Contains(string, string): bool`               | 
+| function | [`ContainsAny`](https://pkg.go.dev/strings#ContainsAny) | `ContainsAny(string, string): bool`            | 
+| function | [`Count`](https://pkg.go.dev/strings#Count)             | `Count(string, string): int`                   | 
+| function | [`EqualFold`](https://pkg.go.dev/strings#EqualFold)     | `EqualFold(string, string): bool`              | 
+| function | [`Fields`](https://pkg.go.dev/strings#Fields)           | `Fields(string): array`                        | 
+| function | [`HasPrefix`](https://pkg.go.dev/strings#HasPrefix)     | `HasPrefix(string, string): bool`              | 
+| function | [`HasSuffix`](https://pkg.go.dev/strings#HasSuffix)     | `HasSuffix(string, string): bool`              | 
+| function | [`Index`](https://pkg.go.dev/strings#Index)             | `Index(string, string): int`                   | 
+| function | [`Join`](https://pkg.go.dev/strings#Join)               | `Join(array, string): string`                  | 
+| function | [`LastIndex`](https://pkg.go.dev/strings#LastIndex)     | `LastIndex(string, string): int`               | 
+| function | [`NewReader`](https://pkg.go.dev/strings#NewReader)     | `NewReader(string): object`                    | 
+| function | [`Repeat`](https://pkg.go.dev/strings#Repeat)           | `Repeat(string, int): string`                  | 
+| function | [`Replace`](https://pkg.go.dev/strings#Replace)         | `Replace(string, string, string, int): string` | 
+| function | [`ReplaceAll`](https://pkg.go.dev/strings#ReplaceAll)   | `ReplaceAll(string, string, string): string`   | 
+| function | [`Split`](https://pkg.go.dev/strings#Split)             | `Split(string, string): array`                 | 
+| function | [`SplitN`](https://pkg.go.dev/strings#SplitN)           | `SplitN(string, string, int): array`           | 
+| function | [`ToLower`](https://pkg.go.dev/strings#ToLower)         | `ToLower(string): string`                      | 
+| function | [`ToUpper`](https://pkg.go.dev/strings#ToUpper)         | `ToUpper(string): string`                      | 
+| function | [`Trim`](https://pkg.go.dev/strings#Trim)               | `Trim(string, string): string`                 | 
+| function | [`TrimPrefix`](https://pkg.go.dev/strings#TrimPrefix)   | `TrimPrefix(string, string): string`           | 
+| function | [`TrimSpace`](https://pkg.go.dev/strings#TrimSpace)     | `TrimSpace(string): string`                    | 
+| function | [`TrimSuffix`](https://pkg.go.dev/strings#TrimSuffix)   | `TrimSuffix(string, string): string`           | 
+| class    | [`Reader`](https://pkg.go.dev/strings#Reader)           | `new Runtime\Go\Strings\Reader()`              | 
 
 ### `Runtime\Go\Syscall` (`syscall`)
 
-| Kind     | Name                                            | Signature    |
-|----------|-------------------------------------------------|--------------|
-| constant | [`SIGINT`](https://pkg.go.dev/syscall#SIGINT)   | `interrupt`  |
-| constant | [`SIGTERM`](https://pkg.go.dev/syscall#SIGTERM) | `terminated` |
+| Kind     | Name                                            | Signature    | 
+| -------- | ----------------------------------------------- | ------------ |
+| constant | [`SIGINT`](https://pkg.go.dev/syscall#SIGINT)   | `interrupt`  | 
+| constant | [`SIGTERM`](https://pkg.go.dev/syscall#SIGTERM) | `terminated` | 
 
 ### `Runtime\Go\Time` (`time`)
 
-| Kind     | Name                                                     | Signature                        |
-|----------|----------------------------------------------------------|----------------------------------|
-| function | [`Now`](https://pkg.go.dev/time#Now)                     | `Now(): object`                  |
-| function | [`Parse`](https://pkg.go.dev/time#Parse)                 | `Parse(string, string): object`  |
-| function | [`ParseDuration`](https://pkg.go.dev/time#ParseDuration) | `ParseDuration(string): int`     |
-| function | [`Sleep`](https://pkg.go.dev/time#Sleep)                 | `Sleep(int)`                     |
-| class    | [`Location`](https://pkg.go.dev/time#Location)           | `new Runtime\Go\Time\Location()` |
-| class    | [`Time`](https://pkg.go.dev/time#Time)                   | `new Runtime\Go\Time\Time()`     |
+| Kind     | Name                                                     | Signature                        | 
+| -------- | -------------------------------------------------------- | -------------------------------- |
+| function | [`Now`](https://pkg.go.dev/time#Now)                     | `Now(): object`                  | 
+| function | [`Parse`](https://pkg.go.dev/time#Parse)                 | `Parse(string, string): object`  | 
+| function | [`ParseDuration`](https://pkg.go.dev/time#ParseDuration) | `ParseDuration(string): int`     | 
+| function | [`Sleep`](https://pkg.go.dev/time#Sleep)                 | `Sleep(int)`                     | 
+| class    | [`Location`](https://pkg.go.dev/time#Location)           | `new Runtime\Go\Time\Location()` | 
+| class    | [`Time`](https://pkg.go.dev/time#Time)                   | `new Runtime\Go\Time\Time()`     | 
 
 ### `Runtime\Go`
 
-| Kind     | Name      | Signature                           |
-|----------|-----------|-------------------------------------|
-| function | `any`     | `any(mixed ...): mixed`             |
-| function | `append`  | `append(mixed, mixed ...): mixed`   |
-| function | `bool`    | `bool(mixed ...): mixed`            |
-| function | `byte`    | `byte(mixed ...): mixed`            |
-| function | `cap`     | `cap(mixed): int`                   |
-| function | `clear`   | `clear(mixed)`                      |
-| function | `copy`    | `copy(mixed, mixed): int`           |
-| function | `delete`  | `delete(mixed, mixed)`              |
-| function | `float32` | `float32(mixed ...): mixed`         |
-| function | `float64` | `float64(mixed ...): mixed`         |
-| function | `getenv`  | `getenv(string): mixed`             |
-| function | `int`     | `int(mixed ...): mixed`             |
-| function | `int16`   | `int16(mixed ...): mixed`           |
-| function | `int32`   | `int32(mixed ...): mixed`           |
-| function | `int64`   | `int64(mixed ...): mixed`           |
-| function | `int8`    | `int8(mixed ...): mixed`            |
-| function | `len`     | `len(mixed): int`                   |
-| function | `make`    | `make(string, mixed ...): mixed`    |
-| function | `max`     | `max(mixed ...): mixed`             |
-| function | `min`     | `min(mixed ...): mixed`             |
-| function | `numcpu`  | `numcpu(): int`                     |
-| function | `panic`   | `panic(mixed)`                      |
-| function | `print`   | `print(mixed ...)`                  |
-| function | `println` | `println(mixed ...)`                |
-| function | `rune`    | `rune(mixed ...): mixed`            |
-| function | `string`  | `string(mixed ...): mixed`          |
-| function | `uint`    | `uint(mixed ...): mixed`            |
-| function | `uint16`  | `uint16(mixed ...): mixed`          |
-| function | `uint32`  | `uint32(mixed ...): mixed`          |
-| function | `uint64`  | `uint64(mixed ...): mixed`          |
-| function | `uint8`   | `uint8(mixed ...): mixed`           |
-| class    | `any`     | `new Runtime\Go\any(mixed ...)`     |
-| class    | `bool`    | `new Runtime\Go\bool(mixed ...)`    |
-| class    | `byte`    | `new Runtime\Go\byte(mixed ...)`    |
-| class    | `float32` | `new Runtime\Go\float32(mixed ...)` |
-| class    | `float64` | `new Runtime\Go\float64(mixed ...)` |
-| class    | `int`     | `new Runtime\Go\int(mixed ...)`     |
-| class    | `int16`   | `new Runtime\Go\int16(mixed ...)`   |
-| class    | `int32`   | `new Runtime\Go\int32(mixed ...)`   |
-| class    | `int64`   | `new Runtime\Go\int64(mixed ...)`   |
-| class    | `int8`    | `new Runtime\Go\int8(mixed ...)`    |
-| class    | `rune`    | `new Runtime\Go\rune(mixed ...)`    |
-| class    | `string`  | `new Runtime\Go\string(mixed ...)`  |
-| class    | `uint`    | `new Runtime\Go\uint(mixed ...)`    |
-| class    | `uint16`  | `new Runtime\Go\uint16(mixed ...)`  |
-| class    | `uint32`  | `new Runtime\Go\uint32(mixed ...)`  |
-| class    | `uint64`  | `new Runtime\Go\uint64(mixed ...)`  |
-| class    | `uint8`   | `new Runtime\Go\uint8(mixed ...)`   |
+| Kind     | Name      | Signature                           | 
+| -------- | --------- | ----------------------------------- |
+| function | `any`     | `any(mixed ...): mixed`             | 
+| function | `append`  | `append(mixed, mixed ...): mixed`   | 
+| function | `bool`    | `bool(mixed ...): mixed`            | 
+| function | `byte`    | `byte(mixed ...): mixed`            | 
+| function | `cap`     | `cap(mixed): int`                   | 
+| function | `clear`   | `clear(mixed)`                      | 
+| function | `copy`    | `copy(mixed, mixed): int`           | 
+| function | `delete`  | `delete(mixed, mixed)`              | 
+| function | `float32` | `float32(mixed ...): mixed`         | 
+| function | `float64` | `float64(mixed ...): mixed`         | 
+| function | `getenv`  | `getenv(string): mixed`             | 
+| function | `int`     | `int(mixed ...): mixed`             | 
+| function | `int16`   | `int16(mixed ...): mixed`           | 
+| function | `int32`   | `int32(mixed ...): mixed`           | 
+| function | `int64`   | `int64(mixed ...): mixed`           | 
+| function | `int8`    | `int8(mixed ...): mixed`            | 
+| function | `len`     | `len(mixed): int`                   | 
+| function | `make`    | `make(string, mixed ...): mixed`    | 
+| function | `max`     | `max(mixed ...): mixed`             | 
+| function | `min`     | `min(mixed ...): mixed`             | 
+| function | `numcpu`  | `numcpu(): int`                     | 
+| function | `panic`   | `panic(mixed)`                      | 
+| function | `print`   | `print(mixed ...)`                  | 
+| function | `println` | `println(mixed ...)`                | 
+| function | `rune`    | `rune(mixed ...): mixed`            | 
+| function | `string`  | `string(mixed ...): mixed`          | 
+| function | `uint`    | `uint(mixed ...): mixed`            | 
+| function | `uint16`  | `uint16(mixed ...): mixed`          | 
+| function | `uint32`  | `uint32(mixed ...): mixed`          | 
+| function | `uint64`  | `uint64(mixed ...): mixed`          | 
+| function | `uint8`   | `uint8(mixed ...): mixed`           | 
+| class    | `any`     | `new Runtime\Go\any(mixed ...)`     | 
+| class    | `bool`    | `new Runtime\Go\bool(mixed ...)`    | 
+| class    | `byte`    | `new Runtime\Go\byte(mixed ...)`    | 
+| class    | `float32` | `new Runtime\Go\float32(mixed ...)` | 
+| class    | `float64` | `new Runtime\Go\float64(mixed ...)` | 
+| class    | `int`     | `new Runtime\Go\int(mixed ...)`     | 
+| class    | `int16`   | `new Runtime\Go\int16(mixed ...)`   | 
+| class    | `int32`   | `new Runtime\Go\int32(mixed ...)`   | 
+| class    | `int64`   | `new Runtime\Go\int64(mixed ...)`   | 
+| class    | `int8`    | `new Runtime\Go\int8(mixed ...)`    | 
+| class    | `rune`    | `new Runtime\Go\rune(mixed ...)`    | 
+| class    | `string`  | `new Runtime\Go\string(mixed ...)`  | 
+| class    | `uint`    | `new Runtime\Go\uint(mixed ...)`    | 
+| class    | `uint16`  | `new Runtime\Go\uint16(mixed ...)`  | 
+| class    | `uint32`  | `new Runtime\Go\uint32(mixed ...)`  | 
+| class    | `uint64`  | `new Runtime\Go\uint64(mixed ...)`  | 
+| class    | `uint8`   | `new Runtime\Go\uint8(mixed ...)`   | 
 
 ### `Runtime\PS\Compat`
 
-| Kind     | Name              | Signature                   |
-|----------|-------------------|-----------------------------|
-| function | `ob_end_clean`    | `ob_end_clean(): bool`      |
-| function | `ob_end_flush`    | `ob_end_flush(): bool`      |
-| function | `ob_get_clean`    | `ob_get_clean(): mixed`     |
-| function | `ob_get_contents` | `ob_get_contents(): mixed`  |
-| function | `ob_get_flush`    | `ob_get_flush(): mixed`     |
-| function | `ob_get_level`    | `ob_get_level(): int`       |
-| function | `ob_start`        | `ob_start(mixed ...): bool` |
+| Kind     | Name              | Signature                   | 
+| -------- | ----------------- | --------------------------- |
+| function | `ob_end_clean`    | `ob_end_clean(): bool`      | 
+| function | `ob_end_flush`    | `ob_end_flush(): bool`      | 
+| function | `ob_get_clean`    | `ob_get_clean(): mixed`     | 
+| function | `ob_get_contents` | `ob_get_contents(): mixed`  | 
+| function | `ob_get_flush`    | `ob_get_flush(): mixed`     | 
+| function | `ob_get_level`    | `ob_get_level(): int`       | 
+| function | `ob_start`        | `ob_start(mixed ...): bool` | 
 
 ### `Runtime\PS\HTTP\SAPI`
 
-| Kind     | Name                     | Signature                               |
-|----------|--------------------------|-----------------------------------------|
-| function | `apache_request_headers` | `apache_request_headers(): array`       |
-| function | `get_all_headers`        | `get_all_headers(): array`              |
-| function | `getallheaders`          | `getallheaders(): array`                |
-| function | `header`                 | `header(string, mixed ...)`             |
-| function | `http_response_code`     | `http_response_code(mixed ...): mixed`  |
-| function | `setcookie`              | `setcookie(string, mixed ...): bool`    |
-| function | `setrawcookie`           | `setrawcookie(string, mixed ...): bool` |
+| Kind     | Name                     | Signature                               | 
+| -------- | ------------------------ | --------------------------------------- |
+| function | `apache_request_headers` | `apache_request_headers(): array`       | 
+| function | `get_all_headers`        | `get_all_headers(): array`              | 
+| function | `getallheaders`          | `getallheaders(): array`                | 
+| function | `header`                 | `header(string, mixed ...)`             | 
+| function | `http_response_code`     | `http_response_code(mixed ...): mixed`  | 
+| function | `setcookie`              | `setcookie(string, mixed ...): bool`    | 
+| function | `setrawcookie`           | `setrawcookie(string, mixed ...): bool` | 
+
 
 ## Writing a package
 
@@ -435,12 +437,12 @@ go tool nm $(which phpscript) \
 
 ## What stays out
 
-| Not bound                                | Why                                                                                       |
-|------------------------------------------|-------------------------------------------------------------------------------------------|
-| An aliased import, `import x "net/http"` | The path's last segment is the name. The parser binds no other                            |
-| A grouped import, `import ( ... )`       | One path per statement, as the go spelling of a `use` is one name per statement           |
-| `fmt.Println`, `fmt.Printf`              | A script writes its output with `echo`, past the output buffer the runtime holds          |
-| A generic function, `maps.Clone`         | Go holds no value for an uninstantiated generic; the area binds direct symbols or nothing |
-| A channel, `go`, `select`                | [No channels](go-runtime.md#no-channels); the decision stands                             |
+| Not bound                                | Why                                                                                        |
+|------------------------------------------|--------------------------------------------------------------------------------------------|
+| An aliased import, `import x "net/http"` | The path's last segment is the name. The parser binds no other                    |
+| A grouped import, `import ( ... )`       | One path per statement, as the go spelling of a `use` is one name per statement            |
+| `fmt.Println`, `fmt.Printf`              | A script writes its output with `echo`, past the output buffer the runtime holds           |
+| A generic function, `maps.Clone`         | Go holds no value for an uninstantiated generic; the area binds direct symbols or nothing  |
+| A channel, `go`, `select`                | [No channels](go-runtime.md#no-channels); the decision stands                              |
 
 `phpscript lint` reports a call into an opt-in area as an undefined function, as it does for a `use` of one: the linter reads the file and the areas install on the runtime that runs it.
