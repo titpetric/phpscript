@@ -197,7 +197,6 @@ func registerPlatformFuncs(rt *runner.Runtime) {
 	rt.RegisterFunc("error_reporting", func(errorLevel ...any) int64 { return 0 })
 	// set_error_handler accepts and ignores $callback and returns null; the handler is never invoked.
 	rt.RegisterFunc("set_error_handler", func(callback ...any) any { return nil })
-	// trigger_error records $message on the runtime error path and returns true for a user warning, notice or deprecation; a user error ends the script.
 	rt.RegisterFunc("trigger_error", func(message string, level ...any) (bool, error) {
 		errorLevel := int64(1024)
 		if len(level) > 0 {

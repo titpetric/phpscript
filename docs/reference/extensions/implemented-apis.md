@@ -594,10 +594,6 @@ function parse_str(string $str, &$result): void
 ```
 
 ```php
-/**
- * parse_url returns the components of $url as an array, or the single
- * component named by $component; false when $url cannot be parsed.
- */
 function parse_url(string $raw_url, mixed ...$component): mixed
 ```
 
@@ -874,7 +870,6 @@ function php_sapi_name(): string
 ```
 
 ```php
-// serialize returns $value in PHP's serialization format.
 function serialize(mixed $value): string
 ```
 
@@ -1262,7 +1257,6 @@ function strtr(string $subject, mixed ...$args): string
 ```
 
 ```php
-// trigger_error records $message on the runtime error path and returns true for a user warning, notice or deprecation; a user error ends the script.
 function trigger_error(string $message, mixed ...$level): bool
 ```
 
@@ -1348,72 +1342,58 @@ function spl_object_id(mixed $object): int
 #### Runtime\PS\Core\SharedMemory
 
 ```php
-// apcu_add caches $value under $key only when the key is absent; an array $key adds every pair and answers failed keys.
 function apcu_add(mixed $key, mixed ...$args): mixed
 ```
 
 ```php
-// apcu_cache_info returns statistics about the APCu cache store.
 function apcu_cache_info(mixed ...$limited): array
 ```
 
 ```php
-// apcu_cas replaces the integer stored under $key with $new when it equals $old and answers whether it did.
 function apcu_cas(string $key, mixed $old, mixed $new): bool
 ```
 
 ```php
-// apcu_clear_cache removes every APCu cache entry and returns true.
 function apcu_clear_cache(): bool
 ```
 
 ```php
-// apcu_dec decrements the integer stored under $key by $step and returns the new value, or false when the stored value is not an integer.
 function apcu_dec(string $key, mixed ...$args): mixed
 ```
 
 ```php
-// apcu_delete removes $key and answers whether it existed; an array $key answers the keys that were not removed.
 function apcu_delete(mixed $key): mixed
 ```
 
 ```php
-// apcu_enabled reports whether APCu is usable, which in phpscript it always is.
 function apcu_enabled(): bool
 ```
 
 ```php
-// apcu_entry returns the cached value under $key, generating it with $generator($key) and caching it on a miss.
 function apcu_entry(string $key, mixed $generator, mixed ...$ttl): mixed
 ```
 
 ```php
-// apcu_exists reports whether $key exists; an array $key answers an array of existing keys mapped to true.
 function apcu_exists(mixed $key): mixed
 ```
 
 ```php
-// apcu_fetch returns the value stored under $key, or false when the key is absent; an array $key answers found key-value pairs.
 function apcu_fetch(mixed $key, mixed ...$rest): mixed
 ```
 
 ```php
-// apcu_inc increments the integer stored under $key by $step and returns the new value, or false when the stored value is not an integer.
 function apcu_inc(string $key, mixed ...$args): mixed
 ```
 
 ```php
-// apcu_key_info returns metadata about $key, or null when the key is absent.
 function apcu_key_info(string $key): mixed
 ```
 
 ```php
-// apcu_sma_info returns shared memory allocation information for the APCu store.
 function apcu_sma_info(mixed ...$limited): array
 ```
 
 ```php
-// apcu_store caches $value under $key until $ttl seconds pass; an array $key stores every key-value pair and answers failed keys.
 function apcu_store(mixed $key, mixed ...$args): mixed
 ```
 
@@ -1741,7 +1721,6 @@ function strncmp(string $string1, string $string2, int $length): int
 ```
 
 ```php
-// version_compare compares $version1 and $version2 under PHP's version ordering and, with $operator, tests the comparison.
 function version_compare(string $version1, string $version2, mixed ...$operator): mixed
 ```
 

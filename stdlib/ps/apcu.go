@@ -38,7 +38,6 @@ func sharedStoreFor(rt *runner.Runtime) *SharedMemory {
 }
 
 func registerAPCu(rt *runner.Runtime) {
-	// apcu_store caches $value under $key until $ttl seconds pass; an array $key stores every key-value pair and answers failed keys.
 	rt.RegisterFunc("apcu_store", func(key any, args ...any) any {
 		store := sharedStoreFor(rt)
 		if modelutil.IsCollection(key) {
@@ -63,7 +62,6 @@ func registerAPCu(rt *runner.Runtime) {
 		}
 		return store.apcuStoreValue(phpval.String(key), value, ttl)
 	})
-	// apcu_add caches $value under $key only when the key is absent; an array $key adds every pair and answers failed keys.
 	rt.RegisterFunc("apcu_add", func(key any, args ...any) any {
 		store := sharedStoreFor(rt)
 		if modelutil.IsCollection(key) {
@@ -91,7 +89,6 @@ func registerAPCu(rt *runner.Runtime) {
 		}
 		return store.apcuAddValue(phpval.String(key), value, ttl)
 	})
-	// apcu_fetch returns the value stored under $key, or false when the key is absent; an array $key answers found key-value pairs.
 	rt.RegisterFunc("apcu_fetch", func(key any, rest ...any) any {
 		store := sharedStoreFor(rt)
 		if modelutil.IsCollection(key) {
@@ -110,7 +107,6 @@ func registerAPCu(rt *runner.Runtime) {
 		}
 		return false
 	})
-	// apcu_exists reports whether $key exists; an array $key answers an array of existing keys mapped to true.
 	rt.RegisterFunc("apcu_exists", func(key any) any {
 		store := sharedStoreFor(rt)
 		if modelutil.IsCollection(key) {
@@ -126,7 +122,6 @@ func registerAPCu(rt *runner.Runtime) {
 		}
 		return store.apcuExistsValue(phpval.String(key))
 	})
-	// apcu_delete removes $key and answers whether it existed; an array $key answers the keys that were not removed.
 	rt.RegisterFunc("apcu_delete", func(key any) any {
 		store := sharedStoreFor(rt)
 		if modelutil.IsCollection(key) {
@@ -142,26 +137,20 @@ func registerAPCu(rt *runner.Runtime) {
 		}
 		return store.apcuDeleteValue(phpval.String(key))
 	})
-	// apcu_inc increments the integer stored under $key by $step and returns the new value, or false when the stored value is not an integer.
 	rt.RegisterFunc("apcu_inc", func(key string, args ...any) any {
 		return apcuChangeCounter(sharedStoreFor(rt), key, args, 1)
 	})
-	// apcu_dec decrements the integer stored under $key by $step and returns the new value, or false when the stored value is not an integer.
 	rt.RegisterFunc("apcu_dec", func(key string, args ...any) any {
 		return apcuChangeCounter(sharedStoreFor(rt), key, args, -1)
 	})
-	// apcu_cas replaces the integer stored under $key with $new when it equals $old and answers whether it did.
 	rt.RegisterFunc("apcu_cas", func(key string, old, new any) bool {
 		return sharedStoreFor(rt).apcuCAS(phpval.String(key), phpval.Int(old), phpval.Int(new))
 	})
-	// apcu_clear_cache removes every APCu cache entry and returns true.
 	rt.RegisterFunc("apcu_clear_cache", func() bool {
 		sharedStoreFor(rt).apcuClearValues()
 		return true
 	})
-	// apcu_enabled reports whether APCu is usable, which in phpscript it always is.
 	rt.RegisterFunc("apcu_enabled", func() bool { return true })
-	// apcu_entry returns the cached value under $key, generating it with $generator($key) and caching it on a miss.
 	rt.RegisterFunc("apcu_entry", func(key string, generator any, ttl ...any) (any, error) {
 		store := sharedStoreFor(rt)
 		if value, ok := store.apcuFetchValue(key); ok {
@@ -182,15 +171,12 @@ func registerAPCu(rt *runner.Runtime) {
 		store.apcuStoreValue(key, value, seconds)
 		return value, nil
 	})
-	// apcu_cache_info returns statistics about the APCu cache store.
 	rt.RegisterFunc("apcu_cache_info", func(limited ...any) *model.Array {
 		return sharedStoreFor(rt).apcuCacheInfo()
 	})
-	// apcu_sma_info returns shared memory allocation information for the APCu store.
 	rt.RegisterFunc("apcu_sma_info", func(limited ...any) *model.Array {
 		return sharedStoreFor(rt).apcuSMAInfo()
 	})
-	// apcu_key_info returns metadata about $key, or null when the key is absent.
 	rt.RegisterFunc("apcu_key_info", func(key string) any {
 		return sharedStoreFor(rt).apcuKeyInfo(key)
 	})

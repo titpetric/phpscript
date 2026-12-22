@@ -35,7 +35,6 @@ func registerStringCompare(rt *runner.Runtime) {
 	rt.RegisterFunc("strncasecmp", func(string1, string2 string, length int64) int64 {
 		return compareBytes(string1, string2, clampLength(length), true)
 	})
-	// version_compare compares $version1 and $version2 under PHP's version ordering and, with $operator, tests the comparison.
 	rt.RegisterFunc("version_compare", phpVersionCompare)
 }
 

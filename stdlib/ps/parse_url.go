@@ -9,7 +9,6 @@ import (
 	"github.com/titpetric/phpscript/model"
 )
 
-// parseURLError reports a rejected component identifier under ValueError.
 type parseURLError struct {
 	message string
 }

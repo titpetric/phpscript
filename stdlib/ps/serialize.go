@@ -14,7 +14,6 @@ import (
 )
 
 func registerSerialize(rt *runner.Runtime) {
-	// serialize returns $value in PHP's serialization format.
 	rt.RegisterFunc("serialize", phpSerialize)
 }
 

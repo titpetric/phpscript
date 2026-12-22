@@ -47,8 +47,6 @@ func registerEncoding(rt *runner.Runtime) {
 	// hex2bin decodes the hexadecimal $string back into bytes, returning
 	// false for an odd-length string or a non-hex character.
 	rt.RegisterFunc("hex2bin", phpHex2bin)
-	// parse_url returns the components of $url as an array, or the single
-	// component named by $component; false when $url cannot be parsed.
 	rt.RegisterFunc("parse_url", phpParseURL)
 
 	rt.SetConst("PHP_URL_SCHEME", int64(0))
