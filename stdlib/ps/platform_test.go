@@ -2,7 +2,13 @@ package ps_test
 
 import (
 	"runtime"
+	"strings"
 	"testing"
+
+	"github.com/titpetric/phpscript/internal/testutil"
+	"github.com/titpetric/phpscript/parser"
+	"github.com/titpetric/phpscript/runner"
+	"github.com/titpetric/phpscript/stdlib"
 )
 
 func TestStrtr(t *testing.T) {
@@ -101,6 +107,39 @@ var_dump(PHP_OS, PHP_OS_FAMILY, php_uname());`)
 	want := "string(5) \"Linux\"\nstring(5) \"Linux\"\nstring(5) \"Linux\"\n"
 	if got != want {
 		t.Errorf("os surface = %q, want %q", got, want)
+	}
+}
+
+func TestTriggerError(t *testing.T) {
+	t.Parallel()
+	var out strings.Builder
+	rt := testutil.Runtime(t, &out, runner.Options{})
+	stdlib.Register(rt)
+	var recorded []string
+	rt.OnError(func(err error) { recorded = append(recorded, err.Error()) })
+
+	program, err := parser.Parse(`<?php
+var_dump(E_USER_ERROR, E_USER_WARNING, E_USER_NOTICE, E_USER_DEPRECATED);
+var_dump(trigger_error("heads up"));
+var_dump(trigger_error("watch out", E_USER_WARNING));`)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if err := rt.Run(program); err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	want := "int(256)\nint(512)\nint(1024)\nint(16384)\nbool(true)\nbool(true)\n"
+	if out.String() != want {
+		t.Errorf("trigger_error output = %q, want %q", out.String(), want)
+	}
+	if len(recorded) != 2 || recorded[0] != "heads up" || recorded[1] != "watch out" {
+		t.Errorf("recorded errors = %v, want [heads up watch out]", recorded)
+	}
+
+	got := runPHP(t, `<?php try { trigger_error("bad", 123); } catch (ValueError $e) { echo $e->getMessage(); }`)
+	wantMessage := "trigger_error(): Argument #2 ($error_level) must be one of E_USER_ERROR, E_USER_WARNING, E_USER_NOTICE, or E_USER_DEPRECATED"
+	if got != wantMessage {
+		t.Errorf("invalid level reported %q, want %q", got, wantMessage)
 	}
 }
 

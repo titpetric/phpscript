@@ -15,6 +15,7 @@ func TestCoreAreasRegisterThemselves(t *testing.T) {
 	stdlib.Register(rt)
 
 	for file, name := range map[string]string{
+		"apcu.go":            "apcu_fetch",
 		"arrays.go":          "array_merge",
 		"arrays_sets.go":     "array_fill",
 		"arrays_sort.go":     "ksort",
@@ -30,8 +31,10 @@ func TestCoreAreasRegisterThemselves(t *testing.T) {
 		"math.go":            "number_format",
 		"mbstring.go":        "mb_strlen",
 		"output.go":          "var_dump",
+		"parse_url.go":       "parse_url",
 		"platform.go":        "phpversion",
 		"reflect.go":         "get_class",
+		"serialize.go":       "serialize",
 		"shutdown.go":        "register_shutdown_function",
 		"sleep.go":           "usleep",
 		"sprintf.go":         "sprintf",

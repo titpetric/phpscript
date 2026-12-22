@@ -1,6 +1,7 @@
 package ps
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"os"
@@ -13,6 +14,7 @@ import (
 	"github.com/titpetric/phpscript/internal/phpval"
 	"github.com/titpetric/phpscript/modelutil"
 	"github.com/titpetric/phpscript/runner"
+	"github.com/titpetric/phpscript/telemetry"
 )
 
 // init contributes the platform constants and functions to stdlib.Register.
@@ -113,6 +115,10 @@ func registerPlatformConstants(rt *runner.Runtime) {
 	rt.SetConst("E_NOTICE", int64(8))
 	rt.SetConst("E_DEPRECATED", int64(8192))
 	rt.SetConst("E_STRICT", int64(2048))
+	rt.SetConst("E_USER_ERROR", int64(256))
+	rt.SetConst("E_USER_WARNING", int64(512))
+	rt.SetConst("E_USER_NOTICE", int64(1024))
+	rt.SetConst("E_USER_DEPRECATED", int64(16384))
 }
 
 func osName() string {
@@ -191,6 +197,27 @@ func registerPlatformFuncs(rt *runner.Runtime) {
 	rt.RegisterFunc("error_reporting", func(errorLevel ...any) int64 { return 0 })
 	// set_error_handler accepts and ignores $callback and returns null; the handler is never invoked.
 	rt.RegisterFunc("set_error_handler", func(callback ...any) any { return nil })
+	// trigger_error records $message on the runtime error path and returns true for a user warning, notice or deprecation; a user error ends the script.
+	rt.RegisterFunc("trigger_error", func(message string, level ...any) (bool, error) {
+		errorLevel := int64(1024)
+		if len(level) > 0 {
+			errorLevel = phpval.Int(level[0])
+		}
+		switch errorLevel {
+		case 256, 512, 1024, 16384:
+		default:
+			return false, &sprintfError{class: "ValueError", message: "trigger_error(): Argument #2 ($error_level) must be one of E_USER_ERROR, E_USER_WARNING, E_USER_NOTICE, or E_USER_DEPRECATED"}
+		}
+		err := errors.New(message)
+		rt.RecordError(err)
+		if telemetry.TraceFromContext(rt.Context()) == nil && !rt.HasErrorHandler() {
+			fmt.Fprintln(os.Stderr, message)
+		}
+		if errorLevel == 256 {
+			return false, rt.Exit(255)
+		}
+		return true, nil
+	})
 	// extension_loaded returns false for every $extension name; phpscript loads no extensions.
 	rt.RegisterFunc("extension_loaded", func(extension string) bool { return false })
 

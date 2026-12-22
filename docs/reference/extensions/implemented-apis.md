@@ -562,7 +562,7 @@ function base64_encode(string $str): string
 ```
 
 ```php
-// bin2hex returns $string spelled as lowercase hexadecimal, two digits per byte.
+// bin2hex returns $string as lowercase hexadecimal, two digits per byte.
 function bin2hex(string $str): string
 ```
 
@@ -577,7 +577,7 @@ function hex2bin(string $str): mixed
 ```php
 /**
  * http_build_query joins $data into a query string, urlencoding both
- * halves of every pair and spelling a nested array as key[sub]=value; the
+ * halves of every pair and writing a nested array as key[sub]=value; the
  * $numeric_prefix, $arg_separator and $encoding_type parameters are not
  * supported.
  */
@@ -591,6 +591,14 @@ function http_build_query(mixed $data): string
  * http_build_query and is the decoder behind $_GET and $_POST.
  */
 function parse_str(string $str, &$result): void
+```
+
+```php
+/**
+ * parse_url returns the components of $url as an array, or the single
+ * component named by $component; false when $url cannot be parsed.
+ */
+function parse_url(string $raw_url, mixed ...$component): mixed
 ```
 
 ```php
@@ -808,9 +816,9 @@ function is_callable(mixed $value): bool
 
 ```php
 /**
- * is_double reports whether $value is a float, php's older spelling of
+ * is_double reports whether $value is a float, php's older name for
  * is_float(). registerLang registers both. A script written for php uses
- * whichever spelling its author learned.
+ * whichever name its author learned.
  */
 function is_double(mixed $value): bool
 ```
@@ -863,6 +871,11 @@ function isset(mixed ...$args): bool
 ```php
 // php_sapi_name returns the name of the SAPI the script runs under, such as "cli".
 function php_sapi_name(): string
+```
+
+```php
+// serialize returns $value in PHP's serialization format.
+function serialize(mixed $value): string
 ```
 
 ```php
@@ -1100,7 +1113,7 @@ function mb_substr(string $s, int $start, mixed ...$rest): string
 /**
  * mb_substr_count returns the number of non-overlapping occurrences of
  * $needle in $haystack, the whole string, $offset and $length not being
- * arguments PHP's mb_ spelling takes.
+ * arguments PHP's mb_substr_count takes.
  */
 function mb_substr_count(string $haystack, string $needle, mixed ...$unused): int
 ```
@@ -1249,6 +1262,11 @@ function strtr(string $subject, mixed ...$args): string
 ```
 
 ```php
+// trigger_error records $message on the runtime error path and returns true for a user warning, notice or deprecation; a user error ends the script.
+function trigger_error(string $message, mixed ...$level): bool
+```
+
+```php
 /**
  * zend_version returns the same version string as phpversion(); phpscript
  * has no separate engine version.
@@ -1325,6 +1343,78 @@ function spl_object_hash(mixed $value): string
 ```php
 // spl_object_id returns a numeric identity for $object, stable while the object is alive.
 function spl_object_id(mixed $object): int
+```
+
+#### Runtime\PS\Core\SharedMemory
+
+```php
+// apcu_add caches $value under $key only when the key is absent; an array $key adds every pair and answers failed keys.
+function apcu_add(mixed $key, mixed ...$args): mixed
+```
+
+```php
+// apcu_cache_info returns statistics about the APCu cache store.
+function apcu_cache_info(mixed ...$limited): array
+```
+
+```php
+// apcu_cas replaces the integer stored under $key with $new when it equals $old and answers whether it did.
+function apcu_cas(string $key, mixed $old, mixed $new): bool
+```
+
+```php
+// apcu_clear_cache removes every APCu cache entry and returns true.
+function apcu_clear_cache(): bool
+```
+
+```php
+// apcu_dec decrements the integer stored under $key by $step and returns the new value, or false when the stored value is not an integer.
+function apcu_dec(string $key, mixed ...$args): mixed
+```
+
+```php
+// apcu_delete removes $key and answers whether it existed; an array $key answers the keys that were not removed.
+function apcu_delete(mixed $key): mixed
+```
+
+```php
+// apcu_enabled reports whether APCu is usable, which in phpscript it always is.
+function apcu_enabled(): bool
+```
+
+```php
+// apcu_entry returns the cached value under $key, generating it with $generator($key) and caching it on a miss.
+function apcu_entry(string $key, mixed $generator, mixed ...$ttl): mixed
+```
+
+```php
+// apcu_exists reports whether $key exists; an array $key answers an array of existing keys mapped to true.
+function apcu_exists(mixed $key): mixed
+```
+
+```php
+// apcu_fetch returns the value stored under $key, or false when the key is absent; an array $key answers found key-value pairs.
+function apcu_fetch(mixed $key, mixed ...$rest): mixed
+```
+
+```php
+// apcu_inc increments the integer stored under $key by $step and returns the new value, or false when the stored value is not an integer.
+function apcu_inc(string $key, mixed ...$args): mixed
+```
+
+```php
+// apcu_key_info returns metadata about $key, or null when the key is absent.
+function apcu_key_info(string $key): mixed
+```
+
+```php
+// apcu_sma_info returns shared memory allocation information for the APCu store.
+function apcu_sma_info(mixed ...$limited): array
+```
+
+```php
+// apcu_store caches $value under $key until $ttl seconds pass; an array $key stores every key-value pair and answers failed keys.
+function apcu_store(mixed $key, mixed ...$args): mixed
 ```
 
 #### Runtime\PS\Core\Shutdown
@@ -1650,6 +1740,11 @@ function strncasecmp(string $string1, string $string2, int $length): int
 function strncmp(string $string1, string $string2, int $length): int
 ```
 
+```php
+// version_compare compares $version1 and $version2 under PHP's version ordering and, with $operator, tests the comparison.
+function version_compare(string $version1, string $version2, mixed ...$operator): mixed
+```
+
 #### Runtime\PS\Core\Tokenizer
 
 ```php
@@ -1880,7 +1975,7 @@ function exec(string $command, mixed $output, &$result_code): mixed
 ```
 
 ```php
-// getmypid returns the process id of the running interpreter, the core spelling of posix_getpid.
+// getmypid returns the process id of the running interpreter, the same id posix_getpid reports.
 function getmypid(): int
 ```
 
@@ -2239,7 +2334,7 @@ function readdir(mixed $dir_handle): mixed
  * realpath returns $path written from the root, after resolving . and ..,
  * or false when nothing is there. php answers a host path. A runtime that
  * may serve its scripts out of an embedded tree has no host path to answer
- * with. This answers the spelling getcwd() and __DIR__ use.
+ * with. This answers the path getcwd() and __DIR__ use.
  */
 function realpath(string $path): mixed
 ```
@@ -2450,7 +2545,7 @@ function apache_request_headers(): array
 ```
 
 ```php
-// get_all_headers is an alias spelling of getallheaders.
+// get_all_headers is an alias for getallheaders.
 function get_all_headers(): array
 ```
 
@@ -3054,7 +3149,7 @@ Area `Runtime\PS\Mail`.
 /**
  * Mail sends through one of the mail servers the host configured,
  * selected by $name; `new Mail` selects "default". The credentials stay
- * with the host: a script names a server and never spells, or reads back,
+ * with the host: a script names a server and never configures, or reads back,
  * a host, a username or a password. The constructor throws when $name is
  * not a configured server.
  * 
