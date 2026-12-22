@@ -205,3 +205,18 @@ func TestReleaseGroup(t *testing.T) {
 		}
 	}
 }
+
+func TestWorkerRebindsBetweenRoots(t *testing.T) {
+	one := &tests.Fixture{Name: "one", Description: "one", Path: filepath.Join(t.TempDir(), "case.phpt"), PHP: `<?php echo "one";`, Expected: "one"}
+	two := &tests.Fixture{Name: "two", Description: "two", Path: filepath.Join(t.TempDir(), "case.phpt"), PHP: `<?php echo "two";`, Expected: "two"}
+	t.Cleanup(func() { tests.ReleaseGroup([]*tests.Fixture{one, two}) })
+
+	ctx := tests.WithWorker(t.Context(), 17)
+	for _, runner := range []tests.Runner{tests.RunnerRuntime, tests.RunnerFlatstack} {
+		for _, fx := range []*tests.Fixture{one, two, one} {
+			if res := tests.RunFixtureOn(ctx, fx, runner); !res.Passed {
+				t.Fatalf("%s on %s failed: %s", fx.Name, runner, res.FailureReason)
+			}
+		}
+	}
+}

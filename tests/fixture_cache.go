@@ -174,7 +174,7 @@ func newWorker() *worker {
 	}
 }
 
-// ReleaseGroup drops the caches and runtimes a finished folder left on its workers.
+// ReleaseGroup drops the caches a finished folder left on its workers.
 func ReleaseGroup(fixtures []*Fixture) {
 	roots := make(map[string]struct{}, len(fixtures))
 	for _, f := range fixtures {
