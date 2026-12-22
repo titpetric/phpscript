@@ -6,36 +6,13 @@ env:
 # The jobs. docs/pipeline.md argues the order, the splits and the generation.
 tasks:
   default:
-    desc: "The fast gate: the source, the unit suite, the pages and the image"
+    desc: "The fast gate: the source, the formatter and the generated pages"
     cmds:
-      - task: lint fmt test install
+      - task: lint fmt install
       - task: test:introspection
-
-  test:
-    passthru: true
-    cmd: gotestsum -- -count 1 ./...
-
-  test:integration:
-    desc: "The tagged Go suite in tests/integration, in an environment that provides git and the rest"
-    passthru: true
-    cmd: gotestsum -- -count 1 -tags integration ./tests/integration
 
   install:
     cmd: go install .
-
-  test:detail:
-    desc: "The Go suite instrumented across every package, writing cover/pkg.cov"
-    cmds:
-      - mkdir -p cover build
-      - >
-        start=$(date +%s%N);
-        timeout 30s gotestsum -- -count 1 -cover -coverpkg=./... -coverprofile=cover/pkg.cov ./...;
-        code=$?;
-        elapsed=$(( ($(date +%s%N) - start) / 1000000 ));
-        echo "go test ${elapsed}ms" >> build/ci-durations.txt;
-        if [ "$code" -eq 124 ]; then echo "go test exceeded 30s" >&2; exit 124; fi;
-        [ "$code" -eq 0 ] || exit "$code";
-        if [ "$elapsed" -gt 20000 ]; then echo "warning: go test took ${elapsed}ms, over 20s" >&2; fi
 
   sca:vuln:
     desc: "Fail on a vulnerability the module reaches"
@@ -62,21 +39,6 @@ tasks:
     cmds:
       - ./scripts/build.sh
 
-  ci:daily:
-    desc: "The suites a push cannot: the vulnerability gate, the image push and the integration runs"
-    cmds:
-      - task: sca:vuln
-      - task: deploy
-      - task: test:detail
-      - task: test:integration
-      - task: db:down
-        deferred: true
-      - task: db:up
-      - task: test:phpscript:run
-      - task: test:phpscript:matrix
-      - task: test:phpscript:cover
-      - task: test:lifecycle
-
   deploy:
     desc: "Publish the image for both architectures"
     cmds:
@@ -94,18 +56,6 @@ tasks:
     cmds:
       - docker buildx bake --builder phpscript --push --provenance=false
 
-  db:up:
-    desc: "Start the mysql and postgres services the database fixtures query"
-    passthru: true
-    cmds:
-      - docker compose up -d --wait mysql postgres
-
-  db:down:
-    desc: "Stop the mysql and postgres services"
-    passthru: true
-    cmds:
-      - docker compose stop mysql postgres
-
   test:introspection:
     passthru: true
     cmds:
@@ -115,128 +65,6 @@ tasks:
       - phpscript info
       - cd docs/reference && php README.php > README.md
 
-  test:phpscript:matrix:
-    tty: true
-    passthru: true
-    env:
-      include: .env.testing
-    cmds:
-      - >
-        mkdir -p build;
-        start=$(date +%s%N);
-        timeout 2s phpscript test --matrix --skip-php=false -v ./tests/...;
-        code=$?;
-        elapsed=$(( ($(date +%s%N) - start) / 1000000 ));
-        echo "fixture suite ${elapsed}ms" >> build/ci-durations.txt;
-        if [ "$code" -eq 124 ]; then echo "fixture suite exceeded 2s" >&2; exit 124; fi;
-        exit "$code"
-
-  test:phpscript:cover:
-    desc: "Run the fixtures through a coverage build, writing cover/fixtures.cov"
-    passthru: true
-    env:
-      include: .env.testing
-    cmds:
-      - mkdir -p cover
-      - go build -cover -covermode=atomic -coverpkg=./... -o bin/phpscriptcov .
-      - rm -rf cover/fixtures
-      - mkdir -p cover/fixtures
-      - GOCOVERDIR=cover/fixtures bin/phpscriptcov test --matrix --skip-php=false ./tests/fixtures/...
-      - go tool covdata textfmt -i=cover/fixtures -o cover/fixtures.cov
-
-  gen:fixtures:
-    desc: "Generate docs/test-fixtures.md from a matrix run of the whole suite"
-    tty: true
-    passthru: true
-    env:
-      include: .env.testing
-    cmds:
-      - phpscript test --matrix --skip-php=false -v -o docs/test-fixtures.md ./tests/...
-
-  test:lifecycle:
-    passthru: true
-    cmds:
-      - ./scripts/test-lifecycle.sh
-
-  test:phpscript:run:
-    dir: tests/fixtures
-    passthru: true
-    env:
-      include: .env.testing
-    cmds:
-      - phpscript test-database.php
-      - phpscript test-hello-world.php
-      - php test-hello-world.php
-      - ./test-shebang
-
-  cover:
-    aliases: [gen:coverage:phpscript]
-    desc: "Generate docs/coverage/phpscript*.md from the test and fixture coverage profiles"
-    cmds:
-      - >
-        test -s cover/pkg.cov
-        || { echo "cover/pkg.cov is missing; run 'atkins test:detail' first" >&2; exit 0; }
-      - mkdir -p docs/coverage
-      - >
-        profiles="--append-coverage=cover/pkg.cov";
-        test -s cover/fixtures.cov && profiles="$profiles --append-coverage=cover/fixtures.cov";
-        splint coverage $profiles --template=docs/coverage/phpscript.md.tpl ./... > docs/coverage/phpscript.md
-      - >
-        profiles="--append-coverage=cover/pkg.cov";
-        test -s cover/fixtures.cov && profiles="$profiles --append-coverage=cover/fixtures.cov";
-        splint coverage $profiles --template=docs/coverage/phpscript-detail.md.tpl ./... > docs/coverage/phpscript-detail.md
-
-  bench:
-    desc: "Run both benchmark halves into bench-go-$SIDE.txt and summarise it"
-    cmds:
-      - task: bench:pinned
-      - task: bench:parallel
-      - task: bench:memory
-      - benchstat "bench-go-${SIDE:-sweep}.txt"
-
-  bench:pinned:
-    desc: "The serial benchmarks, pinned to one core"
-    timeout: 2400s
-    passthru: true
-    env:
-      vars:
-        GOMEMLIMIT: 2GiB
-        GOGC: "100"
-        CGO_ENABLED: "0"
-        PARALLEL: 'BenchmarkLookup$|BenchmarkLookupHandler|BenchmarkFlatstackParallelHostBridge'
-    cmds:
-      - test "$(awk '/MemAvailable/ {printf "%d", $2 / 1024}' /proc/meminfo)" -ge 2048
-      - ': > "bench-go-memory-${SIDE:-sweep}.txt"'
-      - /usr/bin/time -v flock -w 3600 /tmp/phpscript-measure.lock taskset -c 3 nice -n -20 go test -p 1 -run XXX -bench . -skip "$PARALLEL" -benchmem -count 6 ./... 2>> "bench-go-memory-${SIDE:-sweep}.txt" | tee "bench-go-${SIDE:-sweep}.txt"
-
-  bench:parallel:
-    desc: "The three parallel benchmarks, unpinned, appended to the same file"
-    timeout: 2400s
-    passthru: true
-    env:
-      vars:
-        GOMEMLIMIT: 2GiB
-        GOGC: "100"
-        CGO_ENABLED: "0"
-        PARALLEL: 'BenchmarkLookup$|BenchmarkLookupHandler|BenchmarkFlatstackParallelHostBridge'
-    cmds:
-      - test "$(awk '/MemAvailable/ {printf "%d", $2 / 1024}' /proc/meminfo)" -ge 2048
-      - go env GOMAXPROCS
-      - /usr/bin/time -v flock -w 3600 /tmp/phpscript-measure.lock nice -n -20 go test -p 1 -run XXX -bench "$PARALLEL" -benchmem -count 10 ./tests/runner ./tests/flatstack 2>> "bench-go-memory-${SIDE:-sweep}.txt" | tee -a "bench-go-${SIDE:-sweep}.txt"
-
-  bench:memory:
-    desc: "Record the request path's heap profile and print its top sites"
-    timeout: 2400s
-    passthru: true
-    env:
-      vars:
-        GOMEMLIMIT: 1GiB
-        GOGC: "100"
-        CGO_ENABLED: "0"
-    cmds:
-      - go test -run XXX -bench 'BenchmarkTestServerRoute|BenchmarkRequestCycle' -benchmem -benchtime=3s -memprofile="bench-mem-${SIDE:-sweep}.pprof" ./tests
-      - go tool pprof -top -alloc_space -nodecount=20 "bench-mem-${SIDE:-sweep}.pprof"
-
   lint:
     desc: "Lint the Go source, the markdown and the prose in both"
     passthru: true
@@ -245,11 +73,9 @@ tasks:
       - ruleslint
 
   gen:
-    desc: "Regenerate every generated document"
+    desc: "Regenerate the architecture diagrams"
     cmds:
       - task: gen:architecture
-      - task: cover
-      - task: gen:fixtures
       - task: fmt
 
   gen:architecture:

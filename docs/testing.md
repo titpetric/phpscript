@@ -10,13 +10,13 @@ A change to language or runtime behavior lands with a `.phpt` fixture. A Go test
 
 A Go test file takes the name of the file it covers: `dispatch_test.go` beside `dispatch.go`. That is the pairing the `pairing` linter reads. Two test files covering one source stay one test file. A suite reaching the package only through the public API names no file. A behaviour table over the engine, a benchmark arrangement, a regression per issue goes under [`tests/`](../tests) in a separate folder: `tests/runner`, `tests/flatstack`, `tests/model`, `tests/github`. No file there takes a source file's name, and the linter excuses the directory.
 
-Tests are black box. Every `_test.go` declares the external package, `parser_test` in the `parser` directory, and reaches the code through the exported API. Cover an unexported helper through the exported call that reads it, or not at all: a test of the internal spelling pins an implementation detail and fails on a refactor that changes no behaviour. `ruleslint` fails a `_test.go` whose package name lacks the `_test` suffix. The root [`tests` package](../tests) holds the shared utilities and the fixture harness. Its `_test` files cover the harness behaviour a fixture cannot.
+Tests are black box. Every `_test.go` declares the external package, `parser_test` in the `parser` directory, and reaches the code through the exported API. Cover an unexported helper through the exported call that reads it, or not at all: a test of the internal helper pins an implementation detail and fails on a refactor that changes no behaviour. `ruleslint` fails a `_test.go` whose package name lacks the `_test` suffix. The root [`tests` package](../tests) holds the shared utilities and the fixture harness. Its `_test` files cover the harness behaviour a fixture cannot.
 
 One subject takes one test function named for it, `TestNameService`, with a struct of the same name holding the inputs and subtests for the cases. A second function over the same subject splits one contract and reads as two.
 
-`.splint.yml` caps a file at 400 lines and names four paths that cap higher. A test file cannot split freely. `pairing/orphan` wants `foo_test.go` beside `foo.go`. One source file's whole contract lands in a single test file. Its inputs and failure messages run longer than the code they cover. `parser/*.go` covers one subject, the grammar. A split by line count would put the statement that opens a block in one file and the statement that closes it in another. `flatstack/engine/*.go` holds the instruction set and the loop that runs it. That loop over the switch of every opcode keeps it quick. The model package holds the node set the parser writes. Both engines read it. `grouping/filename` exempts a file that compiles by itself, which this one does, unlike a split file. The choice stands between fifty six-line files and this one. This fifth entry argues the point separately.
+`.splint.yml` caps a file at 400 lines and names paths that cap higher. A test file cannot split freely. `pairing/orphan` wants `foo_test.go` beside `foo.go`. One source file's whole contract lands in a single test file. Its inputs and failure messages run longer than the code they cover. `parser/*.go` covers one subject, the grammar. A split by line count would put the statement that opens a block in one file and the statement that closes it in another. `flatstack/engine/*.go` holds the instruction set and the loop that runs it. That loop over the switch of every opcode keeps it quick. The model package holds the node set the parser writes. Both engines read it. `grouping/filename` exempts a file that compiles by itself, which this one does, unlike a split file. The choice stands between fifty six-line files and this one. This fifth entry argues the point separately.
 
-A fixture does two jobs and must do both:
+A fixture must:
 
 1. It states the behavior. A change that alters it fails a named test, ahead of any benchmark.
 2. It records what PHP itself produces. The fixture measures the runtime against the language, not against the runtime's own output.
@@ -50,14 +50,13 @@ A `PLATFORM_DB_<NAME>=<driver>://<dsn>` variable names a connection. The name a 
 | `PLATFORM_DB_MYSQL_TEST`    | `mysql_test`        | MySQL on `localhost:13306`       |
 | `PLATFORM_DB_SCAFFOLD`      | `scaffold`          | Shared in-memory SQLite database |
 
-It builds a provider without writing to the process environment. The PostgreSQL service is [`docker/service/postgres.yml`](../docker/service/postgres.yml) and the MySQL service is [`docker/service/mysql.yml`](../docker/service/mysql.yml), both included by [`compose.yml`](../compose.yml). `TestMain` calls `os.Exit` and call it as the external package's complete `TestMain`, never from an individual test.
+It builds a provider without writing to the process environment. The PostgreSQL and MySQL services live in the integration suite of the `phpscript-tests` repository, whose `compose.yml` includes both. `TestMain` calls `os.Exit` and call it as the external package's complete `TestMain`, never from an individual test.
 
-`phpscript test` is a different process and reads none of that. It builds connections from the environment plus the `env` list of the configuration covering it. Those pipeline jobs run the binary with [`.env.testing`](../.env.testing):
+`phpscript test` is a different process and reads none of that. It builds connections from the environment plus the `env` list of the configuration covering it. The test suites in `phpscript-tests` run the binary with the environment file in that suite:
 
 ```yaml
-test:phpscript:matrix:
-  env:
-    include: .env.testing
+env:
+  include: .env.testing
 ```
 
 A fixture area can name connections too. [`tests/fixtures/scaffold`](../tests/fixtures/scaffold) does. See [Suite configuration](#suite-configuration).
@@ -124,7 +123,7 @@ An application root can supply one bootstrap that every fixture loads. `--includ
 
 A tree that would repeat that flag on every invocation writes it down instead. See [Suite configuration](#suite-configuration).
 
-Each fixture holds three sections separated by a line containing only `---`:
+A fixture holds sections separated by a line containing only `---`:
 
 ```text
 <YAML metadata>
@@ -159,7 +158,7 @@ The YAML metadata supports these fields:
 | `runner`      |       no | Runtimes the fixture opts out of; see [Runner metadata](#runner-metadata).                                             |
 | `root`        |       no | Include root, relative to the fixture's own directory.                                                                 |
 | `serial`      |       no | Do not overlap the fixture with peers under `--parallel`.                                                              |
-| `options`     |       no | Runner options for both Go runtimes, spelled as the `runner` configuration block.                                      |
+| `options`     |       no | Runner options for both Go runtimes, written as the `runner` configuration block.                                      |
 | `runtime`     |       no | The runtime namespace, `phpscript` or `go`; it wins over `options.runtime`.                                            |
 | `request`     |       no | Request state the harness exposes as superglobals: `args`, `get`, `post`, `cookie`, `env`, `headers`, `stdin`, `body`. |
 | `response`    |       no | Response headers the run must have set.                                                                                |
@@ -178,7 +177,7 @@ throw new Exception("boom");
 Internal Server Error
 ```
 
-A fixture that needs a tree outside its own folder names one with `root:`, resolved against the fixture's own directory. The runtime then reads that tree from disk in place of the fixture's folder. The `php` runner executes there too. All three runners still agree. This lets a fixture load a composer `vendor/autoload.php`:
+A fixture that needs a tree outside its own folder names one with `root:`, resolved against the fixture's own directory. The runtime then reads that tree from disk in place of the fixture's folder. The `php` runner executes there too. Every runner still agrees. This lets a fixture load a composer `vendor/autoload.php`:
 
 ```phpt
 name: renders a template
@@ -190,15 +189,15 @@ root: ..
 require 'vendor/autoload.php';
 ```
 
-The include root keys the caches. A cache keys on the path as the script wrote it. Two roots can both hold a `code/functions.php`. A fixture reaching a different tree must not get a program cached for a file at the same relative path under another root. The key is absolute: the relative spelling is ambiguous once the working directory moves.
+The include root keys the caches. A cache keys on the path as the script wrote it. Two roots can both hold a `code/functions.php`. A fixture reaching a different tree must not get a program cached for a file at the same relative path under another root. The key is absolute: the relative path is ambiguous once the working directory moves.
 
 `--cache` controls the reach of a cached program. The default, `worker`, keeps one set of caches plus one runtime per worker loop. That worker reuses them across the fixtures it runs serially. A run's memory scales with `--parallel`, not with the fixture count. `--cache=off` builds a set for each fixture run. It drops the set and its runtime when the run ends. A fixture's parsed or declared state does not reach the next run. That flag suits a fixture that passes alone and fails in the suite.
 
-Files used by `include`, autoloading, templates, or filesystem APIs sit inside the area folder that uses them. Fixture code names them relative to that folder: `autoloading/psr4/loader.php` is `psr4/loader.php` to a fixture in `autoloading`. Keeping support files beside their fixture keeps the include root a single directory. Copy a support file that two areas need into each. The harness rejects an include path that climbs out of the fixture's folder.
+Files used by `include`, autoloading, templates, or filesystem APIs sit inside the area folder that uses them. Fixture code names them relative to that folder: `autoloading/psr4/loader.php` is `psr4/loader.php` to a fixture in `autoloading`. Keeping support files beside their fixture keeps the include root a single directory. Copy a support file that more than one area needs into each. The harness rejects an include path that climbs out of the fixture's folder.
 
 ### Checking a fixture against PHP
 
-PHP 8.5 is at `/usr/bin/php`. Where a fixture uses only language features and PHP's own library, its expected-output section holds what `php` prints for the same source, and the matrix verifies it. `phpscript test --matrix --skip-php=false` runs that check for every fixture at once. To see the whole difference for one of them, run the two sides by hand. The two `---` lines make the sections addressable:
+PHP 8.5 is at `/usr/bin/php`. Where a fixture uses only language features and PHP's own library, its expected-output section holds what `php` prints for the same source, and the matrix verifies it. `phpscript test --matrix --skip-php=false` runs that check for every fixture at once. To see the whole difference for one of them, run the two sides by hand. The `---` lines make the sections addressable:
 
 ```bash
 cd tests/fixtures/arrays
@@ -216,13 +215,13 @@ A fixture that ends its PHP section with `?>` needs no extraction at all. Everyt
 php tests/fixtures/arrays/sort.phpt
 ```
 
-Output holds the metadata, `---`, the actual result, `---`, the expected result. The two sections are adjacent. A mismatch is visible by eye. **Close the tag by default**: use `awk` when a machine diffs the sections, `php <fixture>` when a person does.
+Output holds the metadata, `---`, the actual result, `---`, the expected result. The sections are adjacent. A mismatch is visible by eye. **Close the tag by default**: use `awk` when a machine diffs the sections, `php <fixture>` when a person does.
 
-`php` still cannot run three kinds of fixture: their names, paths or request state exist only inside the harness. They close the tag anyway, for one file shape.
+`php` still cannot run fixtures whose names, paths or request state exist only inside the harness. They close the tag anyway, for one file shape.
 
 Write the fixture this way around. Run the source through `php` first, paste that output into the expected section, and then make phpscript produce it. Writing the expected section from phpscript's output tests the runtime against itself.
 
-Three kinds of fixture fall outside the php check. It still applies wherever `php` can run the fixture:
+These kinds of fixture fall outside the php check. It still applies wherever `php` can run the fixture:
 
 | Fixture uses                                                             | Why `php` cannot run it                                                       |
 |--------------------------------------------------------------------------|-------------------------------------------------------------------------------|
@@ -234,7 +233,7 @@ A fixture in one of these groups states in its `description` what defines the ex
 
 ## `_test.php` fixtures
 
-The second form uses two files. `<name>_test.php` holds the body. `<name>_test.txt` holds the output all three runtimes must produce. `phpscript test` collects the pair from the same paths as a `.phpt`, with the same flags, and reports it in the same tables.
+The second form keeps the body and the output in separate files. `<name>_test.php` holds the body. `<name>_test.txt` holds the output every runtime must produce. `phpscript test` collects the pair from the same paths as a `.phpt`, with the same flags, and reports it in the same tables.
 
 `tests/fixtures/paths/api/magic_scope_test.php`:
 
@@ -262,9 +261,7 @@ api
 instance|Widget|Widget::instance
 ```
 
-The body is an ordinary php file. Two things follow from that.
-
-Every runtime reads it from where it lies, the php column included. `__FILE__` and `__DIR__` compile to a path all three agree on. A `.phpt` body is a section of a document. The php column runs a throwaway copy with a name no other file sees. A fixture reading either constant cannot assert the file name.
+The body is an ordinary php file. Every runtime reads it from where it lies, the php column included. `__FILE__` and `__DIR__` compile to a path every runtime agrees on. A `.phpt` body is a section of a document. The php column runs a throwaway copy with a name no other file sees. A fixture reading either constant cannot assert the file name.
 
 It also runs by hand. `php tests/fixtures/paths/api/magic_scope_test.php` executes the body. Redirect the output into the `.txt`:
 
@@ -311,7 +308,7 @@ It runs with nothing on the command line:
 phpscript test tests/fixtures/scaffold
 ```
 
-Writing a database area this way keeps its fixtures out of everyone else's flags and lets them stay parallel. Three of the four here read the seed and need no `serial:`, since none builds the state the others depend on. Only the writer is serial.
+Writing a database area this way keeps its fixtures out of everyone else's flags and lets them stay parallel. Only the insert fixture writes and needs `serial:`; the rest read the seed and run in parallel, since none builds the state the others depend on.
 
 Seed the rows from the hook. A `.up.sql` is the wrong place. `Database\Migrate` records a migration, never applying it twice. A seed inside one lands in a database that has never seen it. That hook deletes and reinserts, leaving the same rows whatever state it found. Where a fixture asserts on generated ids, reset the sequence too: sqlite's `AUTOINCREMENT` keeps its high-water mark in `sqlite_sequence`. A delete does not return it.
 
@@ -330,7 +327,7 @@ runner:
 
 A body that writes `import` is a go runtime file: the parser reads go's syntax and the runtime installs `Runtime\Go` beside php's areas. The import alone selects it. The catch rule stays php's. A fixture may catch `RuntimeException` beside an import. `runtime: go` instead replaces php's areas for the whole runtime.
 
-Opt out only when the runtime plays no part in the fixture: `php: false` for those three fixture groups above, `flatstack: false` where a program the bytecode engine compiles must still not run there. Syntax the bytecode engine does not compile needs no opt-out: the harness compiles the program through the flat compiler before running, into the run's own cache so the run reuses the result, and reports the fixture as SKIP for that column. It does not delegate to the compatibility interpreter, which embedding does, since a fallback run would record the interpreter's result and cost in the flatstack column.
+Opt out only when the runtime plays no part in the fixture: `php: false` for those fixture groups above, `flatstack: false` where a program the bytecode engine compiles must still not run there. Syntax the bytecode engine does not compile needs no opt-out: the harness compiles the program through the flat compiler before running, into the run's own cache so the run reuses the result, and reports the fixture as SKIP for that column. It does not delegate to the compatibility interpreter, which embedding does, since a fallback run would record the interpreter's result and cost in the flatstack column.
 
 ## Testing across runtimes
 
@@ -360,14 +357,12 @@ A `SKIP` is a fixture that opted the runtime out, or a `php` binary that is not 
 `-o` writes the same tables as Markdown while the terminal output continues as normal:
 
 ```bash
-phpscript test --matrix --skip-php=false -v -o docs/test-fixtures.md ./tests/...
+phpscript test --matrix --skip-php=false -v -o dist/test-fixtures.md ./tests/...
 ```
 
-`atkins gen:fixtures` runs exactly that, spelled as above, to produce the [test fixture results](https://github.com/titpetric/phpscript/releases/latest/download/test-fixtures.md). The report ends with a summary table whose total is the sum of the per-area rows.
+The integration suite in `phpscript-tests` runs that command to produce the [test fixture results](https://github.com/titpetric/phpscript/releases/latest/download/test-fixtures.md). The report ends with a summary table whose total is the sum of the per-area rows.
 
-That is a separate job from the gate. `atkins test:phpscript:matrix` runs the same matrix on every pipeline invocation and writes nothing, since the report changes on every run. `.gitignore` covers the report. It travels as a release asset, which `atkins publish` attaches. Running the suite a second time only for the report is the cheaper half of that trade.
-
-`--profile`, `--count` and `--time` add cost columns to the Markdown and the terminal. A matrix row holds one cost column across three runners, and the numbers come from the default runtime. The matrix compares correctness across runtimes and cost on the default runtime, the baseline for the other two. `--json` keeps the per-runtime figures. `atkins gen:fixtures` writes the report without cost columns: a timing that differs by a millisecond per run would be a diff in each commit.
+`--profile`, `--count` and `--time` add cost columns to the Markdown and the terminal. A matrix row holds one cost column across three runners, and the numbers come from the default runtime. The matrix compares correctness across runtimes and cost on the default runtime, the baseline for the other two. `--json` keeps the per-runtime figures. The integration suite writes the report without cost columns: a timing that differs by a millisecond per run would be a diff in each commit.
 
 ## Running fixture tests
 
@@ -435,26 +430,21 @@ The integration environment extends the base with the tools it names. The tagged
 GOOS=linux GOARCH=amd64 go test -c -tags integration -o integration.test ./tests/integration
 ```
 
-Two things put a test in that directory: a resource the base lacks (git, a port, a database, a file) and compute too heavy for the fast gate (argon2 and password hashing).
+A test belongs in that directory when it needs a resource the base lacks (git, a port, a database, a file) or compute too heavy for the fast gate (argon2 and password hashing).
 
 ## The pipeline
 
-`atkins` runs the fast gate: `go vet`, the Go suite, `go install`, the introspection step that regenerates documentation, the formatter over the source and the markdown, and `bake` for both architectures. It needs a Go toolchain and docker. It runs no php and pushes nothing.
+`atkins` runs the basic development gate: `lint`, `fmt`, `go install`, and the introspection step that regenerates documentation. It needs a Go toolchain and `php` for the generated reference. It runs no test suite, no docker service and pushes nothing.
 
-`atkins test:integration` runs `tests/integration` with `-tags integration`. Its environment supplies the tools the base lacks. `atkins ci:daily` includes it.
+The test and benchmark suites live outside the repository, in `phpscript-tests`. Its `unit` suite runs `go test ./...`. Its `integration` suite runs the tagged Go tests in `tests/integration`, the fixture matrix and the database scripts against the compose services. The `integration` build tag selects Go tests only; the phpscript fixtures run by path under `--matrix`, including the fixtures that open a database connection.
 
-`atkins test:detail` runs the Go suite with `-cover -coverpkg=./...` and writes `cover/pkg.cov`. Instrumenting every package costs a full rebuild. The gate leaves it for `atkins cover` and `atkins gen`.
+Its `coverage` suite runs the Go tests and a coverage-built `phpscript` through the fixture matrix, merges both coverage directories with `go tool covdata`, and renders the combined profile with splint through the templates in `docs/coverage/`. Its `benchmarks` suite holds the pinned, parallel and memory benchmark runs.
 
-`atkins test:phpscript:cover` builds the binary with `-cover`, runs the fixture matrix with `GOCOVERDIR` set, and converts the counters to `cover/fixtures.cov`. The suite's tests and a fixture's run reach different code: a fixture replaces a binding test. This profile measures it.
-
-`atkins ci:daily` runs the suites a push cannot: the vulnerability gate, the image push, `test:detail`, the fixtures on all three runtimes and the lifecycle run. It needs a `php` binary and docker. Docker runs the mysql and postgres containers the database fixtures query, and builds the image. `db:up` starts those two services. The deferred `db:down` stops them. Any run that fails partway still leaves nothing running.
-
-`bake` builds `docker/Dockerfile.build` for amd64 and arm64, and `atkins deploy` pushes `titpetric/phpscript:latest-amd64` and `latest-arm64`, tags that follow `main` and are unstable. The gate ends with `bake`, and `ci:daily` deploys it.
+`bake` builds `docker/Dockerfile.build` for amd64 and arm64, and `atkins deploy` pushes `titpetric/phpscript:latest-amd64` and `latest-arm64`, tags that follow `main` and are unstable.
 
 ```bash
-atkins                     # the fast gate: source, unit suite, generated docs
-atkins ci:daily            # the image and the integration suites, out of band
+atkins                     # the fast gate: source, formatter, generated docs
 atkins bake                # build both architecture images
 atkins deploy              # build and push the image
-atkins test:phpscript:matrix   # just the fixture matrix
+atkins gen                 # regenerate the architecture diagrams
 ```

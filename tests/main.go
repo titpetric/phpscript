@@ -25,7 +25,7 @@ func setTestEnv() {
 		// scaffold is also named by tests/fixtures/scaffold/phpscript.yml,
 		// the provider a fixture there resolves through. This list repeats it
 		// for a caller that reaches the connection without the suite. The
-		// list matches .env.testing, the file the command reads.
+		// list matches the integration environment in phpscript-tests.
 		"PLATFORM_DB_SCAFFOLD=sqlite://file:phpscript-scaffold?mode=memory&cache=shared",
 	)
 

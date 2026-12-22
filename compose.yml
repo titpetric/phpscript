@@ -1,3 +1,0 @@
-include:
-  - docker/service/mysql.yml
-  - docker/service/postgres.yml

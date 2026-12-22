@@ -62,7 +62,7 @@
 # disturbed.
 #
 # Both servers and the generator run at `nice -n -20`, symmetrically, the way
-# `atkins bench:pinned` does and for the same reason. Without it the first run
+# the pinned benchmark job does and for the same reason. Without it the first run
 # of this sweep put millisecond tails on a Go server answering in tens of
 # microseconds and failed its own drift guard twice: the lock keeps other
 # agents from measuring, not from running, and the kernel deschedules a

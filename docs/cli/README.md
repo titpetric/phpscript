@@ -6,7 +6,7 @@ Install the command with Go:
 go install github.com/titpetric/phpscript@latest
 ```
 
-The binary is `phpscript`. Running a PHP file is the default command and these two commands are interchangeable:
+The binary is `phpscript`. Running a PHP file is the default command and these commands are interchangeable:
 
 ```bash
 phpscript script.php
@@ -80,7 +80,7 @@ One page per command. `phpscript --help` prints the same set in a single documen
 |--------------------------------------------------|---------------------------------------------------------------------------------------|
 | [`phpscript run <file.php>`](run.md)             | Parse and execute a PHP script in CLI mode. The default command.                      |
 | [`phpscript server [directory]`](server.md)      | Serve one application root, or the virtual hosts the configuration lists.             |
-| [`phpscript test <path>...`](test.md)            | Run the `.phpt` fixtures below a path, on one runtime or on all three.                |
+| [`phpscript test <path>...`](test.md)            | Run the `.phpt` fixtures below a path, on one runtime or on every runtime.            |
 | [`phpscript install <reference>...`](install.md) | Fetch the newest release of each reference into `ext/`, with a sum and an autoloader. |
 | [`phpscript use code <path>`](use.md)            | Record a local code root the class map scans beside `ext/`.                           |
 | [`phpscript update [reference...]`](update.md)   | Re-check the installed packages and vendor any newer release.                         |
@@ -114,7 +114,7 @@ CGO_ENABLED=0 go build -o bin/ .
 docker build -t titpetric/phpscript:latest -f docker/Dockerfile .
 ```
 
-See [compose.yml](../../compose.yml) for the development/test services used by the repository.
+The test database services live in the integration suite of the [phpscript-tests](https://github.com/titpetric/phpscript-tests) repository.
 
 ## Embedding from Go
 
